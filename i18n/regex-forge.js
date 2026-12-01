@@ -231,3 +231,567 @@ I18N.phrases({
   "fr": "Seulement si vous utilisez ses fonctions d'IA : le texte que vous donnez à l'IA est alors envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder ou votre propre clé Gemini. Tout le reste reste dans votre navigateur."
  }
 });
+
+/* The plain-language explanation of a pattern (T() in regex-forge.html fills in {0}, {1}). Feature scout 2026-12-01. */
+I18N.phrases({
+ "any character except a digit": {
+  "es": "cualquier carácter excepto un dígito",
+  "ar": "أي حرف عدا الأرقام",
+  "zh": "除数字以外的任意字符",
+  "sw": "herufi yoyote isipokuwa tarakimu",
+  "sv": "valfritt tecken utom en siffra",
+  "de": "beliebiges Zeichen außer einer Ziffer",
+  "pt": "qualquer caractere exceto um dígito",
+  "fr": "n’importe quel caractère sauf un chiffre"
+ },
+ "a letter, digit or _": {
+  "es": "una letra, un dígito o _",
+  "ar": "حرف أو رقم أو _",
+  "zh": "字母、数字或 _",
+  "sw": "herufi, tarakimu au _",
+  "sv": "en bokstav, siffra eller _",
+  "de": "ein Buchstabe, eine Ziffer oder _",
+  "pt": "uma letra, dígito ou _",
+  "fr": "une lettre, un chiffre ou _"
+ },
+ "any character except a letter, digit or _": {
+  "es": "cualquier carácter excepto letra, dígito o _",
+  "ar": "أي حرف عدا الحروف والأرقام و _",
+  "zh": "除字母、数字和 _ 以外的任意字符",
+  "sw": "herufi yoyote isipokuwa herufi, tarakimu au _",
+  "sv": "valfritt tecken utom bokstav, siffra eller _",
+  "de": "beliebiges Zeichen außer Buchstabe, Ziffer oder _",
+  "pt": "qualquer caractere exceto letra, dígito ou _",
+  "fr": "n’importe quel caractère sauf lettre, chiffre ou _"
+ },
+ "a space, tab or line break": {
+  "es": "un espacio, tabulador o salto de línea",
+  "ar": "مسافة أو علامة جدولة أو سطر جديد",
+  "zh": "空格、制表符或换行",
+  "sw": "nafasi, kichupo au mstari mpya",
+  "sv": "ett mellanslag, en tabb eller en radbrytning",
+  "de": "ein Leerzeichen, Tab oder Zeilenumbruch",
+  "pt": "um espaço, tabulação ou quebra de linha",
+  "fr": "un espace, une tabulation ou un saut de ligne"
+ },
+ "any character except whitespace": {
+  "es": "cualquier carácter excepto espacios en blanco",
+  "ar": "أي حرف عدا المسافات",
+  "zh": "除空白以外的任意字符",
+  "sw": "herufi yoyote isipokuwa nafasi",
+  "sv": "valfritt tecken utom blanktecken",
+  "de": "beliebiges Zeichen außer Leerraum",
+  "pt": "qualquer caractere exceto espaços em branco",
+  "fr": "n’importe quel caractère sauf un espace"
+ },
+ "not a word boundary": {
+  "es": "no es un límite de palabra",
+  "ar": "ليس حد كلمة",
+  "zh": "非单词边界",
+  "sw": "si mpaka wa neno",
+  "sv": "inte en ordgräns",
+  "de": "keine Wortgrenze",
+  "pt": "não é um limite de palavra",
+  "fr": "pas une limite de mot"
+ },
+ "a line break": {
+  "es": "un salto de línea",
+  "ar": "سطر جديد",
+  "zh": "换行",
+  "sw": "mstari mpya",
+  "sv": "en radbrytning",
+  "de": "ein Zeilenumbruch",
+  "pt": "uma quebra de linha",
+  "fr": "un saut de ligne"
+ },
+ "a carriage return": {
+  "es": "un retorno de carro",
+  "ar": "رجوع إلى بداية السطر",
+  "zh": "回车符",
+  "sw": "urejeshaji wa gari (CR)",
+  "sv": "en vagnretur",
+  "de": "ein Wagenrücklauf",
+  "pt": "um retorno de carro",
+  "fr": "un retour chariot"
+ },
+ "a tab": {
+  "es": "un tabulador",
+  "ar": "علامة جدولة",
+  "zh": "制表符",
+  "sw": "kichupo",
+  "sv": "en tabb",
+  "de": "ein Tab",
+  "pt": "uma tabulação",
+  "fr": "une tabulation"
+ },
+ "a form feed": {
+  "es": "un salto de página",
+  "ar": "فاصل صفحة",
+  "zh": "换页符",
+  "sw": "mlisho wa ukurasa",
+  "sv": "en sidmatning",
+  "de": "ein Seitenvorschub",
+  "pt": "uma quebra de página",
+  "fr": "un saut de page"
+ },
+ "a vertical tab": {
+  "es": "un tabulador vertical",
+  "ar": "علامة جدولة عمودية",
+  "zh": "垂直制表符",
+  "sw": "kichupo cha wima",
+  "sv": "en vertikal tabb",
+  "de": "ein vertikaler Tab",
+  "pt": "uma tabulação vertical",
+  "fr": "une tabulation verticale"
+ },
+ "a null character": {
+  "es": "un carácter nulo",
+  "ar": "حرف فارغ (null)",
+  "zh": "空字符",
+  "sw": "herufi tupu (null)",
+  "sv": "ett nolltecken",
+  "de": "ein Nullzeichen",
+  "pt": "um caractere nulo",
+  "fr": "un caractère nul"
+ },
+ "zero or more times": {
+  "es": "cero o más veces",
+  "ar": "صفر مرة أو أكثر",
+  "zh": "零次或多次",
+  "sw": "mara sifuri au zaidi",
+  "sv": "noll eller fler gånger",
+  "de": "null- oder mehrmals",
+  "pt": "zero ou mais vezes",
+  "fr": "zéro fois ou plus"
+ },
+ "one or more times": {
+  "es": "una o más veces",
+  "ar": "مرة واحدة أو أكثر",
+  "zh": "一次或多次",
+  "sw": "mara moja au zaidi",
+  "sv": "en eller flera gånger",
+  "de": "ein- oder mehrmals",
+  "pt": "uma ou mais vezes",
+  "fr": "une fois ou plus"
+ },
+ "optional (zero or one time)": {
+  "es": "opcional (cero o una vez)",
+  "ar": "اختياري (صفر أو مرة واحدة)",
+  "zh": "可选（零次或一次）",
+  "sw": "si lazima (mara sifuri au moja)",
+  "sv": "valfri (noll eller en gång)",
+  "de": "optional (null- oder einmal)",
+  "pt": "opcional (zero ou uma vez)",
+  "fr": "facultatif (zéro ou une fois)"
+ },
+ "exactly once": {
+  "es": "exactamente una vez",
+  "ar": "مرة واحدة بالضبط",
+  "zh": "恰好一次",
+  "sw": "mara moja hasa",
+  "sv": "exakt en gång",
+  "de": "genau einmal",
+  "pt": "exatamente uma vez",
+  "fr": "exactement une fois"
+ },
+ "exactly {0} times": {
+  "es": "exactamente {0} veces",
+  "ar": "{0} مرات بالضبط",
+  "zh": "恰好 {0} 次",
+  "sw": "mara {0} hasa",
+  "sv": "exakt {0} gånger",
+  "de": "genau {0}-mal",
+  "pt": "exatamente {0} vezes",
+  "fr": "exactement {0} fois"
+ },
+ "{0} or more times": {
+  "es": "{0} o más veces",
+  "ar": "{0} مرات أو أكثر",
+  "zh": "{0} 次或更多次",
+  "sw": "mara {0} au zaidi",
+  "sv": "{0} eller fler gånger",
+  "de": "{0}-mal oder öfter",
+  "pt": "{0} ou mais vezes",
+  "fr": "{0} fois ou plus"
+ },
+ "between {0} and {1} times": {
+  "es": "entre {0} y {1} veces",
+  "ar": "بين {0} و{1} مرات",
+  "zh": "{0} 到 {1} 次",
+  "sw": "kati ya mara {0} na {1}",
+  "sv": "mellan {0} och {1} gånger",
+  "de": "zwischen {0}- und {1}-mal",
+  "pt": "entre {0} e {1} vezes",
+  "fr": "entre {0} et {1} fois"
+ },
+ "{0}, as few as possible": {
+  "es": "{0}, las menos posibles",
+  "ar": "{0}، بأقل عدد ممكن",
+  "zh": "{0}，尽可能少",
+  "sw": "{0}, kwa uchache iwezekanavyo",
+  "sv": "{0}, så få som möjligt",
+  "de": "{0}, so wenige wie möglich",
+  "pt": "{0}, o mínimo possível",
+  "fr": "{0}, le moins possible"
+ },
+ "not Unicode {0}": {
+  "es": "no Unicode {0}",
+  "ar": "ليس Unicode {0}",
+  "zh": "非 Unicode {0}",
+  "sw": "si Unicode {0}",
+  "sv": "inte Unicode {0}",
+  "de": "nicht Unicode {0}",
+  "pt": "não Unicode {0}",
+  "fr": "pas Unicode {0}"
+ },
+ "Unicode {0}": {
+  "es": "Unicode {0}",
+  "ar": "Unicode {0}",
+  "zh": "Unicode {0}",
+  "sw": "Unicode {0}",
+  "sv": "Unicode {0}",
+  "de": "Unicode {0}",
+  "pt": "Unicode {0}",
+  "fr": "Unicode {0}"
+ },
+ "line break": {
+  "es": "salto de línea",
+  "ar": "سطر جديد",
+  "zh": "换行",
+  "sw": "mstari mpya",
+  "sv": "radbrytning",
+  "de": "Zeilenumbruch",
+  "pt": "quebra de linha",
+  "fr": "saut de ligne"
+ },
+ "tab": {
+  "es": "tabulador",
+  "ar": "جدولة",
+  "zh": "制表符",
+  "sw": "kichupo",
+  "sv": "tabb",
+  "de": "Tab",
+  "pt": "tabulação",
+  "fr": "tabulation"
+ },
+ "{0} to {1}": {
+  "es": "de {0} a {1}",
+  "ar": "من {0} إلى {1}",
+  "zh": "{0} 到 {1}",
+  "sw": "{0} hadi {1}",
+  "sv": "{0} till {1}",
+  "de": "{0} bis {1}",
+  "pt": "de {0} a {1}",
+  "fr": "de {0} à {1}"
+ },
+ "any character except {0}": {
+  "es": "cualquier carácter excepto {0}",
+  "ar": "أي حرف عدا {0}",
+  "zh": "除 {0} 以外的任意字符",
+  "sw": "herufi yoyote isipokuwa {0}",
+  "sv": "valfritt tecken utom {0}",
+  "de": "beliebiges Zeichen außer {0}",
+  "pt": "qualquer caractere exceto {0}",
+  "fr": "n’importe quel caractère sauf {0}"
+ },
+ "one of: {0}": {
+  "es": "uno de: {0}",
+  "ar": "واحد من: {0}",
+  "zh": "以下之一：{0}",
+  "sw": "mojawapo ya: {0}",
+  "sv": "ett av: {0}",
+  "de": "eines von: {0}",
+  "pt": "um de: {0}",
+  "fr": "l’un de : {0}"
+ },
+ "the same text that group {0} matched": {
+  "es": "el mismo texto que encontró el grupo {0}",
+  "ar": "النص نفسه الذي طابقته المجموعة {0}",
+  "zh": "与第 {0} 组匹配的相同文本",
+  "sw": "maandishi yale yale kikundi {0} kililingana nayo",
+  "sv": "samma text som grupp {0} matchade",
+  "de": "derselbe Text, den Gruppe {0} gefunden hat",
+  "pt": "o mesmo texto que o grupo {0} encontrou",
+  "fr": "le même texte que le groupe {0} a trouvé"
+ },
+ "the same text that group \"{0}\" matched": {
+  "es": "el mismo texto que encontró el grupo \"{0}\"",
+  "ar": "النص نفسه الذي طابقته المجموعة \"{0}\"",
+  "zh": "与“{0}”组匹配的相同文本",
+  "sw": "maandishi yale yale kikundi \"{0}\" kililingana nayo",
+  "sv": "samma text som gruppen \"{0}\" matchade",
+  "de": "derselbe Text, den die Gruppe \"{0}\" gefunden hat",
+  "pt": "o mesmo texto que o grupo \"{0}\" encontrou",
+  "fr": "le même texte que le groupe « {0} » a trouvé"
+ },
+ "a character that is not {0}": {
+  "es": "un carácter que no es {0}",
+  "ar": "حرف ليس {0}",
+  "zh": "不是 {0} 的字符",
+  "sw": "herufi isiyo {0}",
+  "sv": "ett tecken som inte är {0}",
+  "de": "ein Zeichen, das nicht {0} ist",
+  "pt": "um caractere que não é {0}",
+  "fr": "un caractère qui n’est pas {0}"
+ },
+ "a character in Unicode {0}": {
+  "es": "un carácter de Unicode {0}",
+  "ar": "حرف في Unicode {0}",
+  "zh": "Unicode {0} 中的字符",
+  "sw": "herufi katika Unicode {0}",
+  "sv": "ett tecken i Unicode {0}",
+  "de": "ein Zeichen in Unicode {0}",
+  "pt": "um caractere em Unicode {0}",
+  "fr": "un caractère de Unicode {0}"
+ },
+ "the character \"{0}\"": {
+  "es": "el carácter \"{0}\"",
+  "ar": "الحرف \"{0}\"",
+  "zh": "字符“{0}”",
+  "sw": "herufi \"{0}\"",
+  "sv": "tecknet \"{0}\"",
+  "de": "das Zeichen \"{0}\"",
+  "pt": "o caractere \"{0}\"",
+  "fr": "le caractère « {0} »"
+ },
+ "the letter {0}": {
+  "es": "la letra {0}",
+  "ar": "الحرف {0}",
+  "zh": "字母 {0}",
+  "sw": "herufi {0}",
+  "sv": "bokstaven {0}",
+  "de": "der Buchstabe {0}",
+  "pt": "a letra {0}",
+  "fr": "la lettre {0}"
+ },
+ "a literal \"{0}\"": {
+  "es": "un \"{0}\" literal",
+  "ar": "\"{0}\" حرفيًا",
+  "zh": "字面上的“{0}”",
+  "sw": "\"{0}\" halisi",
+  "sv": "ett bokstavligt \"{0}\"",
+  "de": "ein wörtliches \"{0}\"",
+  "pt": "um \"{0}\" literal",
+  "fr": "un « {0} » littéral"
+ },
+ "Group (not captured):": {
+  "es": "Grupo (no capturado):",
+  "ar": "مجموعة (غير ملتقطة):",
+  "zh": "分组（不捕获）：",
+  "sw": "Kikundi (hakinaswi):",
+  "sv": "Grupp (fångas inte):",
+  "de": "Gruppe (nicht erfasst):",
+  "pt": "Grupo (não capturado):",
+  "fr": "Groupe (non capturé) :"
+ },
+ "Only if followed by:": {
+  "es": "Solo si va seguido de:",
+  "ar": "فقط إذا تبعه:",
+  "zh": "仅当后面是：",
+  "sw": "Ikiwa tu inafuatwa na:",
+  "sv": "Bara om följt av:",
+  "de": "Nur wenn gefolgt von:",
+  "pt": "Só se for seguido de:",
+  "fr": "Seulement si suivi de :"
+ },
+ "Only if NOT followed by:": {
+  "es": "Solo si NO va seguido de:",
+  "ar": "فقط إذا لم يتبعه:",
+  "zh": "仅当后面不是：",
+  "sw": "Ikiwa tu HAIFUATWI na:",
+  "sv": "Bara om INTE följt av:",
+  "de": "Nur wenn NICHT gefolgt von:",
+  "pt": "Só se NÃO for seguido de:",
+  "fr": "Seulement si NON suivi de :"
+ },
+ "Only if preceded by:": {
+  "es": "Solo si va precedido de:",
+  "ar": "فقط إذا سبقه:",
+  "zh": "仅当前面是：",
+  "sw": "Ikiwa tu inatanguliwa na:",
+  "sv": "Bara om föregånget av:",
+  "de": "Nur wenn davor steht:",
+  "pt": "Só se for precedido de:",
+  "fr": "Seulement si précédé de :"
+ },
+ "Only if NOT preceded by:": {
+  "es": "Solo si NO va precedido de:",
+  "ar": "فقط إذا لم يسبقه:",
+  "zh": "仅当前面不是：",
+  "sw": "Ikiwa tu HAITANGULIWI na:",
+  "sv": "Bara om INTE föregånget av:",
+  "de": "Nur wenn NICHT davor steht:",
+  "pt": "Só se NÃO for precedido de:",
+  "fr": "Seulement si NON précédé de :"
+ },
+ "Group {0} named \"{1}\" — captures:": {
+  "es": "Grupo {0} llamado \"{1}\" — captura:",
+  "ar": "المجموعة {0} المسماة \"{1}\" — تلتقط:",
+  "zh": "第 {0} 组，名为“{1}”——捕获：",
+  "sw": "Kikundi {0} kinachoitwa \"{1}\" — kinanasa:",
+  "sv": "Grupp {0} med namnet \"{1}\" — fångar:",
+  "de": "Gruppe {0} namens \"{1}\" — erfasst:",
+  "pt": "Grupo {0} chamado \"{1}\" — captura:",
+  "fr": "Groupe {0} nommé « {1} » — capture :"
+ },
+ "Group {0} — captures:": {
+  "es": "Grupo {0} — captura:",
+  "ar": "المجموعة {0} — تلتقط:",
+  "zh": "第 {0} 组——捕获：",
+  "sw": "Kikundi {0} — kinanasa:",
+  "sv": "Grupp {0} — fångar:",
+  "de": "Gruppe {0} — erfasst:",
+  "pt": "Grupo {0} — captura:",
+  "fr": "Groupe {0} — capture :"
+ },
+ "— the whole group {0}:": {
+  "es": "— el grupo entero {0}:",
+  "ar": "— المجموعة كلها {0}:",
+  "zh": "——整个分组 {0}：",
+  "sw": "— kikundi kizima {0}:",
+  "sv": "— hela gruppen {0}:",
+  "de": "— die ganze Gruppe {0}:",
+  "pt": "— o grupo inteiro {0}:",
+  "fr": "— tout le groupe {0} :"
+ },
+ "or": {
+  "es": "o",
+  "ar": "أو",
+  "zh": "或",
+  "sw": "au",
+  "sv": "eller",
+  "de": "oder",
+  "pt": "ou",
+  "fr": "ou"
+ },
+ "the start of the text (or of a line with the m flag)": {
+  "es": "el inicio del texto (o de una línea con la opción m)",
+  "ar": "بداية النص (أو بداية سطر مع الخيار m)",
+  "zh": "文本开头（使用 m 标志时为每行开头）",
+  "sw": "mwanzo wa maandishi (au wa mstari ukiwa na alama m)",
+  "sv": "början av texten (eller av en rad med flaggan m)",
+  "de": "der Anfang des Textes (oder einer Zeile mit dem Flag m)",
+  "pt": "o início do texto (ou de uma linha com a opção m)",
+  "fr": "le début du texte (ou d’une ligne avec l’option m)"
+ },
+ "the end of the text (or of a line with the m flag)": {
+  "es": "el final del texto (o de una línea con la opción m)",
+  "ar": "نهاية النص (أو نهاية سطر مع الخيار m)",
+  "zh": "文本结尾（使用 m 标志时为每行结尾）",
+  "sw": "mwisho wa maandishi (au wa mstari ukiwa na alama m)",
+  "sv": "slutet av texten (eller av en rad med flaggan m)",
+  "de": "das Ende des Textes (oder einer Zeile mit dem Flag m)",
+  "pt": "o fim do texto (ou de uma linha com a opção m)",
+  "fr": "la fin du texte (ou d’une ligne avec l’option m)"
+ },
+ "any character except a line break": {
+  "es": "cualquier carácter excepto un salto de línea",
+  "ar": "أي حرف عدا السطر الجديد",
+  "zh": "除换行以外的任意字符",
+  "sw": "herufi yoyote isipokuwa mstari mpya",
+  "sv": "valfritt tecken utom radbrytning",
+  "de": "beliebiges Zeichen außer Zeilenumbruch",
+  "pt": "qualquer caractere exceto quebra de linha",
+  "fr": "n’importe quel caractère sauf un saut de ligne"
+ },
+ "the text \"{0}\"": {
+  "es": "el texto \"{0}\"",
+  "ar": "النص \"{0}\"",
+  "zh": "文本“{0}”",
+  "sw": "maandishi \"{0}\"",
+  "sv": "texten \"{0}\"",
+  "de": "der Text \"{0}\"",
+  "pt": "o texto \"{0}\"",
+  "fr": "le texte « {0} »"
+ },
+ "a space": {
+  "es": "un espacio",
+  "ar": "مسافة",
+  "zh": "一个空格",
+  "sw": "nafasi",
+  "sv": "ett mellanslag",
+  "de": "ein Leerzeichen",
+  "pt": "um espaço",
+  "fr": "un espace"
+ },
+ "The meaning of each part appears here.": {
+  "es": "Aquí aparece el significado de cada parte.",
+  "ar": "يظهر هنا معنى كل جزء.",
+  "zh": "每个部分的含义会显示在这里。",
+  "sw": "Maana ya kila sehemu inaonekana hapa.",
+  "sv": "Betydelsen av varje del visas här.",
+  "de": "Hier steht, was jeder Teil bedeutet.",
+  "pt": "O significado de cada parte aparece aqui.",
+  "fr": "Le sens de chaque partie s’affiche ici."
+ },
+ "finds every match": {
+  "es": "encuentra todas las coincidencias",
+  "ar": "يجد كل التطابقات",
+  "zh": "查找所有匹配",
+  "sw": "hupata kila ulinganifu",
+  "sv": "hittar alla träffar",
+  "de": "findet jeden Treffer",
+  "pt": "encontra todas as correspondências",
+  "fr": "trouve toutes les correspondances"
+ },
+ "stops at the first match": {
+  "es": "se detiene en la primera coincidencia",
+  "ar": "يتوقف عند أول تطابق",
+  "zh": "在第一个匹配处停止",
+  "sw": "husimama kwenye ulinganifu wa kwanza",
+  "sv": "stannar vid första träffen",
+  "de": "stoppt beim ersten Treffer",
+  "pt": "para na primeira correspondência",
+  "fr": "s’arrête à la première correspondance"
+ },
+ "ignores upper/lower case": {
+  "es": "ignora mayúsculas/minúsculas",
+  "ar": "يتجاهل حالة الأحرف",
+  "zh": "忽略大小写",
+  "sw": "haijali herufi kubwa/ndogo",
+  "sv": "ignorerar versaler/gemener",
+  "de": "ignoriert Groß-/Kleinschreibung",
+  "pt": "ignora maiúsculas/minúsculas",
+  "fr": "ignore les majuscules/minuscules"
+ },
+ "^ and $ work on each line": {
+  "es": "^ y $ funcionan en cada línea",
+  "ar": "^ و$ يعملان على كل سطر",
+  "zh": "^ 和 $ 作用于每一行",
+  "sw": "^ na $ hufanya kazi kwa kila mstari",
+  "sv": "^ och $ gäller varje rad",
+  "de": "^ und $ gelten für jede Zeile",
+  "pt": "^ e $ funcionam em cada linha",
+  "fr": "^ et $ s’appliquent à chaque ligne"
+ },
+ "the dot also matches line breaks": {
+  "es": "el punto también encuentra saltos de línea",
+  "ar": "النقطة تطابق السطر الجديد أيضًا",
+  "zh": "点号也匹配换行",
+  "sw": "nukta inalingana pia na mistari mipya",
+  "sv": "punkten matchar även radbrytningar",
+  "de": "der Punkt findet auch Zeilenumbrüche",
+  "pt": "o ponto também encontra quebras de linha",
+  "fr": "le point trouve aussi les sauts de ligne"
+ },
+ "full Unicode": {
+  "es": "Unicode completo",
+  "ar": "Unicode كامل",
+  "zh": "完整 Unicode",
+  "sw": "Unicode kamili",
+  "sv": "full Unicode",
+  "de": "volles Unicode",
+  "pt": "Unicode completo",
+  "fr": "Unicode complet"
+ },
+ "Settings: {0}.": {
+  "es": "Ajustes: {0}.",
+  "ar": "الإعدادات: {0}.",
+  "zh": "设置：{0}。",
+  "sw": "Mipangilio: {0}.",
+  "sv": "Inställningar: {0}.",
+  "de": "Einstellungen: {0}.",
+  "pt": "Configurações: {0}.",
+  "fr": "Réglages : {0}."
+ }
+});
