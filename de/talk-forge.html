@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8" /><base href="/"><script>window.MIGA_PAGE_LANG='de';addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented||a.target)return;e.preventDefault();var h=a.getAttribute('href');if(h.length>1)location.hash=h;});</script><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#081826"><script src="/sw-register.js" defer></script><script src="/web-analytics.js" defer></script><link rel="canonical" href="https://migabuilder.com/de/talk-forge.html">
 <script src="/usage-counter.js"></script>
+<script type="importmap">{"imports":{"onnxruntime-web/wasm":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Ein Foto nach Skript sprechen lassen — Talk Forge | MigaBuilder</title>
 <meta name="description" content="Talk Forge lässt ein Foto sprechen: Lade ein Foto mit einer oder mehreren Personen hoch, schreib ein Skript, und ihre Münder bewegen sich und Augen blinzeln synchron zur Sprache, die in deinem Browser erzeugt wird.">
@@ -273,11 +274,11 @@
 
     <div class="table-actions">
       <button type="button" id="recordBtn" data-i18n="recordVideoLabel" disabled>🔴 Record video</button>
-      <button type="button" id="downloadBtn" data-i18n="downloadVideoLabel" disabled class="primary">⬇ Download video (.webm)</button>
+      <button type="button" id="downloadBtn" data-i18n="downloadVideoLabel" disabled class="primary">⬇ Download video</button>
     </div>
     <div class="table-actions">
       <button type="button" id="recordAudioBtn" data-i18n="recordAudioLabel" disabled>🎙️ Record audio only</button>
-      <button type="button" id="downloadAudioBtn" data-i18n="downloadAudioLabel" disabled>⬇ Download audio (.webm)</button>
+      <button type="button" id="downloadAudioBtn" data-i18n="downloadAudioLabel" disabled>⬇ Download audio</button>
     </div>
     <p class="hint" data-i18n="recordingDisclaimerHint" style="color: rgba(237,234,224,0.55); margin-top: 8px;">This is a simple, stylized talking effect (mouth stretch + blinking), not photorealistic lip-sync or full-body movement — that would need a paid cloud video-AI model, which this free tool intentionally doesn't use. Recording asks you to share "this tab" with audio, so it can capture the generated speech into the video — it never sees or sends your photo anywhere.</p>
   </section>
@@ -337,6 +338,7 @@
   function showError(msg) { statusBox.classList.remove('show'); errorBox.textContent = msg; errorBox.classList.add('show'); }
   function clearError() { errorBox.textContent = ''; errorBox.classList.remove('show'); }
   function showStatus(msg) { clearError(); statusBox.textContent = msg; statusBox.classList.add('show'); }
+  function clearStatus() { statusBox.textContent = ''; statusBox.classList.remove('show'); }
 
   // ================= state =================
   // Multi-scene: each uploaded photo is its own scene with its own faces, so a
@@ -956,6 +958,193 @@
     titleBlockRight.textContent = facesReadyText();
   });
 
+  // ================= in-page voices (Piper), for phones and browsers without tab audio =================
+  // Recording the browser's own speech needs "share tab audio", which only desktop
+  // Chrome/Edge offer. Everywhere else (phones, Safari, Firefox) the speech is made in
+  // this page with an open-source Piper voice instead, so it can be recorded directly.
+  const PIPER_URL = 'https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.5/dist/piper-tts-web.js';
+  let piperLib = null;
+  const piperSessions = new Map();
+
+  function canShareTabAudio() {
+    const ua = navigator.userAgent || '';
+    return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) &&
+      !!window.chrome && !/Android|Mobile|iPhone|iPad/i.test(ua);
+  }
+
+  function wantedVoiceLang() {
+    const v = window.speechSynthesis ? speechSynthesis.getVoices()[parseInt(voiceSelect.value, 10)] : null;
+    return ((v && v.lang) || document.documentElement.lang || navigator.language || 'en-US').replace('-', '_');
+  }
+
+  async function piperSession() {
+    if (!piperLib) piperLib = await import(PIPER_URL);
+    let list = [];
+    try { list = (await piperLib.voices()).filter(v => piperLib.PATH_MAP[v.key]); } catch (e) { /* fall back to the default voice */ }
+    const want = wantedVoiceLang(), fam = want.split('_')[0];
+    const size = v => { const k = Object.keys(v.files || {}).find(f => f.endsWith('.onnx')); return k ? v.files[k].size_bytes : Infinity; };
+    const ok = v => v.quality === 'low' || v.quality === 'medium';
+    let pool = list.filter(v => ok(v) && v.language.code === want);
+    if (!pool.length) pool = list.filter(v => ok(v) && v.language.family === fam);
+    if (!pool.length) pool = list.filter(v => ok(v) && v.language.code === 'en_US');
+    pool.sort((a, b) => size(a) - size(b));
+    const id = pool.length ? pool[0].key : 'en_US-hfc_female-medium';
+    if (piperSessions.has(id)) return piperSessions.get(id);
+    showStatus(I18N.t('piperLoading'));
+    const mb = b => (b / 1048576).toFixed(0);
+    const s = await piperLib.TtsSession.create({
+      voiceId: id,
+      progress: p => {
+        if (/\.onnx$/.test(p.url) && p.total) showStatus(I18N.t('piperDownloading').replace('{done}', mb(p.loaded)).replace('{total}', mb(p.total)));
+      }
+    });
+    piperSessions.set(id, s);
+    return s;
+  }
+
+  // Piper returns 16-bit mono WAV; read its samples.
+  async function pcmOfWav(blob) {
+    const b = await blob.arrayBuffer(), dv = new DataView(b);
+    let o = 12, rate = 22050;
+    while (o < dv.byteLength - 8) {
+      const id = String.fromCharCode(dv.getUint8(o), dv.getUint8(o + 1), dv.getUint8(o + 2), dv.getUint8(o + 3)), len = dv.getUint32(o + 4, true);
+      if (id === 'fmt ') rate = dv.getUint32(o + 12, true);
+      if (id === 'data') {
+        const n = Math.min(len, dv.byteLength - o - 8) >> 1, out = new Float32Array(n);
+        for (let i = 0; i < n; i++) out[i] = dv.getInt16(o + 8 + i * 2, true) / 32768;
+        return { pcm: out, rate };
+      }
+      o += 8 + len + (len & 1);
+    }
+    throw new Error('no audio');
+  }
+
+  // Makes every line's speech up front, so the recording has no gaps while a line is made.
+  async function makePiperClips(playLines) {
+    const s = await piperSession();
+    const clips = [];
+    for (let i = 0; i < playLines.length; i++) {
+      showStatus(I18N.t('piperSpeaking').replace('{n}', i + 1).replace('{total}', playLines.length));
+      await new Promise(r => setTimeout(r, 20));
+      clips.push(await pcmOfWav(await s.predict(playLines[i].text.trim())));
+    }
+    return clips;
+  }
+
+  // Plays the clips one after another into `out`, moving each speaker's mouth with the loudness.
+  function playPiperClips(ac, out, playLines, clips) {
+    const analyser = ac.createAnalyser();
+    analyser.fftSize = 1024;
+    analyser.connect(out);
+    analyser.connect(ac.destination);
+    const buf = new Float32Array(analyser.fftSize);
+    const rate = parseFloat(rateSlider.value) || 1;
+    return new Promise(resolve => {
+      let idx = 0, face = null, raf = null;
+      function mouth() {
+        if (face) {
+          analyser.getFloatTimeDomainData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+          face.mouthOpenness = Math.min(1, Math.sqrt(sum / buf.length) * 6);
+        }
+        raf = requestAnimationFrame(mouth);
+      }
+      raf = requestAnimationFrame(mouth);
+      function next() {
+        if (face) face.mouthOpenness = 0;
+        if (idx >= playLines.length) {
+          cancelAnimationFrame(raf);
+          analyser.disconnect();
+          resolve();
+          return;
+        }
+        const line = playLines[idx], clip = clips[idx];
+        idx++;
+        playbackSceneId = line.sceneId != null ? line.sceneId : playbackSceneId;
+        const scene = scenes.find(s => s.id === line.sceneId);
+        face = scene ? scene.faces.find(f => f.id === line.faceId) || null : null;
+        const ab = ac.createBuffer(1, clip.pcm.length, clip.rate);
+        ab.copyToChannel(clip.pcm, 0);
+        const src = ac.createBufferSource();
+        src.buffer = ab;
+        src.playbackRate.value = rate;
+        src.connect(analyser);
+        src.onended = () => setTimeout(next, 250);
+        src.start();
+      }
+      next();
+    });
+  }
+
+  // Joins the clips into one WAV file (for "Record audio only" without tab audio).
+  function wavOfClips(clips) {
+    const rate = clips[0].rate, gap = Math.round(rate * 0.25);
+    const len = clips.reduce((n, c) => n + c.pcm.length + gap, 0);
+    const ctx = new OfflineAudioContext(1, len, rate);
+    const ab = ctx.createBuffer(1, len, rate), ch = ab.getChannelData(0);
+    let o = 0;
+    clips.forEach(c => { ch.set(c.pcm, o); o += c.pcm.length + gap; });
+    return MediaUtils.audioBufferToWav(ab);
+  }
+
+  function extOf(mime) { return /mp4/.test(mime) ? 'mp4' : 'webm'; }
+
+  async function recordVideoWithPiper(playLines) {
+    const mimeType = MediaUtils.pickMimeType({ allowMp4: true });
+    if (!mimeType) { showError(I18N.t('errorNoRecordingFormat')); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC(); // made during the tap, so phones allow it to play
+    recordBtn.disabled = true; previewBtn.disabled = true; downloadBtn.disabled = true; recordAudioBtn.disabled = true;
+    const restore = () => { recordBtn.disabled = false; previewBtn.disabled = false; recordAudioBtn.disabled = false; };
+    let clips;
+    try { clips = await makePiperClips(playLines); }
+    catch (err) { ac.close(); restore(); clearStatus(); showError(I18N.t('piperFailed').replace('{message}', err.message || err)); return; }
+    await ac.resume();
+    const out = ac.createMediaStreamDestination();
+    const canvasStream = stageCanvas.captureStream(30);
+    const combined = new MediaStream([...canvasStream.getVideoTracks(), ...out.stream.getAudioTracks()]);
+    const recorder = new MediaRecorder(combined, { mimeType, videoBitsPerSecond: 6000000 });
+    const chunks = [];
+    recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = function () {
+      recordedBlob = new Blob(chunks, { type: mimeType.split(';')[0] });
+      resultVideo.src = URL.createObjectURL(recordedBlob);
+      resultVideo.style.display = 'block';
+      stageCanvas.style.display = 'none';
+      downloadBtn.disabled = false;
+      restore();
+      titleBlockRight.textContent = I18N.t('statusRecordingSaved');
+      canvasStream.getTracks().forEach(t => t.stop());
+      ac.close();
+      clearError();
+      showStatus(playLines.length === 1 ? I18N.t('recordingCompleteOne') : I18N.t('recordingCompleteMany').replace('{count}', playLines.length));
+    };
+    titleBlockRight.textContent = I18N.t('statusRecording');
+    clearStatus();
+    recorder.start(1000);
+    await new Promise(r => setTimeout(r, 300));
+    await playPiperClips(ac, out, playLines, clips);
+    playbackSceneId = null;
+    setTimeout(() => recorder.stop(), 300);
+  }
+
+  async function recordAudioWithPiper(playLines) {
+    recordAudioBtn.disabled = true; recordBtn.disabled = true; previewBtn.disabled = true; downloadAudioBtn.disabled = true;
+    const restore = () => { recordAudioBtn.disabled = false; recordBtn.disabled = false; previewBtn.disabled = false; };
+    try {
+      const clips = await makePiperClips(playLines);
+      recordedAudioBlob = wavOfClips(clips);
+      downloadAudioBtn.disabled = false;
+      titleBlockRight.textContent = I18N.t('statusAudioSaved');
+      clearError();
+      showStatus(playLines.length === 1 ? I18N.t('audioRecordedOne') : I18N.t('audioRecordedMany').replace('{count}', playLines.length));
+    } catch (err) {
+      clearStatus();
+      showError(I18N.t('piperFailed').replace('{message}', err.message || err));
+    } finally { restore(); }
+  }
+
   // ================= recording =================
   let recordedBlob = null;
 
@@ -963,10 +1152,7 @@
     clearError();
     const playLines = lines.filter(l => l.text.trim());
     if (!playLines.length) { showError(I18N.t('errorNoLineText')); return; }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-      showError(I18N.t('errorNeedsDesktopBrowser'));
-      return;
-    }
+    if (!canShareTabAudio()) { recordVideoWithPiper(playLines); return; }
     const mimeType = MediaUtils.pickMimeType();
     if (!mimeType) { showError(I18N.t('errorNoRecordingFormat')); return; }
 
@@ -981,8 +1167,9 @@
 
     const audioTracks = displayStream.getAudioTracks();
     if (!audioTracks.length) {
-      showError(I18N.t('errorNoTabAudio'));
+      // No tab audio shared: make the voice in the page instead.
       displayStream.getTracks().forEach(t => t.stop());
+      recordVideoWithPiper(playLines);
       return;
     }
 
@@ -1023,7 +1210,7 @@
     const url = URL.createObjectURL(recordedBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'talk-forge.webm';
+    a.download = 'talk-forge.' + extOf(recordedBlob.type);
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1042,10 +1229,7 @@
     clearError();
     const playLines = lines.filter(l => l.text.trim());
     if (!playLines.length) { showError(I18N.t('errorNoLineText')); return; }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-      showError(I18N.t('errorNeedsDesktopBrowser'));
-      return;
-    }
+    if (!canShareTabAudio()) { recordAudioWithPiper(playLines); return; }
     const mimeType = pickAudioMimeType();
     if (!mimeType) { showError(I18N.t('errorNoAudioFormat')); return; }
 
@@ -1060,8 +1244,8 @@
 
     const audioTracks = displayStream.getAudioTracks();
     if (!audioTracks.length) {
-      showError(I18N.t('errorNoTabAudio'));
       displayStream.getTracks().forEach(t => t.stop());
+      recordAudioWithPiper(playLines);
       return;
     }
     displayStream.getVideoTracks().forEach(t => t.stop());
@@ -1100,7 +1284,7 @@
     const url = URL.createObjectURL(recordedAudioBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'talk-forge-audio.webm';
+    a.download = 'talk-forge-audio.' + (/wav/.test(recordedAudioBlob.type) ? 'wav' : 'webm');
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1109,6 +1293,10 @@
 
   I18N.init({
     en: {
+      piperLoading: "Getting the voice ready…",
+      piperDownloading: "Downloading the voice once: {done} of {total} MB. Next time it starts at once.",
+      piperSpeaking: "Making the voice: line {n} of {total}…",
+      piperFailed: "Could not make the voice ({message}). Check your connection and try again.",
       heroSubtitle: 'Upload a photo, write a script, and watch it talk — mouths move and eyes blink in sync with real speech.',
       photosSceneHeading: 'Photos / scenes',
       addPhotoLabel: '+ Add a photo (new scene)',
@@ -1139,9 +1327,9 @@
       stageEmptyStrong: 'No photo yet.',
       stageEmptyText: 'Upload a photo on the left to get started.',
       recordVideoLabel: '🔴 Record video',
-      downloadVideoLabel: '⬇ Download video (.webm)',
+      downloadVideoLabel: '⬇ Download video',
       recordAudioLabel: '🎙️ Record audio only',
-      downloadAudioLabel: '⬇ Download audio (.webm)',
+      downloadAudioLabel: '⬇ Download audio',
       recordingDisclaimerHint: 'This is a simple, stylized talking effect (mouth stretch + blinking), not photorealistic lip-sync or full-body movement — that would need a paid cloud video-AI model, which this free tool intentionally doesn\'t use. Recording asks you to share "this tab" with audio, so it can capture the generated speech into the video — it never sees or sends your photo anywhere.',
       footerText: "Part of <a href=\"index.html\">MigaBuilder</a>. Your photo and script stay in your browser — only the face-detection model's code is fetched from a CDN, never your image. <a href=\"feedback.html\">Found a bug or have an idea? Send feedback →</a>",
       removeSceneTitle: 'Remove scene',
@@ -1185,6 +1373,10 @@
       audioRecordedMany: 'Audio recorded — {count} lines.'
     },
     es: {
+      piperLoading: "Preparando la voz…",
+      piperDownloading: "Descargando la voz una sola vez: {done} de {total} MB. La próxima vez empezará al instante.",
+      piperSpeaking: "Creando la voz: frase {n} de {total}…",
+      piperFailed: "No se pudo crear la voz ({message}). Revisa tu conexión e inténtalo de nuevo.",
       heroSubtitle: 'Sube una foto, escribe un guion, y míralo hablar — las bocas se mueven y los ojos parpadean en sincronía con voz real.',
       photosSceneHeading: 'Fotos / escenas',
       addPhotoLabel: '+ Añadir una foto (nueva escena)',
@@ -1215,9 +1407,9 @@
       stageEmptyStrong: 'Aún no hay foto.',
       stageEmptyText: 'Sube una foto a la izquierda para empezar.',
       recordVideoLabel: '🔴 Grabar video',
-      downloadVideoLabel: '⬇ Descargar video (.webm)',
+      downloadVideoLabel: '⬇ Descargar video',
       recordAudioLabel: '🎙️ Grabar solo audio',
-      downloadAudioLabel: '⬇ Descargar audio (.webm)',
+      downloadAudioLabel: '⬇ Descargar audio',
       recordingDisclaimerHint: 'Este es un efecto de habla simple y estilizado (estiramiento de boca + parpadeo), no sincronización labial fotorrealista ni movimiento de cuerpo completo — eso necesitaría un modelo de video-IA en la nube de pago, que esta herramienta gratuita intencionalmente no usa. La grabación te pide compartir "esta pestaña" con audio, para poder capturar la voz generada en el video — nunca ve ni envía tu foto a ningún lugar.',
       footerText: 'Parte de <a href="index.html">MigaBuilder</a>. Tu foto y guion permanecen en tu navegador — solo el código del modelo de detección facial se obtiene de un CDN, nunca tu imagen. <a href="feedback.html">¿Encontraste un error o tienes una idea? Envía tu opinión →</a>',
       removeSceneTitle: 'Eliminar escena',
@@ -1261,6 +1453,10 @@
       audioRecordedMany: 'Audio grabado — {count} líneas.'
     },
     ar: {
+      piperLoading: "جارٍ تجهيز الصوت…",
+      piperDownloading: "تنزيل الصوت مرة واحدة: {done} من {total} ميغابايت. في المرة القادمة سيبدأ فورًا.",
+      piperSpeaking: "إنشاء الصوت: الجملة {n} من {total}…",
+      piperFailed: "تعذّر إنشاء الصوت ({message}). تحقّق من اتصالك وحاول مرة أخرى.",
       heroSubtitle: 'ارفع صورة، اكتب نصًا، وشاهدها تتحدث — الأفواه تتحرك والعيون ترمش بتزامن مع كلام حقيقي.',
       photosSceneHeading: 'الصور / المشاهد',
       addPhotoLabel: '+ إضافة صورة (مشهد جديد)',
@@ -1291,9 +1487,9 @@
       stageEmptyStrong: 'لا توجد صورة بعد.',
       stageEmptyText: 'ارفع صورة على اليسار للبدء.',
       recordVideoLabel: '🔴 تسجيل فيديو',
-      downloadVideoLabel: '⬇ تنزيل الفيديو (.webm)',
+      downloadVideoLabel: '⬇ تنزيل الفيديو',
       recordAudioLabel: '🎙️ تسجيل الصوت فقط',
-      downloadAudioLabel: '⬇ تنزيل الصوت (.webm)',
+      downloadAudioLabel: '⬇ تنزيل الصوت',
       recordingDisclaimerHint: 'هذا تأثير كلام بسيط ومُصمم (تمدد الفم + الرمش)، وليس مزامنة شفاه واقعية أو حركة كاملة للجسم — سيحتاج ذلك إلى نموذج ذكاء اصطناعي مدفوع للفيديو السحابي، وهو ما لا تستخدمه هذه الأداة المجانية عن قصد. يطلب منك التسجيل مشاركة "هذا التبويب" مع الصوت، حتى يتمكن من التقاط الكلام المُنشأ في الفيديو — لا يرى أو يرسل صورتك إلى أي مكان أبدًا.',
       footerText: 'جزء من <a href="index.html">MigaBuilder</a>. تبقى صورتك ونصك في متصفحك — يُجلب فقط كود نموذج اكتشاف الوجوه من CDN، وليس صورتك أبدًا. <a href="feedback.html">وجدت خطأ أو لديك فكرة؟ أرسل ملاحظاتك ←</a>',
       removeSceneTitle: 'إزالة المشهد',
@@ -1337,6 +1533,10 @@
       audioRecordedMany: 'تم تسجيل الصوت — {count} أسطر.'
     },
     zh: {
+      piperLoading: "正在准备语音…",
+      piperDownloading: "首次下载语音：{done} / {total} MB。下次会立即开始。",
+      piperSpeaking: "正在生成语音：第 {n} 句，共 {total} 句…",
+      piperFailed: "无法生成语音（{message}）。请检查网络连接后重试。",
       heroSubtitle: '上传一张照片，编写一段脚本，看它开口说话——嘴巴移动，眼睛眨动，与真实语音同步。',
       photosSceneHeading: '照片 / 场景',
       addPhotoLabel: '+ 添加照片（新场景）',
@@ -1367,9 +1567,9 @@
       stageEmptyStrong: '还没有照片。',
       stageEmptyText: '在左侧上传照片以开始。',
       recordVideoLabel: '🔴 录制视频',
-      downloadVideoLabel: '⬇ 下载视频（.webm）',
+      downloadVideoLabel: '⬇ 下载视频',
       recordAudioLabel: '🎙️ 仅录制音频',
-      downloadAudioLabel: '⬇ 下载音频（.webm）',
+      downloadAudioLabel: '⬇ 下载音频',
       recordingDisclaimerHint: '这是一种简单的风格化说话效果（嘴部伸展+眨眼），不是逼真的唇形同步或全身动作——那需要付费的云端视频 AI 模型，而这个免费工具刻意不使用它。录制时会要求你共享带音频的"此标签页"，以便将生成的语音捕获到视频中——它绝不会查看或发送你的照片到任何地方。',
       footerText: '隶属于 <a href="index.html">MigaBuilder</a>。你的照片和脚本保留在浏览器中——只有人脸检测模型的代码是从 CDN 获取的，绝不会获取你的图像。<a href="feedback.html">发现了错误或有新想法？发送反馈 →</a>',
       removeSceneTitle: '移除场景',
@@ -1413,6 +1613,10 @@
       audioRecordedMany: '音频已录制——{count} 行。'
     },
     sw: {
+      piperLoading: "Inaandaa sauti…",
+      piperDownloading: "Inapakua sauti mara moja tu: MB {done} kati ya {total}. Wakati ujao itaanza mara moja.",
+      piperSpeaking: "Inatengeneza sauti: mstari {n} kati ya {total}…",
+      piperFailed: "Imeshindwa kutengeneza sauti ({message}). Angalia muunganisho wako ujaribu tena.",
       heroSubtitle: 'Pakia picha, andika hati, na uione ikizungumza — midomo husogea na macho hupepesa kwa mpangilio na sauti halisi.',
       photosSceneHeading: 'Picha / matukio',
       addPhotoLabel: '+ Ongeza picha (tukio jipya)',
@@ -1443,9 +1647,9 @@
       stageEmptyStrong: 'Hakuna picha bado.',
       stageEmptyText: 'Pakia picha upande wa kushoto kuanza.',
       recordVideoLabel: '🔴 Rekodi video',
-      downloadVideoLabel: '⬇ Pakua video (.webm)',
+      downloadVideoLabel: '⬇ Pakua video',
       recordAudioLabel: '🎙️ Rekodi sauti tu',
-      downloadAudioLabel: '⬇ Pakua sauti (.webm)',
+      downloadAudioLabel: '⬇ Pakua sauti',
       recordingDisclaimerHint: 'Huu ni mfano rahisi, wa kimtindo wa kuzungumza (kunyoosha mdomo + kupepesa), si mazungumzo halisi ya midomo au mwendo wa mwili mzima — hilo lingehitaji kielelezo cha AI cha video cha wingu kinacholipiwa, ambacho chombo hiki cha bure hakikitumii kwa makusudi. Kurekodi kunakuomba kushiriki "kichupo hiki" na sauti, ili kiweze kunasa hotuba iliyotengenezwa kwenye video — kamwe hakioni au kutuma picha yako popote.',
       footerText: 'Sehemu ya <a href="index.html">MigaBuilder</a>. Picha yako na hati vinabaki kwenye kivinjari chako — ni msimbo wa kielelezo cha kutambua nyuso tu unaopatikana kutoka CDN, si picha yako kamwe. <a href="feedback.html">Umepata hitilafu au una wazo? Tuma maoni →</a>',
       removeSceneTitle: 'Ondoa tukio',
@@ -1489,6 +1693,10 @@
       audioRecordedMany: 'Sauti imerekodiwa — mistari {count}.'
     },
     sv: {
+      piperLoading: "Förbereder rösten…",
+      piperDownloading: "Laddar ner rösten en gång: {done} av {total} MB. Nästa gång startar den direkt.",
+      piperSpeaking: "Skapar rösten: replik {n} av {total}…",
+      piperFailed: "Det gick inte att skapa rösten ({message}). Kontrollera anslutningen och försök igen.",
       heroSubtitle: "Ladda upp ett foto, skriv ett manus och se det prata — munnar rör sig och ögon blinkar i takt med riktigt tal.",
       photosSceneHeading: "Foton / scener",
       addPhotoLabel: "+ Lägg till ett foto (ny scen)",
@@ -1519,9 +1727,9 @@
       stageEmptyStrong: "Inget foto ännu.",
       stageEmptyText: "Ladda upp ett foto till vänster för att komma igång.",
       recordVideoLabel: "🔴 Spela in video",
-      downloadVideoLabel: "⬇ Ladda ner video (.webm)",
+      downloadVideoLabel: "⬇ Ladda ner video",
       recordAudioLabel: "🎙️ Spela bara in ljud",
-      downloadAudioLabel: "⬇ Ladda ner ljud (.webm)",
+      downloadAudioLabel: "⬇ Ladda ner ljud",
       recordingDisclaimerHint: "Det här är en enkel, stiliserad pratande effekt (munrörelse + blinkningar), inte fotorealistisk läppsynk eller helkroppsrörelse — det skulle kräva en betald video-AI i molnet, vilket det här gratisverktyget medvetet inte använder. Inspelningen ber dig dela \"den här fliken\" med ljud så att det genererade talet kommer med i videon — den ser eller skickar aldrig ditt foto någonstans.",
       footerText: "En del av <a href=\"index.html\">MigaBuilder</a>. Ditt foto och manus stannar i din webbläsare — bara ansiktsigenkänningsmodellens kod hämtas från ett CDN, aldrig din bild. <a href=\"feedback.html\">Hittat en bugg eller har en idé? Skicka feedback →</a>",
       removeSceneTitle: "Ta bort scen",
@@ -1565,6 +1773,10 @@
       audioRecordedMany: "Ljud inspelat — {count} rader."
     },
     de: {
+      piperLoading: "Stimme wird vorbereitet…",
+      piperDownloading: "Stimme wird einmalig geladen: {done} von {total} MB. Beim nächsten Mal startet sie sofort.",
+      piperSpeaking: "Stimme wird erzeugt: Satz {n} von {total}…",
+      piperFailed: "Die Stimme konnte nicht erzeugt werden ({message}). Prüfe deine Verbindung und versuch es noch einmal.",
       heroSubtitle: "Lade ein Foto hoch, schreib ein Skript und sieh es sprechen — Münder bewegen sich und Augen blinzeln synchron zu echter Sprache.",
       photosSceneHeading: "Fotos / Szenen",
       addPhotoLabel: "+ Foto hinzufügen (neue Szene)",
@@ -1595,9 +1807,9 @@
       stageEmptyStrong: "Noch kein Foto.",
       stageEmptyText: "Lade links ein Foto hoch, um zu beginnen.",
       recordVideoLabel: "🔴 Video aufnehmen",
-      downloadVideoLabel: "⬇ Video herunterladen (.webm)",
+      downloadVideoLabel: "⬇ Video herunterladen",
       recordAudioLabel: "🎙️ Nur Ton aufnehmen",
-      downloadAudioLabel: "⬇ Ton herunterladen (.webm)",
+      downloadAudioLabel: "⬇ Ton herunterladen",
       recordingDisclaimerHint: "Das ist ein einfacher, stilisierter Sprecheffekt (Mund dehnen + Blinzeln), keine fotorealistische Lippensynchronisation oder Ganzkörperbewegung — dafür bräuchte es ein kostenpflichtiges Cloud-Video-KI-Modell, das dieses kostenlose Werkzeug bewusst nicht nutzt. Die Aufnahme bittet dich, \"diesen Tab\" mit Ton zu teilen, damit die erzeugte Sprache ins Video kommt — dein Foto wird dabei nie gesehen oder gesendet.",
       footerText: "Teil von <a href=\"index.html\">MigaBuilder<\/a>. Dein Foto und Skript bleiben in deinem Browser — nur der Code des Gesichtserkennungsmodells wird von einem CDN geladen, nie dein Bild. <a href=\"feedback.html\">Fehler gefunden oder eine Idee? Feedback senden →<\/a>",
       removeSceneTitle: "Szene entfernen",
@@ -1641,6 +1853,10 @@
       audioRecordedMany: "Ton aufgenommen — {count} Zeilen."
     },
     pt: {
+      piperLoading: "Preparando a voz…",
+      piperDownloading: "Baixando a voz uma única vez: {done} de {total} MB. Da próxima vez começa na hora.",
+      piperSpeaking: "Criando a voz: fala {n} de {total}…",
+      piperFailed: "Não foi possível criar a voz ({message}). Verifique sua conexão e tente de novo.",
       heroSubtitle: "Envie uma foto, escreva um roteiro e veja falar — bocas se mexem e olhos piscam em sincronia com a fala.",
       photosSceneHeading: "Fotos / cenas",
       addPhotoLabel: "+ Adicionar uma foto (nova cena)",
@@ -1671,9 +1887,9 @@
       stageEmptyStrong: "Nenhuma foto ainda.",
       stageEmptyText: "Envie uma foto à esquerda para começar.",
       recordVideoLabel: "🔴 Gravar vídeo",
-      downloadVideoLabel: "⬇ Baixar vídeo (.webm)",
+      downloadVideoLabel: "⬇ Baixar vídeo",
       recordAudioLabel: "🎙️ Gravar só o áudio",
-      downloadAudioLabel: "⬇ Baixar áudio (.webm)",
+      downloadAudioLabel: "⬇ Baixar áudio",
       recordingDisclaimerHint: "É um efeito simples e estilizado de fala (boca esticando + piscadas), não sincronia labial fotorrealista nem movimento do corpo — isso exigiria um modelo de vídeo de IA pago na nuvem, que esta ferramenta grátis de propósito não usa. A gravação pede para compartilhar \"esta aba\" com áudio, para capturar a fala gerada no vídeo — ela nunca vê nem envia sua foto.",
       footerText: "Parte do <a href=\"index.html\">MigaBuilder<\/a>. Sua foto e roteiro ficam no seu navegador — só o código do modelo de detecção facial vem de uma CDN, nunca sua imagem. <a href=\"feedback.html\">Achou um bug ou tem uma ideia? Envie feedback →<\/a>",
       removeSceneTitle: "Remover cena",
@@ -1717,6 +1933,10 @@
       audioRecordedMany: "Áudio gravado — {count} falas."
     },
     fr: {
+      piperLoading: "Préparation de la voix…",
+      piperDownloading: "Téléchargement unique de la voix : {done} sur {total} Mo. La prochaine fois, elle démarre aussitôt.",
+      piperSpeaking: "Création de la voix : réplique {n} sur {total}…",
+      piperFailed: "Impossible de créer la voix ({message}). Vérifiez votre connexion et réessayez.",
       heroSubtitle: "Importez une photo, écrivez un script et regardez-la parler — les bouches bougent et les yeux clignent en rythme avec la voix.",
       photosSceneHeading: "Photos / scènes",
       addPhotoLabel: "+ Ajouter une photo (nouvelle scène)",
@@ -1747,9 +1967,9 @@
       stageEmptyStrong: "Pas encore de photo.",
       stageEmptyText: "Importez une photo à gauche pour commencer.",
       recordVideoLabel: "🔴 Enregistrer la vidéo",
-      downloadVideoLabel: "⬇ Télécharger la vidéo (.webm)",
+      downloadVideoLabel: "⬇ Télécharger la vidéo",
       recordAudioLabel: "🎙️ Enregistrer le son seulement",
-      downloadAudioLabel: "⬇ Télécharger l'audio (.webm)",
+      downloadAudioLabel: "⬇ Télécharger l'audio",
       recordingDisclaimerHint: "C'est un effet de parole simple et stylisé (bouche qui s'étire + clignements), pas une synchronisation labiale photoréaliste ni un mouvement du corps — cela nécessiterait un modèle vidéo IA payant dans le cloud, que cet outil gratuit n'utilise volontairement pas. L'enregistrement vous demande de partager \"cet onglet\" avec le son, pour capter la voix générée dans la vidéo — il ne voit ni n'envoie jamais votre photo.",
       footerText: "Fait partie de <a href=\"index.html\">MigaBuilder<\/a>. Votre photo et votre script restent dans votre navigateur — seul le code du modèle de détection faciale est chargé depuis un CDN, jamais votre image. <a href=\"feedback.html\">Un bug ou une idée ? Envoyez un avis →<\/a>",
       removeSceneTitle: "Supprimer la scène",
