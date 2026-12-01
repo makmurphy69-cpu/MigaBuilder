@@ -154,3 +154,8 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+/* "Next" suggestion under the record buttons. */
+I18N.phrases({
+  "Next: add music, captions or cuts in": { es: "Después: añade música, subtítulos o cortes en", ar: "الخطوة التالية: أضف موسيقى أو تعليقات أو قصًّا في", zh: "下一步：在以下工具中添加音乐、字幕或剪辑：", sw: "Kisha: ongeza muziki, manukuu au mikato kwenye", sv: "Nästa steg: lägg till musik, textning eller klipp i", de: "Als Nächstes: Musik, Untertitel oder Schnitte hinzufügen in", pt: "Depois: adicione música, legendas ou cortes no", fr: "Ensuite : ajoutez musique, sous-titres ou coupes dans" },
+  ", or put your video next to other clips in": { es: ", o pon tu vídeo junto a otros clips en", ar: "، أو ضع الفيديو بجانب مقاطع أخرى في", zh: "，或在以下工具中把视频和其他片段并排放：", sw: ", au weka video yako kando ya klipu nyingine kwenye", sv: ", eller lägg videon bredvid andra klipp i", de: ", oder stell dein Video neben andere Clips in", pt: ", ou coloque seu vídeo ao lado de outros clipes no", fr: ", ou placez votre vidéo à côté d'autres clips dans" }
+});

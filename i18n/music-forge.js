@@ -550,3 +550,8 @@ I18N.phrases({
   "fr": "Seulement si vous utilisez ses fonctions d'IA : le texte que vous donnez à l'IA est alors envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder ou votre propre clé Gemini. Tout le reste reste dans votre navigateur."
  }
 });
+/* Links to Jam Forge and Tune Forge. */
+I18N.phrases({
+  "play or sing along and film it": { es: "toca o canta encima y grábalo", ar: "اعزف أو غنِّ معها وصوّر ذلك", zh: "跟着弹唱并拍成视频", sw: "piga ala au imba pamoja nayo na uirekodi", sv: "spela eller sjung med och filma det", de: "mitspielen oder mitsingen und filmen", pt: "toque ou cante junto e grave", fr: "jouez ou chantez dessus et filmez" },
+  "Playing along on a real instrument? Tune it and keep time with a metronome in": { es: "¿Tocas con un instrumento de verdad? Afínalo y lleva el ritmo con un metrónomo en", ar: "هل تعزف على آلة حقيقية؟ اضبطها وحافظ على الإيقاع بمسرّع إيقاع في", zh: "要用真乐器一起演奏？先调音，并用节拍器保持节奏：", sw: "Unapiga ala halisi pamoja? Itune na ufuate mdundo kwa metronomu kwenye", sv: "Spelar du med på ett riktigt instrument? Stäm det och håll takten med en metronom i", de: "Spielst du auf einem echten Instrument mit? Stimm es und halte den Takt mit einem Metronom in", pt: "Vai tocar junto num instrumento de verdade? Afine e mantenha o tempo com um metrônomo no", fr: "Vous jouez sur un vrai instrument ? Accordez-le et gardez le tempo avec un métronome dans" }
+});
