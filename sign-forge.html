@@ -113,7 +113,7 @@ const LETTERS = {
   B: L('SSSS', 'across', false, 'Four fingers straight up and together. Fold the thumb across your palm.'),
   C: L('BBBB', 'curve', false, 'Curve all fingers and the thumb into the shape of the letter C, as if holding a cup.'),
   D: L('SCCC', 'touch-m', undefined, 'Index finger straight up. The other fingers curl down to touch the tip of the thumb, making a round shape.'),
-  E: L('CCCC', 'tuck', undefined, 'Curl all four fingers down so their tips rest on your thumb, which is folded across under them.'),
+  E: L('CCCC', 'tuck', undefined, 'Curl all four fingers down so their tips rest on your thumb, which is folded across under them.', { check: false }),
   F: L('CSSS', 'touch-i', true, 'Touch the tips of the index finger and thumb to make a circle. The other three fingers stand up, apart.'),
   G: L('SCCC', 'out', undefined, 'Point the index finger sideways with the thumb parallel above it, like a small pinch. The hand faces sideways.', { check: false }),
   H: L('SSCC', 'across', false, 'Index and middle fingers together, pointing sideways. The hand lies sideways.', { check: false }),
@@ -175,7 +175,7 @@ function makeHand(spec) {
   if (spec.thumb === 'tuck') { tip = [P[8][0] + 0.06, P[8][1] + 0.08, P[8][2] + 0.06]; }
   if (spec.thumb === 'touch-i') tip = [P[8][0] - 0.03, P[8][1] + 0.02, P[8][2]];
   if (spec.thumb === 'touch-m' || spec.thumb === 'touch-all') tip = [P[12][0] - 0.03, P[12][1] + 0.03, P[12][2]];
-  if (spec.thumb === 'curve') tip = [-0.42, -0.95, -0.55];
+  if (spec.thumb === 'curve') tip = [-0.5, -0.5, -0.5];
   const c = P[1];
   P[2] = [c[0] + (tip[0] - c[0]) * 0.38 - 0.06, c[1] + (tip[1] - c[1]) * 0.38, c[2] + (tip[2] - c[2]) * 0.38];
   P[3] = [c[0] + (tip[0] - c[0]) * 0.7 - 0.03, c[1] + (tip[1] - c[1]) * 0.7, c[2] + (tip[2] - c[2]) * 0.7];
@@ -203,20 +203,22 @@ function features(P) {
   const thumbOut = dist(T, P[5]) / palm > 0.62 && dist(T, P[9]) / palm > 0.75;
   const touch = k => near(k, 0.3);
   const curled = fingers.filter(x => x.st !== 'S').length;
+  // Where the thumb tip sits across the hand: 0 = index-finger edge, 1 = little-finger edge.
+  const ex = sub(P[17], P[5]), tx = dot(sub(T, P[5]), ex) / (dot(ex, ex) || 1);
   return { palm, fingers, spreadAng, thumbOut, touchI: touch(8), touchM: touch(12), touchAll: touch(8) && touch(12) && touch(16),
-    nearTips: (touch(8) || touch(12)) && curled >= 3, acrossPalm: near(9, 0.58) || near(13, 0.55) || near(10, 0.5) || near(14, 0.5),
-    side: !thumbOut && dist(T, P[6]) / palm < 0.55 && dist(T, P[13]) / palm > 0.5 };
+    nearTips: (touch(8) || touch(12)) && curled >= 3, tx, acrossPalm: !thumbOut && tx >= 0.22,
+    side: !thumbOut && tx < 0.12 && dist(T, P[6]) / palm < 0.6 };
 }
 function thumbOk(th, F) {
   switch (th) {
     case 'out': return F.thumbOut;
-    case 'across': return !F.thumbOut && !F.side ? F.acrossPalm || !F.thumbOut : false;
+    case 'across': return F.acrossPalm;
     case 'side': return F.side;
     case 'tuck': return F.nearTips;
     case 'touch-i': return F.touchI;
     case 'touch-m': return F.touchM;
     case 'touch-all': return F.touchAll;
-    case 'curve': return !F.thumbOut && !F.touchI && !F.touchM;
+    case 'curve': return !F.touchI && !F.touchM;
   }
   return true;
 }
@@ -249,7 +251,8 @@ function handSVG(key, size) {
   const thumb = { ks: [1, 2, 3, 4], z: P[4][2] - 0.01, w: 24 };
   const all = fingers.concat([thumb]).sort((a, b) => b.z - a.z);
   const palm = 'M' + X(P[0]) + ' ' + (+Y(P[0]) + 10) + 'L' + (+X(P[1]) - 8) + ' ' + Y(P[1]) + 'L' + (+X(P[5]) - 10) + ' ' + Y(P[5]) + 'L' + X(P[9]) + ' ' + (+Y(P[9]) - 4) + 'L' + X(P[13]) + ' ' + Y(P[13]) + 'L' + (+X(P[17]) + 9) + ' ' + Y(P[17]) + 'L' + (+X(P[0]) + 38) + ' ' + (+Y(P[0]) + 5) + 'Z';
-  let h = '<svg viewBox="0 0 220 175" role="img" aria-label="Hand shape for ' + key + '" style="' + (size ? 'width:' + size + 'px;height:' + size * 175 / 220 + 'px' : '') + '"><g stroke-linecap="round" stroke-linejoin="round">';
+  const ROT = { G: -75, H: -75, P: 150, Q: 165 }, rot = ROT[key] || 0;
+  let h = '<svg viewBox="-12 -16 244 200" role="img" aria-label="Hand shape for ' + key + '" style="' + (size ? 'width:' + size + 'px;height:' + size * 175 / 220 + 'px' : '') + '"><g stroke-linecap="round" stroke-linejoin="round" transform="' + (rot ? 'rotate(' + rot + ' 110 100)' + (Math.abs(rot) > 90 ? ' translate(0 -20)' : '') : '') + '">';
   h += '<path d="' + palm + '" fill="#f1c9a5" stroke="#b9805a" stroke-width="3"/>';
   h += '<rect x="' + (+X(P[0]) - 26) + '" y="' + (+Y(P[0]) + 4) + '" width="60" height="24" rx="6" fill="#f1c9a5" stroke="#b9805a" stroke-width="3"/>';
   for (const f of all) {
@@ -257,7 +260,11 @@ function handSVG(key, size) {
     h += '<path d="' + fingerPath(f.ks) + '" fill="none" stroke="#b9805a" stroke-width="' + (f.w + 5) + '"/><path d="' + fingerPath(f.ks) + '" fill="none" stroke="' + (curled ? '#e7b48a' : '#f6d3b3') + '" stroke-width="' + f.w + '"/>';
     const t = P[f.ks[3]]; if (!curled) h += '<circle cx="' + X(t) + '" cy="' + (+Y(t) + 3) + '" r="' + (f.w / 4) + '" fill="#fbe6d6"/>';
   }
-  return h + '</g></svg>';
+  h += '</g>';
+  // J and Z move: draw the path in the air.
+  if (key === 'J') h += '<path d="M' + X(P[20]) + ' ' + (+Y(P[20]) - 4) + 'q0 40 -26 44" fill="none" stroke="#2f7bbf" stroke-width="4" stroke-dasharray="7 5"/><path d="M' + (+X(P[20]) - 30) + ' ' + (+Y(P[20]) + 40) + 'l2 -12 10 8z" fill="#2f7bbf"/>';
+  if (key === 'Z') h += '<path d="M' + (+X(P[8]) - 34) + ' ' + (+Y(P[8]) - 12) + 'h34l-34 26h34" fill="none" stroke="#2f7bbf" stroke-width="4"/><path d="M' + (+X(P[8]) + 4) + ' ' + (+Y(P[8]) + 14) + 'l-11 -6 0 12z" fill="#2f7bbf"/>';
+  return h + '</svg>';
 }
 
 /* ================================================================ alphabet tab */

@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#081826"><script src="/sw-register.js" defer></script><script src="/web-analytics.js" defer></script><script src="usage-counter.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learn to sing in tune online free — vocal range test and pitch trainer — Sing Forge | MigaBuilder</title>
+<meta name="description" content="See your singing pitch live as a line on the notes, find your vocal range and voice type, match notes, sing intervals and follow melodies with a score. A free singing trainer that listens through your microphone — nothing is recorded or uploaded.">
+<link rel="canonical" href="https://migabuilder.com/sing-forge.html">
+<meta property="og:image" content="https://videos.migabuilder.com/sing-forge.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Sing Forge — vocal range test and pitch trainer | MigaBuilder">
+<meta property="og:description" content="Watch your pitch live, find your range and voice type, and train to sing in tune. Free and private, in your browser.">
+<meta property="og:url" content="https://migabuilder.com/sing-forge.html"><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css">
+<style>
+.hidden{display:none!important}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.tabs button{border:1px solid rgba(111,209,224,.4);background:rgba(8,24,38,.6);color:var(--paper);border-radius:999px;padding:9px 14px;cursor:pointer;font:700 14.5px 'Space Grotesk'}
+.tabs button.on{background:var(--amber);color:#4A3410;border-color:var(--amber)}
+.roll{position:relative;background:#0f2236;border-radius:10px;overflow:hidden}
+canvas#roll{display:block;width:100%;height:360px}
+.now{position:absolute;right:10px;top:10px;background:rgba(8,24,38,.85);color:#fff;border-radius:10px;padding:6px 12px;text-align:center;min-width:92px}
+.now b{display:block;font:700 34px 'Space Grotesk';line-height:1.1}.now small{font:500 13px 'IBM Plex Mono';color:#cfe9ef}
+.micbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.card2{background:#fff;border:1px solid rgba(22,32,43,.14);border-radius:8px;padding:12px 14px;font-size:14.5px;line-height:1.55;margin-top:12px}
+.card2 h3{margin:0 0 6px;font:700 16px 'Space Grotesk'}
+.big{font:700 40px 'Space Grotesk';line-height:1.1}
+.meter{height:12px;background:rgba(22,32,43,.1);border-radius:6px;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;width:0;background:#4E9E73;transition:width .1s}
+.ok{background:#dff1e6;color:#1f4d33;border-radius:6px;padding:8px 10px;font-weight:600;margin:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row select{padding:8px;border:1px solid rgba(22,32,43,.28);border-radius:4px;background:#fff}
+.voices{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.voices div{border:1px solid rgba(22,32,43,.14);border-radius:6px;padding:6px 9px;font-size:13.5px}.voices div.me{border-color:#4E9E73;background:#dff1e6}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How can I find my vocal range?","acceptedAnswer":{"@type":"Answer","text":"Open the Vocal range tab, press Start, slide down to the lowest note you can sing comfortably and hold it, then up to your highest. Sing Forge shows both notes, how many octaves you cover and which voice types (bass, baritone, tenor, alto, mezzo-soprano, soprano) share that range."}},{"@type":"Question","name":"How do I learn to sing in tune?","acceptedAnswer":{"@type":"Answer","text":"Watch your pitch as a line on the notes while you sing, then practise matching single notes, singing intervals and following short melodies. Holding a note steadily on the target line trains both your ear and your voice."}},{"@type":"Question","name":"Is my voice recorded or uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. The pitch is measured in your browser from the microphone, many times a second, and nothing is recorded or sent anywhere."}},{"@type":"Question","name":"Is Sing Forge free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free with no account."}}]}</script>
+</head>
+<body>
+<nav class="tool-nav"><a href="index.html">← All tools</a><span>Sing Forge</span></nav>
+<header class="masthead"><div><h1>Sing Forge</h1><p>See your singing pitch live as a line on the notes. Find your vocal range, match notes, sing intervals and follow melodies — with a score.</p></div></header>
+<main>
+<div class="tabs" role="tablist">
+  <button type="button" data-tab="live" class="on" role="tab">〰️ Live pitch</button>
+  <button type="button" data-tab="range" role="tab">📏 Vocal range</button>
+  <button type="button" data-tab="match" role="tab">🎯 Match a note</button>
+  <button type="button" data-tab="interval" role="tab">↕️ Intervals</button>
+  <button type="button" data-tab="melody" role="tab">🎵 Melodies</button>
+</div>
+<section class="panel">
+  <div class="roll"><canvas id="roll" aria-label="Your pitch over time on a keyboard of notes"></canvas><div class="now"><b id="nowNote">–</b><small id="nowCents">sing a note</small></div></div>
+  <div class="micbar">
+    <button class="primary" type="button" id="micBtn">🎤 Start the microphone</button>
+    <label style="font-size:14px;display:flex;gap:6px;align-items:center">Note names <select id="names" style="padding:6px"><option value="en">C D E F G A B</option><option value="solf">Do Re Mi Fa Sol La Si</option></select></label>
+    <span class="muted" id="micInfo">Nothing is recorded or uploaded. Use headphones when the page plays notes.</span>
+  </div>
+
+  <div id="liveTab" class="card2"><h3>Live pitch</h3><p>Sing or hum any note. The line shows your pitch: flat lines are steady notes, and the horizontal lines are the notes of the keyboard (C notes are marked). Try sliding slowly from low to high (a “siren”) — a great warm-up.</p></div>
+
+  <div id="rangeTab" class="card2 hidden"><h3>Find your vocal range</h3>
+    <p id="rangeStep">Press <b>Start the test</b>, then sing “ah” and slide <b>down</b> to the lowest note you can sing comfortably. Hold it for a second.</p>
+    <div class="row"><button class="primary" type="button" id="rangeGo">▶ Start the test</button><button class="secondary" type="button" id="rangeNext" disabled>Next step →</button></div>
+    <div class="big" id="rangeOut" style="margin-top:10px"></div>
+    <div id="rangeTypes"></div>
+  </div>
+
+  <div id="matchTab" class="card2 hidden"><h3>Match a note</h3>
+    <p>Press <b>Play a note</b>, listen, then sing it and hold it on the line until the bar is full.</p>
+    <div class="row"><button class="primary" type="button" id="matchPlay">🔊 Play a note</button><button class="secondary" type="button" id="matchAgain">↻ Hear it again</button><label style="font-size:14px;display:flex;gap:6px;align-items:center">Notes from <select id="matchRange"><option value="auto">my range</option><option value="low">low voices (A2–A3)</option><option value="mid">middle (C3–C4)</option><option value="high">high voices (C4–C5)</option></select></label></div>
+    <div class="big" id="matchTarget" style="margin-top:8px"></div>
+    <div class="meter"><i id="matchBar"></i></div>
+    <div id="matchMsg"></div><p class="muted" id="matchScore"></p>
+  </div>
+
+  <div id="intervalTab" class="card2 hidden"><h3>Sing an interval</h3>
+    <p>You hear a starting note. Sing the note the interval names, above it. Each interval has a famous tune to help you remember it.</p>
+    <div class="row"><select id="ivSel"></select><button class="primary" type="button" id="ivPlay">🔊 Play the starting note</button><button class="secondary" type="button" id="ivHint">💡 Play the answer</button></div>
+    <div class="big" id="ivTarget" style="margin-top:8px"></div><p class="muted" id="ivTune"></p>
+    <div class="meter"><i id="ivBar"></i></div><div id="ivMsg"></div>
+  </div>
+
+  <div id="melodyTab" class="card2 hidden"><h3>Sing a melody</h3>
+    <p>Pick a tune. It is moved into your range. Press <b>Play &amp; sing</b>: the notes scroll as blocks — sing along so your line runs through them. Use headphones so the microphone only hears you.</p>
+    <div class="row"><select id="melSel"></select><label style="font-size:14px;display:flex;gap:6px;align-items:center">Speed <select id="melSpeed"><option value="0.8">Slow</option><option value="1" selected>Normal</option></select></label><label style="font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="melGuide" checked> Play the tune while I sing</label><button class="primary" type="button" id="melGo">▶ Play &amp; sing</button><button class="secondary" type="button" id="melListen">🔊 Just listen</button></div>
+    <div id="melMsg" style="margin-top:8px"></div>
+  </div>
+</section>
+<section class="panel">
+  <h2>Singing tips</h2>
+  <ul style="line-height:1.6">
+    <li><b>Warm up</b> with humming and slow sirens before high or long notes.</li>
+    <li><b>Breathe low</b>: your belly moves out when you breathe in, your shoulders stay still.</li>
+    <li><b>Listen before you sing.</b> Hum the note quietly in your head first.</li>
+    <li><b>Small, steady steps:</b> a wobbly line means the note isn't supported yet — sing a little louder and steadier rather than higher.</li>
+    <li><b>Stay in your comfortable range</b> and stop if your throat hurts. Your range grows slowly with practice.</li>
+    <li><b>Cents</b> are hundredths of a semitone. Within ±20 cents most listeners hear you as in tune.</li>
+  </ul>
+</section>
+</main>
+
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } } };
+const EN = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], SOLF = ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭', 'La', 'Si♭', 'Si'];
+const noteName = m => { const n = Math.round(m); return ($('names').value === 'solf' ? SOLF : EN)[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1); };
+const freq = m => 440 * Math.pow(2, (m - 69) / 12), midiOf = f => 69 + 12 * Math.log2(f / 440);
+$('names').value = store.get('singForgeNames', 'en');
+$('names').onchange = () => store.set('singForgeNames', $('names').value);
+
+/* ================================================================ audio in: McLeod pitch method */
+let ctx = null, an = null, buf = null, stream = null, cs = null, nsdf = null;
+async function startMic() {
+  if (stream) return true;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const src = ctx.createMediaStreamSource(stream); an = ctx.createAnalyser(); an.fftSize = 2048; src.connect(an);
+    buf = new Float32Array(an.fftSize); cs = new Float64Array(an.fftSize + 1); nsdf = new Float32Array(an.fftSize);
+    await ctx.resume();
+    $('micBtn').textContent = '⏹ Stop the microphone'; $('micInfo').textContent = 'Listening. Nothing is recorded or uploaded.';
+    return true;
+  } catch (e) { $('micInfo').textContent = 'The microphone could not start. Allow it in your browser’s site settings and try again.'; return false; }
+}
+function stopMic() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('micBtn').textContent = '🎤 Start the microphone'; $('micInfo').textContent = 'Microphone off.'; }
+$('micBtn').onclick = () => stream ? stopMic() : startMic();
+/* Returns a frequency in Hz or null. Voice range 65–1200 Hz. */
+function detect(data, sr) {
+  const N = data.length; let rms = 0, mean = 0;
+  for (let i = 0; i < N; i++) mean += data[i]; mean /= N;
+  for (let i = 0; i < N; i++) { const v = data[i] - mean; rms += v * v; } rms = Math.sqrt(rms / N);
+  if (rms < 0.008) return null;
+  cs[0] = 0; for (let i = 0; i < N; i++) { const v = data[i] - mean; cs[i + 1] = cs[i] + v * v; }
+  const minTau = Math.floor(sr / 1200), maxTau = Math.min(Math.floor(sr / 65), N - 32);
+  for (let tau = 0; tau <= maxTau + 1; tau++) { let acf = 0; const L = N - tau; for (let j = 0; j < L; j++) acf += (data[j] - mean) * (data[j + tau] - mean); const m = cs[L] + (cs[N] - cs[tau]); nsdf[tau] = m > 0 ? 2 * acf / m : 0; }
+  const peaks = []; let tau = 1; while (tau <= maxTau && nsdf[tau] > 0) tau++;
+  while (tau <= maxTau) { while (tau <= maxTau && nsdf[tau] <= 0) tau++; let best = -1, bi = -1; while (tau <= maxTau && nsdf[tau] > 0) { if (nsdf[tau] > best) { best = nsdf[tau]; bi = tau; } tau++; } if (bi >= minTau) peaks.push(bi); }
+  if (!peaks.length) return null;
+  let top = 0; peaks.forEach(p => top = Math.max(top, nsdf[p])); if (top < 0.6) return null;
+  const p = peaks.find(q => nsdf[q] >= top * 0.88), a = nsdf[p - 1], b = nsdf[p], c = nsdf[p + 1], den = a - 2 * b + c, sh = den ? 0.5 * (a - c) / den : 0;
+  return sr / (p + Math.max(-1, Math.min(1, sh)));
+}
+
+/* ================================================================ audio out: soft piano-like tone */
+function tone(m, dur, when) {
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  const t = (when || ctx.currentTime) + 0.02, o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+  o1.type = 'triangle'; o2.type = 'sine'; o1.frequency.value = freq(m); o2.frequency.value = freq(m) * 2;
+  const g2 = ctx.createGain(); g2.gain.value = 0.25; o2.connect(g2); g2.connect(g); o1.connect(g); g.connect(ctx.destination);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22, t + 0.02); g.gain.exponentialRampToValueAtTime(0.09, t + 0.3); g.gain.setValueAtTime(0.09, t + Math.max(0.3, dur - 0.08)); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+  o1.start(t); o2.start(t); o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+}
+
+/* ================================================================ piano roll */
+const cv = $('roll'), g = cv.getContext('2d');
+let view = { lo: 45, hi: 74 }, trace = [], blocks = [], cursorX = null;
+const HIST = 6; // seconds visible
+function resize() { const d = window.devicePixelRatio || 1; cv.width = cv.clientWidth * d; cv.height = cv.clientHeight * d; g.setTransform(d, 0, 0, d, 0, 0); }
+window.addEventListener('resize', resize); resize();
+function draw(now) {
+  const W = cv.clientWidth, H = cv.clientHeight, y = m => H - (m - view.lo) / (view.hi - view.lo) * H, x = t => W * 0.72 + (t - now) / HIST * W * 0.72 * 1;
+  g.fillStyle = '#0f2236'; g.fillRect(0, 0, W, H);
+  for (let m = Math.ceil(view.lo); m <= view.hi; m++) {
+    const isC = ((m % 12) + 12) % 12 === 0, black = [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
+    g.fillStyle = black ? 'rgba(255,255,255,.025)' : 'rgba(255,255,255,.06)'; g.fillRect(0, y(m + 0.5), W, (y(m - 0.5) - y(m + 0.5)) - 1);
+    if (isC || !black) { g.fillStyle = isC ? '#9fe7f2' : 'rgba(232,227,214,.45)'; g.font = (isC ? '600 ' : '') + '11px IBM Plex Mono, monospace'; g.fillText(noteName(m), 4, y(m) + 4); }
+  }
+  for (const b of blocks) { const x0 = x(b.t0), x1 = x(b.t1); if (x1 < 0 || x0 > W) continue; g.fillStyle = b.hit === true ? 'rgba(78,158,115,.75)' : b.hit === false ? 'rgba(216,96,74,.55)' : 'rgba(226,166,59,.55)'; g.fillRect(x0, y(b.m + 0.5), x1 - x0 - 2, y(b.m - 0.5) - y(b.m + 0.5)); g.fillStyle = '#16202b'; g.font = '600 11px IBM Plex Mono'; if (x1 - x0 > 28) g.fillText(noteName(b.m), x0 + 3, y(b.m) + 4); }
+  if (target != null) { g.strokeStyle = '#E2A63B'; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(0, y(target)); g.lineTo(W, y(target)); g.stroke(); g.setLineDash([]); }
+  g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(x(now), 0); g.lineTo(x(now), H); g.stroke();
+  g.lineWidth = 3.5; g.lineJoin = 'round'; g.strokeStyle = '#6FD1E0'; g.beginPath(); let pen = false, prev = null;
+  for (const p of trace) { if (p.m == null || (prev && p.t - prev.t > 0.15) || (prev && Math.abs(p.m - prev.m) > 3)) { pen = false; prev = p.m == null ? null : p; if (p.m == null) continue; } const X = x(p.t), Y = y(p.m); if (X < 0) { prev = p; continue; } if (pen) g.lineTo(X, Y); else g.moveTo(X, Y); pen = true; prev = p; }
+  g.stroke();
+}
+
+/* ================================================================ main loop */
+let target = null, last = [], heldMidi = null;
+function tick() {
+  const now = performance.now() / 1000;
+  let m = null;
+  if (stream && an) {
+    an.getFloatTimeDomainData(buf);
+    const f = detect(buf, ctx.sampleRate);
+    if (f) { const mm = midiOf(f); last.push(mm); if (last.length > 5) last.shift(); const med = [...last].sort((a, b) => a - b)[last.length >> 1]; m = Math.abs(med - mm) < 1 ? mm : med; }
+    else last = [];
+  }
+  trace.push({ t: now, m }); while (trace.length && trace[0].t < now - HIST * 1.2) trace.shift();
+  heldMidi = m;
+  if (m != null) {
+    $('nowNote').textContent = noteName(m);
+    const c = Math.round((m - Math.round(m)) * 100); $('nowCents').textContent = (c > 0 ? '+' : '') + c + ' cents';
+    if (m < view.lo + 2 || m > view.hi - 2) { const mid = Math.round(m); view = { lo: mid - 14, hi: mid + 14 }; }
+  } else if (!stream) { $('nowNote').textContent = '–'; $('nowCents').textContent = 'start the microphone'; }
+  exercise(now, m);
+  draw(now);
+  requestAnimationFrame(tick);
+}
+
+/* ================================================================ exercises */
+let tab = 'live', ex = null;
+const myRange = () => store.get('singForgeRange', null);
+function centre() { const r = myRange(); return r ? Math.round((r.lo + r.hi) / 2) : 57; }
+function exercise(now, m) {
+  if (!ex) return;
+  if (ex.kind === 'range') {
+    if (m == null) { ex.stable = 0; return; }
+    if (ex.prev != null && Math.abs(m - ex.prev) < 0.4) ex.stable += 1; else ex.stable = 0; ex.prev = m;
+    if (ex.stable >= 20) { // held ~⅓ s
+      if (ex.step === 'low' && (ex.lo == null || m < ex.lo)) ex.lo = m;
+      if (ex.step === 'high' && (ex.hi == null || m > ex.hi)) ex.hi = m;
+      $('rangeOut').textContent = ex.step === 'low' ? 'Lowest: ' + noteName(ex.lo) : 'Highest: ' + noteName(ex.hi);
+      $('rangeNext').disabled = false;
+    }
+    return;
+  }
+  if (ex.kind === 'hold') {
+    const ok = m != null && Math.abs(m - ex.m) < 0.5;
+    if (ok) { ex.n++; ex.err.push(Math.abs(m - ex.m) * 100); } else if (m != null && Math.abs(m - ex.m) >= 0.5) ex.n = Math.max(0, ex.n - 2);
+    const bar = $(ex.bar); bar.style.width = Math.min(100, ex.n / 60 * 100) + '%';
+    if (m != null && !ok) $(ex.msg).innerHTML = '<span class="muted">' + (m < ex.m ? '⬆ A little higher' : '⬇ A little lower') + ' — you are on ' + noteName(m) + '.</span>';
+    if (ex.n >= 60) {
+      const avg = Math.round(ex.err.slice(-60).reduce((a, b) => a + b, 0) / 60);
+      $(ex.msg).innerHTML = '<div class="ok">✅ In tune! Average ' + avg + ' cents off' + (avg <= 15 ? ' — excellent.' : avg <= 30 ? ' — good.' : '.') + '</div>';
+      const done = ex.onDone; ex = null; target = null; if (window.MigaUsage) MigaUsage.action('sing'); if (done) done(avg);
+    }
+    return;
+  }
+  if (ex.kind === 'melody') {
+    for (const b of blocks) if (now >= b.t0 + 0.08 && now <= b.t1 - 0.05) { b.n = (b.n || 0) + 1; if (m != null && Math.abs(m - b.m) < 0.5) b.h = (b.h || 0) + 1; }
+    for (const b of blocks) if (b.hit === undefined && now > b.t1) b.hit = (b.h || 0) / Math.max(1, b.n || 1) >= 0.5;
+    if (now > ex.end) {
+      const hits = blocks.filter(b => b.hit).length, sc = Math.round(hits / blocks.length * 100);
+      $('melMsg').innerHTML = '<div class="ok">🎵 ' + hits + ' of ' + blocks.length + ' notes in tune — score ' + sc + '%.</div>' + (sc < 60 ? '<p class="muted">Try “Just listen” first, then Slow speed.</p>' : '');
+      const best = store.get('singForgeBest', {}); if (!best[ex.name] || sc > best[ex.name]) { best[ex.name] = sc; store.set('singForgeBest', best); }
+      if (window.MigaUsage) MigaUsage.action('melody');
+      ex = null;
+    }
+  }
+}
+/* range test */
+const VOICES = [['Bass', 40, 64], ['Baritone', 45, 69], ['Tenor', 48, 72], ['Alto', 53, 77], ['Mezzo-soprano', 57, 81], ['Soprano', 60, 84]];
+$('rangeGo').onclick = async () => { if (!(await startMic())) return; ex = { kind: 'range', step: 'low', stable: 0 }; $('rangeStep').innerHTML = 'Sing “ah” and slide <b>down</b> to your <b>lowest</b> comfortable note. Hold it. Then press <b>Next step</b>.'; $('rangeOut').textContent = 'Listening…'; $('rangeNext').disabled = true; $('rangeTypes').innerHTML = ''; };
+$('rangeNext').onclick = () => {
+  if (!ex || ex.kind !== 'range') return;
+  if (ex.step === 'low') { ex.step = 'high'; ex.stable = 0; $('rangeStep').innerHTML = 'Now slide <b>up</b> to your <b>highest</b> comfortable note (not a squeak) and hold it. Then press <b>Next step</b>.'; $('rangeOut').textContent = 'Listening…'; $('rangeNext').disabled = true; return; }
+  const lo = Math.round(ex.lo), hi = Math.round(ex.hi); ex = null;
+  if (!(hi > lo)) { $('rangeOut').textContent = 'Try again — the high note should be above the low one.'; return; }
+  store.set('singForgeRange', { lo, hi });
+  showRange();
+};
+function showRange() {
+  const r = myRange(); if (!r) return;
+  const span = r.hi - r.lo, oct = (span / 12).toFixed(1);
+  $('rangeOut').textContent = noteName(r.lo) + ' – ' + noteName(r.hi) + ' · ' + oct + ' octaves';
+  const fit = VOICES.map(([n, a, b]) => ({ n, a, b, f: Math.max(0, Math.min(b, r.hi) - Math.max(a, r.lo)) / (b - a) }));
+  const bestF = Math.max(...fit.map(v => v.f));
+  $('rangeStep').innerHTML = 'Your comfortable range is shown below. Voice types closest to it are highlighted — sing songs written for them, or move songs into your key.';
+  $('rangeTypes').innerHTML = '<div class="voices">' + fit.map(v => '<div class="' + (v.f >= bestF - 0.08 && v.f > 0.4 ? 'me' : '') + '"><b>' + v.n + '</b><br>' + noteName(v.a) + ' – ' + noteName(v.b) + '</div>').join('') + '</div><p class="muted">Typical ranges; your voice type also depends on tone colour, not only range. Ranges grow with practice.</p>';
+  view = { lo: r.lo - 4, hi: r.hi + 4 };
+}
+/* match */
+let matchStats = { n: 0, sum: 0 };
+function matchPool() { const v = $('matchRange').value, r = myRange(); if (v === 'low') return [45, 57]; if (v === 'mid') return [48, 60]; if (v === 'high') return [60, 72]; return r ? [r.lo + 2, r.hi - 2] : [48, 64]; }
+$('matchPlay').onclick = async () => {
+  if (!(await startMic())) return;
+  const [a, b] = matchPool(), m = a + Math.floor(Math.random() * Math.max(1, b - a + 1));
+  target = m; view = { lo: m - 12, hi: m + 12 }; tone(m, 1.4);
+  $('matchTarget').textContent = noteName(m); $('matchMsg').innerHTML = '<span class="muted">Now sing it…</span>';
+  ex = { kind: 'hold', m, n: -50, err: [], bar: 'matchBar', msg: 'matchMsg', onDone: avg => { matchStats.n++; matchStats.sum += avg; $('matchScore').textContent = matchStats.n + ' notes matched · average ' + Math.round(matchStats.sum / matchStats.n) + ' cents off.'; } };
+};
+$('matchAgain').onclick = () => { if (target != null) tone(target, 1.4); };
+/* intervals */
+const INTERVALS = [['Major second', 2, 'Happy Birthday (“Hap-py”)'], ['Major third', 4, 'Oh When the Saints (“Oh when”)'], ['Perfect fourth', 5, 'Here Comes the Bride / Amazing Grace'], ['Perfect fifth', 7, 'Twinkle Twinkle (“Twin-kle, twin-kle”)'], ['Major sixth', 9, 'My Bonnie Lies over the Ocean (“My Bon-”)'], ['Octave', 12, 'Somewhere over the Rainbow (“Some-where”)'], ['Minor third', 3, 'Greensleeves (“A-las”)']];
+$('ivSel').innerHTML = INTERVALS.map((v, i) => '<option value="' + i + '">' + v[0] + ' up</option>').join('');
+let ivStart = null;
+$('ivPlay').onclick = async () => {
+  if (!(await startMic())) return;
+  const iv = INTERVALS[+$('ivSel').value], c = centre(), start = c - 4 + Math.floor(Math.random() * 3) - Math.floor(iv[1] / 2);
+  ivStart = start; const goal = start + iv[1];
+  tone(start, 1.2); target = goal; view = { lo: start - 6, hi: goal + 6 };
+  $('ivTarget').textContent = noteName(start) + ' → ?'; $('ivTune').textContent = 'Remember it with: ' + iv[2];
+  $('ivMsg').innerHTML = '<span class="muted">Sing the note a ' + iv[0].toLowerCase() + ' above (the dashed line)…</span>';
+  ex = { kind: 'hold', m: goal, n: -40, err: [], bar: 'ivBar', msg: 'ivMsg', onDone: () => { $('ivTarget').textContent = noteName(start) + ' → ' + noteName(goal); } };
+};
+$('ivHint').onclick = () => { if (ivStart == null) return; const iv = INTERVALS[+$('ivSel').value]; tone(ivStart, 0.7); tone(ivStart + iv[1], 1.1, ctx.currentTime + 0.75); };
+/* melodies: [semitones from tonic, beats] — public-domain folk tunes */
+const MELODIES = {
+  'Major scale (do re mi)': [[0, 1], [2, 1], [4, 1], [5, 1], [7, 1], [9, 1], [11, 1], [12, 2], [11, 1], [9, 1], [7, 1], [5, 1], [4, 1], [2, 1], [0, 2]],
+  'Twinkle, Twinkle, Little Star': [[0, 1], [0, 1], [7, 1], [7, 1], [9, 1], [9, 1], [7, 2], [5, 1], [5, 1], [4, 1], [4, 1], [2, 1], [2, 1], [0, 2]],
+  'Ode to Joy (Beethoven)': [[4, 1], [4, 1], [5, 1], [7, 1], [7, 1], [5, 1], [4, 1], [2, 1], [0, 1], [0, 1], [2, 1], [4, 1], [4, 1.5], [2, 0.5], [2, 2]],
+  'Frère Jacques': [[0, 1], [2, 1], [4, 1], [0, 1], [0, 1], [2, 1], [4, 1], [0, 1], [4, 1], [5, 1], [7, 2], [4, 1], [5, 1], [7, 2]],
+  'Row, Row, Row Your Boat': [[0, 1.5], [0, 1.5], [0, 1], [2, 0.5], [4, 1.5], [4, 1], [2, 0.5], [4, 1], [5, 0.5], [7, 3]],
+  'Mary Had a Little Lamb': [[4, 1], [2, 1], [0, 1], [2, 1], [4, 1], [4, 1], [4, 2], [2, 1], [2, 1], [2, 2], [4, 1], [7, 1], [7, 2]]
+};
+$('melSel').innerHTML = Object.keys(MELODIES).map(k => '<option>' + esc(k) + '</option>').join('');
+function melody(play, sing) {
+  const name = $('melSel').value, notes = MELODIES[name], hiStep = Math.max(...notes.map(n => n[0]));
+  const r = myRange(), tonic = r ? Math.max(r.lo + 1, Math.min(r.hi - hiStep - 1, Math.round((r.lo + r.hi) / 2 - hiStep / 2))) : 55;
+  const beat = 0.6 / +$('melSpeed').value, t0 = performance.now() / 1000 + 2.4;
+  blocks = []; let t = t0;
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  const audio0 = ctx.currentTime + 2.4;
+  for (let k = 0; k < 4; k++) tone(tonic + 12, 0.08, ctx.currentTime + 0.6 * k); // count-in clicks
+  notes.forEach(([s, b]) => { const d = b * beat; blocks.push({ m: tonic + s, t0: t, t1: t + d }); if (play) tone(tonic + s, d * 0.95, audio0 + (t - t0)); t += d; });
+  view = { lo: tonic - 5, hi: tonic + hiStep + 5 }; target = null;
+  if (sing) ex = { kind: 'melody', end: t + 0.3, name }; else ex = null;
+  $('melMsg').innerHTML = sing ? '<span class="muted">Count-in: 1 – 2 – 3 – 4, then sing along with the blocks…</span>' : '<span class="muted">Listen and watch the blocks.</span>';
+}
+$('melGo').onclick = async () => { if (!(await startMic())) return; melody($('melGuide').checked, true); };
+$('melListen').onclick = () => melody(true, false);
+
+/* ================================================================ tabs + start */
+function setTab(t) {
+  tab = t; ex = null; target = null; blocks = [];
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  ['live', 'range', 'match', 'interval', 'melody'].forEach(k => $(k + 'Tab').classList.toggle('hidden', k !== t));
+  if (t === 'range') showRange();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+if (myRange()) { const r = myRange(); view = { lo: r.lo - 4, hi: r.hi + 4 }; }
+requestAnimationFrame(tick);
+window.SingForge = { detect: (d, sr) => { cs = new Float64Array(d.length + 1); nsdf = new Float32Array(d.length); return detect(d, sr); }, setTab, noteName };
+})();
+</script>
+<script src="tutorials.js" defer></script>
+</body>
+</html>
