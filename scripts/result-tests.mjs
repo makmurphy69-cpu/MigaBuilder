@@ -1135,6 +1135,51 @@ test('coloring-forge: the picture library makes pages without AI (hand-drawn, bo
   expect(magic(png.buf, 0x89, 0x50, 0x4E, 0x47) && png.buf.length > 20000, 'the page PNG is wrong: ' + png.name);
 });
 
+test('chess-forge: lessons and puzzles are solvable, the coach answers and the game downloads as PGN', 'chess-forge.html', async (page) => {
+  // Every lesson exercise and puzzle has a legal answer that does what it promises.
+  const bad = await page.evaluate(() => window.ChessForge.verify());
+  expect(bad.length === 0, 'puzzles or lessons without a working answer: ' + bad.join(', '));
+  await page.click('[data-tab="puzzles"]');
+  const pz = await page.$$eval('#pzGrid button', b => b.length);
+  expect(pz >= 15, 'too few puzzles: ' + pz);
+  await page.click('[data-tab="play"]');
+  await page.selectOption('#gLevel', '3'); await page.selectOption('#gColor', 'w'); await page.click('#newGame');
+  const tap = async sq => { await page.locator('#playBoard').scrollIntoViewIfNeeded(); await page.evaluate(() => document.getElementById('playBoard').scrollIntoView({ block: 'center' })); const r = await page.locator('#playBoard').boundingBox(); const f = 'abcdefgh'.indexOf(sq[0]), k = +sq[1] - 1; await page.mouse.click(r.x + (f + 0.5) * r.width / 8, r.y + (7 - k + 0.5) * r.height / 8); };
+  await tap('e2'); await tap('e4');
+  await page.waitForFunction(() => window.ChessForge.game.moves.length >= 2, null, { timeout: 90000 });
+  await page.click('#adviceBtn'); await page.waitForFunction(() => /Best move/.test(document.getElementById('coach').textContent), null, { timeout: 90000 });
+  await page.click('#feedbackBtn'); await page.waitForFunction(() => /Best move|Good|Inaccuracy|Mistake|Blunder/.test(document.querySelector('#coach .rate')?.textContent || ''), null, { timeout: 90000 });
+  const out = await downloadOf(page, () => page.click('#pgnBtn'));
+  const pgn = out.buf.toString('utf8');
+  expect(out.name === 'chess-forge-game.pgn', 'unexpected file name ' + out.name);
+  expect(/\[White "You"\]/.test(pgn) && /1\. e4 /.test(pgn), 'the PGN is missing the header or the first move: ' + pgn.slice(0, 200));
+  const back = await page.evaluate(t => { const c = new window.Chess(); return c.load_pgn(t) ? c.history().length : -1; }, pgn);
+  expect(back >= 2, 'the PGN cannot be read back');
+});
+
+test('circuit-forge: the solver gets Ohm\'s law right, and the circuit saves as JSON and PNG', 'circuit-forge.html', async (page) => {
+  const r = await page.evaluate(() => { const C = window.CircuitForge; C.loadParts(C.EXAMPLES['LED with a resistor']); const led = C.parts.find(p => p.type === 'led'); const res = C.parts.find(p => p.type === 'resistor'); return { led: C.sim.I.get(led.id).i, res: C.sim.I.get(res.id).v }; });
+  expect(Math.abs(r.led - 0.01505) < 0.0003, 'LED current should be about 15.05 mA, got ' + (r.led * 1000).toFixed(2));
+  const sp = await page.evaluate(() => { const C = window.CircuitForge; C.loadParts(C.EXAMPLES['Two bulbs in series']); return C.parts.filter(p => p.type === 'bulb').map(p => C.sim.I.get(p.id).v); });
+  expect(sp.length === 2 && Math.abs(Math.abs(sp[0]) - Math.abs(sp[1])) < 0.01 && Math.abs(sp[0]) > 4 && Math.abs(sp[0]) < 4.6, 'series bulbs should share the voltage: ' + sp);
+  const js = await downloadOf(page, () => page.click('#saveBtn'));
+  const j = JSON.parse(js.buf.toString('utf8'));
+  expect(js.name === 'my-circuit.json' && j.app === 'circuit-forge' && j.parts.length === 7, 'the saved circuit is wrong');
+  const png = await downloadOf(page, () => page.click('#pngBtn'));
+  expect(png.name === 'my-circuit.png' && png.buf.slice(1, 4).toString() === 'PNG' && png.buf.length > 5000, 'the PNG is missing or empty');
+});
+
+test('graph-forge: formulas, key points and the PNG download', 'graph-forge.html', async (page) => {
+  const v = await page.evaluate(() => window.GraphForge.parse('(x-1)(x+2) + 2sin(pi/2)').f({ x: 2, a: 1, b: 1, c: 0, d: 1 }));
+  expect(Math.abs(v - 6) < 1e-9, 'formula evaluated wrong: ' + v);
+  await page.fill('#fnList input >> nth=0', 'x^2 - 2'); await page.fill('#fnList input >> nth=1', '');
+  await page.waitForTimeout(300);
+  const zeros = await page.evaluate(() => window.GraphForge.points.filter(p => p.kind === 'zero').map(p => p.x).sort((a, b) => a - b));
+  expect(zeros.length === 2 && Math.abs(zeros[0] + Math.SQRT2) < 1e-6 && Math.abs(zeros[1] - Math.SQRT2) < 1e-6, 'zeros of x^2-2 should be ±1.4142: ' + zeros);
+  const png = await downloadOf(page, () => page.click('#pngBtn'));
+  expect(png.name === 'graph.png' && png.buf.slice(1, 4).toString() === 'PNG' && png.buf.length > 5000, 'the PNG is missing or empty');
+});
+
 test('go-forge: every lesson can be solved, the coach reviews a move and the game downloads as SGF', 'go-forge.html', async (page) => {
   const bad = await page.evaluate(() => window.__goForge.verifyLessons());
   expect(bad.length === 0, 'lessons without a working answer: ' + bad.join(', '));

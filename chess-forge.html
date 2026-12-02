@@ -810,7 +810,19 @@ const sp = store.get('chessForgePuzzle', ['mate', 0]); openPuzzle(sp[0] === 'min
 render();
 setTab(store.get('chessForgeTab', 'learn'));
 if (game && !game.result && playChess.turn() !== game.user) maybeComputer();
-window.ChessForge = { newGame, setTab, get game() { return game; } };
+/* Used by the result test: every puzzle answer must mate, every lesson answer must be legal and do what it says. */
+function verify() {
+  const bad = [];
+  PUZZLES.forEach(p => { const c = new Chess(p[1]), m = uciToMove(c, p[2]); if (!m) { bad.push(p[0]); return; } c.move(m); if (!c.in_checkmate()) bad.push(p[0]); });
+  LESSONS.forEach(L => L.ex.forEach((ex, k) => {
+    let ok;
+    if (ex.sol) ok = ex.sol.every(u => !!uciToMove(new Chess(ex.fen), u));
+    else { const c = new Chess(ex.fen); ok = c.moves({ verbose: true }).some(m => { c.move(m); const r = ex.type === 'mate' ? c.in_checkmate() : c.in_check(); c.undo(); return r; }); }
+    if (!ok) bad.push(L.title + ' ' + (k + 1));
+  }));
+  return bad;
+}
+window.ChessForge = { newGame, setTab, verify, get game() { return game; } };
 })();
 </script>
 <script src="tutorials.js" defer></script>
