@@ -702,7 +702,7 @@ function feedbackHtml(rv) {
   if (played) h += '<p>' + esc(describe(before, played)) + '</p>';
   if (rv.rate >= 2 && rv.reply) {
     const aft = new Chess(rv.fen); aft.move(played); const rep = uciToMove(aft, rv.reply);
-    if (rep) h += '<p>The problem: your opponent can answer <b>' + esc(rep.san) + '</b>' + (rep.san.includes('#') ? ', checkmate.' : rep.captured ? ' and win your ' + NAMES[rep.captured] + ' on ' + rep.to + '.' : '.') + '</p>';
+    if (rep && (rep.san.includes('#') || rep.captured)) h += '<p>The problem: your opponent can answer <b>' + esc(rep.san) + '</b>' + (rep.san.includes('#') ? ', checkmate.' : ' and win your ' + NAMES[rep.captured] + ' on ' + rep.to + '.') + '</p>';
   }
   if (best && rv.rate >= 1 && best.from + best.to !== rv.playedUci) h += '<p>Better was <b>' + esc(best.san) + '</b> (green arrow): ' + esc(describe(before, best)) + '</p>';
   h += '<p class="muted">' + esc(evalWords(rv.afterCp, null, me)) + '</p>';
