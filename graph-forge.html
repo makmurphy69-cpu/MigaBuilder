@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#081826"><script src="/sw-register.js" defer></script><script src="/web-analytics.js" defer></script><script src="usage-counter.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free online graphing calculator with sliders and lessons — Graph Forge | MigaBuilder</title>
+<meta name="description" content="Type a formula and see its graph. Drag sliders to change a, b and c and watch the curve move, find zeros, turning points and intersections, read a table of values, and learn lines, parabolas, sine waves and exponentials with match-the-graph challenges. Free, no signup, runs in your browser.">
+<link rel="canonical" href="https://migabuilder.com/graph-forge.html">
+<meta property="og:image" content="https://videos.migabuilder.com/graph-forge.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Graph Forge — graphing calculator with sliders and lessons | MigaBuilder">
+<meta property="og:description" content="Plot functions, drag sliders, find zeros and turning points, and learn with match-the-graph challenges. Free, in your browser.">
+<meta property="og:url" content="https://migabuilder.com/graph-forge.html"><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css">
+<style>
+.hidden{display:none!important}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.tabs button{border:1px solid rgba(111,209,224,.4);background:rgba(8,24,38,.6);color:var(--paper);border-radius:999px;padding:9px 16px;cursor:pointer;font:700 15px 'Space Grotesk'}
+.tabs button.on{background:var(--amber);color:#4A3410;border-color:var(--amber)}
+.gf{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+.gf>*{min-width:0}
+.plot{position:relative;background:#fff;border:1px solid rgba(22,32,43,.15);border-radius:8px;overflow:hidden}
+canvas#cv{display:block;width:100%;height:520px;touch-action:none;cursor:grab}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}
+.zoom button{width:36px;height:36px;border:1px solid rgba(22,32,43,.25);background:#fff;border-radius:6px;font:700 18px 'IBM Plex Sans';cursor:pointer;color:var(--ink)}
+.readout{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.92);border:1px solid rgba(22,32,43,.15);border-radius:6px;padding:4px 8px;font:500 13px 'IBM Plex Mono'}
+.fn{display:flex;gap:6px;align-items:center;margin:0 0 6px}
+.fn .sw{width:14px;height:14px;border-radius:50%;flex:none;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.fn .sw.off{opacity:.25}
+.fn span.y{font:600 15px 'IBM Plex Mono'}
+.fn input{flex:1;min-width:0;padding:8px;border:1px solid rgba(22,32,43,.28);border-radius:4px;font:500 15px 'IBM Plex Mono'}
+.fn input.bad{border-color:#d8604a;background:#fff4f2}
+.fn button{border:none;background:none;cursor:pointer;font-size:16px;color:rgba(22,32,43,.6)}
+.slider{display:grid;grid-template-columns:24px 1fr 62px 30px;gap:6px;align-items:center;margin:4px 0;font:600 14px 'IBM Plex Mono'}
+.slider input[type=number]{width:100%;padding:4px;border:1px solid rgba(22,32,43,.28);border-radius:4px;font:500 13px 'IBM Plex Mono'}
+.slider button{border:1px solid rgba(22,32,43,.2);background:#fff;border-radius:4px;cursor:pointer;padding:2px 0}
+.card{background:#fff;border:1px solid rgba(22,32,43,.14);border-radius:8px;padding:10px 12px;font-size:14.5px;line-height:1.5;margin:0 0 10px}
+.card h3{margin:0 0 6px;font:700 15px 'Space Grotesk'}
+.keys{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.keys button{padding:5px 8px;border:1px solid rgba(22,32,43,.2);background:#f6f4ee;border-radius:4px;cursor:pointer;font:500 13px 'IBM Plex Mono';color:var(--ink)}
+.points{font:500 13px 'IBM Plex Mono';line-height:1.7;max-height:220px;overflow:auto}
+.points b{font-family:'IBM Plex Sans'}
+table.vals{border-collapse:collapse;width:100%;font:500 13px 'IBM Plex Mono'}table.vals td,table.vals th{border:1px solid rgba(22,32,43,.12);padding:3px 6px;text-align:right}table.vals th{background:#f6f4ee}
+.lessons{display:flex;flex-direction:column;gap:4px}
+.lessons button{text-align:left;padding:8px 10px;border:1px solid rgba(22,32,43,.15);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink);font:600 14px 'IBM Plex Sans';display:flex;gap:8px}
+.lessons button.on{border-color:var(--navy);background:#eef4fa}.lessons .ck{width:22px;flex:none;text-align:center}
+.msg{padding:8px 10px;border-radius:6px;margin:8px 0;font-size:14px;background:rgba(14,42,71,.06)}.msg.ok{background:#dff1e6;color:#1f4d33}
+@media(max-width:900px){.gf{grid-template-columns:1fr}.gf .left{order:2}canvas#cv{height:270px}.gf>div:last-child{position:sticky;top:0;z-index:5;background:var(--paper,#EDEAE0);padding-bottom:4px}.gf>div:last-child .actions{gap:4px;margin-top:4px!important}.gf>div:last-child .actions button{padding:6px 9px;font-size:12.5px}.gf>div:last-child .actions label{font-size:12px!important}.readout{font-size:11px;padding:2px 6px}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I graph a function online?","acceptedAnswer":{"@type":"Answer","text":"Type the formula after y =, for example 2x + 1, x^2 - 3 or sin(x). The graph appears at once. Use letters a, b, c or d in the formula to get sliders you can drag."}},{"@type":"Question","name":"Can Graph Forge find zeros and turning points?","acceptedAnswer":{"@type":"Answer","text":"Yes. Under Key points it lists where each graph crosses the axes, its highest and lowest points (turning points) and where two graphs meet. Tap a point to jump to it on the graph."}},{"@type":"Question","name":"Which functions can I use?","acceptedAnswer":{"@type":"Answer","text":"+ − × ÷ and powers (^), brackets, sqrt, abs, sin, cos, tan, asin, acos, atan, ln, log, exp, floor, ceil, round, and the numbers pi and e. You can write 2x or 3sin(x) without a times sign."}},{"@type":"Question","name":"Is Graph Forge free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free with no account, and it runs entirely in your browser."}}]}</script>
+</head>
+<body>
+<nav class="tool-nav"><a href="index.html">← All tools</a><span>Graph Forge</span></nav>
+<header class="masthead"><div><h1>Graph Forge</h1><p>Type a formula and see its graph. Drag sliders to watch the curve move, find zeros and turning points, and learn how lines, parabolas and waves work.</p></div></header>
+<main>
+<div class="tabs" role="tablist">
+  <button type="button" data-tab="graph" class="on" role="tab">📈 Graph</button>
+  <button type="button" data-tab="learn" role="tab">🎓 Learn &amp; match</button>
+</div>
+<section class="panel">
+  <div class="gf">
+    <div class="left">
+      <div id="learnBox" class="hidden">
+        <div class="card"><h3>Lessons</h3><div class="lessons" id="lessonList"></div></div>
+        <div class="card" id="lessonCard"></div>
+      </div>
+      <div class="card"><h3>Functions</h3>
+        <div id="fnList"></div>
+        <div class="actions" style="margin-top:4px"><button class="secondary" type="button" id="addFn">+ Add a function</button></div>
+        <div class="keys" id="keys"></div>
+      </div>
+      <div class="card" id="sliderCard"><h3>Sliders</h3><div id="sliders"></div><p class="muted" id="sliderHint" style="margin:4px 0 0;font-size:13px">Use a, b, c or d in a formula to get a slider.</p></div>
+      <div class="card"><h3>Key points</h3><div class="points" id="points"></div></div>
+      <div class="card"><h3>Table of values</h3>
+        <div class="row" style="display:flex;gap:6px;align-items:center;font-size:13px;margin-bottom:6px">from <input type="number" id="tFrom" value="-3" style="width:60px;padding:4px"> to <input type="number" id="tTo" value="3" style="width:60px;padding:4px"> step <input type="number" id="tStep" value="1" style="width:60px;padding:4px" min="0.01" step="0.5"></div>
+        <div style="max-height:220px;overflow:auto"><table class="vals" id="vals"></table></div>
+      </div>
+    </div>
+    <div>
+      <div class="plot">
+        <canvas id="cv" aria-label="Graph"></canvas>
+        <div class="zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zHome" aria-label="Reset view" style="font-size:15px">⌂</button></div>
+        <div class="readout" id="readout">Drag to move · pinch or scroll to zoom · tap a curve</div>
+      </div>
+      <div class="actions" style="margin-top:8px">
+        <button class="secondary" type="button" id="pngBtn">⬇ Picture (PNG)</button>
+        <button class="secondary" type="button" id="linkBtn">🔗 Copy link</button>
+        <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="optGrid" checked> Grid</label>
+        <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="optPts" checked> Mark key points</label>
+        <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="optRad" checked> Radians</label>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="panel">
+  <h2>How to type formulas</h2>
+  <div class="lesson-text" style="line-height:1.6">
+    <p><code>2x + 1</code> · <code>x^2 - 4</code> · <code>(x-1)(x+2)</code> · <code>sqrt(x)</code> · <code>abs(x)</code> · <code>sin(x)</code> · <code>2^x</code> · <code>ln(x)</code> · <code>1/x</code> · <code>a*x^2 + b*x + c</code></p>
+    <p>Write <b>^</b> for a power, <b>*</b> or nothing for times (<code>3x</code> means 3 × x), and brackets for anything you want worked out first. Functions: sqrt, cbrt, abs, sin, cos, tan, asin, acos, atan, ln, log (base 10), exp, floor, ceil, round, sign. Numbers: pi, e.</p>
+    <p><b>Letters a, b, c and d</b> become sliders. Try <code>a*sin(b*x)</code> and drag them — the best way to see what each number in a formula does.</p>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } } };
+const COLORS = ['#2f7bbf', '#d8604a', '#2f9e5b', '#8e5cc9', '#E2A63B', '#1aa3a8'];
+const PARAMS = ['a', 'b', 'c', 'd'];
+
+/* ================================================================ formula parser (safe: builds a function tree, no eval) */
+const FUNCS = { sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, sin: x => Math.sin(ang(x)), cos: x => Math.cos(ang(x)), tan: x => Math.tan(ang(x)), asin: x => unang(Math.asin(x)), acos: x => unang(Math.acos(x)), atan: x => unang(Math.atan(x)), ln: Math.log, log: Math.log10, exp: Math.exp, floor: Math.floor, ceil: Math.ceil, round: Math.round, sign: Math.sign };
+const ang = x => $('optRad').checked ? x : x * Math.PI / 180, unang = x => $('optRad').checked ? x : x * 180 / Math.PI;
+function tokenize(s) {
+  s = s.replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3').toLowerCase();
+  const out = []; let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (/[0-9.]/.test(c)) { let j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++; if (s[j] === 'e' && /[-+0-9]/.test(s[j + 1] || '') && !/[a-z]/.test(s[j + 2] || '')) { j += 2; while (j < s.length && /[0-9]/.test(s[j])) j++; } const v = parseFloat(s.slice(i, j)); if (isNaN(v)) throw new Error('Bad number'); out.push({ t: 'num', v }); i = j; continue; }
+    if (/[a-z]/.test(c)) {
+      let j = i; while (j < s.length && /[a-z]/.test(s[j])) j++;
+      let w = s.slice(i, j);
+      // split runs like "ax" or "xsin" into names
+      while (w) {
+        const f = Object.keys(FUNCS).concat(['pi']).sort((a, b) => b.length - a.length).find(k => w.startsWith(k));
+        if (f) { out.push(f === 'pi' ? { t: 'num', v: Math.PI } : { t: 'fn', v: f }); w = w.slice(f.length); }
+        else if (w[0] === 'e') { out.push({ t: 'num', v: Math.E }); w = w.slice(1); }
+        else if (w[0] === 'x' || PARAMS.includes(w[0])) { out.push({ t: 'var', v: w[0] }); w = w.slice(1); }
+        else throw new Error('Unknown name “' + w + '”');
+      }
+      i = j; continue;
+    }
+    if ('+-*/^(),'.includes(c)) { out.push({ t: c }); i++; continue; }
+    throw new Error('Unexpected “' + c + '”');
+  }
+  // implicit multiplication: 2x, 2(…), )(, x(…), )x, 2sin
+  const res = [];
+  for (let k = 0; k < out.length; k++) {
+    const a = res[res.length - 1], b = out[k];
+    if (a && (a.t === 'num' || a.t === 'var' || a.t === ')') && (b.t === 'num' || b.t === 'var' || b.t === 'fn' || b.t === '(')) res.push({ t: '*' });
+    res.push(b);
+  }
+  return res;
+}
+function parse(src) {
+  const tk = tokenize(src); let p = 0;
+  const peek = () => tk[p], eat = t => { if (!tk[p] || tk[p].t !== t) throw new Error(t === ')' ? 'A bracket is not closed' : 'Expected ' + t); return tk[p++]; };
+  function expr() { let n = term(); while (peek() && (peek().t === '+' || peek().t === '-')) { const o = tk[p++].t, r = term(); const l = n; n = o === '+' ? v => l(v) + r(v) : v => l(v) - r(v); } return n; }
+  function term() { let n = unary(); while (peek() && (peek().t === '*' || peek().t === '/')) { const o = tk[p++].t, r = unary(); const l = n; n = o === '*' ? v => l(v) * r(v) : v => l(v) / r(v); } return n; }
+  function unary() { if (peek() && peek().t === '-') { p++; const n = unary(); return v => -n(v); } if (peek() && peek().t === '+') { p++; return unary(); } return power(); }
+  function power() { const b = atom(); if (peek() && peek().t === '^') { p++; const e = unary(); return v => { const x = b(v), y = e(v); if (x < 0 && !Number.isInteger(y)) { const q = 1 / y; if (Number.isInteger(Math.round(q)) && Math.abs(q - Math.round(q)) < 1e-9 && Math.round(q) % 2) return -Math.pow(-x, y); } return Math.pow(x, y); }; } return b; }
+  function atom() {
+    const t = tk[p++]; if (!t) throw new Error('The formula ends too early');
+    if (t.t === 'num') return () => t.v;
+    if (t.t === 'var') return v => v[t.v];
+    if (t.t === '(') { const n = expr(); eat(')'); return n; }
+    if (t.t === 'fn') { const f = FUNCS[t.v]; let arg; if (peek() && peek().t === '(') { p++; arg = expr(); eat(')'); } else arg = power(); return v => f(arg(v)); }
+    throw new Error('Unexpected ' + t.t);
+  }
+  const n = expr(); if (p < tk.length) throw new Error('Unexpected ' + (tk[p].t === 'num' ? 'number' : tk[p].t));
+  const vars = new Set(tk.filter(t => t.t === 'var').map(t => t.v));
+  return { f: n, vars };
+}
+
+/* ================================================================ state */
+let fns = [], params = { a: 1, b: 1, c: 0, d: 1 }, ranges = { a: [-5, 5], b: [-5, 5], c: [-5, 5], d: [-5, 5] }, view = { cx: 0, cy: 0, scale: 50 }, target = null, playing = null;
+function compile(fn) { try { const r = parse(fn.src); fn.f = r.f; fn.vars = r.vars; fn.err = null; } catch (e) { fn.f = null; fn.vars = new Set(); fn.err = e.message; } }
+function evalFn(fn, x) { if (!fn.f) return NaN; const v = Object.assign({ x }, params); const y = fn.f(v); return typeof y === 'number' ? y : NaN; }
+function save() { store.set('graphForge', { fns: fns.map(f => ({ src: f.src, on: f.on })), params, ranges }); }
+
+/* ================================================================ function list UI */
+function renderFns() {
+  $('fnList').innerHTML = fns.map((f, i) => '<div class="fn"><span class="sw' + (f.on ? '' : ' off') + '" data-i="' + i + '" style="background:' + COLORS[i % COLORS.length] + '" title="Show or hide"></span><span class="y">y =</span><input data-i="' + i + '" value="' + esc(f.src) + '" spellcheck="false" autocomplete="off" aria-label="Function ' + (i + 1) + '" class="' + (f.err && f.src.trim() ? 'bad' : '') + '"><button type="button" data-del="' + i + '" aria-label="Remove">✕</button></div>' + '<p class="muted fnErr" data-e="' + i + '" style="margin:-2px 0 6px 20px;font-size:12.5px;color:#a33' + (f.err && f.src.trim() ? '' : ';display:none') + '">' + esc(f.err || '') + '</p>').join('');
+  $('fnList').querySelectorAll('input').forEach(inp => {
+    inp.oninput = () => { const f = fns[+inp.dataset.i]; f.src = inp.value; compile(f); const bad = !!(f.err && f.src.trim()); inp.classList.toggle('bad', bad); const m = $('fnList').querySelector('[data-e="' + inp.dataset.i + '"]'); if (m) { m.textContent = f.err || ''; m.style.display = bad ? '' : 'none'; } renderSliders(); update(); };
+    inp.onchange = () => renderFns();
+    inp.onfocus = () => { lastInput = inp; };
+  });
+  $('fnList').querySelectorAll('.sw').forEach(s => s.onclick = () => { const f = fns[+s.dataset.i]; f.on = !f.on; renderFns(); update(); });
+  $('fnList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { fns.splice(+b.dataset.del, 1); if (!fns.length) fns.push(mk('')); renderFns(); renderSliders(); update(); });
+}
+let lastInput = null;
+const mk = src => { const f = { src, on: true }; compile(f); return f; };
+$('addFn').onclick = () => { if (fns.length >= 6) return; fns.push(mk('')); renderFns(); const ins = $('fnList').querySelectorAll('input'); ins[ins.length - 1].focus(); };
+$('keys').innerHTML = ['x', '^2', '^', 'sqrt(', 'sin(', 'cos(', 'abs(', 'ln(', 'pi', '(', ')', 'a', 'b', 'c'].map(k => '<button type="button" data-k="' + k + '">' + k.replace('(', '') + '</button>').join('');
+$('keys').querySelectorAll('button').forEach(b => b.onmousedown = e => e.preventDefault());
+$('keys').querySelectorAll('button').forEach(b => b.onclick = () => {
+  const inp = lastInput && document.body.contains(lastInput) ? lastInput : $('fnList').querySelector('input'); if (!inp) return;
+  const s = inp.selectionStart != null ? inp.selectionStart : inp.value.length, e = inp.selectionEnd != null ? inp.selectionEnd : s;
+  inp.value = inp.value.slice(0, s) + b.dataset.k + inp.value.slice(e); inp.focus(); inp.selectionStart = inp.selectionEnd = s + b.dataset.k.length; inp.oninput();
+});
+function renderSliders() {
+  const used = PARAMS.filter(k => fns.some(f => f.vars && f.vars.has(k)));
+  $('sliders').innerHTML = used.map(k => '<div class="slider"><span>' + k + '</span><input type="range" data-k="' + k + '" min="' + ranges[k][0] + '" max="' + ranges[k][1] + '" step="0.1" value="' + params[k] + '" aria-label="' + k + '"><input type="number" data-n="' + k + '" value="' + params[k] + '" step="0.1"><button type="button" data-play="' + k + '" title="Play">' + (playing === k ? '⏸' : '▶') + '</button></div>').join('');
+  $('sliderHint').classList.toggle('hidden', used.length > 0);
+  $('sliders').querySelectorAll('input[type=range]').forEach(r => r.oninput = () => { params[r.dataset.k] = +r.value; $('sliders').querySelector('[data-n=' + r.dataset.k + ']').value = r.value; update(); });
+  $('sliders').querySelectorAll('input[type=number]').forEach(r => r.onchange = () => { const k = r.dataset.n, v = +r.value; if (!isFinite(v)) return; params[k] = v; if (v < ranges[k][0]) ranges[k][0] = Math.floor(v); if (v > ranges[k][1]) ranges[k][1] = Math.ceil(v); renderSliders(); update(); });
+  $('sliders').querySelectorAll('[data-play]').forEach(b => b.onclick = () => { playing = playing === b.dataset.play ? null : b.dataset.play; renderSliders(); if (playing) play(); });
+}
+let playDir = 1;
+function play() {
+  if (!playing) return;
+  const k = playing, [lo, hi] = ranges[k];
+  params[k] += playDir * (hi - lo) / 160; if (params[k] > hi) { params[k] = hi; playDir = -1; } if (params[k] < lo) { params[k] = lo; playDir = 1; }
+  params[k] = Math.round(params[k] * 100) / 100;
+  const r = $('sliders').querySelector('[data-k=' + k + ']'), n = $('sliders').querySelector('[data-n=' + k + ']'); if (r) r.value = params[k]; if (n) n.value = params[k];
+  update(true); requestAnimationFrame(play);
+}
+
+/* ================================================================ drawing */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+function resize() { dpr = window.devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; draw(); }
+const sx = x => W / 2 + (x - view.cx) * view.scale, sy = y => H / 2 - (y - view.cy) * view.scale;
+const wx = px => view.cx + (px - W / 2) / view.scale, wy = py => view.cy - (py - H / 2) / view.scale;
+function niceStep() { const raw = 80 / view.scale, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 2 ? 2 : m < 5 ? 5 : 10) * p; }
+function fmt(v) { if (Math.abs(v) < 1e-10) return '0'; const a = Math.abs(v); if (a >= 1e5 || a < 1e-3) return v.toExponential(2); return String(Math.round(v * 1000) / 1000); }
+let keyPts = [], hover = null;
+function draw(c2, w, h) {
+  const C = c2 || ctx; const WW = w || W, HH = h || H;
+  if (!c2) C.setTransform(dpr, 0, 0, dpr, 0, 0);
+  C.fillStyle = '#fff'; C.fillRect(0, 0, WW, HH);
+  const step = niceStep();
+  const x0 = wx(0), x1 = wx(WW), y0 = wy(HH), y1 = wy(0);
+  C.font = '12px IBM Plex Mono, monospace';
+  if ($('optGrid').checked) {
+    C.strokeStyle = '#eef0f3'; C.lineWidth = 1; C.beginPath();
+    for (let x = Math.floor(x0 / step * 5) * step / 5; x <= x1; x += step / 5) { C.moveTo(sx(x), 0); C.lineTo(sx(x), HH); }
+    for (let y = Math.floor(y0 / step * 5) * step / 5; y <= y1; y += step / 5) { C.moveTo(0, sy(y)); C.lineTo(WW, sy(y)); }
+    C.stroke();
+    C.strokeStyle = '#d7dbe1'; C.beginPath();
+    for (let x = Math.floor(x0 / step) * step; x <= x1; x += step) { C.moveTo(sx(x), 0); C.lineTo(sx(x), HH); }
+    for (let y = Math.floor(y0 / step) * step; y <= y1; y += step) { C.moveTo(0, sy(y)); C.lineTo(WW, sy(y)); }
+    C.stroke();
+  }
+  C.strokeStyle = '#38414b'; C.lineWidth = 1.5; C.beginPath(); C.moveTo(0, sy(0)); C.lineTo(WW, sy(0)); C.moveTo(sx(0), 0); C.lineTo(sx(0), HH); C.stroke();
+  C.fillStyle = '#5b6570';
+  const ay = Math.min(HH - 4, Math.max(14, sy(0) + 14)), ax = Math.min(WW - 30, Math.max(4, sx(0) + 4));
+  for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) if (Math.abs(x) > step / 2) { C.textAlign = 'center'; C.fillText(fmt(x), sx(x), ay); }
+  for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) if (Math.abs(y) > step / 2) { C.textAlign = 'left'; C.fillText(fmt(y), ax, sy(y) + 4); }
+  C.textAlign = 'left'; C.fillText('x', WW - 12, sy(0) - 6); C.fillText('y', sx(0) + 6, 12);
+  const curve = (fn, color, dash, width) => {
+    C.strokeStyle = color; C.lineWidth = width || 2.6; C.setLineDash(dash || []); C.beginPath();
+    let pen = false, prev = null;
+    for (let px = 0; px <= WW; px += 1) {
+      const y = fn(wx(px)), py = sy(y);
+      if (!isFinite(y) || Math.abs(py) > 1e5 || (prev !== null && Math.abs(py - prev) > HH * 2)) { pen = false; prev = isFinite(py) ? py : null; continue; }
+      if (pen) C.lineTo(px, py); else C.moveTo(px, py); pen = true; prev = py;
+    }
+    C.stroke(); C.setLineDash([]);
+  };
+  if (target) curve(x => target.f(Object.assign({ x }, target.params)), '#9aa3ad', [8, 6], 3);
+  fns.forEach((f, i) => { if (f.on && f.f) curve(x => evalFn(f, x), COLORS[i % COLORS.length]); });
+  if ($('optPts').checked) keyPts.forEach(p => { C.fillStyle = '#fff'; C.strokeStyle = p.color; C.lineWidth = 2.5; C.beginPath(); C.arc(sx(p.x), sy(p.y), 5, 0, 7); C.fill(); C.stroke(); });
+  if (hover) { C.fillStyle = hover.color; C.beginPath(); C.arc(sx(hover.x), sy(hover.y), 6, 0, 7); C.fill(); C.fillStyle = '#16202b'; C.font = '600 13px IBM Plex Mono, monospace'; const t = '(' + fmt(hover.x) + ', ' + fmt(hover.y) + ')', tw = C.measureText(t).width; const tx = Math.min(WW - tw - 6, sx(hover.x) + 10), ty = Math.max(16, sy(hover.y) - 10); C.fillStyle = 'rgba(255,255,255,.9)'; C.fillRect(tx - 3, ty - 13, tw + 6, 18); C.fillStyle = '#16202b'; C.fillText(t, tx, ty); }
+}
+
+/* ================================================================ key points */
+function findPoints() {
+  const out = [], x0 = wx(0), x1 = wx(W), N = 800, dx = (x1 - x0) / N;
+  const bisect = (g, a, b) => { let fa = g(a); for (let k = 0; k < 60; k++) { const m = (a + b) / 2, fm = g(m); if (!isFinite(fm)) return null; if ((fa <= 0) === (fm <= 0)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; };
+  const add = (p) => { if (!out.some(q => q.kind === p.kind && q.fi === p.fi && Math.abs(q.x - p.x) < dx * 2)) out.push(p); };
+  fns.forEach((f, i) => {
+    if (!f.on || !f.f) return; const color = COLORS[i % COLORS.length], g = x => evalFn(f, x);
+    const y0 = g(0); if (isFinite(y0) && Math.abs(y0) < 1e6) add({ kind: 'y-intercept', fi: i, x: 0, y: y0, color });
+    let prevX = x0, prevY = g(x0), prevD = null;
+    for (let k = 1; k <= N; k++) {
+      const x = x0 + k * dx, y = g(x);
+      if (isFinite(y) && isFinite(prevY)) {
+        if (y === 0) add({ kind: 'zero', fi: i, x, y: 0, color });
+        else if ((prevY < 0) !== (y < 0) && Math.abs(y - prevY) < (W / view.scale) * 4) { const r = bisect(g, prevX, x); if (r !== null && Math.abs(g(r)) < 1e-6 * (1 + Math.abs(prevY) + Math.abs(y))) add({ kind: 'zero', fi: i, x: Math.abs(r) < 1e-12 ? 0 : r, y: 0, color }); }
+        const d = y - prevY;
+        if (prevD !== null && Math.abs(d) < (W / view.scale) && ((prevD > 0 && d < 0) || (prevD < 0 && d > 0))) {
+          let a = prevX - dx, b = x; const h = 1e-7, dg = t => (g(t + h) - g(t - h));
+          const r = bisect(dg, a, b); if (r !== null) { const yy = g(r); if (isFinite(yy)) add({ kind: prevD > 0 ? 'highest point' : 'lowest point', fi: i, x: r, y: yy, color }); }
+        }
+        prevD = d;
+      } else prevD = null;
+      prevX = x; prevY = y;
+    }
+  });
+  for (let i = 0; i < fns.length; i++) for (let j = i + 1; j < fns.length; j++) {
+    const A = fns[i], B = fns[j]; if (!A.on || !B.on || !A.f || !B.f) continue;
+    const g = x => evalFn(A, x) - evalFn(B, x); let px = x0, py = g(x0);
+    for (let k = 1; k <= N; k++) { const x = x0 + k * dx, y = g(x); if (isFinite(y) && isFinite(py) && (py < 0) !== (y < 0) && Math.abs(y - py) < (W / view.scale) * 4) { const r = bisect(g, px, x); if (r !== null && Math.abs(g(r)) < 1e-5) out.push({ kind: 'meet', fi: i, fj: j, x: r, y: evalFn(A, r), color: '#16202b' }); } px = x; py = y; }
+  }
+  return out;
+}
+function renderPoints() {
+  const names = { 'y-intercept': 'crosses the y-axis', zero: 'zero (crosses the x-axis)', 'highest point': 'highest point (turning point)', 'lowest point': 'lowest point (turning point)' };
+  const list = keyPts.slice(0, 40);
+  $('points').innerHTML = list.length ? list.map((p, k) => '<div data-k="' + k + '" style="cursor:pointer"><span style="color:' + p.color + '">●</span> ' + (p.kind === 'meet' ? '<b>y' + (p.fi + 1) + ' and y' + (p.fj + 1) + ' meet</b>' : '<b>y' + (p.fi + 1) + ' ' + names[p.kind] + '</b>') + ' (' + fmt(p.x) + ', ' + fmt(p.y) + ')</div>').join('') : '<span class="muted">No zeros or turning points in view. Zoom out to look further.</span>';
+  $('points').querySelectorAll('[data-k]').forEach(d => d.onclick = () => { const p = list[+d.dataset.k]; view.cx = p.x; view.cy = p.y; hover = p; update(); });
+}
+function renderTable() {
+  const a = +$('tFrom').value, b = +$('tTo').value, s = Math.max(0.01, Math.abs(+$('tStep').value || 1));
+  const vis = fns.map((f, i) => [f, i]).filter(([f]) => f.on && f.f);
+  if (!vis.length || !(b >= a)) { $('vals').innerHTML = ''; return; }
+  let h = '<tr><th>x</th>' + vis.map(([f, i]) => '<th style="color:' + COLORS[i % COLORS.length] + '">y' + (i + 1) + '</th>').join('') + '</tr>';
+  let n = 0; for (let x = a; x <= b + 1e-9 && n < 200; x += s, n++) { const xx = Math.round(x * 1e6) / 1e6; h += '<tr><td>' + fmt(xx) + '</td>' + vis.map(([f]) => { const y = evalFn(f, xx); return '<td>' + (isFinite(y) ? fmt(y) : '—') + '</td>'; }).join('') + '</tr>'; }
+  $('vals').innerHTML = h;
+}
+['tFrom', 'tTo', 'tStep'].forEach(id => $(id).oninput = renderTable);
+let ptsTimer = null;
+function update(fast) {
+  save();
+  if (!fast) { keyPts = findPoints(); renderPoints(); renderTable(); }
+  else { clearTimeout(ptsTimer); ptsTimer = setTimeout(() => { keyPts = findPoints(); renderPoints(); renderTable(); draw(); }, 200); }
+  draw(); if (target) checkMatch();
+}
+['optGrid', 'optPts'].forEach(id => $(id).onchange = () => draw());
+$('optRad').onchange = () => update();
+
+/* ================================================================ pan, zoom, tap */
+const pointers = new Map(); let pinch0 = null, moved = false;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); moved = false; if (pointers.size === 2) { const [p, q] = [...pointers.values()]; pinch0 = { d: Math.hypot(p.x - q.x, p.y - q.y), scale: view.scale }; } });
+cv.addEventListener('pointermove', e => {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) { hoverAt(e.offsetX, e.offsetY, true); return; }
+  const cur = { x: e.offsetX, y: e.offsetY }; pointers.set(e.pointerId, cur);
+  if (pointers.size === 2 && pinch0) { const [p, q] = [...pointers.values()]; const d = Math.hypot(p.x - q.x, p.y - q.y); zoomAt((p.x + q.x) / 2, (p.y + q.y) / 2, pinch0.scale * d / pinch0.d / view.scale); moved = true; return; }
+  if (Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y) > 0) { view.cx -= (cur.x - prev.x) / view.scale; view.cy += (cur.y - prev.y) / view.scale; if (Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y) > 2) moved = true; update(true); }
+});
+const up = e => { if (pointers.size === 1 && !moved) hoverAt(e.offsetX, e.offsetY, false); pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = null; if (moved) update(); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); update(true); }, { passive: false });
+function zoomAt(px, py, k) { const x = wx(px), y = wy(py); view.scale = Math.max(2, Math.min(5000, view.scale * k)); view.cx = x - (px - W / 2) / view.scale; view.cy = y + (py - H / 2) / view.scale; }
+function hoverAt(px, py, soft) {
+  const x = wx(px); let best = null, bd = soft ? 14 : 24;
+  fns.forEach((f, i) => { if (!f.on || !f.f) return; const y = evalFn(f, x); if (!isFinite(y)) return; const d = Math.abs(sy(y) - py); if (d < bd) { bd = d; best = { x, y, color: COLORS[i % COLORS.length], fi: i }; } });
+  const near = keyPts.find(p => Math.hypot(sx(p.x) - px, sy(p.y) - py) < 10);
+  hover = near || best;
+  $('readout').textContent = hover ? (near ? 'Key point ' : 'y' + (hover.fi + 1) + ' at ') + '(' + fmt(hover.x) + ', ' + fmt(hover.y) + ')' : 'x = ' + fmt(x) + ', y = ' + fmt(wy(py));
+  draw();
+}
+$('zIn').onclick = () => { zoomAt(W / 2, H / 2, 1.5); update(); };
+$('zOut').onclick = () => { zoomAt(W / 2, H / 2, 1 / 1.5); update(); };
+$('zHome').onclick = () => { view = { cx: 0, cy: 0, scale: Math.min(W, H) / 14 }; update(); };
+
+/* ================================================================ lessons: match the graph */
+const LESSONS = [
+  { t: 'Straight lines', f: 'a*x + b', p: { a: 1, b: 0 }, goal: { a: 2, b: -1 }, text: '<p><b>y = a·x + b</b> is a straight line. <b>a</b> is the <b>slope</b>: how many steps up for each step right (negative = downhill). <b>b</b> is where the line crosses the y-axis.</p>' },
+  { t: 'Parabolas', f: 'a*(x - b)^2 + c', p: { a: 1, b: 0, c: 0 }, goal: { a: -0.5, b: 2, c: 3 }, text: '<p><b>y = a(x − b)² + c</b> is a parabola with its turning point at <b>(b, c)</b>. <b>a</b> makes it narrower or wider; a negative <b>a</b> turns it upside down.</p>' },
+  { t: 'Shifting any graph', f: 'abs(x - a) + b', p: { a: 0, b: 0 }, goal: { a: -3, b: 1 }, text: '<p>Replacing x by <b>(x − a)</b> moves any graph <b>a</b> steps right. Adding <b>b</b> moves it <b>b</b> steps up. Here the graph is the “V” of <b>abs(x)</b>.</p>' },
+  { t: 'Sine waves', f: 'a*sin(b*x) + c', p: { a: 1, b: 1, c: 0 }, goal: { a: 2, b: 2, c: 0 }, text: '<p><b>y = a·sin(b·x) + c</b> is a wave. <b>a</b> is the <b>amplitude</b> (how high it goes), <b>b</b> squeezes it (more waves), <b>c</b> lifts it up. One full wave of sin(x) is 2π ≈ 6.28 long.</p>' },
+  { t: 'Exponential growth', f: 'a*b^x', p: { a: 1, b: 2 }, goal: { a: 0.5, b: 3 }, text: '<p><b>y = a·bˣ</b> multiplies by <b>b</b> each step right — like money with interest or a spreading virus. <b>a</b> is the starting value at x = 0. If b is between 0 and 1, it shrinks (decay).</p>' },
+  { t: 'Hyperbola (1/x)', f: 'a/(x - b)', p: { a: 1, b: 0 }, goal: { a: -2, b: 1 }, text: '<p><b>y = a/(x − b)</b> has two branches and never touches the line x = <b>b</b> (an <b>asymptote</b>). Bigger <b>a</b> pushes the branches further from the corner.</p>' }
+];
+const lessonDone = store.get('graphForgeDone', {});
+let lessonIdx = 0;
+function renderLessons() {
+  $('lessonList').innerHTML = LESSONS.map((l, i) => '<button type="button" data-i="' + i + '" class="' + (i === lessonIdx ? 'on' : '') + '"><span class="ck">' + (lessonDone[i] ? '✅' : i + 1) + '</span>' + esc(l.t) + '</button>').join('');
+  $('lessonList').querySelectorAll('button').forEach(b => b.onclick = () => openLesson(+b.dataset.i));
+}
+function openLesson(i) {
+  lessonIdx = i; const L = LESSONS[i];
+  fns = [mk(L.f)]; Object.assign(params, L.p); PARAMS.forEach(k => ranges[k] = [-5, 5]);
+  if (i === 4) ranges.b = [0.1, 4];
+  const t = parse(L.f); target = { f: t.f, params: Object.assign({}, params, L.goal) };
+  view = { cx: i === 4 ? 0 : 0, cy: i === 4 ? 3 : 0, scale: Math.min(W, H) / 14 || 40 };
+  $('lessonCard').innerHTML = '<h3>' + esc(L.t) + '</h3>' + L.text + '<p><b>Challenge:</b> drag the sliders until your coloured graph lies exactly on the dashed grey one.</p><div id="matchMsg" class="msg">Not matching yet.</div><div class="actions"><button class="secondary" type="button" id="showGoal">👀 Show me</button><button class="primary" type="button" id="nextLesson">Next →</button></div>';
+  $('showGoal').onclick = () => { Object.assign(params, L.goal); renderSliders(); update(); };
+  $('nextLesson').onclick = () => openLesson((lessonIdx + 1) % LESSONS.length);
+  renderLessons(); renderFns(); renderSliders(); update();
+}
+function checkMatch() {
+  const L = LESSONS[lessonIdx]; if (!L || !$('matchMsg')) return;
+  const ok = Object.keys(L.goal).every(k => Math.abs(params[k] - L.goal[k]) < 0.051);
+  const m = $('matchMsg'); m.className = 'msg' + (ok ? ' ok' : '');
+  m.innerHTML = ok ? '✅ <b>Matched!</b> ' + Object.keys(L.goal).map(k => k + ' = ' + L.goal[k]).join(', ') + '. Press <b>Next →</b>.' : 'Not matching yet. ' + Object.keys(L.goal).map(k => Math.abs(params[k] - L.goal[k]) < 0.051 ? '✔ ' + k : '✗ ' + k).join(' · ');
+  if (ok && !lessonDone[lessonIdx]) { lessonDone[lessonIdx] = 1; store.set('graphForgeDone', lessonDone); if (window.MigaUsage) MigaUsage.action('match'); renderLessons(); }
+}
+let saved = null;
+function setTab(t) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('learnBox').classList.toggle('hidden', t !== 'learn');
+  if (t === 'learn') { saved = { fns: fns.map(f => f.src), params: Object.assign({}, params), view: Object.assign({}, view) }; openLesson(lessonIdx); }
+  else { target = null; if (saved) { fns = saved.fns.map(mk); Object.assign(params, saved.params); view = saved.view; saved = null; } renderFns(); renderSliders(); update(); }
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+/* ================================================================ export + start */
+$('pngBtn').onclick = () => {
+  const c = document.createElement('canvas'), w = 1400, h = Math.round(1400 * H / W); c.width = w; c.height = h;
+  const g = c.getContext('2d'); const old = { s: view.scale }; view.scale *= w / W; const oW = W, oH = H; W = w; H = h; draw(g, w, h); W = oW; H = oH; view.scale = old.s;
+  g.font = '600 20px IBM Plex Mono, monospace'; fns.forEach((f, i) => { if (f.on && f.f) { g.fillStyle = COLORS[i % COLORS.length]; g.fillText('y' + (i + 1) + ' = ' + f.src, 16, 30 + i * 26); } });
+  c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'graph.png'; document.body.appendChild(a); a.click(); a.remove(); }, 'image/png');
+};
+$('linkBtn').onclick = async () => {
+  const q = new URLSearchParams(); fns.forEach(f => { if (f.src.trim()) q.append('f', f.src); }); PARAMS.forEach(k => { if (fns.some(f => f.vars.has(k))) q.set(k, params[k]); });
+  const url = location.origin + location.pathname + '#' + q.toString();
+  try { await navigator.clipboard.writeText(url); $('readout').textContent = 'Link copied.'; } catch (e) { prompt('Copy this link:', url); }
+};
+const hashQ = new URLSearchParams(location.hash.slice(1));
+const st = store.get('graphForge', null);
+if (hashQ.getAll('f').length) { fns = hashQ.getAll('f').slice(0, 6).map(mk); PARAMS.forEach(k => { if (hashQ.has(k)) params[k] = +hashQ.get(k) || 0; }); }
+else if (st && st.fns && st.fns.length) { fns = st.fns.map(f => Object.assign(mk(f.src), { on: f.on !== false })); Object.assign(params, st.params || {}); Object.assign(ranges, st.ranges || {}); }
+else fns = [mk('x^2 - 2'), mk('a*x + b')];
+window.addEventListener('resize', resize);
+resize(); view.scale = Math.min(W, H) / 14;
+renderFns(); renderSliders(); renderLessons(); update();
+window.GraphForge = { get fns() { return fns; }, get points() { return keyPts; }, parse, setTab, params };
+})();
+</script>
+<script src="tutorials.js" defer></script>
+</body>
+</html>

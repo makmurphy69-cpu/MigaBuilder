@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#081826"><script src="/sw-register.js" defer></script><script src="/web-analytics.js" defer></script><script src="usage-counter.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free online circuit simulator for beginners — build and learn electricity — Circuit Forge | MigaBuilder</title>
+<meta name="description" content="Build electric circuits with batteries, wires, resistors, bulbs, LEDs, switches, motors and buzzers, and watch the current flow. Live voltage and current readings, Ohm's law explained, burnt-out LEDs when you forget a resistor, and challenges to solve. Free, no signup, runs in your browser.">
+<link rel="canonical" href="https://migabuilder.com/circuit-forge.html">
+<meta property="og:image" content="https://videos.migabuilder.com/circuit-forge.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Circuit Forge — build circuits and watch the current flow | MigaBuilder">
+<meta property="og:description" content="A beginner-friendly circuit simulator with bulbs, LEDs, switches, motors and challenges. Free, in your browser.">
+<meta property="og:url" content="https://migabuilder.com/circuit-forge.html"><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css">
+<style>
+.hidden{display:none!important}
+.cf-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.cf-grid>*{min-width:0}
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.palette button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:74px;padding:7px 8px;border:1px solid rgba(22,32,43,.22);background:#fff;border-radius:8px;cursor:pointer;font:600 12.5px 'IBM Plex Sans';color:var(--ink)}
+.palette button span{font-size:20px;line-height:1}
+.palette button.on{background:var(--amber);border-color:var(--amber);color:#4A3410}
+.stage{position:relative;background:#0f2236;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+svg.board{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.hint-line{font-size:13.5px;margin:8px 0 0;color:rgba(22,32,43,.8)}
+.card{background:#fff;border:1px solid rgba(22,32,43,.14);border-radius:8px;padding:12px 14px;font-size:14.5px;line-height:1.55}
+.card h3{margin:0 0 6px;font:700 16px 'Space Grotesk'}
+.card p{margin:6px 0}
+.card select,.card input[type=number]{padding:6px;border:1px solid rgba(22,32,43,.28);border-radius:4px;background:#fff;max-width:100%}
+.reading{font:500 14px 'IBM Plex Mono';background:#f6f4ee;border-radius:6px;padding:8px 10px;margin:6px 0}
+.warnbox{background:#fbe3de;border:1px solid #d8604a;color:#6b2016;border-radius:6px;padding:8px 10px;font-size:14px;margin:8px 0}
+.okbox{background:#dff1e6;border:1px solid #4E9E73;color:#1f4d33;border-radius:6px;padding:8px 10px;font-size:14px;margin:8px 0}
+.side{display:flex;flex-direction:column;gap:10px}
+.chal{display:flex;flex-direction:column;gap:6px}
+.chal button{text-align:left;padding:8px 10px;border:1px solid rgba(22,32,43,.15);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink);font:600 14px 'IBM Plex Sans';display:flex;gap:8px}
+.chal button.on{border-color:var(--navy);background:#eef4fa}.chal button .ck{width:22px;flex:none;text-align:center}
+.learn{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.learn .card svg{width:100%;height:70px;display:block;background:#0f2236;border-radius:6px;margin-bottom:6px}
+.formula{font:700 18px 'IBM Plex Mono';text-align:center;margin:6px 0}
+@media(max-width:900px){.cf-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.palette button{min-width:0;flex:1 1 22%;padding:6px 4px;font-size:11.5px}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I build a circuit in Circuit Forge?","acceptedAnswer":{"@type":"Answer","text":"Pick a part such as a battery, bulb or wire, then tap two dots on the grid to place it between them. Parts that share a dot are connected. The current starts flowing as soon as the loop is closed."}},{"@type":"Question","name":"Why did my LED burn out?","acceptedAnswer":{"@type":"Answer","text":"An LED lets a lot of current through once it turns on. Without a resistor in series, the current is far too high and a real LED would be destroyed. Add a resistor (for example 330 Ω with a 9 V battery) to limit the current to a safe 10–25 mA."}},{"@type":"Question","name":"What is Ohm's law?","acceptedAnswer":{"@type":"Answer","text":"Voltage equals current times resistance: V = I × R. Double the voltage and the current doubles; double the resistance and the current halves. Circuit Forge shows the voltage and current of every part you tap."}},{"@type":"Question","name":"Is Circuit Forge free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free with no account and runs entirely in your browser."}}]}</script>
+</head>
+<body>
+<nav class="tool-nav"><a href="index.html">← All tools</a><span>Circuit Forge</span></nav>
+<header class="masthead"><div><h1>Circuit Forge</h1><p>Build electric circuits with batteries, bulbs, LEDs, switches and motors — and watch the current flow. Tap any part to see its voltage and current.</p></div></header>
+<main>
+<section class="panel">
+  <div class="cf-grid">
+    <div>
+      <div class="palette" id="palette" role="toolbar" aria-label="Parts"></div>
+      <div class="stage"><svg class="board" id="board" role="img" aria-label="Circuit board"></svg></div>
+      <p class="hint-line" id="hintLine">Pick a part, then tap two dots to place it between them.</p>
+      <div class="actions" style="margin-top:8px">
+        <select id="exampleSel" style="padding:8px;border:1px solid rgba(22,32,43,.28);border-radius:4px"><option value="">📂 Load an example…</option></select>
+        <button class="secondary" type="button" id="undoBtn">↶ Undo</button>
+        <button class="secondary" type="button" id="clearBtn">🗑 Clear</button>
+        <button class="secondary" type="button" id="pngBtn">⬇ Picture (PNG)</button>
+        <button class="secondary" type="button" id="saveBtn">💾 Save file</button>
+        <label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer">📂 Open file<input type="file" id="openIn" accept=".json,application/json" hidden></label>
+        <button class="secondary" type="button" id="linkBtn">🔗 Copy link</button>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card" id="infoCard"><h3>Your circuit</h3><p>Start with a <b>battery</b> and a <b>bulb</b>, then join them with <b>wires</b> into a closed loop. Or load an example.</p></div>
+      <div class="card"><h3>🏆 Challenges</h3><div class="chal" id="chalList"></div><div id="chalMsg"></div><button class="primary" type="button" id="checkBtn" style="margin-top:8px;width:100%">✔ Check my circuit</button></div>
+      <div class="card"><h3>Settings</h3>
+        <label style="display:flex;gap:6px;font-size:14px"><input type="checkbox" id="optFlow" checked> Show moving current</label>
+        <label style="display:flex;gap:6px;font-size:14px"><input type="checkbox" id="optVolt"> Show the voltage at every dot</label>
+        <label style="display:flex;gap:6px;font-size:14px"><input type="checkbox" id="optSound" checked> Buzzer sound</label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Learn the basics</h2>
+  <div class="learn">
+    <div class="card"><h3>⚡ Voltage, current, resistance</h3><p><b>Voltage</b> (volts, V) is the push from the battery. <b>Current</b> (amperes, A) is how much charge flows each second. <b>Resistance</b> (ohms, Ω) is how hard it is for current to get through.</p><div class="formula">V = I × R</div><p>Ohm's law: 9 V across 300 Ω makes 9 ÷ 300 = 0.03 A = 30 mA.</p></div>
+    <div class="card"><h3>🔁 A circuit must be a loop</h3><p>Current only flows if there is a closed path from the battery's <b>+</b> back to its <b>−</b>. Open a switch or leave a gap and everything stops.</p></div>
+    <div class="card"><h3>➡️ Series</h3><p>Parts in <b>one line</b>, one after another. The same current flows through all of them and the battery's voltage is shared. Two bulbs in series glow dimmer than one.</p></div>
+    <div class="card"><h3>🔀 Parallel</h3><p>Parts <b>side by side</b>, each on its own branch. Each gets the full voltage, and the battery gives the sum of the branch currents. Bulbs in parallel stay bright — but the battery empties faster.</p></div>
+    <div class="card"><h3>🔴 LEDs need a resistor</h3><p>An LED (light-emitting diode) lets current through in one direction only, and once on it barely resists. Always put a resistor in series: R = (battery V − LED V) ÷ 0.015 A. For 9 V and a red LED (≈2 V): about 470 Ω.</p></div>
+    <div class="card"><h3>💥 Short circuit</h3><p>A wire straight from + to − has almost no resistance, so a huge current flows. Real batteries get hot and wires can melt. Circuit Forge warns you when this happens.</p></div>
+    <div class="card"><h3>🔋 Power</h3><p>Power (watts, W) is how fast energy is used: <b>P = V × I</b>. A bulb using more power glows brighter; a motor spins faster.</p></div>
+    <div class="card"><h3>🧭 Reading the board</h3><p>Moving dots show the current (they move from + to −, the “conventional” direction). Faster dots mean more current. Tap a part to see the voltage across it and the current through it.</p></div>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } } };
+const W = 13, H = 9; // grid dots
+const PARTS = {
+  wire: { name: 'Wire', icon: '➖' },
+  battery: { name: 'Battery', icon: '🔋', values: [1.5, 3, 4.5, 6, 9, 12], unit: 'V', def: 9 },
+  resistor: { name: 'Resistor', icon: '▭', values: [10, 47, 100, 220, 330, 470, 1000, 2200, 4700, 10000], unit: 'Ω', def: 330 },
+  bulb: { name: 'Bulb', icon: '💡', values: [6, 12, 24], unit: 'Ω', def: 12 },
+  led: { name: 'LED', icon: '🔴', colors: { red: 1.8, yellow: 2.0, green: 2.2, blue: 3.0, white: 3.1 }, def: 'red' },
+  switch: { name: 'Switch', icon: '🔘' },
+  motor: { name: 'Motor', icon: '⚙️' },
+  buzzer: { name: 'Buzzer', icon: '🔊' },
+  select: { name: 'Select', icon: '👆' }
+};
+const LED_COLORS = { red: '#ff3b2f', yellow: '#ffd21f', green: '#35e06b', blue: '#3fa4ff', white: '#ffffff' };
+let parts = [], tool = 'battery', pending = null, selected = null, history = [], sim = null, idSeq = 1, broken = new Set();
+
+/* ================================================================ solver (nodal analysis) */
+/* A wire that runs over a dot where another part ends is connected there: split it into pieces. */
+function splitWires(list) {
+  const ends = new Set(); list.forEach(p => { ends.add(p.x1 + ',' + p.y1); ends.add(p.x2 + ',' + p.y2); });
+  const out = [];
+  for (const p of list) {
+    if (p.type !== 'wire') { out.push(p); continue; }
+    const dx = p.x2 - p.x1, dy = p.y2 - p.y1, steps = Math.max(Math.abs(dx), Math.abs(dy)), cuts = [0];
+    for (let k = 1; k < steps; k++) { const x = p.x1 + dx * k / steps, y = p.y1 + dy * k / steps; if (Number.isInteger(x) && Number.isInteger(y) && ends.has(x + ',' + y)) cuts.push(k); }
+    cuts.push(steps);
+    if (cuts.length === 2) { out.push(p); continue; }
+    for (let k = 0; k < cuts.length - 1; k++) out.push({ id: p.id, type: 'wire', piece: k, x1: p.x1 + dx * cuts[k] / steps, y1: p.y1 + dy * cuts[k] / steps, x2: p.x1 + dx * cuts[k + 1] / steps, y2: p.y1 + dy * cuts[k + 1] / steps });
+  }
+  return out;
+}
+function solve(list) {
+  list = splitWires(list);
+  // Map dots to node numbers.
+  const key = (x, y) => x + ',' + y, nodes = new Map();
+  const node = (x, y) => { const k = key(x, y); if (!nodes.has(k)) nodes.set(k, nodes.size); return nodes.get(k); };
+  const els = list.filter(p => p.type !== 'switch' || p.closed).filter(p => !broken.has(p.id)).map(p => ({ p, a: node(p.x1, p.y1), b: node(p.x2, p.y2) }));
+  const n = nodes.size; if (!n) return { V: [], I: new Map(), nodes };
+  const ledOn = new Map(); els.forEach(e => { if (e.p.type === 'led') ledOn.set(e.p.id, false); });
+  let V = new Array(n).fill(0), I = new Map();
+  for (let iter = 0; iter < 30; iter++) {
+    const A = Array.from({ length: n }, () => new Float64Array(n)), z = new Float64Array(n);
+    const addG = (a, b, g) => { A[a][a] += g; A[b][b] += g; A[a][b] -= g; A[b][a] -= g; };
+    const addSrc = (a, b, g, v) => { addG(a, b, g); z[a] += g * v; z[b] -= g * v; }; // V-source v from b(−) to a(+) with resistance 1/g
+    for (let i = 0; i < n; i++) A[i][i] += 1e-9; // keeps floating parts solvable
+    A[0][0] += 1e-6;
+    for (const e of els) {
+      const t = e.p.type;
+      if (t === 'wire' || t === 'switch') addG(e.a, e.b, 1e3);
+      else if (t === 'battery') addSrc(e.a, e.b, 1 / 0.3, e.p.value);
+      else if (t === 'resistor' || t === 'bulb') addG(e.a, e.b, 1 / e.p.value);
+      else if (t === 'motor') addG(e.a, e.b, 1 / 20);
+      else if (t === 'buzzer') addG(e.a, e.b, 1 / 400);
+      else if (t === 'led') { if (ledOn.get(e.p.id)) addSrc(e.a, e.b, 1 / 8, PARTS.led.colors[e.p.color]); else addG(e.a, e.b, 1e-9); }
+    }
+    V = gauss(A, z);
+    let changed = false;
+    for (const e of els) if (e.p.type === 'led') {
+      const vf = PARTS.led.colors[e.p.color], dv = V[e.a] - V[e.b], on = ledOn.get(e.p.id);
+      if (!on && dv > vf + 1e-6) { ledOn.set(e.p.id, true); changed = true; }
+      else if (on && (dv - vf) / 8 < -1e-6) { ledOn.set(e.p.id, false); changed = true; }
+    }
+    if (!changed) break;
+  }
+  for (const e of els) {
+    const t = e.p.type, dv = V[e.a] - V[e.b];
+    let cur = 0;
+    if (t === 'wire' || t === 'switch') cur = dv * 1e3;
+    else if (t === 'battery') cur = -(dv - e.p.value) / 0.3; // current out of + terminal through the outside circuit is from a: inside battery b→a
+    else if (t === 'resistor' || t === 'bulb') cur = dv / e.p.value;
+    else if (t === 'motor') cur = dv / 20;
+    else if (t === 'buzzer') cur = dv / 400;
+    else if (t === 'led') cur = ledOn.get(e.p.id) ? (dv - PARTS.led.colors[e.p.color]) / 8 : 0;
+    // For flow animation: positive = conventional current from end 1 to end 2. A battery pushes current out of its + end (end 1).
+    const rec = { i: t === 'battery' ? -cur : cur, v: dv, a: e.a, b: e.b };
+    if (e.p.piece !== undefined) { (I.pieces = I.pieces || []).push(Object.assign({ x1: e.p.x1, y1: e.p.y1, x2: e.p.x2, y2: e.p.y2 }, rec)); const old = I.get(e.p.id); if (!old || Math.abs(rec.i) > Math.abs(old.i)) I.set(e.p.id, Object.assign({ split: true }, rec)); }
+    else I.set(e.p.id, rec);
+  }
+  return { V, I, nodes };
+}
+function gauss(A, z) {
+  const n = z.length, M = A.map((r, i) => { const a = Array.from(r); a.push(z[i]); return a; });
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    const d = M[c][c]; if (Math.abs(d) < 1e-15) continue;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / d; if (f) for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return M.map((r, i) => Math.abs(r[i]) < 1e-15 ? 0 : r[n] / r[i]);
+}
+
+/* ================================================================ simulation + checks */
+function simulate() {
+  broken = new Set([...broken].filter(id => parts.some(p => p.id === id)));
+  sim = solve(parts);
+  // LEDs burn out above 60 mA; keep solving until stable.
+  for (let k = 0; k < 6; k++) {
+    let burnt = false;
+    for (const p of parts) if (p.type === 'led' && !broken.has(p.id)) { const r = sim.I.get(p.id); if (r && r.i > 0.06) { broken.add(p.id); burnt = true; } }
+    if (!burnt) break;
+    sim = solve(parts);
+  }
+  store.set('circuitForge', parts);
+  render(); info(); buzz();
+}
+function fmtV(v) { const a = Math.abs(v); return (a < 0.01 ? '0' : a < 10 ? v.toFixed(2) : v.toFixed(1)) + ' V'; }
+function fmtI(i) { const a = Math.abs(i); return a < 1e-5 ? '0 A' : a < 1 ? (i * 1000).toFixed(a < 0.01 ? 2 : 1) + ' mA' : i.toFixed(2) + ' A'; }
+function fmtR(r) { return r >= 1000 ? (r / 1000) + ' kΩ' : r + ' Ω'; }
+function batteryShort() { return parts.filter(p => p.type === 'battery').some(p => { const r = sim && sim.I.get(p.id); return r && Math.abs(r.i) > 4; }); }
+function info() {
+  const card = $('infoCard');
+  const warn = [];
+  if (batteryShort()) warn.push('<div class="warnbox">💥 <b>Short circuit!</b> Current is flowing from + to − with almost no resistance. A real battery would get very hot. Add a bulb or a resistor in the path.</div>');
+  const burnt = parts.filter(p => broken.has(p.id));
+  if (burnt.length) warn.push('<div class="warnbox">💥 <b>An LED burned out</b> — too much current went through it. Delete it, add a new LED and put a resistor (330–470 Ω for 9 V) in series.</div>');
+  if (!selected) {
+    const nBat = parts.filter(p => p.type === 'battery').length;
+    const lit = parts.filter(p => ['bulb', 'led', 'motor', 'buzzer'].includes(p.type) && on(p)).length;
+    card.innerHTML = '<h3>Your circuit</h3>' + warn.join('') + (parts.length ? '<p>' + parts.length + ' part' + (parts.length === 1 ? '' : 's') + (nBat ? '' : ' — add a battery to make current flow') + '. ' + (lit ? '<b>' + lit + '</b> part' + (lit === 1 ? ' is' : 's are') + ' working.' : nBat ? 'Nothing is working yet — is the loop closed?' : '') + '</p><p class="muted">Tap a part to see its voltage and current, change it or delete it.</p>' : '<p>Start with a <b>battery</b> and a <b>bulb</b>, then join them with <b>wires</b> into a closed loop. Or load an example.</p>');
+    return;
+  }
+  const p = parts.find(q => q.id === selected); if (!p) { selected = null; return info(); }
+  const r = sim && sim.I.get(p.id), def = PARTS[p.type];
+  let h = '<h3>' + def.icon + ' ' + def.name + '</h3>' + warn.join('');
+  if (p.type === 'battery') h += '<label>Voltage <select id="valSel">' + def.values.map(v => '<option ' + (v === p.value ? 'selected' : '') + ' value="' + v + '">' + v + ' V</option>').join('') + '</select></label><p class="muted">The long plate is <b>+</b>.</p>';
+  if (p.type === 'resistor' || p.type === 'bulb') h += '<label>Resistance <select id="valSel">' + def.values.map(v => '<option ' + (v === p.value ? 'selected' : '') + ' value="' + v + '">' + fmtR(v) + '</option>').join('') + '</select></label>';
+  if (p.type === 'led') h += '<label>Colour <select id="valSel">' + Object.keys(def.colors).map(c => '<option ' + (c === p.color ? 'selected' : '') + ' value="' + c + '">' + c + ' (turns on at ' + def.colors[c] + ' V)</option>').join('') + '</select></label><p class="muted">Current only flows in the direction of the triangle (from the long leg + to the bar −).</p>';
+  if (p.type === 'switch') h += '<p><button class="primary" type="button" id="toggleBtn">' + (p.closed ? '🔓 Open the switch' : '🔒 Close the switch') + '</button></p>';
+  if (broken.has(p.id)) h += '<p><b>This LED is burned out.</b></p>';
+  else if (r) {
+    const pw = Math.abs(r.v * r.i);
+    h += '<div class="reading">Voltage across: ' + fmtV(Math.abs(r.v)) + '<br>Current through: ' + fmtI(Math.abs(r.i)) + (p.type !== 'wire' && p.type !== 'switch' ? '<br>Power: ' + (pw < 1 ? (pw * 1000).toFixed(1) + ' mW' : pw.toFixed(2) + ' W') : '') + '</div>';
+    if (p.type === 'resistor' && Math.abs(r.i) > 1e-5) h += '<p class="muted">Ohm\'s law: ' + fmtV(Math.abs(r.v)) + ' ÷ ' + fmtR(p.value) + ' = ' + fmtI(Math.abs(r.i)) + '</p>';
+    if (p.type === 'led') h += '<p class="muted">' + (Math.abs(r.i) < 0.001 ? 'Off — it needs at least ' + def.colors[p.color] + ' V across it, the right way round.' : Math.abs(r.i) <= 0.03 ? 'Shining at a safe current.' : 'Very bright — close to burning out. Use a bigger resistor.') + '</p>';
+  } else h += '<p class="muted">Not connected to anything yet.</p>';
+  h += '<div class="actions" style="margin-top:8px">' + (p.type !== 'wire' ? '<button class="secondary" type="button" id="flipPart">⇄ Turn around</button>' : '') + '<button class="danger" type="button" id="delPart">🗑 Delete</button><button class="secondary" type="button" id="donePart">✓ Done</button></div>';
+  card.innerHTML = h;
+  const vs = $('valSel'); if (vs) vs.onchange = () => { snap(); if (p.type === 'led') p.color = vs.value; else p.value = +vs.value; broken.delete(p.id); simulate(); };
+  if ($('toggleBtn')) $('toggleBtn').onclick = () => { snap(); p.closed = !p.closed; simulate(); };
+  if ($('flipPart')) $('flipPart').onclick = () => { snap(); [p.x1, p.y1, p.x2, p.y2] = [p.x2, p.y2, p.x1, p.y1]; broken.delete(p.id); simulate(); };
+  $('delPart').onclick = () => { snap(); parts = parts.filter(q => q !== p); selected = null; simulate(); };
+  $('donePart').onclick = () => { selected = null; render(); info(); };
+}
+function on(p) { const r = sim && sim.I.get(p.id); if (!r || broken.has(p.id)) return false; const a = Math.abs(r.i); return p.type === 'led' ? a > 0.001 : p.type === 'bulb' ? Math.abs(r.v * r.i) > 0.05 : p.type === 'motor' ? a > 0.05 : p.type === 'buzzer' ? a > 0.004 : a > 1e-4; }
+
+/* ================================================================ drawing */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+let flowPhase = 0;
+function render() {
+  const svg = $('board');
+  svg.setAttribute('viewBox', '-0.6 -0.6 ' + (W + 0.2) + ' ' + (H + 0.2));
+  svg.innerHTML = '';
+  const dots = el('g', { fill: 'rgba(111,209,224,.35)' }, svg);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) el('circle', { cx: x, cy: y, r: 0.06 }, dots);
+  const used = new Map(); parts.forEach(p => { [[p.x1, p.y1], [p.x2, p.y2]].forEach(([x, y]) => used.set(x + ',' + y, (used.get(x + ',' + y) || 0) + 1)); });
+  for (const p of parts) drawPart(svg, p);
+  used.forEach((n, k) => { const [x, y] = k.split(',').map(Number); el('circle', { cx: x, cy: y, r: n > 1 ? 0.11 : 0.08, fill: '#d9c27a' }, svg); });
+  if ($('optVolt').checked && sim) sim.nodes.forEach((i, k) => { const [x, y] = k.split(',').map(Number); el('text', { x: x + 0.12, y: y - 0.14, 'font-size': 0.22, fill: '#9fe7f2', 'font-family': 'IBM Plex Mono' }, svg).textContent = (sim.V[i] - Math.min(...sim.V)).toFixed(1); });
+  if (pending) el('circle', { cx: pending[0], cy: pending[1], r: 0.2, fill: 'none', stroke: '#E2A63B', 'stroke-width': 0.07 }, svg);
+  const flow = el('g', { id: 'flow' }, svg);
+  drawFlow(flow);
+}
+function drawPart(svg, p) {
+  const dx = p.x2 - p.x1, dy = p.y2 - p.y1, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
+  const g = el('g', { transform: 'translate(' + p.x1 + ' ' + p.y1 + ') rotate(' + ang + ')', 'data-id': p.id }, svg);
+  const sel = p.id === selected, lit = on(p), body = Math.min(0.8, len), s = (len - body) / 2, m = len / 2;
+  const line = (x1, x2, extra) => el('line', Object.assign({ x1, y1: 0, x2, y2: 0, stroke: sel ? '#E2A63B' : '#e8e3d6', 'stroke-width': 0.07, 'stroke-linecap': 'round' }, extra || {}), g);
+  if (sel) el('rect', { x: -0.15, y: -0.38, width: len + 0.3, height: 0.76, rx: 0.2, fill: 'rgba(226,166,59,.18)' }, g);
+  const t = p.type;
+  if (t === 'wire') { line(0, len); return; }
+  line(0, s); line(len - s, len);
+  const c = sel ? '#E2A63B' : '#e8e3d6';
+  if (t === 'battery') {
+    line(s, m - 0.08); line(m + 0.08, len - s);
+    el('line', { x1: m - 0.08, y1: -0.32, x2: m - 0.08, y2: 0.32, stroke: c, 'stroke-width': 0.07 }, g);
+    el('line', { x1: m + 0.08, y1: -0.17, x2: m + 0.08, y2: 0.17, stroke: c, 'stroke-width': 0.12 }, g);
+    el('text', { x: m - 0.3, y: -0.2, 'font-size': 0.24, fill: '#ff8a6b', 'text-anchor': 'middle', transform: 'rotate(' + (-ang) + ' ' + (m - 0.3) + ' -0.28)' }, g).textContent = '+';
+    el('text', { x: m, y: 0.62, 'font-size': 0.22, fill: '#9fe7f2', 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono', transform: 'rotate(' + (-ang) + ' ' + m + ' 0.55)' }, g).textContent = p.value + 'V';
+  } else if (t === 'resistor') {
+    const w = body, pts = []; for (let k = 0; k <= 6; k++) pts.push((s + w * k / 6).toFixed(3) + ',' + (k === 0 || k === 6 ? 0 : (k % 2 ? -0.17 : 0.17)));
+    el('polyline', { points: pts.join(' '), fill: 'none', stroke: c, 'stroke-width': 0.06, 'stroke-linejoin': 'round' }, g);
+    el('text', { x: m, y: 0.55, 'font-size': 0.2, fill: '#9fe7f2', 'text-anchor': 'middle', 'font-family': 'IBM Plex Mono', transform: 'rotate(' + (-ang) + ' ' + m + ' 0.48)' }, g).textContent = fmtR(p.value);
+  } else if (t === 'bulb') {
+    const r = sim && sim.I.get(p.id), pw = r ? Math.abs(r.v * r.i) : 0, glow = Math.min(1, pw / 4);
+    line(s, m - 0.3); line(m + 0.3, len - s);
+    if (lit) el('circle', { cx: m, cy: 0, r: 0.3 + 0.35 * glow, fill: 'rgba(255,214,90,' + (0.25 + 0.4 * glow) + ')' }, g);
+    el('circle', { cx: m, cy: 0, r: 0.3, fill: lit ? 'rgb(255,' + Math.round(200 + 50 * glow) + ',' + Math.round(80 + 120 * glow) + ')' : '#24384d', stroke: c, 'stroke-width': 0.06 }, g);
+    el('path', { d: `M${m - 0.2} -0.2L${m + 0.2} 0.2M${m + 0.2} -0.2L${m - 0.2} 0.2`, stroke: lit ? '#7a5200' : c, 'stroke-width': 0.05 }, g);
+  } else if (t === 'led') {
+    const col = LED_COLORS[p.color], bad = broken.has(p.id);
+    line(s, m - 0.2); line(m + 0.2, len - s);
+    if (lit) el('circle', { cx: m, cy: 0, r: 0.55, fill: col, opacity: 0.35 }, g);
+    el('path', { d: `M${m - 0.2} -0.25L${m - 0.2} 0.25L${m + 0.2} 0Z`, fill: lit ? col : bad ? '#3b3b3b' : '#24384d', stroke: bad ? '#777' : col, 'stroke-width': 0.05 }, g);
+    el('line', { x1: m + 0.2, y1: -0.25, x2: m + 0.2, y2: 0.25, stroke: bad ? '#777' : col, 'stroke-width': 0.07 }, g);
+    if (bad) el('text', { x: m, y: -0.35, 'font-size': 0.35, 'text-anchor': 'middle', transform: 'rotate(' + (-ang) + ' ' + m + ' -0.45)' }, g).textContent = '💥';
+    else el('path', { d: `M${m + 0.05} -0.32l0.15 -0.18M${m + 0.18} -0.3l0.15 -0.18`, stroke: col, 'stroke-width': 0.035 }, g);
+  } else if (t === 'switch') {
+    line(s, m - 0.25); line(m + 0.25, len - s);
+    el('circle', { cx: m - 0.25, cy: 0, r: 0.06, fill: c }, g); el('circle', { cx: m + 0.25, cy: 0, r: 0.06, fill: c }, g);
+    el('line', { x1: m - 0.25, y1: 0, x2: m + 0.25, y2: p.closed ? 0 : -0.3, stroke: p.closed ? '#4fd18b' : '#ff8a6b', 'stroke-width': 0.07, 'stroke-linecap': 'round' }, g);
+  } else if (t === 'motor' || t === 'buzzer') {
+    line(s, m - 0.3); line(m + 0.3, len - s);
+    el('circle', { cx: m, cy: 0, r: 0.3, fill: lit ? '#1d4a3a' : '#24384d', stroke: c, 'stroke-width': 0.06 }, g);
+    const tx = el('text', { x: m, y: 0.1, 'font-size': 0.3, 'text-anchor': 'middle', fill: '#e8e3d6', 'font-family': 'Space Grotesk', 'font-weight': 700, class: t === 'motor' && lit ? 'spin' : '', transform: 'rotate(' + (-ang) + ' ' + m + ' 0)' }, g);
+    tx.textContent = t === 'motor' ? 'M' : '♪';
+    if (t === 'motor' && lit) { const r = sim.I.get(p.id); el('g', { 'data-spin': p.id, 'data-speed': Math.abs(r.i), 'data-m': m }, g); }
+  }
+}
+function drawFlow(g) {
+  if (!$('optFlow').checked || !sim) return;
+  g.innerHTML = '';
+  const segs = parts.filter(p => !(sim.I.get(p.id) || {}).split).concat(sim.I.pieces || []);
+  for (const p of segs) {
+    const r = p.i !== undefined ? p : sim.I.get(p.id); if (!r || Math.abs(r.i) < 2e-4 || broken.has(p.id)) continue;
+    const len = Math.hypot(p.x2 - p.x1, p.y2 - p.y1), speed = Math.min(3, 0.6 + Math.log10(Math.abs(r.i) * 1000 + 1)), dir = r.i > 0 ? 1 : -1;
+    for (let d = 0; d < len; d += 0.33) {
+      const f = ((d + dir * flowPhase * speed) % len + len) % len / len;
+      el('circle', { cx: p.x1 + (p.x2 - p.x1) * f, cy: p.y1 + (p.y2 - p.y1) * f, r: 0.055, fill: '#ffe27a' }, g);
+    }
+  }
+  // spinning motor arms
+  document.querySelectorAll('#board [data-spin]').forEach(s => { const m = +s.dataset.m, a = (flowPhase * 360 * Math.min(4, +s.dataset.speed * 6)) % 360; s.innerHTML = ''; for (let k = 0; k < 3; k++) { const t = (a + k * 120) * Math.PI / 180; el('line', { x1: m, y1: 0, x2: m + 0.22 * Math.cos(t), y2: 0.22 * Math.sin(t), stroke: '#4fd18b', 'stroke-width': 0.04 }, s); } });
+}
+let lastT = 0;
+function tick(t) { if (lastT) flowPhase += (t - lastT) / 1000 * 0.5; lastT = t; const g = $('flow'); if (g) drawFlow(g); requestAnimationFrame(tick); }
+requestAnimationFrame(tick);
+
+/* ================================================================ sound */
+let actx = null, osc = null;
+function buzz() {
+  const want = $('optSound').checked && parts.some(p => p.type === 'buzzer' && on(p));
+  try {
+    if (want && !osc) { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); osc = actx.createOscillator(); const gg = actx.createGain(); gg.gain.value = 0.05; osc.type = 'square'; osc.frequency.value = 880; osc.connect(gg); gg.connect(actx.destination); osc.start(); }
+    else if (!want && osc) { osc.stop(); osc = null; }
+  } catch (e) { /* no audio */ }
+}
+
+/* ================================================================ interaction */
+function snap() { history.push(JSON.stringify(parts)); if (history.length > 60) history.shift(); }
+function pointer(e) {
+  const svg = $('board'), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const m = svg.getScreenCTM(); if (!m) return null; return pt.matrixTransform(m.inverse());
+}
+function partNear(x, y) {
+  let best = null, bd = 0.32;
+  for (const p of parts) {
+    const dx = p.x2 - p.x1, dy = p.y2 - p.y1, l2 = dx * dx + dy * dy; if (!l2) continue;
+    const t = Math.max(0, Math.min(1, ((x - p.x1) * dx + (y - p.y1) * dy) / l2)), d = Math.hypot(x - p.x1 - t * dx, y - p.y1 - t * dy);
+    if (d < bd && t > 0.12 && t < 0.88) { bd = d; best = p; }
+  }
+  return best;
+}
+$('board').addEventListener('click', e => {
+  const q = pointer(e); if (!q) return;
+  const gx = Math.round(q.x), gy = Math.round(q.y), nearDot = Math.hypot(q.x - gx, q.y - gy) < 0.3 && gx >= 0 && gy >= 0 && gx < W && gy < H;
+  const onPart = !pending && partNear(q.x, q.y);
+  const isEnd = nearDot && parts.some(o => (o.x1 === gx && o.y1 === gy) || (o.x2 === gx && o.y2 === gy));
+  if (tool !== 'select' && nearDot && !(onPart && !isEnd)) {
+    if (!pending) { pending = [gx, gy]; selected = null; hint('Now tap a second dot to place the ' + PARTS[tool].name.toLowerCase() + '.' + (tool === 'battery' ? ' The first dot is the + end.' : tool === 'led' ? ' The first dot is the + leg (current flows from the first dot to the second).' : '')); render(); info(); return; }
+    if (pending[0] === gx && pending[1] === gy) { pending = null; hint('Cancelled. Tap a dot to start again.'); render(); return; }
+    snap();
+    const p = { id: idSeq++, type: tool, x1: pending[0], y1: pending[1], x2: gx, y2: gy };
+    if (PARTS[tool].def !== undefined) { if (tool === 'led') p.color = PARTS.led.def; else p.value = PARTS[tool].def; }
+    if (tool === 'switch') p.closed = true;
+    parts = parts.filter(o => !(o.x1 === p.x1 && o.y1 === p.y1 && o.x2 === p.x2 && o.y2 === p.y2) && !(o.x1 === p.x2 && o.y1 === p.y2 && o.x2 === p.x1 && o.y2 === p.y1));
+    parts.push(p);
+    pending = tool === 'wire' ? [gx, gy] : null;
+    hint(tool === 'wire' ? 'Wire placed. Tap another dot to keep drawing, or tap the same dot to stop.' : PARTS[tool].name + ' placed. Tap it to change it.');
+    simulate(); return;
+  }
+  const p = partNear(q.x, q.y);
+  if (p) { pending = null; if (p.type === 'switch' && selected === p.id) { snap(); p.closed = !p.closed; } selected = p.id; simulate(); return; }
+  selected = null; pending = null; render(); info();
+});
+function hint(t) { $('hintLine').textContent = t; }
+$('palette').innerHTML = Object.keys(PARTS).map(k => '<button type="button" data-t="' + k + '" class="' + (k === tool ? 'on' : '') + '"><span>' + PARTS[k].icon + '</span>' + PARTS[k].name + '</button>').join('');
+$('palette').querySelectorAll('button').forEach(b => b.onclick = () => { tool = b.dataset.t; pending = null; $('palette').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); hint(tool === 'select' ? 'Tap a part to see its readings, change or delete it. Tap a switch twice to flip it.' : 'Tap two dots to place a ' + PARTS[tool].name.toLowerCase() + ' between them.'); render(); });
+$('undoBtn').onclick = () => { if (!history.length) return; parts = JSON.parse(history.pop()); selected = null; pending = null; broken.clear(); simulate(); };
+$('clearBtn').onclick = () => { if (!parts.length) return; snap(); parts = []; selected = null; pending = null; broken.clear(); simulate(); };
+['optFlow', 'optVolt', 'optSound'].forEach(id => $(id).addEventListener('change', () => { render(); buzz(); }));
+
+/* ================================================================ examples, files, links */
+const B = (x1, y1, x2, y2, value) => ({ type: 'battery', x1, y1, x2, y2, value }), Wr = (x1, y1, x2, y2) => ({ type: 'wire', x1, y1, x2, y2 });
+const EXAMPLES = {
+  'A bulb and a battery': [B(2, 2, 2, 6, 9), Wr(2, 2, 6, 2), { type: 'bulb', x1: 6, y1: 2, x2: 6, y2: 6, value: 12 }, Wr(6, 6, 2, 6)],
+  'LED with a resistor': [B(2, 2, 2, 6, 9), Wr(2, 2, 4, 2), { type: 'resistor', x1: 4, y1: 2, x2: 6, y2: 2, value: 470 }, Wr(6, 2, 8, 2), { type: 'led', x1: 8, y1: 2, x2: 8, y2: 6, color: 'red' }, Wr(8, 6, 2, 6)],
+  'Switch, bulb and buzzer': [B(2, 2, 2, 6, 9), { type: 'switch', x1: 2, y1: 2, x2: 4, y2: 2, closed: false }, Wr(4, 2, 7, 2), { type: 'bulb', x1: 7, y1: 2, x2: 7, y2: 6, value: 12 }, Wr(7, 2, 10, 2), { type: 'buzzer', x1: 10, y1: 2, x2: 10, y2: 6 }, Wr(10, 6, 2, 6)],
+  'Two bulbs in series': [B(1, 2, 1, 6, 9), Wr(1, 2, 3, 2), { type: 'bulb', x1: 3, y1: 2, x2: 5, y2: 2, value: 12 }, Wr(5, 2, 7, 2), { type: 'bulb', x1: 7, y1: 2, x2: 9, y2: 2, value: 12 }, Wr(9, 2, 9, 6), Wr(9, 6, 1, 6)],
+  'Two bulbs in parallel': [B(1, 2, 1, 6, 9), Wr(1, 2, 5, 2), { type: 'bulb', x1: 5, y1: 2, x2: 5, y2: 6, value: 12 }, Wr(5, 2, 9, 2), { type: 'bulb', x1: 9, y1: 2, x2: 9, y2: 6, value: 12 }, Wr(9, 6, 5, 6), Wr(5, 6, 1, 6)],
+  'Voltage divider': [B(2, 1, 2, 7, 12), Wr(2, 1, 7, 1), { type: 'resistor', x1: 7, y1: 1, x2: 7, y2: 4, value: 1000 }, { type: 'resistor', x1: 7, y1: 4, x2: 7, y2: 7, value: 1000 }, Wr(7, 7, 2, 7), Wr(7, 4, 10, 4), { type: 'led', x1: 10, y1: 4, x2: 10, y2: 7, color: 'green' }, Wr(10, 7, 7, 7)],
+  'Motor with a switch': [B(2, 2, 2, 6, 6), { type: 'switch', x1: 2, y1: 2, x2: 5, y2: 2, closed: true }, Wr(5, 2, 8, 2), { type: 'motor', x1: 8, y1: 2, x2: 8, y2: 6 }, Wr(8, 6, 2, 6)]
+};
+$('exampleSel').innerHTML += Object.keys(EXAMPLES).map(k => '<option>' + esc(k) + '</option>').join('');
+function loadParts(list) { parts = list.map(p => Object.assign({ id: idSeq++ }, p)); selected = null; pending = null; broken.clear(); simulate(); }
+$('exampleSel').onchange = e => { const k = e.target.value; e.target.value = ''; if (!EXAMPLES[k]) return; snap(); loadParts(EXAMPLES[k]); hint('Example loaded: ' + k + '. Tap a part to see its readings.'); };
+const clean = () => parts.map(({ id, ...rest }) => rest);
+function dl(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); }
+$('saveBtn').onclick = () => dl(new Blob([JSON.stringify({ app: 'circuit-forge', parts: clean() }, null, 1)], { type: 'application/json' }), 'my-circuit.json');
+$('openIn').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.parts)) throw 0; snap(); loadParts(j.parts.filter(p => PARTS[p.type])); } catch (err) { hint('That file is not a Circuit Forge circuit.'); } };
+$('linkBtn').onclick = async () => { const url = location.origin + location.pathname + '#c=' + btoa(unescape(encodeURIComponent(JSON.stringify(clean())))); try { await navigator.clipboard.writeText(url); hint('Link copied — anyone who opens it sees this circuit.'); } catch (e) { prompt('Copy this link:', url); } history.replaceState(null, '', url); };
+$('pngBtn').onclick = () => {
+  const svg = $('board').cloneNode(true); svg.querySelector('#flow') && svg.querySelector('#flow').remove();
+  svg.setAttribute('width', 1300); svg.setAttribute('height', 900); svg.insertBefore(Object.assign(document.createElementNS(SVGNS, 'rect'), {}), svg.firstChild);
+  svg.firstChild.setAttribute('x', -0.6); svg.firstChild.setAttribute('y', -0.6); svg.firstChild.setAttribute('width', W + 0.2); svg.firstChild.setAttribute('height', H + 0.2); svg.firstChild.setAttribute('fill', '#0f2236');
+  const img = new Image(), url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
+  img.onload = () => { const c = document.createElement('canvas'); c.width = 1300; c.height = 900; c.getContext('2d').drawImage(img, 0, 0, 1300, 900); URL.revokeObjectURL(url); c.toBlob(b => dl(b, 'my-circuit.png'), 'image/png'); };
+  img.src = url;
+};
+
+/* ================================================================ challenges */
+const CHALLENGES = [
+  { t: 'Light a bulb', d: 'Make a bulb glow with a battery and wires.', ok: () => parts.some(p => p.type === 'bulb' && on(p)), tip: 'A battery, a bulb and two wires that make one closed loop.' },
+  { t: 'Light an LED safely', d: 'Make an LED shine with between 5 and 25 mA — without burning it.', ok: () => parts.some(p => p.type === 'led' && on(p) && Math.abs(sim.I.get(p.id).i) >= 0.005 && Math.abs(sim.I.get(p.id).i) <= 0.025), tip: 'Put a resistor in series with the LED. With 9 V and a red LED, 330 or 470 Ω works. Check the LED points the right way.' },
+  { t: 'A switch for the light', d: 'A switch that turns a bulb or LED on and off. Leave the switch open when you check.', ok: () => { const sw = parts.filter(p => p.type === 'switch'); if (!sw.length) return false; const lights = () => parts.filter(p => (p.type === 'bulb' || p.type === 'led') && on(p)).length; const offNow = lights(); if (sw.some(s => s.closed)) return false; sw.forEach(s => s.closed = true); sim = solve(parts); const onNow = lights(); sw.forEach(s => s.closed = false); sim = solve(parts); return onNow > offNow; }, tip: 'Put the switch in the same loop as the light, then open it (tap it, then “Open the switch”).' },
+  { t: 'Two bulbs in series', d: 'Two bulbs lit one after another in a single loop — the same current through both.', ok: () => { const b = parts.filter(p => p.type === 'bulb' && on(p)); if (b.length < 2) return false; const is = b.map(p => Math.abs(sim.I.get(p.id).i)); return is.some((x, i) => is.some((y, j) => i !== j && Math.abs(x - y) < 1e-4)) && parts.filter(p => p.type === 'battery').length === 1 && b.every(p => Math.abs(sim.I.get(p.id).v) < parts.find(q => q.type === 'battery').value * 0.75); }, tip: 'Battery → bulb → bulb → back to the battery, with no side branches.' },
+  { t: 'Two bulbs in parallel', d: 'Two bulbs on separate branches, each getting the full battery voltage.', ok: () => { const bat = parts.find(p => p.type === 'battery'); const b = parts.filter(p => p.type === 'bulb' && on(p)); return bat && b.filter(p => Math.abs(sim.I.get(p.id).v) > bat.value * 0.85).length >= 2; }, tip: 'Connect both ends of each bulb directly to the two battery wires, like rungs of a ladder.' },
+  { t: 'Exactly 10 mA', d: 'Make a current between 9 and 11 mA flow through a resistor.', ok: () => parts.some(p => p.type === 'resistor' && Math.abs(Math.abs(sim.I.get(p.id) ? sim.I.get(p.id).i : 0) - 0.01) <= 0.001), tip: 'Ohm\'s law: R = V ÷ I. With a 4.5 V battery you need about 450 Ω — the 470 Ω resistor gives 9.6 mA.' },
+  { t: 'Buzzer alarm', d: 'Make a buzzer sound and a red LED shine at the same time.', ok: () => parts.some(p => p.type === 'buzzer' && on(p)) && parts.some(p => p.type === 'led' && p.color === 'red' && on(p)), tip: 'Put the buzzer and an LED-with-resistor on two parallel branches of the same battery.' }
+];
+const done = store.get('circuitForgeDone', {});
+let chal = 0;
+function renderChal() {
+  $('chalList').innerHTML = CHALLENGES.map((c, i) => '<button type="button" data-i="' + i + '" class="' + (i === chal ? 'on' : '') + '"><span class="ck">' + (done[i] ? '✅' : i + 1) + '</span><span>' + esc(c.t) + (i === chal ? '<br><span style="font-weight:400;font-size:13px">' + esc(c.d) + '</span>' : '') + '</span></button>').join('');
+  $('chalList').querySelectorAll('button').forEach(b => b.onclick = () => { chal = +b.dataset.i; $('chalMsg').innerHTML = ''; renderChal(); });
+}
+$('checkBtn').onclick = () => {
+  sim = solve(parts); const c = CHALLENGES[chal], ok = !batteryShort() && c.ok(); sim = solve(parts); render();
+  if (ok) { done[chal] = 1; store.set('circuitForgeDone', done); if (window.MigaUsage) MigaUsage.action('challenge'); $('chalMsg').innerHTML = '<div class="okbox">✅ <b>Solved!</b> ' + (chal < CHALLENGES.length - 1 ? 'Try the next challenge.' : 'You finished every challenge!') + '</div>'; if (chal < CHALLENGES.length - 1) chal++; }
+  else $('chalMsg').innerHTML = '<div class="warnbox">Not yet. 💡 ' + esc(c.tip) + '</div>';
+  renderChal();
+};
+
+/* ================================================================ start */
+const fromHash = (location.hash.match(/#c=([^&]+)/) || [])[1];
+let start = null;
+if (fromHash) { try { start = JSON.parse(decodeURIComponent(escape(atob(fromHash)))); } catch (e) { start = null; } }
+if (!start) start = store.get('circuitForge', null);
+if (Array.isArray(start) && start.length) loadParts(start.filter(p => PARTS[p.type])); else loadParts(EXAMPLES['A bulb and a battery']);
+renderChal();
+window.CircuitForge = { get parts() { return parts; }, get sim() { return sim; }, loadParts, EXAMPLES, solve };
+})();
+</script>
+<script src="tutorials.js" defer></script>
+</body>
+</html>
