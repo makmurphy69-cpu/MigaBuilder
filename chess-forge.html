@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#081826"><script src="/sw-register.js" defer></script><script src="/web-analytics.js" defer></script><script src="usage-counter.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learn chess and play against the computer with a coach — Chess Forge | MigaBuilder</title>
+<meta name="description" content="Learn chess from zero with interactive lessons, solve checkmate puzzles, then play the computer at eight levels. Press a button for advice on your next move or feedback on the move you just made, and review your whole game. Free, no signup, runs on your device.">
+<link rel="canonical" href="https://migabuilder.com/chess-forge.html">
+<meta property="og:image" content="https://videos.migabuilder.com/chess-forge.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Chess Forge — learn chess and play with a coach | MigaBuilder">
+<meta property="og:description" content="Chess lessons, checkmate puzzles, eight computer levels, advice for your next move and feedback on your last one. Free, in your browser.">
+<meta property="og:url" content="https://migabuilder.com/chess-forge.html"><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css"><script src="miga-progress.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+.hidden{display:none!important}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.tabs button{border:1px solid rgba(111,209,224,.4);background:rgba(8,24,38,.6);color:var(--paper);border-radius:999px;padding:9px 16px;cursor:pointer;font:700 15px 'Space Grotesk'}
+.tabs button.on{background:var(--amber);color:#4A3410;border-color:var(--amber)}
+.cf-wrap{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:18px;align-items:start}
+.cf-wrap>*,.learn-grid>*,.lesson-body>*{min-width:0}
+svg.board{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+svg.board text.pc{font-family:'DejaVu Sans','Segoe UI Symbol','Noto Sans Symbols2','Arial Unicode MS',sans-serif;paint-order:stroke;pointer-events:none}
+.side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row label{font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center}
+.row select{padding:8px;border:1px solid rgba(22,32,43,.28);border-radius:3px;background:#fff;max-width:100%}
+.btn-big{font-size:15.5px;flex:1 1 200px}
+.coach{background:#fff;border:1px solid rgba(22,32,43,.14);border-left:5px solid var(--cyan);border-radius:6px;padding:12px 14px;line-height:1.55;font-size:14.5px;min-height:70px}
+.coach h3{margin:0 0 6px;font:700 16px 'Space Grotesk'}.coach p{margin:6px 0}
+.coach.good{border-left-color:#4E9E73}.coach.warn{border-left-color:#E2A63B}.coach.bad{border-left-color:#D8604A}
+.rate{display:inline-block;font:700 13px 'IBM Plex Sans';border-radius:999px;padding:2px 10px;margin-right:6px}
+.rate.r0{background:#d8f0e1;color:#1f5a3a}.rate.r1{background:#e6f3d9;color:#3d5a1f}.rate.r2{background:#fff2cc;color:#6b5210}.rate.r3{background:#fde0c8;color:#7a3b10}.rate.r4{background:#f8d2cc;color:#7b1d10}
+.status-line{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.moves{font:500 13px 'IBM Plex Mono';background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:6px;padding:8px 10px;max-height:150px;overflow:auto;line-height:1.7}
+.moves span{cursor:pointer;padding:1px 3px;border-radius:3px}.moves span.cur{background:var(--amber);color:#4A3410}
+.opts{display:flex;flex-direction:column;gap:4px;font-size:13.5px}.opts label{display:flex;gap:6px;align-items:flex-start}
+details.box{background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:6px;padding:8px 12px}details.box summary{cursor:pointer;font-weight:700}
+.confirm{background:#fff7e6;border:1px solid #E2A63B;border-radius:6px;padding:10px 12px;font-size:14px}
+.promo{display:flex;gap:6px;flex-wrap:wrap}.promo button{font-size:28px;line-height:1;padding:6px 12px;border:1px solid rgba(22,32,43,.25);background:#fff;border-radius:6px;cursor:pointer}
+.lesson-list{display:flex;flex-direction:column;gap:4px;max-height:560px;overflow:auto}
+.lesson-list button{text-align:left;border:1px solid rgba(22,32,43,.15);background:#fff;border-radius:6px;padding:8px 10px;cursor:pointer;color:var(--ink);font:600 14px 'IBM Plex Sans';display:flex;gap:8px;align-items:center}
+.lesson-list button.on{border-color:var(--navy);background:#eef4fa}.lesson-list button .ck{width:20px;flex:none;text-align:center}
+.learn-grid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}
+.lesson-body{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:16px;align-items:start}
+.lesson-text{line-height:1.6;font-size:15px}.lesson-text p{margin:0 0 10px}
+.goal{font:700 16px 'Space Grotesk';margin:8px 0}
+.ex-dots{display:flex;gap:5px;margin:6px 0}.ex-dots span{width:12px;height:12px;border-radius:50%;background:rgba(22,32,43,.15)}.ex-dots span.done{background:#4E9E73}.ex-dots span.cur{outline:2px solid var(--navy)}
+.msg{padding:10px 12px;border-radius:6px;margin:8px 0;font-size:14.5px;line-height:1.5;background:rgba(14,42,71,.06)}
+.msg.ok{background:#dff1e6;color:#1f4d33}.msg.no{background:#fbe3de;color:#6b2016}
+.chart{width:100%;height:120px;background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:6px}
+.mistakes{display:flex;flex-direction:column;gap:6px}.mistakes button{text-align:left;padding:8px 10px;border:1px solid rgba(22,32,43,.15);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink);font-size:14px}
+.pz-grid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pz-grid button{min-width:42px;padding:6px 8px;border:1px solid rgba(22,32,43,.2);border-radius:6px;background:#fff;cursor:pointer;font:600 14px 'IBM Plex Sans';color:var(--ink)}
+.pz-grid button.done{background:#dff1e6;border-color:#4E9E73}.pz-grid button.on{outline:2px solid var(--navy)}
+.values{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.values div{background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:6px;padding:8px 10px;font-size:14px}.values b{font-size:26px;display:block;line-height:1.1}
+.stats{font-size:13px;color:rgba(22,32,43,.75)}
+@media(max-width:860px){.cf-wrap,.lesson-body,.learn-grid{grid-template-columns:1fr}.lesson-list{flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:6px}.lesson-list button{flex:none}
+  .lesson-body{display:flex;flex-direction:column;gap:10px}.lesson-side{display:contents}
+  #lessonText{order:1}#exDots{order:2;margin:0}#exGoal{order:3;margin:0}.lesson-body .board-box{order:4}#exMsg{order:5;margin:0}.lesson-side .actions{order:6}}
+@media(max-width:620px){.tabs{gap:4px;flex-wrap:nowrap}.tabs button{flex:1 1 0;padding:8px 6px;font-size:13px;line-height:1.2}#setupRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}#setupRow label{flex-direction:column;align-items:stretch;gap:2px;font-size:12px}#setupRow select{width:100%}#setupRow #newGame{grid-column:1/-1}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I learn to play chess?","acceptedAnswer":{"@type":"Answer","text":"Start with the lessons: how each piece moves, check, checkmate, castling, en passant and a first tactic. Each lesson has small exercises on a real board. Then solve the checkmate puzzles and play the easiest computer level, pressing Advice or Feedback whenever you are unsure."}},{"@type":"Question","name":"Can I get hints while I play chess?","acceptedAnswer":{"@type":"Answer","text":"Yes. Press Advice for my next move to see the computer's best move and why, or Feedback on my last move to see how good your move was and what would have been better. The coach can also warn you before a big mistake, and you can review your whole game at the end."}},{"@type":"Question","name":"How strong is the computer?","acceptedAnswer":{"@type":"Answer","text":"There are eight levels, from a beginner that makes mistakes to a strong club player. The computer is Stockfish, an open-source chess engine, and it runs on your own device."}},{"@type":"Question","name":"Is Chess Forge free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free with no account, and the computer opponent runs in your browser, so your games are not sent anywhere."}}]}</script>
+</head>
+<body>
+<nav class="tool-nav"><a href="index.html">← All tools</a><span>Chess Forge</span></nav>
+<header class="masthead"><div><h1>Chess Forge</h1><p>Learn chess step by step, solve checkmate puzzles, then play the computer at eight levels — with a coach that gives advice on your next move and feedback on the one you just made.</p></div></header>
+<main>
+<div class="tabs" role="tablist">
+  <button type="button" data-tab="learn" class="on" role="tab">🎓 Learn</button>
+  <button type="button" data-tab="play" role="tab">♟️ Play with a coach</button>
+  <button type="button" data-tab="puzzles" role="tab">🧩 Puzzles</button>
+  <button type="button" data-tab="guide" role="tab">📖 Rules &amp; tips</button>
+</div>
+
+<!-- ============================================================ LEARN -->
+<section class="panel" id="learnPanel">
+  <p class="privacy">🔒 Everything runs on your device, including the computer opponent. Your games and progress are saved in this browser only.</p>
+  <div class="learn-grid">
+    <div><h2 style="margin-bottom:8px">Lessons</h2><div class="lesson-list" id="lessonList"></div><p class="muted" id="lessonProgress"></p></div>
+    <div>
+      <h2 id="lessonTitle"></h2>
+      <div class="lesson-body">
+        <div class="board-box"><svg class="board" id="lessonBoard" role="img" aria-label="Lesson board"></svg></div>
+        <div class="lesson-side">
+          <div class="lesson-text" id="lessonText"></div>
+          <div class="ex-dots" id="exDots"></div>
+          <div class="goal" id="exGoal"></div>
+          <div id="exMsg" class="msg">Tap a piece, then tap where it should go.</div>
+          <div class="actions">
+            <button class="secondary" type="button" id="exHint">💡 Hint</button>
+            <button class="secondary" type="button" id="exShow">👀 Show the answer</button>
+            <button class="secondary" type="button" id="exReset">↺ Try again</button>
+            <button class="primary" type="button" id="exNext">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ PLAY -->
+<section class="panel hidden" id="playPanel">
+  <div class="row" id="setupRow">
+    <label>You play <select id="gColor"><option value="w" selected>White (first)</option><option value="b">Black</option><option value="r">Random</option></select></label>
+    <label>Level <select id="gLevel"></select></label>
+    <button class="primary" type="button" id="newGame">▶ New game</button>
+  </div>
+  <p class="muted" id="levelInfo" style="margin:6px 0 12px"></p>
+  <div class="cf-wrap">
+    <div class="board-box">
+      <svg class="board" id="playBoard" role="img" aria-label="Chess board"></svg>
+      <div id="promoBox" class="confirm hidden" style="margin-top:8px"><b>Promote to:</b><div class="promo" id="promoBtns"></div></div>
+    </div>
+    <div class="side">
+      <div class="status-line"><span id="turnInfo"></span><span id="matInfo"></span></div>
+      <div class="row">
+        <button class="primary btn-big" type="button" id="adviceBtn">💡 Advice for my next move</button>
+        <button class="primary btn-big" type="button" id="feedbackBtn">🔍 Feedback on my last move</button>
+      </div>
+      <div id="confirmBox" class="confirm hidden"></div>
+      <div class="coach" id="coach"><h3>Your coach</h3><p>Choose a colour and a level and press <b>New game</b>. While you play, press <b>Advice</b> before a move or <b>Feedback</b> after one.</p></div>
+      <div id="engineProgress"></div>
+      <div class="moves" id="moveList" aria-label="Moves"></div>
+      <div class="row">
+        <button class="secondary" type="button" id="undoBtn">↶ Take back</button>
+        <button class="secondary" type="button" id="flipBtn">⇅ Flip board</button>
+        <button class="secondary" type="button" id="aheadBtn">📊 Who is ahead?</button>
+        <button class="danger" type="button" id="resignBtn">Resign</button>
+      </div>
+      <details class="box" open><summary>Coach settings</summary>
+        <div class="opts" style="margin-top:6px">
+          <label><input type="checkbox" id="optWarn" checked> Warn me before a big mistake (losing a piece or allowing mate)</label>
+          <label><input type="checkbox" id="optMoves" checked> Show where the piece I tap can go</label>
+          <label><input type="checkbox" id="optAuto"> Give feedback on every move automatically</label>
+          <label><input type="checkbox" id="optSound" checked> Move sound</label>
+          <label style="align-items:center">Advice shows <select id="optHint" style="padding:4px"><option value="move">the best move and why</option><option value="hint">only which piece to move first</option></select></label>
+        </div>
+      </details>
+      <div id="endBox" class="hidden">
+        <div class="actions"><button class="primary" type="button" id="reviewBtn">📈 Review my whole game</button><button class="secondary" type="button" id="againBtn">↻ Play again</button></div>
+        <div id="reviewProgress"></div>
+        <div id="reviewOut"></div>
+      </div>
+      <div class="actions"><button class="secondary" type="button" id="pgnBtn">⬇ Download game (PGN)</button><label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer">📂 Open PGN<input type="file" id="pgnIn" accept=".pgn,application/x-chess-pgn,text/plain" hidden></label></div>
+      <p class="stats" id="stats"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ PUZZLES -->
+<section class="panel hidden" id="puzzlePanel">
+  <div class="cf-wrap">
+    <div class="board-box"><svg class="board" id="puzzleBoard" role="img" aria-label="Puzzle board"></svg></div>
+    <div class="side">
+      <h2 id="pzTitle" style="margin:0">Checkmate in one</h2>
+      <p class="lesson-text" id="pzText" style="margin:0">Find the move that checkmates. Tap a piece, then tap where it should go.</p>
+      <div id="pzMsg" class="msg"></div>
+      <div class="actions">
+        <button class="secondary" type="button" id="pzHint">💡 Hint</button>
+        <button class="secondary" type="button" id="pzShow">👀 Show the answer</button>
+        <button class="secondary" type="button" id="pzReset">↺ Try again</button>
+        <button class="primary" type="button" id="pzNext">Next puzzle →</button>
+      </div>
+      <h3 style="margin:10px 0 0;font:700 16px 'Space Grotesk'">Checkmate in one</h3>
+      <div class="pz-grid" id="pzGrid"></div>
+      <h3 style="margin:10px 0 0;font:700 16px 'Space Grotesk'">From your own games</h3>
+      <p class="muted" style="margin:2px 0" id="pzMineInfo">After you review a game, your biggest mistakes show up here as puzzles: find the better move.</p>
+      <div class="pz-grid" id="pzMine"></div>
+      <div id="pzProgress"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ GUIDE -->
+<section class="panel hidden" id="guidePanel">
+  <h2>The rules of chess on one page</h2>
+  <div class="lesson-text">
+    <p><b>1.</b> Two players, White and Black, take turns moving one piece. White moves first. You may not skip a turn.</p>
+    <p><b>2.</b> Each side starts with 8 pawns, 2 rooks, 2 knights, 2 bishops, a queen and a king. The board is placed so each player has a light square in the right-hand corner.</p>
+    <p><b>3.</b> You <b>capture</b> by moving onto a square with an enemy piece; it leaves the board. You cannot jump over pieces — except with the knight.</p>
+    <p><b>4.</b> When a king is attacked it is in <b>check</b>. You must get out of check at once: move the king, block the attack, or capture the attacker. You may never make a move that leaves your own king in check.</p>
+    <p><b>5.</b> <b>Checkmate</b> — in check with no way out — wins the game. If the player to move is not in check but has no legal move, it is <b>stalemate</b>, a draw.</p>
+    <p><b>6.</b> Special moves: <b>castling</b> (king two squares towards a rook, the rook jumps over it), <b>en passant</b> (a pawn captures a pawn that just moved two squares past it) and <b>promotion</b> (a pawn reaching the last row becomes a queen, rook, bishop or knight).</p>
+    <p><b>7.</b> Other draws: both players agree, the same position appears three times, 50 moves pass without a capture or pawn move, or neither side has enough pieces to mate.</p>
+  </div>
+  <h2 style="margin-top:18px">What the pieces are worth</h2>
+  <div class="values" id="valueGrid"></div>
+  <p class="muted">A rough guide for trades. Position matters too: an active knight can beat a trapped rook.</p>
+  <h2 style="margin-top:18px">Ten tips for your first 20 games</h2>
+  <ol class="lesson-text">
+    <li><b>Before every move, ask: what does my opponent's last move attack?</b> Most beginner games are lost by missing a threat.</li>
+    <li><b>Then ask: is the piece I am about to move safe on its new square?</b></li>
+    <li><b>Control the centre</b> (e4, d4, e5, d5) with pawns and pieces in the opening.</li>
+    <li><b>Develop knights and bishops early</b>, before moving the queen out.</li>
+    <li><b>Castle in the first ten moves</b> to bring your king to safety and your rook into play.</li>
+    <li><b>Don't move the same piece twice in the opening</b> without a good reason.</li>
+    <li><b>Count attackers and defenders</b> before you capture or leave a piece.</li>
+    <li><b>Look for checks, captures and threats</b> — for you and your opponent — every move.</li>
+    <li><b>When ahead in material, trade pieces</b>; when behind, avoid trades and look for tricks.</li>
+    <li><b>Review your games.</b> The review shows your biggest mistakes and turns them into puzzles.</li>
+  </ol>
+  <h2 style="margin-top:18px">Words chess players use</h2>
+  <div class="lesson-text">
+    <p><b>Fork</b> — one piece attacks two at once. <b>Pin</b> — a piece can't move without exposing a more valuable piece behind it. <b>Skewer</b> — like a pin, but the valuable piece is in front. <b>Discovered attack</b> — moving one piece uncovers an attack by another. <b>Hanging piece</b> — a piece that can be captured for free. <b>Tempo</b> — a move's worth of time. <b>Opening, middlegame, endgame</b> — the three phases of a game. <b>Notation</b> — moves are written like <code>Nf3</code>: the piece letter (K, Q, R, B, N; none for a pawn), an x for a capture, then the square.</p>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } } };
+const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+const side = c => c === 'w' ? 'White' : 'Black';
+const FILES = 'abcdefgh';
+
+/* ================================================================ board drawing */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function sqXY(sq, flip) { const f = FILES.indexOf(sq[0]), r = +sq[1] - 1; return flip ? [7 - f, r] : [f, 7 - r]; }
+/* o: {flip, sel, dests:[sq], last:{from,to}, marks:[{from,to,kind}], check:sq, hl:[sq]} */
+function draw(svg, chess, o) {
+  o = o || {};
+  svg.setAttribute('viewBox', '0 0 8 8');
+  svg.innerHTML = '';
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) el('rect', { x, y, width: 1, height: 1, fill: (x + y) % 2 ? '#B58863' : '#F0D9B5' }, svg);
+  const tint = (sq, color) => { const [x, y] = sqXY(sq, o.flip); el('rect', { x, y, width: 1, height: 1, fill: color }, svg); };
+  if (o.last) { tint(o.last.from, 'rgba(255,214,60,.45)'); tint(o.last.to, 'rgba(255,214,60,.55)'); }
+  (o.hl || []).forEach(sq => tint(sq, 'rgba(47,158,91,.45)'));
+  if (o.sel) tint(o.sel, 'rgba(47,123,191,.5)');
+  if (o.check) { const [x, y] = sqXY(o.check, o.flip); el('rect', { x: x + 0.04, y: y + 0.04, width: 0.92, height: 0.92, rx: 0.46, fill: 'rgba(216,64,40,.55)' }, svg); }
+  const lab = el('g', { 'data-no-i18n': '', 'font-size': 0.2, 'font-family': 'IBM Plex Mono, monospace', 'font-weight': 600 }, svg);
+  for (let i = 0; i < 8; i++) {
+    const file = o.flip ? FILES[7 - i] : FILES[i], rank = o.flip ? i + 1 : 8 - i;
+    el('text', { x: i + 0.94, y: 7.95, 'text-anchor': 'end', fill: (i + 7) % 2 ? '#F0D9B5' : '#B58863' }, lab).textContent = file;
+    el('text', { x: 0.05, y: i + 0.22, fill: i % 2 ? '#F0D9B5' : '#B58863' }, lab).textContent = rank;
+  }
+  const board = chess.board();
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+    const p = board[r][f]; if (!p) continue;
+    const sq = FILES[f] + (8 - r), [x, y] = sqXY(sq, o.flip);
+    el('text', { class: 'pc', x: x + 0.5, y: y + 0.8, 'font-size': 0.86, 'text-anchor': 'middle', fill: p.color === 'w' ? '#fff' : '#1b1b1b', stroke: p.color === 'w' ? '#1b1b1b' : '#e9e4d8', 'stroke-width': p.color === 'w' ? 0.045 : 0.02 }, svg).textContent = GLYPH[p.type] + '︎';
+  }
+  (o.dests || []).forEach(sq => { const [x, y] = sqXY(sq, o.flip); const occ = chess.get(sq); el('circle', occ ? { cx: x + 0.5, cy: y + 0.5, r: 0.45, fill: 'none', stroke: 'rgba(20,60,110,.55)', 'stroke-width': 0.08 } : { cx: x + 0.5, cy: y + 0.5, r: 0.15, fill: 'rgba(20,60,110,.45)' }, svg); });
+  const colors = { best: '#2f9e5b', alt: '#2f7bbf', bad: '#d8604a', hint: '#2f9e5b' };
+  for (const m of o.marks || []) {
+    const [x1, y1] = sqXY(m.from, o.flip), [x2, y2] = sqXY(m.to, o.flip), c = colors[m.kind] || '#2f9e5b';
+    const ax = x1 + 0.5, ay = y1 + 0.5, bx = x2 + 0.5, by = y2 + 0.5, len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len;
+    const ex = bx - ux * 0.32, ey = by - uy * 0.32;
+    el('line', { x1: ax, y1: ay, x2: ex, y2: ey, stroke: c, 'stroke-width': 0.16, 'stroke-linecap': 'round', opacity: 0.85 }, svg);
+    el('path', { d: `M${bx} ${by}L${ex - uy * 0.25} ${ey + ux * 0.25}L${ex + uy * 0.25} ${ey - ux * 0.25}Z`, fill: c, opacity: 0.85 }, svg);
+  }
+}
+function squareAt(svg, e, flip) {
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const m = svg.getScreenCTM(); if (!m) return null;
+  const p = pt.matrixTransform(m.inverse()), x = Math.floor(p.x), y = Math.floor(p.y);
+  if (x < 0 || y < 0 || x > 7 || y > 7) return null;
+  return flip ? FILES[7 - x] + (y + 1) : FILES[x] + (8 - y);
+}
+function kingSquare(chess, color) { const b = chess.board(); for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { const p = b[r][f]; if (p && p.type === 'k' && p.color === color) return FILES[f] + (8 - r); } return null; }
+
+/* Tap-to-move controller shared by the three boards. onMove({from,to,promotion}) returns true if the move was accepted. */
+function attachBoard(svg, getState, onMove, needPromo) {
+  let sel = null;
+  svg.addEventListener('click', e => {
+    const st = getState(); if (!st || st.locked) return;
+    const sq = squareAt(svg, e, st.flip); if (!sq) return;
+    const chess = st.chess, piece = chess.get(sq);
+    if (sel) {
+      const mv = chess.moves({ square: sel, verbose: true }).filter(m => m.to === sq);
+      if (mv.length) {
+        const from = sel; sel = null;
+        if (mv.some(m => m.promotion)) needPromo(p => onMove({ from, to: sq, promotion: p }));
+        else onMove({ from, to: sq });
+        return;
+      }
+    }
+    sel = piece && piece.color === chess.turn() ? (sel === sq ? null : sq) : null;
+    st.redraw(sel);
+  });
+  return { clear() { sel = null; } };
+}
+
+/* ================================================================ sound */
+let actx = null;
+function click(capture) {
+  if (!$('optSound').checked) return;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = capture ? 220 : 330; g.gain.setValueAtTime(0.18, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.09); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.1); } catch (e) { /* no audio */ }
+}
+
+/* ================================================================ engine (Stockfish, in a background worker) */
+const SF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
+const Engine = (() => {
+  let w = null, ready = null, listener = null, chain = Promise.resolve();
+  function start() {
+    if (ready) return ready;
+    ready = new Promise((res, rej) => {
+      try { w = new Worker(URL.createObjectURL(new Blob(["importScripts('" + SF_URL + "');"], { type: 'text/javascript' }))); } catch (e) { rej(e); return; }
+      let ok = false;
+      const t = setTimeout(() => { if (!ok) rej(new Error('Failed to fetch the chess engine')); }, 45000);
+      w.onmessage = e => { const l = String(e.data); if (!ok && l === 'readyok') { ok = true; clearTimeout(t); res(); } else if (listener) listener(l); };
+      w.onerror = e => { clearTimeout(t); rej(new Error('Failed to fetch the chess engine')); };
+      w.postMessage('uci'); w.postMessage('isready');
+    });
+    ready.catch(() => { ready = null; });
+    return ready;
+  }
+  function run(cmds) {
+    const job = chain.catch(() => {}).then(start).then(() => new Promise(res => {
+      const lines = [];
+      listener = l => { lines.push(l); if (/^bestmove/.test(l)) { listener = null; res(lines); } };
+      cmds.forEach(c => w.postMessage(c));
+    }));
+    chain = job;
+    return job;
+  }
+  /* Returns {best, lines:[{move, cp (from White's side), mate, pv:[]}]}; cp is clamped so mates compare well. */
+  async function analyse(fen, depth, multipv) {
+    const out = await run(['ucinewgame', 'setoption name Skill Level value 20', 'setoption name MultiPV value ' + (multipv || 1), 'position fen ' + fen, 'go depth ' + depth]);
+    const white = fen.split(' ')[1] === 'w', byPv = {};
+    for (const l of out) {
+      const m = l.match(/^info .*?depth (\d+).*?multipv (\d+) score (cp|mate) (-?\d+).*? pv (.+)$/);
+      if (!m) continue;
+      let val = +m[4]; const mate = m[3] === 'mate' ? val : null;
+      let cp = mate !== null ? (mate > 0 ? 10000 - mate * 10 : -10000 - mate * 10) : val;
+      if (!white) cp = -cp;
+      byPv[m[2]] = { move: m[5].split(' ')[0], pv: m[5].split(' '), cp, mate: mate === null ? null : (white ? mate : -mate) };
+    }
+    const best = (out.find(l => /^bestmove/.test(l)) || '').split(' ')[1];
+    const lines = Object.keys(byPv).sort((a, b) => a - b).map(k => byPv[k]);
+    if (!lines.length && best) lines.push({ move: best, pv: [best], cp: 0, mate: null });
+    return { best, lines };
+  }
+  async function play(fen, level) {
+    const L = LEVELS[level];
+    const out = await run(['setoption name MultiPV value 1', 'setoption name Skill Level value ' + L.skill, 'position fen ' + fen, 'go depth ' + L.depth + ' movetime ' + L.ms]);
+    return (out.find(l => /^bestmove/.test(l)) || '').split(' ')[1];
+  }
+  return { analyse, play, start };
+})();
+const LEVELS = [
+  { name: '1 · First steps', skill: 0, depth: 1, ms: 200, random: 0.5, info: 'Often makes random moves and leaves pieces hanging. Good for your very first games.' },
+  { name: '2 · Beginner', skill: 0, depth: 2, ms: 300, random: 0.25, info: 'Still blunders often. Try to win its pieces for free.' },
+  { name: '3 · Casual', skill: 3, depth: 3, ms: 400, random: 0.1, info: 'Plays sensible moves but misses tactics.' },
+  { name: '4 · Club beginner', skill: 6, depth: 5, ms: 500, random: 0, info: 'Punishes pieces left hanging.' },
+  { name: '5 · Club player', skill: 9, depth: 7, ms: 700, random: 0, info: 'A solid opponent. Use Advice when stuck.' },
+  { name: '6 · Strong club', skill: 13, depth: 9, ms: 900, random: 0, info: 'Rarely makes big mistakes.' },
+  { name: '7 · Expert', skill: 17, depth: 11, ms: 1200, random: 0, info: 'Hard to beat for most players.' },
+  { name: '8 · Master', skill: 20, depth: 13, ms: 1500, random: 0, info: 'The full engine at a short think. Very strong.' }
+];
+
+/* ================================================================ move words */
+const uciToMove = (chess, u) => chess.moves({ verbose: true }).find(m => m.from === u.slice(0, 2) && m.to === u.slice(2, 4) && (!u[4] || m.promotion === u[4]));
+function withTurn(fen, turn) { const p = fen.split(' '); p[1] = turn; p[3] = '-'; return p.join(' '); }
+/* Pieces of `color` attacked by the piece on sq in chess's position. */
+function attackedBy(chess, sq) {
+  const p = chess.get(sq); if (!p) return [];
+  const c = new Chess(); if (!c.load(withTurn(chess.fen(), p.color))) return [];
+  return c.moves({ square: sq, verbose: true }).filter(m => m.captured).map(m => ({ sq: m.to, type: m.captured }));
+}
+function isDefended(chess, sq) {
+  const p = chess.get(sq); if (!p) return false;
+  const c = new Chess(); if (!c.load(withTurn(chess.fen(), p.color))) return false;
+  c.remove(sq); c.put({ type: 'n', color: p.color === 'w' ? 'b' : 'w' }, sq);
+  return c.moves({ verbose: true }).some(m => m.to === sq);
+}
+/* Plain-words description of a move (verbose move object made from position `before`). */
+function describe(before, m) {
+  const parts = [], who = NAMES[m.piece];
+  const after = new Chess(before.fen()); after.move(m);
+  if (after.in_checkmate()) return 'It is checkmate — the game is over.';
+  if (m.flags.includes('k') || m.flags.includes('q')) parts.push('It castles, tucking the king away and bringing the rook into play');
+  else if (m.captured) parts.push('The ' + who + ' takes the ' + NAMES[m.captured] + ' on ' + m.to + (VALUE[m.captured] > VALUE[m.piece] ? ', winning material' : ''));
+  if (m.promotion) parts.push('The pawn becomes a ' + NAMES[m.promotion]);
+  if (after.in_check()) parts.push('it gives check');
+  const moveNo = before.history().length;
+  if (!m.captured && (m.piece === 'n' || m.piece === 'b') && (m.from[1] === '1' || m.from[1] === '8') && moveNo < 24) parts.push('It develops the ' + who + ' towards the centre');
+  if (m.piece === 'p' && ['d4', 'e4', 'd5', 'e5'].includes(m.to) && moveNo < 16) parts.push('It takes space in the centre');
+  const threats = attackedBy(after, m.to).filter(t => t.type !== 'k' && (VALUE[t.type] > VALUE[m.piece] || !isDefended(after, t.sq)));
+  if (threats.length) parts.push('the ' + who + ' now attacks ' + threats.map(t => 'the ' + NAMES[t.type] + ' on ' + t.sq).join(' and '));
+  if (!parts.length) parts.push('It improves the position of the ' + who + ' and keeps everything safe');
+  const s = parts.join(', ').replace(/^./, c => c.toUpperCase()) + '.';
+  return s;
+}
+function evalWords(cp, mate, forColor) {
+  if (mate !== null && mate !== undefined) { const mine = (mate > 0) === (forColor === 'w'); return mine ? 'You can force checkmate in ' + Math.abs(mate) + '.' : 'Your opponent can force checkmate in ' + Math.abs(mate) + '.'; }
+  // Stockfish 10's centipawns run about twice as large as today's normalised pawns, so halve them for people.
+  const v = (forColor === 'w' ? cp : -cp) / 200;
+  if (Math.abs(v) < 0.4) return 'The position is about equal.';
+  const who = v > 0 ? 'You are' : 'Your opponent is', a = Math.abs(v);
+  return who + (a < 1.2 ? ' slightly better' : a < 3 ? ' clearly better (about ' + a.toFixed(1) + ' pawns)' : ' winning (about ' + Math.min(a, 99).toFixed(0) + ' pawns ahead)') + '.';
+}
+const RATES = ['Best move', 'Good', 'Inaccuracy', 'Mistake', 'Blunder'], RATE_ICONS = ['🌟', '👍', '🤔', '⚠️', '❌'];
+function rateLoss(loss) { return loss <= 20 ? 0 : loss <= 70 ? 1 : loss <= 150 ? 2 : loss <= 350 ? 3 : 4; }
+
+/* ================================================================ LEARN */
+const L = (title, text, ex) => ({ title, text, ex });
+const LESSONS = [
+  L('The rook', '<p>The <b>rook</b> ♜ moves any number of squares in a straight line: up, down, left or right. It cannot jump over pieces. It captures by moving onto an enemy piece.</p>', [
+    { fen: '7k/8/p7/8/8/8/8/R5K1 w - - 0 1', goal: 'Capture the black pawn with the rook.', sol: ['a1a6'], hint: 'a6' },
+    { fen: '7k/8/8/8/3R2p1/8/8/6K1 w - - 0 1', goal: 'Capture the pawn along the row.', sol: ['d4g4'], hint: 'g4' }]),
+  L('The bishop', '<p>The <b>bishop</b> ♝ moves diagonally any number of squares. A bishop stays on one colour for the whole game — each side has one light-squared and one dark-squared bishop.</p>', [
+    { fen: '7k/6n1/8/8/8/8/1B6/6K1 w - - 0 1', goal: 'Capture the knight with the bishop.', sol: ['b2g7'], hint: 'g7' },
+    { fen: '7k/8/8/1p6/8/8/4B3/6K1 w - - 0 1', goal: 'Capture the pawn with the bishop.', sol: ['e2b5'], hint: 'b5' }]),
+  L('The queen', '<p>The <b>queen</b> ♛ combines the rook and the bishop: any number of squares in a straight line or diagonally. She is the strongest piece, worth about 9 pawns.</p>', [
+    { fen: '7k/8/3p4/8/8/8/8/3Q2K1 w - - 0 1', goal: 'Capture the pawn with the queen.', sol: ['d1d6'], hint: 'd6' },
+    { fen: '7k/8/8/8/8/2r5/8/Q5K1 w - - 0 1', goal: 'Capture the rook diagonally.', sol: ['a1c3'], hint: 'c3' }]),
+  L('The knight', '<p>The <b>knight</b> ♞ moves in an L: two squares in one direction and one to the side. It is the only piece that jumps over others.</p>', [
+    { fen: '7k/8/8/8/5p2/8/4N3/6K1 w - - 0 1', goal: 'Capture the pawn with the knight.', sol: ['e2f4'], hint: 'f4' },
+    { fen: '7k/8/8/8/8/2p5/PPP5/1N4K1 w - - 0 1', goal: 'Jump over your pawns and capture.', sol: ['b1c3'], hint: 'c3' }]),
+  L('The king', '<p>The <b>king</b> ♚ moves one square in any direction. He is not strong, but he is the most important piece: if he is checkmated, the game is lost. He may never move onto a square that is attacked.</p>', [
+    { fen: '7k/8/8/8/8/8/5p2/6K1 w - - 0 1', goal: 'The pawn is giving check. Capture it with the king.', sol: ['g1f2'], hint: 'f2' }]),
+  L('The pawn', '<p>The <b>pawn</b> ♟ moves one square straight forward, or two on its very first move. It captures one square <b>diagonally</b> forward. When it reaches the last row it is <b>promoted</b> — usually to a queen.</p>', [
+    { fen: '7k/8/8/8/8/8/4P3/6K1 w - - 0 1', goal: 'Move the pawn two squares on its first move.', sol: ['e2e4'], hint: 'e4' },
+    { fen: '7k/8/8/3p4/4P3/8/8/6K1 w - - 0 1', goal: 'Capture the black pawn — pawns capture diagonally.', sol: ['e4d5'], hint: 'd5' },
+    { fen: '7k/3P4/8/8/8/8/8/6K1 w - - 0 1', goal: 'Promote the pawn: move it to the last row.', sol: ['d7d8'], hint: 'd8' }]),
+  L('Trading pieces', '<p>Pieces have rough values: pawn 1, knight 3, bishop 3, rook 5, queen 9. Capturing a valuable piece with a cheaper one wins material.</p>', [
+    { fen: '7k/8/8/3q4/4P3/8/8/6K1 w - - 0 1', goal: 'Win the queen with a pawn.', sol: ['e4d5'], hint: 'd5' }]),
+  L('Check', '<p>A king that is attacked is in <b>check</b>. Giving check forces your opponent to answer it.</p>', [
+    { fen: '4k3/8/8/8/8/8/8/R5K1 w - - 0 1', goal: 'Give check with the rook.', type: 'check', hint: 'a8' }]),
+  L('Getting out of check', '<p>There are three ways out of check: <b>move</b> the king, <b>block</b> the attack, or <b>capture</b> the attacker. Every legal move here gets you out of check — the board only lets you play legal moves.</p>', [
+    { fen: '4k3/8/8/8/8/8/R3r3/4K3 w - - 0 1', goal: 'You are in check. Capture the attacking rook.', sol: ['a2e2', 'e1e2'], hint: 'e2' }]),
+  L('Checkmate', '<p><b>Checkmate</b> is check with no way out. It ends the game. Two classic patterns: the <b>back-rank mate</b> (a king trapped behind its own pawns) and the <b>queen and king</b> mate on the edge.</p>', [
+    { fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', goal: 'Checkmate in one move.', type: 'mate', hint: 'd8' },
+    { fen: 'k7/8/1K6/8/8/8/7Q/8 w - - 0 1', goal: 'Checkmate in one move with the queen.', type: 'mate', hint: 'h8' }]),
+  L('Castling', '<p><b>Castling</b> moves the king two squares towards a rook and puts the rook on the other side of the king. You may castle only if neither piece has moved, the squares between are empty, and the king is not in check, does not pass through an attacked square and does not land on one. Tap the king, then the square two to the side.</p>', [
+    { fen: 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1', goal: 'Castle on the king side (short castling).', sol: ['e1g1'], hint: 'g1' },
+    { fen: 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1', goal: 'Castle on the queen side (long castling).', sol: ['e1c1'], hint: 'c1' }]),
+  L('En passant', '<p>If a pawn moves two squares and lands right beside your pawn, your pawn may capture it <b>as if it had moved only one</b>. You must do it straight away or lose the chance. Black has just played d7–d5.</p>', [
+    { fen: '7k/8/8/3pP3/8/8/8/6K1 w - d6 0 1', goal: 'Capture the d-pawn en passant.', sol: ['e5d6'], hint: 'd6' }]),
+  L('Your first tactic: the fork', '<p>A <b>fork</b> attacks two pieces at once; your opponent can save only one. Knights are great at forking because they jump.</p>', [
+    { fen: '2q3k1/8/8/3N4/8/8/8/6K1 w - - 0 1', goal: 'Fork the king and the queen with the knight.', sol: ['d5e7'], hint: 'e7' }])
+];
+const progress = store.get('chessForgeProgress', { done: {}, puzzles: {}, stats: { w: 0, l: 0, d: 0 } });
+const saveProgress = () => store.set('chessForgeProgress', progress);
+let lessonIdx = 0, exIdx = 0, lessonChess = new Chess(), lessonLocked = false, lessonHl = [], lessonLast = null, lessonMarks = [];
+function renderLessonList() {
+  $('lessonList').innerHTML = LESSONS.map((l, i) => '<button type="button" data-i="' + i + '" class="' + (i === lessonIdx ? 'on' : '') + '"><span class="ck">' + (progress.done[i] ? '✅' : i + 1) + '</span>' + esc(l.title) + '</button>').join('');
+  $('lessonList').querySelectorAll('button').forEach(b => b.onclick = () => openLesson(+b.dataset.i, 0));
+  const n = Object.keys(progress.done).length;
+  $('lessonProgress').textContent = n + ' of ' + LESSONS.length + ' lessons done';
+}
+function openLesson(i, e) {
+  lessonIdx = i; exIdx = e; store.set('chessForgeLesson', i);
+  const L = LESSONS[i], ex = L.ex[e];
+  $('lessonTitle').textContent = (i + 1) + '. ' + L.title;
+  $('lessonText').innerHTML = L.text;
+  $('exGoal').textContent = ex.goal;
+  $('exDots').innerHTML = L.ex.map((_, k) => '<span class="' + (k < e ? 'done' : k === e ? 'cur' : '') + '"></span>').join('');
+  lessonChess = new Chess(ex.fen); lessonLocked = false; lessonHl = []; lessonLast = null; lessonMarks = [];
+  setMsg($('exMsg'), '', 'Tap a piece, then tap where it should go.');
+  renderLessonList(); drawLesson();
+}
+function drawLesson(sel) { draw($('lessonBoard'), lessonChess, { sel, dests: sel ? lessonChess.moves({ square: sel, verbose: true }).map(m => m.to) : [], hl: lessonHl, last: lessonLast, marks: lessonMarks, check: lessonChess.in_check() ? kingSquare(lessonChess, lessonChess.turn()) : null }); }
+function setMsg(box, kind, html) { box.className = 'msg' + (kind ? ' ' + kind : ''); box.innerHTML = html; }
+function exSolved(ex, m, after) {
+  if (ex.type === 'mate') return after.in_checkmate();
+  if (ex.type === 'check') return after.in_check();
+  return ex.sol.includes(m.from + m.to);
+}
+const lessonCtl = attachBoard($('lessonBoard'), () => ({ chess: lessonChess, locked: lessonLocked, redraw: drawLesson }), mv => {
+  const ex = LESSONS[lessonIdx].ex[exIdx], m = lessonChess.move(mv); if (!m) return;
+  lessonLast = { from: m.from, to: m.to }; click(!!m.captured);
+  if (exSolved(ex, m, lessonChess)) {
+    lessonLocked = true;
+    const last = exIdx === LESSONS[lessonIdx].ex.length - 1;
+    if (last) { progress.done[lessonIdx] = 1; saveProgress(); }
+    setMsg($('exMsg'), 'ok', '✅ ' + (lessonChess.in_checkmate() ? 'Checkmate! ' : 'Well done! ') + (last ? 'Lesson complete. Press <b>Next →</b> for the next lesson.' : 'Press <b>Next →</b>.'));
+  } else {
+    setMsg($('exMsg'), 'no', 'Not quite — ' + esc(m.san) + ' does not do it. Press <b>Try again</b> or <b>Hint</b>.');
+    lessonLocked = true;
+  }
+  drawLesson();
+}, pick => pick('q'));
+$('exHint').onclick = () => { lessonHl = [LESSONS[lessonIdx].ex[exIdx].hint]; drawLesson(); setMsg($('exMsg'), '', '💡 The highlighted square is where the piece should go.'); };
+$('exShow').onclick = () => {
+  const ex = LESSONS[lessonIdx].ex[exIdx], c = new Chess(ex.fen);
+  let m = ex.sol ? uciToMove(c, ex.sol[0]) : c.moves({ verbose: true }).find(x => { c.move(x); const ok = ex.type === 'mate' ? c.in_checkmate() : c.in_check(); c.undo(); return ok; });
+  lessonChess = new Chess(ex.fen); lessonMarks = m ? [{ from: m.from, to: m.to, kind: 'best' }] : []; lessonLocked = false; lessonHl = []; lessonLast = null; drawLesson();
+  setMsg($('exMsg'), '', '👀 The arrow shows the answer: <b>' + esc(m ? m.san : '') + '</b>. Now play it yourself.');
+};
+$('exReset').onclick = () => openLesson(lessonIdx, exIdx);
+$('exNext').onclick = () => {
+  const L = LESSONS[lessonIdx];
+  if (exIdx < L.ex.length - 1) openLesson(lessonIdx, exIdx + 1);
+  else openLesson((lessonIdx + 1) % LESSONS.length, 0);
+};
+
+/* ================================================================ PUZZLES */
+const PUZZLES = [
+  ['Back rank', '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', 'd1d8'], ['Queen on the edge', '7k/8/6K1/8/8/8/Q7/8 w - - 0 1', 'a2a8'],
+  ['Smothered mate', '6rk/6pp/7N/8/8/8/8/6K1 w - - 0 1', 'h6f7'], ['Scholar’s mate', 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1', 'f3f7'],
+  ['Fool’s mate', 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 1', 'd8h4'], ['Two rooks', 'k7/1R6/1K6/8/8/8/8/7R w - - 0 1', 'h1h8'],
+  ['Queen and king', 'k7/8/1K6/8/8/8/7Q/8 w - - 0 1', 'h2h8'], ['Rook and king', '4k3/8/4K3/8/8/8/8/R7 w - - 0 1', 'a1a8'],
+  ['Black to mate', '6k1/8/8/8/8/5q2/5PPP/7K b - - 0 1', 'f3d1'], ['Bishop and queen', 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1', 'f3f7'],
+  ['Corner queen', '6k1/5ppp/8/8/8/8/1Q3PPP/6K1 w - - 0 1', 'b2b8'], ['Black back rank', '3r2k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1', 'd8d1'],
+  ['Arabian mate', '7k/1R6/5N2/8/8/8/8/6K1 w - - 0 1', 'b7h7'], ['Anastasia’s mate', '5r2/4Nppk/8/8/8/R7/8/6K1 w - - 0 1', 'a3h3'],
+  ['Epaulette mate', '3rkr2/8/8/8/8/1Q6/8/6K1 w - - 0 1', 'b3e6'], ['Ladder', '6k1/R7/8/8/8/8/8/1R4K1 w - - 0 1', 'b1b8'],
+  ['Black queen', '6k1/8/8/8/8/8/7q/K1b5 b - - 0 1', 'h2b2'], ['Rook on the 7th', '2k5/R7/2K5/8/8/8/8/8 w - - 0 1', 'a7a8'],
+  ['Knight helps', '5k2/8/5K2/8/8/8/4N3/7R w - - 0 1', 'h1h8']
+];
+let pz = null; // {kind:'mate'|'mine', idx, chess, flip, locked, hl, marks, last}
+function mine() { return store.get('chessForgeMine', []); }
+function openPuzzle(kind, idx) {
+  const list = kind === 'mate' ? PUZZLES : mine(), p = list[idx]; if (!p) return;
+  const fen = kind === 'mate' ? p[1] : p.fen;
+  pz = { kind, idx, chess: new Chess(fen), flip: fen.split(' ')[1] === 'b', locked: false, hl: [], marks: [], last: null };
+  $('pzTitle').textContent = kind === 'mate' ? (idx + 1) + '. ' + p[0] : 'From your game · move ' + p.moveNo;
+  $('pzText').innerHTML = kind === 'mate' ? side(pz.chess.turn()) + ' to move. <b>Find the move that checkmates.</b>' : 'In your game you played <b>' + esc(p.played) + '</b> here. ' + side(pz.chess.turn()) + ' to move — <b>find a better move.</b>';
+  setMsg($('pzMsg'), '', 'Tap a piece, then tap where it should go.');
+  store.set('chessForgePuzzle', [kind, idx]);
+  renderPuzzleGrid(); drawPuzzle();
+}
+function drawPuzzle(sel) { if (!pz) return; draw($('puzzleBoard'), pz.chess, { flip: pz.flip, sel, dests: sel ? pz.chess.moves({ square: sel, verbose: true }).map(m => m.to) : [], hl: pz.hl, marks: pz.marks, last: pz.last, check: pz.chess.in_check() ? kingSquare(pz.chess, pz.chess.turn()) : null }); }
+function renderPuzzleGrid() {
+  $('pzGrid').innerHTML = PUZZLES.map((p, i) => '<button type="button" data-i="' + i + '" class="' + (progress.puzzles['m' + i] ? 'done ' : '') + (pz && pz.kind === 'mate' && pz.idx === i ? 'on' : '') + '" title="' + esc(p[0]) + '">' + (i + 1) + '</button>').join('');
+  $('pzGrid').querySelectorAll('button').forEach(b => b.onclick = () => openPuzzle('mate', +b.dataset.i));
+  const my = mine();
+  $('pzMine').innerHTML = my.map((p, i) => '<button type="button" data-i="' + i + '" class="' + (progress.puzzles['y' + p.id] ? 'done ' : '') + (pz && pz.kind === 'mine' && pz.idx === i ? 'on' : '') + '">' + (i + 1) + '</button>').join('');
+  $('pzMine').querySelectorAll('button').forEach(b => b.onclick = () => openPuzzle('mine', +b.dataset.i));
+  $('pzMineInfo').textContent = my.length ? my.length + ' puzzle' + (my.length === 1 ? '' : 's') + ' from mistakes in your reviewed games.' : 'After you review a game, your biggest mistakes show up here as puzzles: find the better move.';
+}
+function puzzleSolved() {
+  pz.locked = true;
+  progress.puzzles[pz.kind === 'mate' ? 'm' + pz.idx : 'y' + mine()[pz.idx].id] = 1; saveProgress();
+  if (window.MigaUsage) MigaUsage.action('puzzle');
+  renderPuzzleGrid();
+}
+attachBoard($('puzzleBoard'), () => pz && { chess: pz.chess, flip: pz.flip, locked: pz.locked, redraw: drawPuzzle }, async mv => {
+  const before = new Chess(pz.chess.fen()), m = pz.chess.move(mv); if (!m) return;
+  pz.last = { from: m.from, to: m.to }; click(!!m.captured); pz.locked = true; drawPuzzle();
+  if (pz.kind === 'mate') {
+    if (pz.chess.in_checkmate()) { setMsg($('pzMsg'), 'ok', '✅ Checkmate! <b>' + esc(m.san) + '</b>. Press <b>Next puzzle →</b>.'); puzzleSolved(); }
+    else setMsg($('pzMsg'), 'no', esc(m.san) + (pz.chess.in_check() ? ' is check, but the king can escape.' : ' is not checkmate.') + ' Press <b>Try again</b> or <b>Hint</b>.');
+    return;
+  }
+  const p = mine()[pz.idx];
+  if (m.from + m.to === p.best.slice(0, 4)) { setMsg($('pzMsg'), 'ok', '✅ That is the best move: <b>' + esc(m.san) + '</b>. ' + esc(describe(before, m))); puzzleSolved(); return; }
+  setMsg($('pzMsg'), '', 'Checking your move…');
+  try {
+    const r = await Engine.analyse(pz.chess.fen(), 10, 1), cp = r.lines[0] ? r.lines[0].cp : 0, me = before.turn();
+    const loss = (me === 'w' ? p.bestCp - cp : cp - p.bestCp);
+    if (loss <= 70) { setMsg($('pzMsg'), 'ok', '✅ Good — <b>' + esc(m.san) + '</b> is about as strong as the best move. ' + esc(describe(before, m))); puzzleSolved(); }
+    else setMsg($('pzMsg'), 'no', esc(m.san) + ' is better than your game move, but there is something stronger. Press <b>Try again</b> or <b>Hint</b>.');
+  } catch (e) { setMsg($('pzMsg'), 'no', esc(MigaProgress.message(e))); }
+}, pick => pick('q'));
+$('pzHint').onclick = () => { if (!pz) return; const u = pz.kind === 'mate' ? PUZZLES[pz.idx][2] : mine()[pz.idx].best; pz.hl = [u.slice(0, 2)]; drawPuzzle(); setMsg($('pzMsg'), '', '💡 Move the highlighted piece.'); };
+$('pzShow').onclick = () => { if (!pz) return; const u = pz.kind === 'mate' ? PUZZLES[pz.idx][2] : mine()[pz.idx].best; const k = pz.kind, i = pz.idx; openPuzzle(k, i); const m = uciToMove(pz.chess, u); pz.marks = [{ from: u.slice(0, 2), to: u.slice(2, 4), kind: 'best' }]; drawPuzzle(); setMsg($('pzMsg'), '', '👀 The answer is <b>' + esc(m ? m.san : u) + '</b>. ' + (m ? esc(describe(new Chess(pz.chess.fen()), m)) : '') + ' Now play it yourself.'); };
+$('pzReset').onclick = () => pz && openPuzzle(pz.kind, pz.idx);
+$('pzNext').onclick = () => {
+  if (!pz) return openPuzzle('mate', 0);
+  const list = pz.kind === 'mate' ? PUZZLES : mine();
+  const next = list.findIndex((p, i) => i > pz.idx && !progress.puzzles[pz.kind === 'mate' ? 'm' + i : 'y' + p.id]);
+  openPuzzle(pz.kind, next >= 0 ? next : (pz.idx + 1) % list.length);
+};
+
+/* ================================================================ PLAY */
+let game = null, playChess = new Chess(), viewAt = -1, overlay = null, busy = false, pendingPromo = null;
+$('gLevel').innerHTML = LEVELS.map((l, i) => '<option value="' + i + '">' + esc(l.name) + '</option>').join('');
+$('gLevel').value = store.get('chessForgeLevel', 1);
+const levelInfo = () => { $('levelInfo').textContent = LEVELS[+$('gLevel').value].info; };
+$('gLevel').onchange = () => { store.set('chessForgeLevel', +$('gLevel').value); levelInfo(); };
+levelInfo();
+function save() { if (game) store.set('chessForgeGame', game); }
+function rebuild(upto) { const c = new Chess(game.start || undefined); const n = upto === undefined ? game.moves.length : upto; for (let i = 0; i < n; i++) c.move(game.moves[i], { sloppy: true }); return c; }
+function coach(kind, html) { const c = $('coach'); c.className = 'coach' + (kind ? ' ' + kind : ''); c.innerHTML = html; }
+function newGame() {
+  let user = $('gColor').value; if (user === 'r') user = Math.random() < 0.5 ? 'w' : 'b';
+  game = { user, level: +$('gLevel').value, moves: [], result: null, reviews: {}, flip: user === 'b', date: new Date().toISOString().slice(0, 10) };
+  playChess = new Chess(); viewAt = -1; overlay = null;
+  $('endBox').classList.add('hidden'); $('reviewOut').innerHTML = '';
+  coach('', '<h3>New game</h3><p>You play <b>' + side(user) + '</b> against level ' + esc(LEVELS[game.level].name) + '. ' + (user === 'w' ? 'Your move — try a centre pawn like e4 or d4.' : 'The computer moves first.') + '</p>');
+  save(); render(); maybeComputer();
+}
+function render(sel) {
+  if (!game) { draw($('playBoard'), playChess, {}); return; }
+  const c = viewAt >= 0 ? rebuild(viewAt) : playChess;
+  const hist = c.history({ verbose: true }), last = hist[hist.length - 1];
+  draw($('playBoard'), c, { flip: game.flip, sel: viewAt < 0 ? sel : null, dests: viewAt < 0 && sel && $('optMoves').checked ? c.moves({ square: sel, verbose: true }).map(m => m.to) : [], last: last && { from: last.from, to: last.to }, marks: overlay && overlay.at === (viewAt < 0 ? game.moves.length : viewAt) ? overlay.marks : [], check: c.in_check() ? kingSquare(c, c.turn()) : null, hl: overlay && overlay.hl });
+  const over = game.result;
+  $('turnInfo').textContent = over ? over : viewAt >= 0 ? 'Looking back at move ' + Math.ceil(viewAt / 2) + ' — tap the last move to return' : busy ? 'Thinking…' : (playChess.turn() === game.user ? 'Your move (' + side(game.user) + ')' : 'Computer to move');
+  let mw = 0, mb = 0; const b = c.board(); b.forEach(r => r.forEach(p => { if (p) { if (p.color === 'w') mw += VALUE[p.type]; else mb += VALUE[p.type]; } }));
+  const diff = game.user === 'w' ? mw - mb : mb - mw;
+  $('matInfo').textContent = diff === 0 ? 'Material even' : (diff > 0 ? 'You are up ' : 'You are down ') + Math.abs(diff) + ' point' + (Math.abs(diff) === 1 ? '' : 's');
+  const sans = rebuild().history();
+  $('moveList').innerHTML = sans.length ? sans.map((s, i) => (i % 2 === 0 ? '<b>' + (i / 2 + 1) + '.</b> ' : '') + '<span data-i="' + (i + 1) + '" class="' + ((viewAt < 0 ? sans.length : viewAt) === i + 1 ? 'cur' : '') + '">' + esc(s) + '</span>').join(' ') : '<span class="muted">No moves yet.</span>';
+  $('moveList').querySelectorAll('[data-i]').forEach(s => s.onclick = () => { const i = +s.dataset.i; viewAt = i === game.moves.length ? -1 : i; render(); });
+  const mvl = $('moveList'); mvl.scrollTop = mvl.scrollHeight;
+  const myTurn = !over && viewAt < 0 && playChess.turn() === game.user && !busy;
+  $('adviceBtn').disabled = !myTurn; $('feedbackBtn').disabled = busy || !game.moves.length; $('undoBtn').disabled = busy || game.moves.length < 1 || !!over; $('resignBtn').disabled = !!over || busy;
+  const st = progress.stats; $('stats').textContent = 'Your record here: ' + st.w + ' won · ' + st.l + ' lost · ' + st.d + ' drawn.';
+}
+function finishIfOver() {
+  if (!playChess.game_over() || game.result) return false;
+  let r;
+  if (playChess.in_checkmate()) { const winner = playChess.turn() === 'w' ? 'b' : 'w'; r = (winner === game.user ? '🏆 You won by checkmate!' : 'Checkmate — the computer won.'); progress.stats[winner === game.user ? 'w' : 'l']++; }
+  else { r = 'Draw — ' + (playChess.in_stalemate() ? 'stalemate' : playChess.in_threefold_repetition() ? 'the same position three times' : playChess.insufficient_material() ? 'not enough pieces to mate' : '50 moves without a capture or pawn move') + '.'; progress.stats.d++; }
+  game.result = r; saveProgress(); save();
+  coach(r.startsWith('🏆') ? 'good' : r.startsWith('Draw') ? 'warn' : 'bad', '<h3>' + esc(r) + '</h3><p>Press <b>Review my whole game</b> to see your best moves and biggest mistakes — your mistakes then become puzzles in the Puzzles tab.</p>');
+  $('endBox').classList.remove('hidden');
+  return true;
+}
+async function maybeComputer() {
+  if (!game || game.result || playChess.turn() === game.user) return;
+  busy = true; render();
+  try {
+    const L = LEVELS[game.level];
+    let u;
+    if (L.random && Math.random() < L.random) { const ms = playChess.moves({ verbose: true }); const caps = ms.filter(m => m.captured); const pool = caps.length && Math.random() < 0.5 ? caps : ms; const m = pool[Math.floor(Math.random() * pool.length)]; u = m.from + m.to + (m.promotion || ''); await new Promise(r => setTimeout(r, 350)); }
+    else u = await Engine.play(playChess.fen(), game.level);
+    const m = uciToMove(playChess, u) || playChess.moves({ verbose: true })[0];
+    playChess.move(m); game.moves.push(m.san); click(!!m.captured);
+  } catch (e) { coach('bad', '<h3>The computer could not move</h3><p>' + esc(MigaProgress.message(e)) + '</p><p>Check your connection and press <b>New game</b>, or try again.</p>'); busy = false; render(); return; }
+  busy = false; save(); overlay = null;
+  if (!finishIfOver()) render(); else render();
+}
+const playCtl = attachBoard($('playBoard'), () => {
+  if (!game || game.result || busy || viewAt >= 0 || playChess.turn() !== game.user) return null;
+  return { chess: playChess, flip: game.flip, locked: false, redraw: render };
+}, async mv => {
+  if ($('optWarn').checked && !game.skipWarn) {
+    const before = playChess.fen(), test = new Chess(before), m = test.move(mv);
+    busy = true; render(); $('turnInfo').textContent = 'Checking your move…';
+    let warn = null;
+    try {
+      const [b, a] = [await Engine.analyse(before, 8, 1), await Engine.analyse(test.fen(), 8, 1)];
+      const best = b.lines[0], aft = a.lines[0];
+      if (best && aft) {
+        const loss = game.user === 'w' ? best.cp - aft.cp : aft.cp - best.cp;
+        if (loss > 300 && !test.in_checkmate()) warn = { loss, reply: aft.move, fenAfter: test.fen() };
+      }
+    } catch (e) { /* no warning if the engine is unavailable */ }
+    busy = false;
+    if (warn) {
+      const rep = uciToMove(new Chess(warn.fenAfter), warn.reply), why = rep ? (rep.san.includes('#') ? 'it allows checkmate with ' + rep.san : rep.captured ? 'your opponent can answer ' + rep.san + ' and win your ' + NAMES[rep.captured] : 'your opponent gets a strong answer: ' + rep.san) : 'it loses a lot';
+      $('confirmBox').innerHTML = '⚠️ <b>Careful:</b> after ' + esc(m.san) + ', ' + esc(why) + '. <div class="actions" style="margin-top:6px"><button class="secondary" type="button" id="cbBack">↶ Choose another move</button><button class="danger" type="button" id="cbPlay">Play it anyway</button></div>';
+      $('confirmBox').classList.remove('hidden');
+      overlay = { at: game.moves.length, marks: [], hl: [m.from, m.to] }; render();
+      $('cbBack').onclick = () => { $('confirmBox').classList.add('hidden'); overlay = null; render(); };
+      $('cbPlay').onclick = () => { $('confirmBox').classList.add('hidden'); overlay = null; doUserMove(mv); };
+      return;
+    }
+  }
+  doUserMove(mv);
+}, pick => {
+  const box = $('promoBox'), col = playChess.turn();
+  $('promoBtns').innerHTML = ['q', 'r', 'b', 'n'].map(t => '<button type="button" data-t="' + t + '" title="' + NAMES[t] + '" style="color:' + (col === 'w' ? '#fff' : '#111') + ';-webkit-text-stroke:1px #111">' + GLYPH[t] + '︎</button>').join('');
+  box.classList.remove('hidden');
+  $('promoBtns').querySelectorAll('button').forEach(b => b.onclick = () => { box.classList.add('hidden'); pick(b.dataset.t); });
+});
+function doUserMove(mv) {
+  const m = playChess.move(mv); if (!m) return;
+  game.moves.push(m.san); click(!!m.captured); overlay = null; save();
+  if (finishIfOver()) { render(); return; }
+  render();
+  if ($('optAuto').checked) feedback(true).then(maybeComputer); else maybeComputer();
+}
+async function withEngine(label, fn) {
+  const job = MigaProgress.create($('engineProgress'), {});
+  job.start(label);
+  try { const r = await fn(); job.done(''); $('engineProgress').innerHTML = ''; return r; }
+  catch (e) { job.fail(e, ['Check your internet connection — the chess engine (1.5 MB) is downloaded once', 'Reload the page and try again']); throw e; }
+}
+$('adviceBtn').onclick = async () => {
+  if (!game || busy) return;
+  busy = true; render();
+  try {
+    const r = await withEngine('Thinking about your best move…', () => Engine.analyse(playChess.fen(), 10, 3));
+    const best = r.lines[0], m = uciToMove(playChess, best.move);
+    if ($('optHint').value === 'hint' && !overlay) {
+      overlay = { at: game.moves.length, marks: [], hl: [m.from], next: true };
+      coach('good', '<h3>💡 Hint</h3><p>Look at your <b>' + NAMES[m.piece] + ' on ' + m.from + '</b> (highlighted). Press <b>Advice</b> again to see the move.</p>');
+    } else {
+      overlay = { at: game.moves.length, marks: r.lines.slice(0, 3).map((l, i) => { const mm = uciToMove(playChess, l.move); return mm && { from: mm.from, to: mm.to, kind: i ? 'alt' : 'best' }; }).filter(Boolean) };
+      const alts = r.lines.slice(1, 3).map(l => uciToMove(playChess, l.move)).filter(Boolean);
+      coach('good', '<h3>💡 Best move: ' + esc(m.san) + '</h3><p>' + esc(describe(playChess, m)) + '</p>' + (alts.length ? '<p class="muted">Also good (blue arrows): ' + alts.map(a => '<b>' + esc(a.san) + '</b>').join(', ') + '.</p>' : '') + '<p>' + esc(evalWords(best.cp, best.mate, game.user)) + '</p>');
+    }
+  } catch (e) { /* shown by the progress box */ }
+  busy = false; render();
+};
+async function reviewMove(i, depth) {
+  const before = rebuild(i), after = rebuild(i + 1), me = before.turn();
+  const b = await Engine.analyse(before.fen(), depth, 1), a = after.game_over() ? null : await Engine.analyse(after.fen(), depth, 1);
+  const best = b.lines[0];
+  let afterCp;
+  if (after.in_checkmate()) afterCp = me === 'w' ? 10000 : -10000; else if (after.game_over()) afterCp = 0; else afterCp = a.lines[0].cp;
+  const loss = Math.max(0, me === 'w' ? best.cp - afterCp : afterCp - best.cp);
+  const played = after.history({ verbose: true }).pop();
+  return { i, loss, rate: rateLoss(loss), bestUci: best.move, bestCp: best.cp, mate: best.mate, afterCp, played: played.san, playedUci: played.from + played.to, reply: a && a.lines[0] ? a.lines[0].move : null, fen: before.fen() };
+}
+function feedbackHtml(rv) {
+  const before = new Chess(rv.fen), me = before.turn();
+  const played = uciToMove(before, rv.playedUci + ''), best = uciToMove(before, rv.bestUci);
+  let h = '<h3><span class="rate r' + rv.rate + '">' + RATE_ICONS[rv.rate] + ' ' + RATES[rv.rate] + '</span> ' + esc(rv.played) + '</h3>';
+  if (played) h += '<p>' + esc(describe(before, played)) + '</p>';
+  if (rv.rate >= 2 && rv.reply) {
+    const aft = new Chess(rv.fen); aft.move(played); const rep = uciToMove(aft, rv.reply);
+    if (rep) h += '<p>The problem: your opponent can answer <b>' + esc(rep.san) + '</b>' + (rep.san.includes('#') ? ', checkmate.' : rep.captured ? ' and win your ' + NAMES[rep.captured] + ' on ' + rep.to + '.' : '.') + '</p>';
+  }
+  if (best && rv.rate >= 1 && best.from + best.to !== rv.playedUci) h += '<p>Better was <b>' + esc(best.san) + '</b> (green arrow): ' + esc(describe(before, best)) + '</p>';
+  h += '<p class="muted">' + esc(evalWords(rv.afterCp, null, me)) + '</p>';
+  return h;
+}
+async function feedback(auto) {
+  if (!game) return;
+  let i = -1; for (let k = game.moves.length - 1; k >= 0; k--) if ((k % 2 === 0 ? 'w' : 'b') === game.user) { i = k; break; }
+  if (i < 0) { coach('', '<h3>No move yet</h3><p>Make a move first, then press Feedback.</p>'); return; }
+  busy = true; render();
+  try {
+    const rv = game.reviews[i] || await withEngine('Looking at your move…', () => reviewMove(i, 11));
+    game.reviews[i] = rv; save();
+    const best = uciToMove(new Chess(rv.fen), rv.bestUci);
+    // Show the position before your move, with the better move as a green arrow (tap the last move to return).
+    if (!auto && best && rv.rate >= 1) { viewAt = i; overlay = { at: i, marks: [{ from: best.from, to: best.to, kind: 'best' }] }; }
+    coach(['good', 'good', 'warn', 'bad', 'bad'][rv.rate], feedbackHtml(rv) + (!auto && best && rv.rate >= 1 ? '<p class="muted">The board shows the position before your move. Tap the last move in the list to go back to the game.</p>' : ''));
+  } catch (e) { /* shown by the progress box */ }
+  busy = false; render();
+}
+$('feedbackBtn').onclick = () => feedback();
+$('aheadBtn').onclick = async () => {
+  if (!game || busy) return;
+  busy = true; render();
+  try { const r = await withEngine('Looking at the position…', () => Engine.analyse(playChess.fen(), 11, 1)); const l = r.lines[0]; coach('', '<h3>📊 Who is ahead?</h3><p>' + esc(evalWords(l.cp, l.mate, game.user)) + '</p><p class="muted">' + esc($('matInfo').textContent) + '. The computer also counts how active and safe the pieces are, not only material.</p>'); } catch (e) { /* shown */ }
+  busy = false; render();
+};
+$('undoBtn').onclick = () => {
+  if (!game || busy) return;
+  const n = playChess.turn() === game.user ? 2 : 1;
+  for (let k = 0; k < n && game.moves.length; k++) { game.moves.pop(); delete game.reviews[game.moves.length]; }
+  playChess = rebuild(); game.result = null; viewAt = -1; overlay = null; save();
+  coach('', '<h3>↶ Taken back</h3><p>Try another move.</p>'); render(); maybeComputer();
+};
+$('flipBtn').onclick = () => { if (game) { game.flip = !game.flip; save(); render(); } };
+$('resignBtn').onclick = () => { if (!game || game.result) return; game.result = 'You resigned — the computer won.'; progress.stats.l++; saveProgress(); save(); coach('bad', '<h3>You resigned</h3><p>Press <b>Review my whole game</b> to learn from it.</p>'); $('endBox').classList.remove('hidden'); render(); };
+$('newGame').onclick = newGame; $('againBtn').onclick = newGame;
+$('reviewBtn').onclick = async () => {
+  if (!game || busy) return;
+  const mineIdx = game.moves.map((_, i) => i).filter(i => (i % 2 === 0 ? 'w' : 'b') === game.user);
+  if (!mineIdx.length) return;
+  busy = true; render();
+  let cancelled = false;
+  const job = MigaProgress.create($('reviewProgress'), { onCancel: () => { cancelled = true; } });
+  job.start('Reviewing your moves…');
+  try {
+    for (let k = 0; k < mineIdx.length && !cancelled; k++) { const i = mineIdx[k]; if (!game.reviews[i]) game.reviews[i] = await reviewMove(i, 10); job.update((k + 1) / mineIdx.length, 'Move ' + (k + 1) + ' of ' + mineIdx.length); }
+  } catch (e) { busy = false; render(); job.fail(e, ['Check your internet connection', 'Try again']); return; }
+  busy = false; job.done(cancelled ? 'Review stopped.' : 'Review finished.');
+  save(); renderReview(); render();
+};
+function renderReview() {
+  const revs = Object.values(game.reviews).sort((a, b) => a.i - b.i);
+  if (!revs.length) { $('reviewOut').innerHTML = ''; return; }
+  const W = 600, H = 120, n = Math.max(1, game.moves.length), clamp = v => Math.max(-600, Math.min(600, v));
+  const y = cp => (H / 2 - clamp(game.user === 'w' ? cp : -cp) / 600 * (H / 2 - 6)).toFixed(1);
+  const pts = revs.map(r => ((r.i / n) * W).toFixed(1) + ',' + y(r.afterCp)).join(' ');
+  const counts = [0, 0, 0, 0, 0]; revs.forEach(r => counts[r.rate]++);
+  const worst = revs.filter(r => r.rate >= 2).sort((a, b) => b.loss - a.loss).slice(0, 5);
+  let h = '<h3 style="font:700 16px Space Grotesk;margin:12px 0 6px">Your game in numbers</h3><svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-label="Who was ahead after each of your moves"><line x1="0" y1="' + H / 2 + '" x2="' + W + '" y2="' + H / 2 + '" stroke="#bbb" stroke-dasharray="4 4"/><polyline points="' + pts + '" fill="none" stroke="#2f7bbf" stroke-width="2.5"/>' + revs.filter(r => r.rate >= 3).map(r => '<circle cx="' + ((r.i / n) * W).toFixed(1) + '" cy="' + y(r.afterCp) + '" r="5" fill="#d8604a"/>').join('') + '</svg><p class="muted" style="margin:4px 0">Blue line: how good your position was after each of your moves (above the middle = you were ahead). Red dots: mistakes and blunders.</p><p>' + RATES.map((r, k) => RATE_ICONS[k] + ' ' + r + ': <b>' + counts[k] + '</b>').join(' · ') + '</p>';
+  h += worst.length ? '<p><b>Your biggest mistakes</b> — tap one to see it:</p><div class="mistakes">' + worst.map(r => '<button type="button" data-i="' + r.i + '">' + RATE_ICONS[r.rate] + ' Move ' + (Math.floor(r.i / 2) + 1) + ': ' + esc(r.played) + ' — better was ' + esc((uciToMove(new Chess(r.fen), r.bestUci) || {}).san || r.bestUci) + '</button>').join('') + '</div>' : '<p>🌟 No mistakes or blunders — well played!</p>';
+  $('reviewOut').innerHTML = h;
+  $('reviewOut').querySelectorAll('[data-i]').forEach(btn => btn.onclick = () => {
+    const rv = game.reviews[+btn.dataset.i], best = uciToMove(new Chess(rv.fen), rv.bestUci);
+    viewAt = rv.i; overlay = { at: rv.i, marks: best ? [{ from: best.from, to: best.to, kind: 'best' }] : [] };
+    coach(['good', 'good', 'warn', 'bad', 'bad'][rv.rate], feedbackHtml(rv)); render();
+    $('playBoard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  // Mistakes become puzzles.
+  const my = mine(), seen = new Set(my.map(p => p.id));
+  worst.filter(r => r.rate >= 3).forEach(r => { const id = r.fen.split(' ').slice(0, 2).join(' '); if (!seen.has(id)) { seen.add(id); my.push({ id, fen: r.fen, best: r.bestUci, bestCp: r.bestCp, played: r.played, moveNo: Math.floor(r.i / 2) + 1 }); } });
+  store.set('chessForgeMine', my.slice(-40)); renderPuzzleGrid();
+}
+$('pgnBtn').onclick = () => {
+  if (!game) return;
+  const c = rebuild();
+  c.header('Event', 'Chess Forge game', 'Site', 'migabuilder.com', 'Date', game.date.replace(/-/g, '.'), 'White', game.user === 'w' ? 'You' : 'Computer level ' + (game.level + 1), 'Black', game.user === 'b' ? 'You' : 'Computer level ' + (game.level + 1));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([c.pgn() + '\n'], { type: 'application/x-chess-pgn' })); a.download = 'chess-forge-game.pgn'; document.body.appendChild(a); a.click(); a.remove();
+};
+$('pgnIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const c = new Chess(); if (!c.load_pgn(await f.text(), { sloppy: true })) { coach('bad', '<h3>Could not read that PGN</h3><p>Pick a single game in PGN format.</p>'); return; }
+  const sans = c.history();
+  game = { user: 'w', level: +$('gLevel').value, moves: sans, result: c.game_over() ? 'Loaded game' : null, reviews: {}, flip: false, date: new Date().toISOString().slice(0, 10) };
+  playChess = rebuild(); viewAt = -1; overlay = null; save();
+  coach('', '<h3>Game loaded</h3><p>' + sans.length + ' moves. You are White; ' + (game.result ? 'press <b>Review my whole game</b>.' : 'continue playing against the computer, or use the move list to look back.') + '</p>');
+  if (game.result) $('endBox').classList.remove('hidden');
+  render(); maybeComputer();
+};
+['optWarn', 'optMoves', 'optAuto', 'optSound', 'optHint'].forEach(id => { const o = store.get('chessForgeOptions', {}); if (id in o) { if ($(id).type === 'checkbox') $(id).checked = o[id]; else $(id).value = o[id]; } $(id).addEventListener('change', () => { const v = store.get('chessForgeOptions', {}); v[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value; store.set('chessForgeOptions', v); render(); }); });
+
+/* ================================================================ tabs + start */
+$('valueGrid').innerHTML = [['p', 1], ['n', 3], ['b', 3], ['r', 5], ['q', 9], ['k', '∞']].map(([t, v]) => '<div><b>' + GLYPH[t] + '︎</b>' + NAMES[t].replace(/^./, c => c.toUpperCase()) + ': <b style="display:inline;font-size:16px">' + v + '</b></div>').join('');
+function setTab(t) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  ['learn', 'play', 'puzzles', 'guide'].forEach(k => $(k === 'puzzles' ? 'puzzlePanel' : k + 'Panel').classList.toggle('hidden', k !== t));
+  store.set('chessForgeTab', t);
+  if (t === 'play' || t === 'puzzles') Engine.start().catch(() => {});
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+const savedGame = store.get('chessForgeGame', null);
+if (savedGame && Array.isArray(savedGame.moves)) { game = savedGame; try { playChess = rebuild(); } catch (e) { game = null; } if (game && game.result) $('endBox').classList.remove('hidden'); if (game && Object.keys(game.reviews || {}).length) setTimeout(renderReview, 0); }
+openLesson(Math.min(store.get('chessForgeLesson', 0), LESSONS.length - 1), 0);
+const sp = store.get('chessForgePuzzle', ['mate', 0]); openPuzzle(sp[0] === 'mine' && mine()[sp[1]] ? 'mine' : 'mate', sp[0] === 'mine' && mine()[sp[1]] ? sp[1] : Math.min(sp[1] || 0, PUZZLES.length - 1));
+render();
+setTab(store.get('chessForgeTab', 'learn'));
+if (game && !game.result && playChess.turn() !== game.user) maybeComputer();
+window.ChessForge = { newGame, setTab, get game() { return game; } };
+})();
+</script>
+<script src="tutorials.js" defer></script>
+</body>
+</html>
