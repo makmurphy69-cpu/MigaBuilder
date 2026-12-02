@@ -743,7 +743,7 @@ $('newGame').onclick = newGame; $('againBtn').onclick = newGame;
 $('reviewBtn').onclick = async () => {
   if (!game || busy) return;
   const mineIdx = game.moves.map((_, i) => i).filter(i => (i % 2 === 0 ? 'w' : 'b') === game.user);
-  if (!mineIdx.length) return;
+  if (!mineIdx.length) { $('reviewOut').innerHTML = '<p>You have not made a move in this game yet, so there is nothing to review.</p>'; return; }
   busy = true; render();
   let cancelled = false;
   const job = MigaProgress.create($('reviewProgress'), { onCancel: () => { cancelled = true; } });
