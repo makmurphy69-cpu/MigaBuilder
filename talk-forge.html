@@ -213,6 +213,7 @@
     <div class="section-title" data-i18n="photosSceneHeading">Photos / scenes</div>
     <div class="field">
       <label class="upload-btn" for="photoInput" data-i18n="addPhotoLabel">+ Add a photo (new scene)</label>
+      <button type="button" class="draft-btn secondary" id="sampleBtn" data-i18n="sampleBtnLabel" style="display:block;width:100%;margin:8px 0 0;">✨ Try a sample photo</button>
       <input type="file" id="photoInput" accept="image/*" style="display:none;">
       <p class="hint" id="photoHint" data-i18n="photoHintDefault">Each photo becomes its own scene. Add more than one to cut between people or locations mid-conversation — a script line picks which scene is on screen while it plays.</p>
     </div>
@@ -287,7 +288,7 @@
   <h2 id="miga-about-h">About Talk Forge</h2>
   <p>Talk Forge makes a photo speak: upload a photo of one or more people, write a script, and their mouths move and eyes blink in sync with speech generated in your browser.</p>
   <h3>How to use Talk Forge</h3>
-  <ol><li>Upload a photo and add or record the spoken audio.</li><li>Press “Create talking photo”.</li><li>Preview the lip movement and export the finished video.</li></ol>
+  <ol><li>Add a photo, then press “Auto-detect faces” (or place a face by hand).</li><li>Type what each person says and pick a voice.</li><li>Press “Preview”, then “Record video” and download it.</li></ol>
   <h3>Does Talk Forge use an AI video model?</h3>
   <p>No. The lip movement and the speech are made right in your browser, so no account or AI video service is needed.</p>
   <h3>Is Talk Forge free?</h3>
@@ -367,17 +368,11 @@
   }
 
   // ================= photo upload (adds a new scene) =================
-  photoInput.addEventListener('change', function (e) {
-    const file = (e.target.files || [])[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function () {
-      const img = new Image();
-      img.onload = function () {
+  function addScene(img, name) {
         const maxW = 1000;
         const scale = Math.min(1, maxW / img.width);
         const scene = {
-          id: ++sceneIdCounter, img: img, name: file.name,
+          id: ++sceneIdCounter, img: img, name: name,
           canvasWidth: Math.round(img.width * scale), canvasHeight: Math.round(img.height * scale),
           faces: []
         };
@@ -393,11 +388,48 @@
         adoptLines();
         renderLinesList();
         refreshActionButtons();
-      };
+        return scene;
+  }
+
+  photoInput.addEventListener('change', function (e) {
+    const file = (e.target.files || [])[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      const img = new Image();
+      img.onload = function () { addScene(img, file.name); };
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
     photoInput.value = '';
+  });
+
+  // ================= sample photo =================
+  // A drawn cartoon portrait (assets/talk-forge-sample.png, 800×800) with its face
+  // already placed and a line already typed, so a first visit can press Preview at once.
+  document.getElementById('sampleBtn').addEventListener('click', function () {
+    clearError();
+    const img = new Image();
+    img.onload = function () {
+      addScene(img, 'sample.png');
+      const leftEye = { x: 338, y: 370 }, rightEye = { x: 465, y: 370 }, mouth = { x: 400, y: 498 };
+      const eyeDist = rightEye.x - leftEye.x, eyeW = eyeDist * 0.32, eyeH = eyeDist * 0.2;
+      const mouthW = eyeDist * 0.85, mouthH = eyeDist * 0.42;
+      addFace({
+        leftEye: { x: leftEye.x - eyeW / 2, y: leftEye.y - eyeH / 2, w: eyeW, h: eyeH },
+        rightEye: { x: rightEye.x - eyeW / 2, y: rightEye.y - eyeH / 2, w: eyeW, h: eyeH },
+        mouth: { x: mouth.x - mouthW / 2, y: mouth.y - mouthH / 2, w: mouthW, h: mouthH }
+      });
+      const empty = lines.find(l => !l.text.trim());
+      if (empty) empty.text = I18N.t('sampleLine'); else addLine(undefined, undefined, I18N.t('sampleLine'));
+      adoptLines();
+      renderLinesList();
+      refreshActionButtons();
+      showStatus(I18N.t('sampleLoaded'));
+      try { previewBtn.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* not essential */ }
+    };
+    img.onerror = function () { showError(I18N.t('sampleFailed')); };
+    img.src = 'assets/talk-forge-sample.png';
   });
 
   function setActiveScene(id) {
@@ -1310,6 +1342,10 @@
       sceneWord: 'Scene',
       sceneNumbered: 'Scene {n}',
       autoDetectBtnLabel: '🔍 Auto-detect faces',
+      sampleBtnLabel: "✨ Try a sample photo",
+      sampleLine: "Hello! I am a talking photo. Type your own words here, then press Preview.",
+      sampleLoaded: "Sample loaded. Press Preview to hear it talk, then try your own photo.",
+      sampleFailed: "The sample photo could not be loaded. Check your connection and try again.",
       placeManuallyLabel: '+ Place manually',
       autoDetectHint: "Auto-detect uses a small face-recognition model loaded from a CDN (nothing about your photo is ever uploaded anywhere). If it misses someone, place that face manually — click their left eye, right eye, then mouth.",
       facesEmptyDefault: 'No faces yet.',
@@ -1390,6 +1426,10 @@
       sceneWord: 'Escena',
       sceneNumbered: 'Escena {n}',
       autoDetectBtnLabel: '🔍 Detectar caras automáticamente',
+      sampleBtnLabel: "✨ Probar con una foto de ejemplo",
+      sampleLine: "¡Hola! Soy una foto que habla. Escribe aquí tus propias palabras y pulsa Vista previa.",
+      sampleLoaded: "Ejemplo cargado. Pulsa Vista previa para oírlo hablar y luego prueba con tu propia foto.",
+      sampleFailed: "No se pudo cargar la foto de ejemplo. Revisa tu conexión e inténtalo de nuevo.",
       placeManuallyLabel: '+ Colocar manualmente',
       autoDetectHint: 'La detección automática usa un pequeño modelo de reconocimiento facial cargado desde un CDN (nada de tu foto se sube nunca a ningún lugar). Si se le pasa a alguien, coloca esa cara manualmente — haz clic en su ojo izquierdo, ojo derecho, luego boca.',
       facesEmptyDefault: 'Aún no hay caras.',
@@ -1470,6 +1510,10 @@
       sceneWord: 'مشهد',
       sceneNumbered: 'مشهد {n}',
       autoDetectBtnLabel: '🔍 اكتشاف الوجوه تلقائيًا',
+      sampleBtnLabel: "✨ جرّب صورة نموذجية",
+      sampleLine: "مرحبًا! أنا صورة تتكلم. اكتب كلماتك هنا ثم اضغط معاينة.",
+      sampleLoaded: "تم تحميل المثال. اضغط معاينة لتسمعه يتكلم، ثم جرّب صورتك.",
+      sampleFailed: "تعذّر تحميل الصورة النموذجية. تحقّق من اتصالك وحاول مرة أخرى.",
       placeManuallyLabel: '+ وضع يدوي',
       autoDetectHint: 'يستخدم الاكتشاف التلقائي نموذجًا صغيرًا للتعرف على الوجوه محملًا من CDN (لا شيء من صورتك يُرفع إلى أي مكان أبدًا). إذا فاته شخص ما، ضع ذلك الوجه يدويًا — انقر على عينه اليسرى، ثم اليمنى، ثم الفم.',
       facesEmptyDefault: 'لا توجد وجوه بعد.',
@@ -1550,6 +1594,10 @@
       sceneWord: '场景',
       sceneNumbered: '场景 {n}',
       autoDetectBtnLabel: '🔍 自动检测面孔',
+      sampleBtnLabel: "✨ 用示例照片试试",
+      sampleLine: "你好！我是一张会说话的照片。在这里输入你自己的话，然后点击预览。",
+      sampleLoaded: "示例已加载。点击“预览”听它说话，然后试试你自己的照片。",
+      sampleFailed: "无法加载示例照片。请检查网络连接后重试。",
       placeManuallyLabel: '+ 手动放置',
       autoDetectHint: '自动检测使用从 CDN 加载的小型人脸识别模型（你照片的任何内容都绝不会上传到任何地方）。如果它漏掉了某人，请手动放置该面孔——依次点击对方的左眼、右眼，然后是嘴巴。',
       facesEmptyDefault: '还没有面孔。',
@@ -1630,6 +1678,10 @@
       sceneWord: 'Tukio',
       sceneNumbered: 'Tukio {n}',
       autoDetectBtnLabel: '🔍 Gundua nyuso kiotomatiki',
+      sampleBtnLabel: "✨ Jaribu picha ya mfano",
+      sampleLine: "Habari! Mimi ni picha inayoongea. Andika maneno yako hapa, kisha bonyeza Onyesho la awali.",
+      sampleLoaded: "Mfano umepakiwa. Bonyeza Onyesho la awali uisikie ikiongea, kisha jaribu picha yako.",
+      sampleFailed: "Picha ya mfano haikuweza kupakiwa. Angalia muunganisho wako ujaribu tena.",
       placeManuallyLabel: '+ Weka kwa mkono',
       autoDetectHint: 'Ugunduzi wa kiotomatiki hutumia kielelezo kidogo cha kutambua nyuso kilichopakiwa kutoka CDN (hakuna chochote kuhusu picha yako kinachopakiwa popote kamwe). Ikiwa itamkosa mtu, weka uso huo kwa mkono — bofya jicho lake la kushoto, la kulia, kisha mdomo.',
       facesEmptyDefault: 'Hakuna nyuso bado.',
@@ -1710,6 +1762,10 @@
       sceneWord: "Scen",
       sceneNumbered: "Scen {n}",
       autoDetectBtnLabel: "🔍 Hitta ansikten automatiskt",
+      sampleBtnLabel: "✨ Prova med ett exempelfoto",
+      sampleLine: "Hej! Jag är ett pratande foto. Skriv dina egna ord här och tryck sedan på Förhandsvisa.",
+      sampleLoaded: "Exemplet är laddat. Tryck på Förhandsvisa för att höra det prata, och prova sedan ditt eget foto.",
+      sampleFailed: "Exempelfotot kunde inte laddas. Kontrollera anslutningen och försök igen.",
       placeManuallyLabel: "+ Placera manuellt",
       autoDetectHint: "Automatisk sökning använder en liten ansiktsigenkänningsmodell som laddas från ett CDN (ingenting om ditt foto laddas någonsin upp). Om den missar någon, placera ansiktet manuellt — klicka på vänster öga, höger öga och sedan munnen.",
       facesEmptyDefault: "Inga ansikten ännu.",
@@ -1790,6 +1846,10 @@
       sceneWord: "Szene",
       sceneNumbered: "Szene {n}",
       autoDetectBtnLabel: "🔍 Gesichter automatisch erkennen",
+      sampleBtnLabel: "✨ Mit Beispielfoto ausprobieren",
+      sampleLine: "Hallo! Ich bin ein sprechendes Foto. Tippe hier deine eigenen Worte ein und drück dann auf Vorschau.",
+      sampleLoaded: "Beispiel geladen. Drück auf Vorschau, um es sprechen zu hören, und probier dann dein eigenes Foto.",
+      sampleFailed: "Das Beispielfoto konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal.",
       placeManuallyLabel: "+ Manuell setzen",
       autoDetectHint: "Die automatische Erkennung nutzt ein kleines Gesichtserkennungsmodell von einem CDN (nichts von deinem Foto wird je hochgeladen). Wenn es jemanden übersieht, setz das Gesicht manuell — klick auf das linke Auge, das rechte Auge und dann den Mund.",
       facesEmptyDefault: "Noch keine Gesichter.",
@@ -1870,6 +1930,10 @@
       sceneWord: "Cena",
       sceneNumbered: "Cena {n}",
       autoDetectBtnLabel: "🔍 Detectar rostos automaticamente",
+      sampleBtnLabel: "✨ Testar com uma foto de exemplo",
+      sampleLine: "Olá! Eu sou uma foto que fala. Digite suas próprias palavras aqui e aperte Prévia.",
+      sampleLoaded: "Exemplo carregado. Aperte Prévia para ouvi-lo falar e depois teste sua própria foto.",
+      sampleFailed: "Não foi possível carregar a foto de exemplo. Verifique sua conexão e tente de novo.",
       placeManuallyLabel: "+ Marcar manualmente",
       autoDetectHint: "A detecção automática usa um pequeno modelo de reconhecimento facial carregado de uma CDN (nada da sua foto é enviado). Se faltar alguém, marque o rosto à mão — clique no olho esquerdo, no direito e depois na boca.",
       facesEmptyDefault: "Nenhum rosto ainda.",
@@ -1950,6 +2014,10 @@
       sceneWord: "Scène",
       sceneNumbered: "Scène {n}",
       autoDetectBtnLabel: "🔍 Détecter les visages automatiquement",
+      sampleBtnLabel: "✨ Essayer avec une photo d’exemple",
+      sampleLine: "Bonjour ! Je suis une photo qui parle. Tapez vos propres mots ici, puis appuyez sur Aperçu.",
+      sampleLoaded: "Exemple chargé. Appuyez sur Aperçu pour l’entendre parler, puis essayez votre propre photo.",
+      sampleFailed: "La photo d’exemple n’a pas pu être chargée. Vérifiez votre connexion et réessayez.",
       placeManuallyLabel: "+ Placer manuellement",
       autoDetectHint: "La détection automatique utilise un petit modèle de reconnaissance faciale chargé depuis un CDN (rien de votre photo n'est jamais envoyé). S'il manque quelqu'un, placez ce visage à la main — cliquez sur l'œil gauche, l'œil droit, puis la bouche.",
       facesEmptyDefault: "Pas encore de visages.",
