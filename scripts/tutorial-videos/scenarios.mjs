@@ -1869,18 +1869,11 @@ S('talk-forge.html', {
   title: 'Talk Forge', subtitle: 'Make a photo talk',
   intro: 'Welcome to Talk Forge. Make a photo speak, with moving lips.',
   async run(h, page) {
-    await h.step('Add a photo. Faces are found automatically, or you can place a face yourself.', () => h.upload('#photoInput', 'portrait.png'));
-    await h.step('Here we place it by hand: press Place manually, then click the left eye, the right eye and the mouth.', async () => {
-      await h.click('#manualAddBtn');
-      // portrait.png is 800×800: eyes at (338, 370) and (465, 370), mouth at (400, 498).
-      await page.locator('#stageCanvas').scrollIntoViewIfNeeded();
-      const box = await page.locator('#stageCanvas').boundingBox();
-      for (const [ix, iy] of [[338, 370], [465, 370], [400, 498]]) {
-        const x = box.x + ix * box.width / 800, y = box.y + iy * box.height / 800;
-        await page.evaluate(([x, y]) => { window.__tv.cursor(x, y); window.__tv.click(x, y); }, [x, y]);
-        await page.mouse.click(x, y); await h.wait(700);
-      }
+    await h.step('Add a photo of one or more people. Or press Try a sample photo to start with ours: its face is already placed.', async () => {
+      await h.click('#sampleBtn');
+      await page.waitForFunction(() => document.querySelectorAll('#facesList > *').length > 0);
     });
+    await h.step('With your own photo, press Auto-detect faces. If it misses someone, press Place manually and click the left eye, the right eye and the mouth.', () => h.point('#autoDetectBtn'));
     await h.step('Choose who says the line, then type what they say. Talk Forge speaks it in the voice you pick.', async () => {
       await h.select('.line-face-select', { index: 0 });
       await h.type('textarea:visible', 'Hello! Welcome to Sunrise Bakery. We bake fresh bread, warm rolls and sweet cakes every single morning. Come and say hello!');
