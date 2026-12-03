@@ -17,7 +17,6 @@
   // [selector, wide] — wide players (games, cartoons, video) also try to turn the phone sideways.
   const TARGETS = {
     '3d-game-forge.html': [['#stage', 1]],
-    'build-forge.html': [['#stage', 1]],
     '3d-cartoon.html': [['#stage', 1]],
     'game-forge.html': [['^#preview', 1]],
     'cartoon-forge.html': [['^#preview', 1]],
