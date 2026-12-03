@@ -5,7 +5,8 @@
  * a tiny fire-and-forget beacon here on load; this Worker tallies it in KV
  * and exposes a /stats endpoint the visits.html dashboard reads.
  *
- * It records aggregate page and action counts only. It does not read, hash,
+ * It records aggregate page and action counts, and which kind of site a visit
+ * came from ("google", "reddit", "direct"...), only. It does not read, hash,
  * or store visitor IP addresses, cookies, names, emails, content, or device IDs.
  *
  * Deploy steps are in cloudflare-worker/README.md.
@@ -62,6 +63,47 @@ async function incrementKV(kv, key, by) {
   return next;
 }
 
+// Where a visit came from, as one coarse source name ("google", "reddit",
+// "direct", "migabuilder" for a link inside the site, ...). Pages send only
+// the referring site's host name, never its path or query; unknown hosts are
+// counted as "other-site" so a script cannot fill KV with made-up names.
+const SOURCES = [
+  ['migabuilder', /(^|\.)migabuilder\.com$/],
+  ['youtube', /(^|\.)(youtube\.com|youtu\.be)$|^com\.google\.android\.youtube/],
+  ['gemini', /^gemini\.google\.com$/],
+  ['google', /(^|\.)google\.[a-z.]+$|^com\.google\.android/],
+  ['bing', /(^|\.)bing\.com$/],
+  ['duckduckgo', /(^|\.)duckduckgo\.com$/],
+  ['yahoo', /(^|\.)yahoo\.[a-z.]+$/],
+  ['yandex', /(^|\.)yandex\.[a-z.]+$/],
+  ['baidu', /(^|\.)baidu\.com$/],
+  ['ecosia', /(^|\.)ecosia\.org$/],
+  ['brave', /(^|\.)search\.brave\.com$/],
+  ['chatgpt', /(^|\.)(chatgpt\.com|openai\.com)$/],
+  ['perplexity', /(^|\.)perplexity\.ai$/],
+  ['claude', /(^|\.)claude\.ai$/],
+  ['copilot', /(^|\.)copilot\.microsoft\.com$/],
+  ['facebook', /(^|\.)(facebook\.com|fb\.com|fb\.me)$|^com\.facebook\./],
+  ['instagram', /(^|\.)instagram\.com$|^com\.instagram\./],
+  ['tiktok', /(^|\.)tiktok\.com$|musically|^com\.zhiliaoapp/],
+  ['reddit', /(^|\.)reddit\.com$|^com\.reddit\./],
+  ['x', /(^|\.)(t\.co|twitter\.com|x\.com)$/],
+  ['linkedin', /(^|\.)(linkedin\.com|lnkd\.in)$/],
+  ['whatsapp', /(^|\.)(whatsapp\.com|wa\.me)$|^com\.whatsapp/],
+  ['telegram', /(^|\.)(telegram\.org|t\.me)$|^org\.telegram/],
+  ['pinterest', /(^|\.)pinterest\.[a-z.]+$/],
+  ['github', /(^|\.)github\.(com|io)$/],
+  ['hacker-news', /(^|\.)news\.ycombinator\.com$/],
+  ['producthunt', /(^|\.)producthunt\.com$/]
+];
+
+function sourceKey(raw) {
+  if (raw === undefined || raw === null || raw === '') return 'direct';
+  const host = String(raw).toLowerCase().trim().slice(0, 120);
+  for (const [name, re] of SOURCES) if (re.test(host)) return name;
+  return 'other-site';
+}
+
 async function handleHit(request, env, origin) {
   let payload;
   try {
@@ -75,6 +117,12 @@ async function handleHit(request, env, origin) {
   await incrementKV(env.VISITS_KV, 'views:total', 1);
   await incrementKV(env.VISITS_KV, 'views:day:' + day, 1);
   await incrementKV(env.VISITS_KV, 'views:page:' + page, 1);
+  // Older pages send no "ref" field at all: those visits are not counted by source.
+  if (payload && 'ref' in payload) {
+    const source = sourceKey(payload.ref);
+    await incrementKV(env.VISITS_KV, 'source:' + source + ':' + page, 1);
+    await incrementKV(env.VISITS_KV, 'sourceday:' + day + ':' + source, 1);
+  }
 
   return new Response(null, { status: 204, headers: corsHeaders(origin) });
 }
@@ -177,7 +225,21 @@ async function handleStats(request, env, origin) {
     return { event: parts[1], page: parts.slice(2).join(':'), count: parseInt((await kv.get(k.name)) || '0', 10) || 0 };
   }));
 
+  const sourceList = await kv.list({ prefix: 'source:' });
+  const sources = await Promise.all(sourceList.keys.map(async k => {
+    const parts = k.name.split(':');
+    return { source: parts[1], page: parts.slice(2).join(':'), count: parseInt((await kv.get(k.name)) || '0', 10) || 0 };
+  }));
+  const sourceDayList = await kv.list({ prefix: 'sourceday:' });
+  const recent = new Set(days);
+  const sourcesByDay = await Promise.all(sourceDayList.keys.filter(k => recent.has(k.name.split(':')[1])).map(async k => {
+    const parts = k.name.split(':');
+    return { day: parts[1], source: parts[2], count: parseInt((await kv.get(k.name)) || '0', 10) || 0 };
+  }));
+
   return json({
+    sources,
+    sourcesByDay,
     totalViews: parseInt(totalViewsRaw || '0', 10) || 0,
     totalActions: parseInt(totalActionsRaw || '0', 10) || 0,
     viewsByDay,

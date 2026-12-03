@@ -51,7 +51,7 @@
     'record-forge.html':['Record Forge','choose the screen or tab, microphone, and recording quality','Start recording','demonstrate the task, stop the recording, and download the WebM file'],
     'screen-forge.html':['Screen Share Forge','create a support session and choose what you want to share','Start session','share the link safely and end the session when help is finished'],
     'slide-forge.html':['Slide Forge','describe the topic, audience, purpose, and number of slides','Generate presentation','review each slide and download the PowerPoint file'],
-    'talk-forge.html':['Talk Forge','upload a photo and add or record the spoken audio','Create talking photo','preview the lip movement and export the finished video'],
+    'talk-forge.html':['Talk Forge','add a photo, press Auto-detect faces, then type what each person says and pick a voice','Record video','press Preview to check it, then record and download the video, or the audio only'],
     'video-forge.html':['Video Forge','upload drawings or images and describe how they should move','Create video','preview the motion, adjust it, and download the video'],
     'bug-scanner.html':['Bug Scanner','paste your code, open files or drop a project zip, and choose the language','Scan code','read each problem and how to fix it, check the live preview of what the code builds, then copy the fixed code'],
     'alphabet-forge.html':['Alphabet Forge','choose a writing system such as Thai, Arabic or Mandarin and tap any symbol to hear it','Practise writing it','trace or copy the symbol on the writing pad, press Check for a score, then take the listening quiz'],

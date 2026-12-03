@@ -154,17 +154,27 @@
     </div>
 
     <div class="panel-block">
+      <h2>Where visitors come from</h2>
+      <p class="pages-empty" id="sourcesEmpty" style="display:block;">No sources recorded yet. Counting started in December 2026, so older visits have no source.</p>
+      <table class="pages-table" id="sourcesTable" style="display:none;">
+        <thead><tr><th>Source</th><th style="text-align:right;">Opens</th><th>Most opened</th></tr></thead>
+        <tbody id="sourcesTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel-block">
       <h2>All tools ranked by popularity</h2>
       <table class="pages-table" id="pagesTable" style="display:none;">
         <thead><tr><th>Tool</th><th style="text-align:right;">Opens</th><th style="text-align:right;">Actions</th></tr></thead>
         <tbody id="pagesTableBody"></tbody>
       </table>
       <p class="pages-empty" id="pagesEmpty">No tool opens recorded yet.</p>
+      <p class="pages-empty" style="display:block;">“Opens” are counted since October 2026, “Actions” only since 27 November 2026, so the two columns cover different periods. An action is a download, a copy or a share; tools you mostly use on screen (games, tuners, maps) can be busy with few actions.</p>
     </div>
   </div>
 </main>
 
-<footer>Part of <a href="index.html">MigaBuilder</a>. “Opens” are anonymous tool-page loads, not a count of unique people. The counter stores aggregate page, action, and rating totals only—no unique identifiers, IP hashes, or customer content. See <a href="https://github.com/makmurphy69-cpu/MigaBuilder/blob/main/cloudflare-worker/visits-counter.js" target="_blank" rel="noopener">the source</a>.</footer>
+<footer>Part of <a href="index.html">MigaBuilder</a>. “Opens” are anonymous tool-page loads, not a count of unique people. The counter stores aggregate page, action, rating and visit-source totals only (the source is the kind of site a visitor came from, such as “Google”, never the page they came from)—no unique identifiers, IP hashes, or customer content. See <a href="https://github.com/makmurphy69-cpu/MigaBuilder/blob/main/cloudflare-worker/visits-counter.js" target="_blank" rel="noopener">the source</a>.</footer>
 
 <script>
 (function () {
@@ -182,6 +192,10 @@
   const pagesTable = document.getElementById('pagesTable');
   const pagesTableBody = document.getElementById('pagesTableBody');
   const pagesEmpty = document.getElementById('pagesEmpty');
+  const sourcesTable = document.getElementById('sourcesTable');
+  const sourcesTableBody = document.getElementById('sourcesTableBody');
+  const sourcesEmpty = document.getElementById('sourcesEmpty');
+  const SOURCE_NAMES = { direct: 'Direct (typed, bookmark or app)', migabuilder: 'Links inside MigaBuilder', 'other-site': 'Other websites', x: 'X (Twitter)', chatgpt: 'ChatGPT', 'hacker-news': 'Hacker News', producthunt: 'Product Hunt', github: 'GitHub', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube', whatsapp: 'WhatsApp', duckduckgo: 'DuckDuckGo' };
 
   const VISITS_URL = (typeof window !== 'undefined' && window.__VISITS_URL_OVERRIDE) || 'https://migabuilder-visits.makmurphy69.workers.dev';
   const STORAGE_KEY = 'migabuilderVisitsStatsKey';
@@ -252,6 +266,28 @@
     });
   }
 
+  function renderSources(sources) {
+    sourcesTableBody.innerHTML = '';
+    const bySource = new Map();
+    sources.forEach(s => {
+      const entry = bySource.get(s.source) || { total: 0, pages: [] };
+      entry.total += s.count;
+      entry.pages.push(s);
+      bySource.set(s.source, entry);
+    });
+    const rows = [...bySource.entries()].sort((a, b) => b[1].total - a[1].total);
+    sourcesTable.style.display = rows.length ? 'table' : 'none';
+    sourcesEmpty.style.display = rows.length ? 'none' : 'block';
+    rows.forEach(([source, entry]) => {
+      const name = SOURCE_NAMES[source] || source.charAt(0).toUpperCase() + source.slice(1);
+      const top = entry.pages.sort((a, b) => b.count - a.count).slice(0, 3)
+        .map(p => escapeHtml(TOOL_NAMES[p.page] || p.page) + ' (' + formatNumber(p.count) + ')').join(', ');
+      const row = document.createElement('tr');
+      row.innerHTML = '<td>' + escapeHtml(name) + '</td><td class="num">' + formatNumber(entry.total) + '</td><td>' + top + '</td>';
+      sourcesTableBody.appendChild(row);
+    });
+  }
+
   async function loadStats(key) {
     clearError();
     loadStatsBtn.disabled = true;
@@ -269,6 +305,7 @@
       helpfulValue.textContent = yes+no ? Math.round(yes/(yes+no)*100)+'%' : '—';
       renderDays(data.viewsByDay || []);
       renderPages(data.topPages || [], data.events || []);
+      renderSources(data.sources || []);
       statsWrap.classList.add('show');
       try { localStorage.setItem(STORAGE_KEY, key); } catch (e) { /* private browsing or storage disabled — not essential */ }
     } catch (err) {

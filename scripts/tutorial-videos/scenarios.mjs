@@ -1881,7 +1881,7 @@ S('talk-forge.html', {
         await page.mouse.click(x, y); await h.wait(700);
       }
     });
-    await h.step('Choose who says the line, then type what they say, or record your own voice.', async () => {
+    await h.step('Choose who says the line, then type what they say. Talk Forge speaks it in the voice you pick.', async () => {
       await h.select('.line-face-select', { index: 0 });
       await h.type('textarea:visible', 'Hello! Welcome to Sunrise Bakery. We bake fresh bread, warm rolls and sweet cakes every single morning. Come and say hello!');
     });

@@ -1,7 +1,8 @@
 (function () {
   "use strict";
 
-  // Count anonymous tool opens and tool actions only. No cookies, identifiers,
+  // Count anonymous tool opens, tool actions, and which kind of site a visit
+  // came from (the referring host name only) — nothing else. No cookies, identifiers,
   // IP hashes, customer content, answers, files, or device details are sent.
   //
   // Not counted, so the Site Visits numbers reflect real visitors:
@@ -70,7 +71,13 @@
           seen = !!sessionStorage.getItem(seenKey);
           if (!seen) sessionStorage.setItem(seenKey, "1");
         } catch (e) { /* storage blocked: keep counting */ }
-        if (!seen) send("/hit", { page: page });
+        if (!seen) {
+          // Only the referring site's host name (e.g. "www.google.com"), never
+          // its path or query; the Worker turns it into a coarse source name.
+          var ref = "";
+          try { ref = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) { ref = ""; }
+          send("/hit", { page: page, ref: ref });
+        }
       }
     }
   } catch (e) {
