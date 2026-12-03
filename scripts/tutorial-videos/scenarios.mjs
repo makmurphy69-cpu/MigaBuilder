@@ -668,6 +668,25 @@ S('chess-forge.html', {
   }
 });
 
+S('build-forge.html', {
+  title: 'Build Forge', subtitle: '100 puzzles that teach how things work',
+  intro: 'Welcome to Build Forge. Build a toilet, an air conditioner, a house or a heart, and learn how it works.',
+  async run(h, page) {
+    await page.evaluate(() => { try { localStorage.removeItem('buildForge'); } catch (e) {} window.BuildForge.open('toilet'); });
+    await h.step('There are 100 machines in ten themes: home water, electricity, building a house, heating and cooling, kitchen, vehicles, simple machines, city systems, electronics, and nature and the body.', async () => { await h.point('#themes'); await h.click('#levels button[data-p="toilet"]'); });
+    await h.step('Each puzzle starts by explaining how the machine works. It tells you, in order, what every part does.', () => h.point('#learnCard'));
+    const place = async (part, node) => { await h.click('#tray button[data-part="' + part + '"]'); await h.click('#board [data-node="' + node + '"]'); };
+    await h.step('Tap a part in the tray, then tap the empty spot where it belongs. The fill valve lets water into the cistern.', () => place('Fill valve', 'fill'));
+    await h.step('The float rides on the water, the flush valve lets it rush into the bowl, and the U-bend goes under the floor. Some parts in the tray belong to other machines.', async () => { await place('Float', 'float'); await place('Flush valve', 'flush'); await place('U-bend', 'trap'); });
+    await h.step('Now connect them. Pick a water pipe, then tap one part after another.', async () => { await h.click('#tray button[data-kind="water"]'); for (const n of ['main', 'fill', 'tank', 'float']) await h.click('#board [data-node="' + n + '"]'); });
+    await h.step('Press Turn on. The water flows step by step, and it stops where something is missing: nothing tells the fill valve to shut.', async () => { await h.click('#runBtn'); await page.waitForFunction(() => /Not working/.test(document.getElementById('infoCard').textContent), null, { timeout: 15000 }); await h.point('#infoCard'); });
+    await h.step('Connect the rest the same way: the float arm, the flush, and a drain pipe to the sewer.', async () => { await page.evaluate(() => window.BuildForge.solveNow()); await h.point('#board'); });
+    await h.step('Turn it on again. Now every part explains its job as the water flows. Get it right the first time for three stars.', async () => { await h.click('#runBtn'); await page.waitForFunction(() => /It works/.test(document.getElementById('infoCard').textContent), null, { timeout: 15000 }); await h.point('#infoCard'); });
+    await h.sampleShot('#board', 'Toilet built in this video');
+    await h.step('Stuck? Hint fixes one thing at a time. Download a picture of your machine, then go on to the next one.', async () => { await h.point('#hintBtn'); await h.point('#pngBtn'); await h.point('#goNext'); });
+  }
+});
+
 S('circuit-forge.html', {
   title: 'Circuit Forge', subtitle: 'Build circuits and watch the current flow',
   intro: 'Welcome to Circuit Forge. Build electric circuits and see how electricity really works.',

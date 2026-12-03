@@ -1157,6 +1157,27 @@ test('chess-forge: lessons and puzzles are solvable, the coach answers and the g
   expect(back >= 2, 'the PGN cannot be read back');
 });
 
+test('build-forge: all 100 puzzles can be solved, a wrong part is caught, and the board downloads as PNG', 'build-forge.html', async (page) => {
+  const bad = await page.evaluate(() => window.BuildForge.verifyAll());
+  expect(bad.length === 0, 'puzzles with problems: ' + bad.join('; '));
+  expect(await page.evaluate(() => window.BuildForge.puzzles.length) === 100, 'there should be 100 puzzles');
+  // Play the toilet by tapping, with one part on the wrong spot first.
+  await page.evaluate(() => window.BuildForge.open('toilet'));
+  const nodes = await page.evaluate(() => window.BuildForge.current.nodes.filter(n => !n.fixed).map(n => ({ id: n.id, name: n.name })));
+  const decoy = await page.evaluate(() => { const B = window.BuildForge, need = B.current.nodes.map(n => n.name); return B.trayFor(B.current).find(x => !need.includes(x)); });
+  await page.click('#tray button[data-part="' + decoy + '"]'); await page.click('#board [data-node="' + nodes[0].id + '"]');
+  for (const n of nodes.slice(1)) { await page.click('#tray button[data-part="' + n.name + '"]'); await page.click('#board [data-node="' + n.id + '"]'); }
+  for (const l of await page.evaluate(() => window.BuildForge.current.links)) { await page.click('#tray button[data-kind="' + l.k + '"]'); await page.click('#board [data-node="' + l.a + '"]'); await page.click('#board [data-node="' + l.b + '"]'); await page.click('#tray button[data-kind="' + l.k + '"]'); }
+  const r1 = await page.evaluate(() => window.BuildForge.run(true));
+  expect(!r1.ok && /this spot needs a part that/.test(r1.why), 'a wrong part should stop the machine: ' + JSON.stringify(r1.why));
+  await page.click('#tray button[data-part="' + nodes[0].name + '"]'); await page.click('#board [data-node="' + nodes[0].id + '"]');
+  const r2 = await page.evaluate(() => window.BuildForge.run(true));
+  expect(r2.ok, 'the toilet should work once every part is right: ' + JSON.stringify(r2.why));
+  expect(/It works/.test(await page.textContent('#infoCard')), 'no success message');
+  const png = await downloadOf(page, () => page.click('#pngBtn'));
+  expect(png.name === 'build-forge-toilet.png' && png.buf.slice(1, 4).toString() === 'PNG' && png.buf.length > 20000, 'the PNG is missing or empty');
+});
+
 test('circuit-forge: the solver gets Ohm\'s law right, and the circuit saves as JSON and PNG', 'circuit-forge.html', async (page) => {
   const r = await page.evaluate(() => { const C = window.CircuitForge; C.loadParts(C.EXAMPLES['LED with a resistor']); const led = C.parts.find(p => p.type === 'led'); const res = C.parts.find(p => p.type === 'resistor'); return { led: C.sim.I.get(led.id).i, res: C.sim.I.get(res.id).v }; });
   expect(Math.abs(r.led - 0.01505) < 0.0003, 'LED current should be about 15.05 mA, got ' + (r.led * 1000).toFixed(2));
