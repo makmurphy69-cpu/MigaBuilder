@@ -103,6 +103,8 @@
   table.pages-table th + th, table.pages-table td + td { padding-left: 16px; width: 1%; white-space: nowrap; }
   table.pages-table td { padding: 7px 0; border-top: 1px solid var(--line-cyan-dim); color: rgba(237,234,224,0.9); }
   table.pages-table td.num { text-align: right; font-family: 'IBM Plex Mono', monospace; }
+  #sourcesTable td:last-child, #sourcesTable th:last-child { white-space: normal; width: auto; overflow-wrap: anywhere; }
+  #sourcesTable td:first-child { width: 34%; }
   .pages-empty { font-size: 13px; color: rgba(237,234,224,0.5); padding: 6px 0; }
 
   footer { padding: 20px clamp(20px, 4vw, 48px) 40px; font-size: 12.5px; color: rgba(237, 234, 224, 0.45); border-top: 1px solid var(--line-cyan-dim); }
@@ -281,7 +283,7 @@
     rows.forEach(([source, entry]) => {
       const name = SOURCE_NAMES[source] || source.charAt(0).toUpperCase() + source.slice(1);
       const top = entry.pages.sort((a, b) => b.count - a.count).slice(0, 3)
-        .map(p => escapeHtml(TOOL_NAMES[p.page] || p.page) + ' (' + formatNumber(p.count) + ')').join(', ');
+        .map(p => escapeHtml(TOOL_NAMES[p.page] || (p.page === 'index.html' ? 'Homepage' : p.page)) + ' (' + formatNumber(p.count) + ')').join(', ');
       const row = document.createElement('tr');
       row.innerHTML = '<td>' + escapeHtml(name) + '</td><td class="num">' + formatNumber(entry.total) + '</td><td>' + top + '</td>';
       sourcesTableBody.appendChild(row);
