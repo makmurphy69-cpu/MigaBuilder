@@ -38,15 +38,15 @@ I18N.phrases({
   "pt": "Envie uma imagem e escolha o novo formato ou tamanho.",
   "fr": "Importez une image et choisissez le nouveau format ou la nouvelle taille."
  },
- "Press “Convert file”.": {
-  "es": "Pulsa «Convertir archivo».",
-  "ar": "اضغط «حوّل الملف».",
-  "zh": "点击“转换文件”。",
-  "sw": "Bonyeza “Geuza faili”.",
-  "sv": "Tryck på ”Konvertera fil”.",
-  "de": "Drück auf „Datei umwandeln“.",
-  "pt": "Aperte “Converter arquivo”.",
-  "fr": "Appuyez sur « Convertir le fichier »."
+ "Press “Convert & download all”.": {
+  "es": "Pulsa «Convertir y descargar todo».",
+  "ar": "اضغط «تحويل وتنزيل الكل».",
+  "zh": "点击“转换并下载全部”。",
+  "sw": "Bonyeza “Geuza na upakue vyote”.",
+  "sv": "Tryck på ”Konvertera & ladda ner alla”.",
+  "de": "Drück auf „Alle umwandeln & herunterladen“.",
+  "pt": "Aperte “Converter e baixar tudo”.",
+  "fr": "Appuyez sur « Tout convertir et télécharger »."
  },
  "Check the preview and download the converted file.": {
   "es": "Revisa la vista previa y descarga el archivo convertido.",

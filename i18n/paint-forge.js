@@ -57,15 +57,15 @@ I18N.phrases({
   "pt": "Abra uma imagem ou uma tela em branco e escolha as ferramentas de edição.",
   "fr": "Ouvrez une image ou une toile vierge et choisissez les outils d'édition."
  },
- "Press “Apply edit”.": {
-  "es": "Pulsa «Aplicar edición».",
-  "ar": "اضغط «طبّق التعديل».",
-  "zh": "点击“应用编辑”。",
-  "sw": "Bonyeza “Tumia uhariri”.",
-  "sv": "Tryck på ”Verkställ redigering”.",
-  "de": "Drück auf „Bearbeitung anwenden“.",
-  "pt": "Aperte “Aplicar edição”.",
-  "fr": "Appuyez sur « Appliquer la modification »."
+ "Press “Apply”.": {
+  "es": "Pulsa «Aplicar».",
+  "ar": "اضغط «تطبيق».",
+  "zh": "点击“应用”。",
+  "sw": "Bonyeza “Tumia”.",
+  "sv": "Tryck på ”Verkställ”.",
+  "de": "Drück auf „Anwenden“.",
+  "pt": "Aperte “Aplicar”.",
+  "fr": "Appuyez sur « Appliquer »."
  },
  "Work with layers, compare the result, and export the image.": {
   "es": "Trabaja con capas, compara el resultado y exporta la imagen.",

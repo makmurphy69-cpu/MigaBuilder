@@ -36,15 +36,15 @@ I18N.phrases({
   "pt": "Crie uma sessão de suporte e escolha o que quer compartilhar.",
   "fr": "Créez une session d'assistance et choisissez ce que vous voulez partager."
  },
- "Press “Start session”.": {
-  "es": "Pulsa «Iniciar sesión».",
-  "ar": "اضغط «ابدأ الجلسة».",
-  "zh": "点击“开始会话”。",
-  "sw": "Bonyeza “Anza kikao”.",
-  "sv": "Tryck på ”Starta session”.",
-  "de": "Drück auf „Sitzung starten“.",
-  "pt": "Aperte “Iniciar sessão”.",
-  "fr": "Appuyez sur « Démarrer la session »."
+ "Press “I want to help someone — start a session”.": {
+  "es": "Pulsa «Quiero ayudar a alguien — iniciar una sesión».",
+  "ar": "اضغط «أريد مساعدة شخص ما — بدء جلسة».",
+  "zh": "点击“我想帮助别人——开始一个会话”。",
+  "sw": "Bonyeza “Ninataka kumsaidia mtu — anzisha kipindi”.",
+  "sv": "Tryck på ”Jag vill hjälpa någon — starta en session”.",
+  "de": "Drück auf „Ich will jemandem helfen — Sitzung starten“.",
+  "pt": "Aperte “Quero ajudar alguém — iniciar sessão”.",
+  "fr": "Appuyez sur « Je veux aider quelqu'un — démarrer une session »."
  },
  "Share the link safely and end the session when help is finished.": {
   "es": "Comparte el enlace de forma segura y cierra la sesión cuando termines de ayudar.",

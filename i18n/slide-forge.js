@@ -39,15 +39,15 @@ I18N.phrases({
   "pt": "Descreva o tema, o público, o objetivo e o número de slides.",
   "fr": "Décrivez le sujet, le public, l'objectif et le nombre de diapositives."
  },
- "Press “Generate presentation”.": {
-  "es": "Pulsa «Generar presentación».",
-  "ar": "اضغط «أنشئ العرض التقديمي».",
-  "zh": "点击“生成演示文稿”。",
-  "sw": "Bonyeza “Tengeneza wasilisho”.",
-  "sv": "Tryck på ”Skapa presentation”.",
-  "de": "Drück auf „Präsentation erzeugen“.",
-  "pt": "Aperte “Gerar apresentação”.",
-  "fr": "Appuyez sur « Générer la présentation »."
+ "Press “Plan slides with AI”.": {
+  "es": "Pulsa «Planificar diapositivas con IA».",
+  "ar": "اضغط «خطط للشرائح بالذكاء الاصطناعي».",
+  "zh": "点击“用 AI 规划幻灯片”。",
+  "sw": "Bonyeza “Panga slaidi kwa AI”.",
+  "sv": "Tryck på ”Planera bilder med AI”.",
+  "de": "Drück auf „Folien mit KI planen“.",
+  "pt": "Aperte “Planejar slides com IA”.",
+  "fr": "Appuyez sur « Planifier les diapositives avec l'IA »."
  },
  "Review each slide and download the PowerPoint file.": {
   "es": "Revisa cada diapositiva y descarga el archivo de PowerPoint.",

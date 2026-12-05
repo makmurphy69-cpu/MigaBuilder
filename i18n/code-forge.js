@@ -43,25 +43,25 @@ I18N.phrases({
   "pt": "O Code Forge ensina Python e JavaScript com exercícios curtos. Seu código roda de verdade no navegador, com retorno instantâneo de acerto ou erro e uma explicação de IA.",
   "fr": "Code Forge enseigne Python et JavaScript avec de courts exercices. Votre code s'exécute vraiment dans votre navigateur, avec un retour immédiat réussi/échoué et une explication par IA."
  },
- "Choose Python or JavaScript and describe what you want to learn.": {
-  "es": "Elige Python o JavaScript y describe lo que quieres aprender.",
-  "ar": "اختر Python أو JavaScript وصف ما تريد تعلّمه.",
-  "zh": "选择 Python 或 JavaScript，并描述你想学什么。",
-  "sw": "Chagua Python au JavaScript na ueleze unachotaka kujifunza.",
-  "sv": "Välj Python eller JavaScript och beskriv vad du vill lära dig.",
-  "de": "Wähle Python oder JavaScript und beschreibe, was du lernen willst.",
-  "pt": "Escolha Python ou JavaScript e descreva o que quer aprender.",
-  "fr": "Choisissez Python ou JavaScript et décrivez ce que vous voulez apprendre."
+ "Choose Python or JavaScript and open an exercise.": {
+  "es": "Elige Python o JavaScript y abre un ejercicio.",
+  "ar": "اختر Python أو JavaScript وافتح تمرينًا.",
+  "zh": "选择 Python 或 JavaScript，然后打开一个练习。",
+  "sw": "Chagua Python au JavaScript kisha ufungue zoezi.",
+  "sv": "Välj Python eller JavaScript och öppna en övning.",
+  "de": "Wähle Python oder JavaScript und öffne eine Übung.",
+  "pt": "Escolha Python ou JavaScript e abra um exercício.",
+  "fr": "Choisissez Python ou JavaScript et ouvrez un exercice."
  },
- "Press “Start lesson”.": {
-  "es": "Pulsa «Empezar lección».",
-  "ar": "اضغط «ابدأ الدرس».",
-  "zh": "点击“开始课程”。",
-  "sw": "Bonyeza “Anza somo”.",
-  "sv": "Tryck på ”Starta lektion”.",
-  "de": "Drück auf „Lektion starten“.",
-  "pt": "Aperte “Iniciar lição”.",
-  "fr": "Appuyez sur « Commencer la leçon »."
+ "Press “Run & check”.": {
+  "es": "Pulsa «Ejecutar y verificar».",
+  "ar": "اضغط «تشغيل وتحقق».",
+  "zh": "点击“运行并检查”。",
+  "sw": "Bonyeza “Endesha na kagua”.",
+  "sv": "Tryck på ”Kör & kontrollera”.",
+  "de": "Drück auf „Ausführen & prüfen“.",
+  "pt": "Aperte “Executar e verificar”.",
+  "fr": "Appuyez sur « Exécuter et vérifier »."
  },
  "Run the examples, answer the exercises, and continue at your pace.": {
   "es": "Ejecuta los ejemplos, resuelve los ejercicios y sigue a tu ritmo.",

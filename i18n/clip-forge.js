@@ -183,15 +183,15 @@ I18N.phrases({
   "pt": "Envie um vídeo e escolha o corte, as legendas ou a tradução.",
   "fr": "Importez une vidéo et choisissez la coupe, les sous-titres ou la traduction."
  },
- "Press “Process clip”.": {
-  "es": "Pulsa «Procesar clip».",
-  "ar": "اضغط «عالج المقطع».",
-  "zh": "点击“处理片段”。",
-  "sw": "Bonyeza “Chakata klipu”.",
-  "sv": "Tryck på ”Bearbeta klipp”.",
-  "de": "Drück auf „Clip bearbeiten“.",
-  "pt": "Aperte “Processar clipe”.",
-  "fr": "Appuyez sur « Traiter le clip »."
+ "Press “Render video”.": {
+  "es": "Pulsa «Renderizar video».",
+  "ar": "اضغط «عرض الفيديو».",
+  "zh": "点击“渲染视频”。",
+  "sw": "Bonyeza “Toa video”.",
+  "sv": "Tryck på ”Rendera video”.",
+  "de": "Drück auf „Video rendern“.",
+  "pt": "Aperte “Renderizar vídeo”.",
+  "fr": "Appuyez sur « Générer la vidéo »."
  },
  "Preview the edit and download the finished clip.": {
   "es": "Previsualiza la edición y descarga el clip terminado.",

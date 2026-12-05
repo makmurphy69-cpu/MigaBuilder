@@ -437,6 +437,7 @@
     <div class="section-title" data-i18n="videoHeading">Your video</div>
     <div class="field">
       <label class="upload-btn" for="videoInput" data-i18n="videoUploadLabel">+ Upload a video</label>
+      <button type="button" class="draft-btn secondary" id="sampleVideoBtn" data-i18n="sampleVideoLabel" style="display:block;width:100%;margin:8px 0 0;">✨ Try a sample video</button>
       <input type="file" id="videoInput" accept="video/*" style="display:none;">
       <p class="hint" id="videoInfoHint" data-i18n="videoInfoDefault">No video loaded yet.</p>
       <p class="hint" data-i18n-html="recordForgeHintHtml">Need to make a screen recording first? Use <a href="/de/record-forge.html" style="color:var(--navy);text-decoration:underline;">Record Forge</a>, then upload the download here.</p>
@@ -719,7 +720,7 @@
   <h2 id="miga-about-h">About Clip Forge</h2>
   <p>Clip Forge is a video editor in your browser: trim, add music, crop for any platform, add timed text and translated captions, stamp a watermark, or let Auto Edit turn several clips into one video.</p>
   <h3>How to use Clip Forge</h3>
-  <ol><li>Upload a video and choose the cut, captions, or translation.</li><li>Press “Process clip”.</li><li>Preview the edit and download the finished clip.</li></ol>
+  <ol><li>Upload a video and choose the cut, captions, or translation.</li><li>Press “Render video”.</li><li>Preview the edit and download the finished clip.</li></ol>
   <h3>What does Auto Edit do?</h3>
   <p>Auto Edit turns several clips into one video that opens on a hook, cuts on the beat and adds text, effects and sounds. It can also join two takes so you can talk to yourself.</p>
   <h3>Is Clip Forge free?</h3>
@@ -844,6 +845,29 @@
   videoInput.addEventListener('change', function (e) {
     const file = (e.target.files || [])[0];
     if (!file) return;
+    loadVideoFile(file);
+  });
+
+  // A short drawn clip (assets/clip-forge-sample.mp4, 8 s), so a first visit can try
+  // trimming, captions and rendering before choosing a video of their own.
+  document.getElementById('sampleVideoBtn').addEventListener('click', async function () {
+    const btn = this;
+    btn.disabled = true;
+    try {
+      const res = await fetch('assets/clip-forge-sample.mp4');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const blob = await res.blob();
+      loadVideoFile(new File([blob], 'sample.mp4', { type: 'video/mp4' }));
+      if (!captionTextInput.value.trim()) captionTextInput.value = I18N.t('sampleCaptionText');
+      try { sourceVideo.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* not essential */ }
+    } catch (err) {
+      videoInfoHint.textContent = I18N.t('sampleVideoFailed');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  function loadVideoFile(file) {
     if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
     videoObjectUrl = URL.createObjectURL(file);
     sourceVideo.src = videoObjectUrl;
@@ -862,7 +886,7 @@
       trimEndInput.value = videoDuration.toFixed(1);
       videoInfoHint.textContent = file.name + ' — ' + videoDuration.toFixed(1) + 's, ' + sourceVideo.videoWidth + '×' + sourceVideo.videoHeight;
     };
-  });
+  }
 
   setStartBtn.addEventListener('click', function () { trimStartInput.value = sourceVideo.currentTime.toFixed(2); });
   setEndBtn.addEventListener('click', function () { trimEndInput.value = sourceVideo.currentTime.toFixed(2); });
@@ -2739,6 +2763,9 @@
       heroSubtitle: 'Upload a video, trim it, mix in music, crop it for any platform, add captions (with translation), stamp a watermark — then export or send it straight to YouTube.',
       videoHeading: 'Your video',
       videoUploadLabel: '+ Upload a video',
+      sampleVideoLabel: "✨ Try a sample video",
+      sampleCaptionText: "Watch this!",
+      sampleVideoFailed: "The sample video could not be loaded. Check your connection and try again.",
       videoInfoDefault: 'No video loaded yet.',
       recordForgeHintHtml: 'Need to make a screen recording first? Use <a href="record-forge.html" style="color:var(--navy);text-decoration:underline;">Record Forge</a>, then upload the download here.',
       trimHeading: 'Trim',
@@ -2877,6 +2904,9 @@
       heroSubtitle: 'Sube un video, recórtalo, mezcla música, recórtalo para cualquier plataforma, agrega subtítulos (con traducción), coloca una marca de agua — luego expórtalo o envíalo directamente a YouTube.',
       videoHeading: 'Tu video',
       videoUploadLabel: '+ Subir un video',
+      sampleVideoLabel: "✨ Probar con un video de ejemplo",
+      sampleCaptionText: "¡Mira esto!",
+      sampleVideoFailed: "No se pudo cargar el video de ejemplo. Revisa tu conexión e inténtalo de nuevo.",
       videoInfoDefault: 'Ningún video cargado todavía.',
       recordForgeHintHtml: '¿Necesitas hacer una grabación de pantalla primero? Usa <a href="record-forge.html" style="color:var(--navy);text-decoration:underline;">Record Forge</a>, luego sube la descarga aquí.',
       trimHeading: 'Recortar',
@@ -3015,6 +3045,9 @@
       heroSubtitle: 'ارفع فيديو، قصّه، امزج فيه موسيقى، اقصصه لأي منصة، أضف ترجمات (مع الترجمة)، ضع علامة مائية — ثم صدّره أو أرسله مباشرة إلى YouTube.',
       videoHeading: 'فيديوك',
       videoUploadLabel: '+ رفع فيديو',
+      sampleVideoLabel: "✨ جرّب فيديو نموذجيًا",
+      sampleCaptionText: "شاهد هذا!",
+      sampleVideoFailed: "تعذّر تحميل الفيديو النموذجي. تحقّق من اتصالك وحاول مرة أخرى.",
       videoInfoDefault: 'لم يُحمَّل أي فيديو بعد.',
       recordForgeHintHtml: 'تحتاج إلى عمل تسجيل شاشة أولاً؟ استخدم <a href="record-forge.html" style="color:var(--navy);text-decoration:underline;">Record Forge</a>، ثم ارفع التنزيل هنا.',
       trimHeading: 'القص',
@@ -3153,6 +3186,9 @@
       heroSubtitle: '上传视频、剪辑它、混入音乐、为任意平台裁剪、添加字幕（带翻译）、加上水印——然后导出或直接发送到 YouTube。',
       videoHeading: '你的视频',
       videoUploadLabel: '+ 上传视频',
+      sampleVideoLabel: "✨ 用示例视频试试",
+      sampleCaptionText: "快看这个！",
+      sampleVideoFailed: "无法加载示例视频。请检查网络连接后重试。",
       videoInfoDefault: '尚未加载视频。',
       recordForgeHintHtml: '需要先录制屏幕吗？使用 <a href="record-forge.html" style="color:var(--navy);text-decoration:underline;">Record Forge</a>，然后在此处上传下载的文件。',
       trimHeading: '剪辑',
@@ -3291,6 +3327,9 @@
       heroSubtitle: 'Pakia video, ikate, changanya muziki, ikate kwa jukwaa lolote, ongeza manukuu (yenye tafsiri), weka alama ya maji — kisha hamisha au itume moja kwa moja kwenye YouTube.',
       videoHeading: 'Video yako',
       videoUploadLabel: '+ Pakia video',
+      sampleVideoLabel: "✨ Jaribu video ya mfano",
+      sampleCaptionText: "Tazama hii!",
+      sampleVideoFailed: "Video ya mfano haikuweza kupakiwa. Angalia muunganisho wako ujaribu tena.",
       videoInfoDefault: 'Hakuna video iliyopakiwa bado.',
       recordForgeHintHtml: 'Unahitaji kufanya rekodi ya skrini kwanza? Tumia <a href="record-forge.html" style="color:var(--navy);text-decoration:underline;">Record Forge</a>, kisha pakia upakuaji hapa.',
       trimHeading: 'Kata',
@@ -3429,6 +3468,9 @@
       heroSubtitle: "Ladda upp en video, klipp den, mixa in musik, beskär den för valfri plattform, lägg till undertexter (med översättning), sätt en vattenstämpel — och exportera eller skicka den direkt till YouTube.",
       videoHeading: "Din video",
       videoUploadLabel: "+ Ladda upp en video",
+      sampleVideoLabel: "✨ Prova med en exempelvideo",
+      sampleCaptionText: "Kolla här!",
+      sampleVideoFailed: "Exempelvideon kunde inte laddas. Kontrollera anslutningen och försök igen.",
       videoInfoDefault: "Ingen video laddad ännu.",
       recordForgeHintHtml: "Behöver du göra en skärminspelning först? Använd <a href=\"record-forge.html\" style=\"color:var(--navy);text-decoration:underline;\">Record Forge</a> och ladda sedan upp nedladdningen här.",
       trimHeading: "Klipp",
@@ -3567,6 +3609,9 @@
       heroSubtitle: "Lade ein Video hoch, schneide es, mische Musik dazu, beschneide es für jede Plattform, füge Untertitel (mit Übersetzung) hinzu, setze ein Wasserzeichen — und exportiere es oder sende es direkt an YouTube.",
       videoHeading: "Dein Video",
       videoUploadLabel: "+ Video hochladen",
+      sampleVideoLabel: "✨ Mit Beispielvideo ausprobieren",
+      sampleCaptionText: "Schau dir das an!",
+      sampleVideoFailed: "Das Beispielvideo konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal.",
       videoInfoDefault: "Noch kein Video geladen.",
       recordForgeHintHtml: "Musst du zuerst eine Bildschirmaufnahme machen? Nutze <a href=\"record-forge.html\" style=\"color:var(--navy);text-decoration:underline;\">Record Forge<\/a> und lade den Download dann hier hoch.",
       trimHeading: "Schneiden",
@@ -3705,6 +3750,9 @@
       heroSubtitle: "Envie um vídeo, corte, adicione música, recorte para qualquer plataforma, adicione legendas (com tradução), aplique uma marca d'água — depois exporte ou envie direto para o YouTube.",
       videoHeading: "Seu vídeo",
       videoUploadLabel: "+ Enviar um vídeo",
+      sampleVideoLabel: "✨ Testar com um vídeo de exemplo",
+      sampleCaptionText: "Olha só isso!",
+      sampleVideoFailed: "Não foi possível carregar o vídeo de exemplo. Verifique sua conexão e tente de novo.",
       videoInfoDefault: "Nenhum vídeo carregado ainda.",
       recordForgeHintHtml: "Precisa gravar a tela primeiro? Use o <a href=\"record-forge.html\" style=\"color:var(--navy);text-decoration:underline;\">Record Forge<\/a> e depois envie o arquivo baixado aqui.",
       trimHeading: "Cortar",
@@ -3843,6 +3891,9 @@
       heroSubtitle: "Importez une vidéo, coupez-la, ajoutez de la musique, recadrez-la pour n'importe quelle plateforme, ajoutez des sous-titres (avec traduction), apposez un filigrane — puis exportez-la ou envoyez-la directement sur YouTube.",
       videoHeading: "Votre vidéo",
       videoUploadLabel: "+ Importer une vidéo",
+      sampleVideoLabel: "✨ Essayer avec une vidéo d’exemple",
+      sampleCaptionText: "Regardez ça !",
+      sampleVideoFailed: "La vidéo d’exemple n’a pas pu être chargée. Vérifiez votre connexion et réessayez.",
       videoInfoDefault: "Aucune vidéo chargée pour l'instant.",
       recordForgeHintHtml: "Besoin d'enregistrer votre écran d'abord ? Utilisez <a href=\"record-forge.html\" style=\"color:var(--navy);text-decoration:underline;\">Record Forge<\/a>, puis importez ici le fichier téléchargé.",
       trimHeading: "Couper",

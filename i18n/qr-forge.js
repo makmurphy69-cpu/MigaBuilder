@@ -39,15 +39,15 @@ I18N.phrases({
   "pt": "Cole o link ou texto de destino e escolha o estilo do QR.",
   "fr": "Collez le lien ou le texte de destination et choisissez le style du QR."
  },
- "Press “Create QR code”.": {
-  "es": "Pulsa «Crear código QR».",
-  "ar": "اضغط «أنشئ رمز QR».",
-  "zh": "点击“生成二维码”。",
-  "sw": "Bonyeza “Tengeneza msimbo wa QR”.",
-  "sv": "Tryck på ”Skapa QR-kod”.",
-  "de": "Drück auf „QR-Code erstellen“.",
-  "pt": "Aperte “Criar QR code”.",
-  "fr": "Appuyez sur « Créer le QR code »."
+ "Press “Download PNG”.": {
+  "es": "Pulsa «Descargar PNG».",
+  "ar": "اضغط «تنزيل PNG».",
+  "zh": "点击“下载 PNG”。",
+  "sw": "Bonyeza “Pakua PNG”.",
+  "sv": "Tryck på ”Ladda ner PNG”.",
+  "de": "Drück auf „PNG herunterladen“.",
+  "pt": "Aperte “Baixar PNG”.",
+  "fr": "Appuyez sur « Télécharger le PNG »."
  },
  "Scan-test it and download the final code.": {
   "es": "Pruébalo escaneándolo y descarga el código final.",

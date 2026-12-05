@@ -32,25 +32,25 @@ I18N.phrases({
   "pt": "O Model Forge cria formas 3D, combina-as com união, subtração e interseção, e exporta um arquivo STL real para o fatiador de qualquer impressora 3D.",
   "fr": "Model Forge crée des formes 3D, les combine par union, soustraction et intersection, et exporte un vrai fichier STL pour le trancheur de n'importe quelle imprimante 3D."
  },
- "Describe the 3D object and set its measurements and shape.": {
-  "es": "Describe el objeto 3D y define sus medidas y su forma.",
-  "ar": "صف الجسم ثلاثي الأبعاد وحدّد مقاساته وشكله.",
-  "zh": "描述这个 3D 物体，并设置它的尺寸和形状。",
-  "sw": "Eleza kitu cha 3D na uweke vipimo na umbo lake.",
-  "sv": "Beskriv 3D-objektet och ange dess mått och form.",
-  "de": "Beschreibe das 3D-Objekt und lege Maße und Form fest.",
-  "pt": "Descreva o objeto 3D e defina medidas e formato.",
-  "fr": "Décrivez l'objet 3D et réglez ses dimensions et sa forme."
+ "Pick two shapes, set their size and position, and combine them with Union, Subtract or Intersect.": {
+  "es": "Elige dos formas, ajusta su tamaño y posición y combínalas con Union, Subtract o Intersect.",
+  "ar": "اختر شكلين، واضبط حجمهما وموضعهما، ثم ادمجهما باستخدام Union أو Subtract أو Intersect.",
+  "zh": "选择两个形状，设置它们的大小和位置，然后用 Union、Subtract 或 Intersect 组合。",
+  "sw": "Chagua maumbo mawili, weka ukubwa na mahali pake, kisha uyaunganishe kwa Union, Subtract au Intersect.",
+  "sv": "Välj två former, ställ in storlek och position och kombinera dem med Union, Subtract eller Intersect.",
+  "de": "Wähle zwei Formen, stell Größe und Position ein und kombiniere sie mit Union, Subtract oder Intersect.",
+  "pt": "Escolha duas formas, ajuste o tamanho e a posição e combine-as com Union, Subtract ou Intersect.",
+  "fr": "Choisissez deux formes, réglez leur taille et leur position, puis combinez-les avec Union, Subtract ou Intersect."
  },
- "Press “Generate model”.": {
-  "es": "Pulsa «Generar modelo».",
-  "ar": "اضغط «أنشئ النموذج».",
-  "zh": "点击“生成模型”。",
-  "sw": "Bonyeza “Tengeneza modeli”.",
-  "sv": "Tryck på ”Skapa modell”.",
-  "de": "Drück auf „Modell erzeugen“.",
-  "pt": "Aperte “Gerar modelo”.",
-  "fr": "Appuyez sur « Générer le modèle »."
+ "Press “Export .stl”.": {
+  "es": "Pulsa «Export .stl».",
+  "ar": "اضغط «Export .stl».",
+  "zh": "点击“Export .stl”。",
+  "sw": "Bonyeza “Export .stl”.",
+  "sv": "Tryck på ”Export .stl”.",
+  "de": "Drück auf „Export .stl“.",
+  "pt": "Aperte “Export .stl”.",
+  "fr": "Appuyez sur « Export .stl »."
  },
  "Inspect it from every angle and export the printable model.": {
   "es": "Examínalo desde todos los ángulos y exporta el modelo imprimible.",
