@@ -39,15 +39,15 @@ I18N.phrases({
   "pt": "Insira o nome da marca, o setor, o estilo, as cores e ideias de símbolo.",
   "fr": "Saisissez le nom de la marque, le secteur, le style, les couleurs et des idées de symbole."
  },
- "Press “Generate logo”.": {
-  "es": "Pulsa «Generar logotipo».",
-  "ar": "اضغط «أنشئ الشعار».",
-  "zh": "点击“生成标志”。",
-  "sw": "Bonyeza “Tengeneza nembo”.",
-  "sv": "Tryck på ”Skapa logotyp”.",
-  "de": "Drück auf „Logo erstellen“.",
-  "pt": "Aperte “Gerar logotipo”.",
-  "fr": "Appuyez sur « Générer le logo »."
+ "Press “Generate a logo & brand kit”.": {
+  "es": "Pulsa «Generar un logotipo y kit de marca».",
+  "ar": "اضغط «إنشاء شعار وحقيبة علامة تجارية».",
+  "zh": "点击“生成徽标与品牌套件”。",
+  "sw": "Bonyeza “Tengeneza nembo na kifurushi cha chapa”.",
+  "sv": "Tryck på ”Skapa logotyp & varumärkespaket”.",
+  "de": "Drück auf „Logo & Markenpaket erzeugen“.",
+  "pt": "Aperte “Gerar logo e kit de marca”.",
+  "fr": "Appuyez sur « Générer un logo et un kit de marque »."
  },
  "Compare the result and download the logo, favicon, and brand kit.": {
   "es": "Compara el resultado y descarga el logotipo, el favicon y el kit de marca.",

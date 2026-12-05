@@ -316,15 +316,15 @@ I18N.phrases({
   "pt": "Descreva a imagem e escolha estilo, formato e resolução.",
   "fr": "Décrivez l'image et choisissez son style, son format et sa résolution."
  },
- "Press “Generate picture”.": {
-  "es": "Pulsa «Generar imagen».",
-  "ar": "اضغط «أنشئ الصورة».",
-  "zh": "点击“生成图片”。",
-  "sw": "Bonyeza “Tengeneza picha”.",
-  "sv": "Tryck på ”Skapa bild”.",
-  "de": "Drück auf „Bild erzeugen“.",
-  "pt": "Aperte “Gerar imagem”.",
-  "fr": "Appuyez sur « Générer l'image »."
+ "Press “Make my picture”.": {
+  "es": "Pulsa «Crear mi imagen».",
+  "ar": "اضغط «اصنع صورتي».",
+  "zh": "点击“生成我的图片”。",
+  "sw": "Bonyeza “Tengeneza picha yangu”.",
+  "sv": "Tryck på ”Gör min bild”.",
+  "de": "Drück auf „Mein Bild machen“.",
+  "pt": "Aperte “Fazer minha imagem”.",
+  "fr": "Appuyez sur « Créer mon image'image »."
  },
  "Download the result or continue editing it in Image Studio.": {
   "es": "Descarga el resultado o sigue editándolo en Image Studio.",

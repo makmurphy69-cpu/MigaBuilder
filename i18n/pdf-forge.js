@@ -98,15 +98,15 @@ I18N.phrases({
   "pt": "Escolha um ou mais arquivos PDF e defina a ordem das páginas ou a rotação.",
   "fr": "Choisissez un ou plusieurs fichiers PDF et réglez l'ordre des pages ou la rotation."
  },
- "Press “Merge / create PDF”.": {
-  "es": "Pulsa «Unir / crear PDF».",
-  "ar": "اضغط «ادمج / أنشئ PDF».",
-  "zh": "点击“合并/创建 PDF”。",
-  "sw": "Bonyeza “Unganisha / tengeneza PDF”.",
-  "sv": "Tryck på ”Slå ihop / skapa PDF”.",
-  "de": "Drück auf „Zusammenfügen / PDF erstellen“.",
-  "pt": "Aperte “Juntar / criar PDF”.",
-  "fr": "Appuyez sur « Fusionner / créer le PDF »."
+ "Press “Create PDF”.": {
+  "es": "Pulsa «Crear PDF».",
+  "ar": "اضغط «إنشاء PDF».",
+  "zh": "点击“创建 PDF”。",
+  "sw": "Bonyeza “Unda PDF”.",
+  "sv": "Tryck på ”Skapa PDF”.",
+  "de": "Drück auf „PDF erstellen“.",
+  "pt": "Aperte “Criar PDF”.",
+  "fr": "Appuyez sur « Créer le PDF »."
  },
  "Download the finished PDF or split pages into a ZIP.": {
   "es": "Descarga el PDF terminado o divide las páginas en un ZIP.",

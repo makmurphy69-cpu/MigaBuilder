@@ -42,15 +42,15 @@ I18N.phrases({
   "pt": "Adicione os dados do site e as perguntas que os clientes costumam fazer.",
   "fr": "Ajoutez les informations du site et les questions que posent souvent les clients."
  },
- "Press “Build bot”.": {
-  "es": "Pulsa «Crear bot».",
-  "ar": "اضغط «ابنِ الروبوت».",
-  "zh": "点击“创建机器人”。",
-  "sw": "Bonyeza “Jenga boti”.",
-  "sv": "Tryck på ”Bygg bot”.",
-  "de": "Drück auf „Bot erstellen“.",
-  "pt": "Aperte “Criar bot”.",
-  "fr": "Appuyez sur « Créer le bot »."
+ "Press “Build widget preview”.": {
+  "es": "Pulsa «Generar vista previa del widget».",
+  "ar": "اضغط «إنشاء معاينة الأداة».",
+  "zh": "点击“生成小部件预览”。",
+  "sw": "Bonyeza “Tengeneza muonekano wa kifaa”.",
+  "sv": "Tryck på ”Bygg förhandsvisning”.",
+  "de": "Drück auf „Widget-Vorschau erstellen“.",
+  "pt": "Aperte “Criar prévia do widget”.",
+  "fr": "Appuyez sur « Créer l'aperçu du widget »."
  },
  "Test answers, refine them, and copy the widget to your site.": {
   "es": "Prueba las respuestas, mejóralas y copia el widget a tu sitio.",

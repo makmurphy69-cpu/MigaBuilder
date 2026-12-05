@@ -40,15 +40,15 @@ I18N.phrases({
   "pt": "Adicione clipes, imagens, texto e música na ordem que quiser.",
   "fr": "Ajoutez clips, images, texte et musique dans l'ordre voulu."
  },
- "Press “Merge media”.": {
-  "es": "Pulsa «Unir medios».",
-  "ar": "اضغط «ادمج الوسائط».",
-  "zh": "点击“合并媒体”。",
-  "sw": "Bonyeza “Unganisha midia”.",
-  "sv": "Tryck på ”Slå ihop media”.",
-  "de": "Drück auf „Medien zusammenfügen“.",
-  "pt": "Aperte “Juntar mídia”.",
-  "fr": "Appuyez sur « Fusionner les médias »."
+ "Press “Merge & render video”.": {
+  "es": "Pulsa «Combinar y renderizar video».",
+  "ar": "اضغط «دمج وعرض الفيديو».",
+  "zh": "点击“合并并渲染视频”。",
+  "sw": "Bonyeza “Unganisha na toa video”.",
+  "sv": "Tryck på ”Slå ihop & rendera video”.",
+  "de": "Drück auf „Zusammenfügen & Video rendern“.",
+  "pt": "Aperte “Juntar e renderizar vídeo”.",
+  "fr": "Appuyez sur « Fusionner et générer la vidéo »."
  },
  "Preview the timeline and export the combined video.": {
   "es": "Previsualiza la línea de tiempo y exporta el vídeo combinado.",

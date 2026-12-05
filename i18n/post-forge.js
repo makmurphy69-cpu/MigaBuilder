@@ -41,15 +41,15 @@ I18N.phrases({
   "pt": "Escolha a plataforma e descreva a mensagem, o público e o objetivo.",
   "fr": "Choisissez la plateforme et décrivez le message, le public et l'objectif."
  },
- "Press “Create post”.": {
-  "es": "Pulsa «Crear publicación».",
-  "ar": "اضغط «أنشئ المنشور».",
-  "zh": "点击“创建帖子”。",
-  "sw": "Bonyeza “Unda chapisho”.",
-  "sv": "Tryck på ”Skapa inlägg”.",
-  "de": "Drück auf „Beitrag erstellen“.",
-  "pt": "Aperte “Criar post”.",
-  "fr": "Appuyez sur « Créer la publication »."
+ "Press “Post now”.": {
+  "es": "Pulsa «Publicar ahora».",
+  "ar": "اضغط «انشر الآن».",
+  "zh": "点击“立即发布”。",
+  "sw": "Bonyeza “Chapisha sasa”.",
+  "sv": "Tryck på ”Publicera nu”.",
+  "de": "Drück auf „Jetzt posten“.",
+  "pt": "Aperte “Publicar agora”.",
+  "fr": "Appuyez sur « Publier maintenant »."
  },
  "Refine the wording and image, then copy or publish the post.": {
   "es": "Ajusta el texto y la imagen, y copia o publica la entrada.",
