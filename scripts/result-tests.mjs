@@ -1242,6 +1242,31 @@ test('noise-forge: a mix plays without errors and downloads as a WAV file', 'noi
   expect(rms > 0.03 && peak < 0.99, 'the sound level is wrong: rms ' + rms.toFixed(3) + ', peak ' + peak.toFixed(2));
 });
 
+test('music-forge: two tracks layered in My mix play together, one can be removed, and the mix downloads as one WAV', 'music-forge.html', async (page) => {
+  const make = async (words) => {
+    await page.fill('#mfPrompt', words); await page.click('#mfMake');
+    await page.waitForFunction(() => document.getElementById('mfMake').disabled === false && document.getElementById('mfProgress').hidden && !document.getElementById('finisherWrap').hidden, null, { timeout: 60000 });
+    await page.click('#mixAdd');
+  };
+  await make('calm piano, 8 seconds');
+  await make('energetic drums, 12 seconds');
+  await page.click('#mfSfx button'); await page.waitForFunction(() => /Sound effect/.test(document.getElementById('fnTitle').textContent)); await page.click('#mixAdd');
+  expect(await page.locator('.mix-row').count() === 3, 'the mix does not hold 3 tracks');
+  await page.locator('.mix-row').nth(2).locator('[data-k=del]').click();
+  expect(await page.locator('.mix-row').count() === 2, 'removing a track did not work');
+  await page.locator('.mix-row').nth(0).locator('[data-k=at]').fill('2');
+  await page.click('#mixPlay');
+  await page.waitForFunction(() => !document.getElementById('mixAudio').paused);
+  const out = await downloadOf(page, () => page.click('#mixWav'), 60000);
+  expect(out.name === 'my-mix-2-tracks.wav', 'unexpected file name ' + out.name);
+  expect(ascii(out.buf, 0, 'RIFF') && ascii(out.buf, 8, 'WAVE'), 'download is not a WAV file');
+  const channels = out.buf.readUInt16LE(22), rate = out.buf.readUInt32LE(24), secs = (out.buf.length - 44) / 2 / channels / rate;
+  // The mix is as long as its longest track: 12 s of drums (plus their short tail), or the piano moved to start at 2 s.
+  expect(channels === 2 && rate === 44100 && secs >= 11.5 && secs < 16, 'mix length or format is wrong: ' + channels + ' ch, ' + rate + ' Hz, ' + secs.toFixed(2) + ' s');
+  let peak = 0, sum = 0, n = 0; for (let i = 44; i < out.buf.length - 1; i += 2) { const v = Math.abs(out.buf.readInt16LE(i)) / 32768; if (v > peak) peak = v; sum += v * v; n++; }
+  expect(peak < 0.97 && Math.sqrt(sum / n) > 0.02, 'the mix level is wrong: peak ' + peak.toFixed(2));
+});
+
 test('theory-forge: a song tab downloads with every note on the right string and fret, chords are spelled right and the instruments are in tune', 'theory-forge.html', async (page) => {
   await page.selectOption('#inst', 'guitar');
   await page.evaluate(() => window.__theoryForge.openSong('twinkle'));
