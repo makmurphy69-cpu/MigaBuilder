@@ -348,6 +348,24 @@
   .fn-use-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
   .fn-use-grid .ai-btn { text-align: left; }
   .fn-rights { font-size: 13px; margin: 14px 0 0; }
+  /* ===== My mix: several tracks played together ===== */
+  .fn-mix { margin-top: 16px; padding: 14px; border: 2px dashed rgba(29,111,134,.45); border-radius: var(--radius); background: rgba(111,209,224,.07); }
+  .fn-mix h3 { font: 700 15px 'Space Grotesk', system-ui, sans-serif; margin: 0 0 4px; color: var(--ink); }
+  .fn-mix h3 small { font: 400 12.5px 'IBM Plex Sans', system-ui, sans-serif; color: rgba(22,32,43,.72); }
+  .mix-hint { font-size: 13px; margin: 0 0 10px; }
+  .mix-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .mix-actions .draft-btn { width: auto; flex: 1 1 170px; padding: 11px 12px; }
+  .mix-row { display: grid; grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 8px 12px; align-items: center; padding: 8px 10px; background: #fff; border: 1px solid rgba(22,32,43,.14); border-radius: 4px; margin-bottom: 6px; font-size: 13px; }
+  .mix-row.off { opacity: .55; }
+  .mix-row .mix-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .mix-row .mix-name small { font-weight: 400; opacity: .7; }
+  .mix-row label { font-size: 12px; display: block; }
+  .mix-row input[type=range] { display: block; width: 100%; margin: 2px 0 0; accent-color: var(--amber); }
+  .mix-row .ai-btn { padding: 6px 9px; }
+  .mix-row .mix-del { color: #9b2c2c; }
+  .mix-player { margin-top: 10px; }
+  .mix-player audio { width: 100%; margin-top: 8px; }
+  @media (max-width: 640px) { .mix-row { grid-template-columns: auto minmax(0, 1fr) auto auto; } .mix-row label { grid-column: 1 / -1; order: 2; } }
   .mf-table-wrap { overflow-x: auto; }
   .mf-table { width: 100%; min-width: 540px; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
   .mf-table th, .mf-table td { border: 1px solid rgba(22,32,43,.16); padding: 8px; text-align: left; vertical-align: top; }
@@ -790,6 +808,25 @@
       <div><label for="fnFadeOut" class="ai-label">Fade out <span id="fnFadeOutOut">0 s</span></label><input type="range" id="fnFadeOut" min="0" max="10" step="0.1" value="0"></div>
       <div><label for="fnVol" class="ai-label">Volume <span id="fnVolOut">0 dB</span></label><input type="range" id="fnVol" min="-18" max="6" step="1" value="0"></div>
       <div class="fn-norm"><label class="ai-check"><input type="checkbox" id="fnNorm" checked><span>Even out the volume <small>Makes it as loud as possible without distortion.</small></span></label><button type="button" class="ai-btn small" id="fnReset">Undo all edits</button></div>
+    </div>
+    <div class="fn-mix" id="fnMix">
+      <h3>🎚️ My mix <small id="mixCount">· layer several tracks and play them together</small></h3>
+      <p class="mix-hint" id="mixHint">Like this track? Add it to your mix, then make another track above (a beat, a melody, a sound effect, an AI song…) and add that too. Add as many as you like, remove the ones you don’t want, and download them all together as one file.</p>
+      <div id="mixList"></div>
+      <div class="mix-actions">
+        <button type="button" class="draft-btn" id="mixAdd">➕ Add this track to my mix</button>
+        <button type="button" class="draft-btn secondary" id="mixMore">🎵 Make another track</button>
+      </div>
+      <div class="mix-player" id="mixPlayer" hidden>
+        <div class="mix-actions">
+          <button type="button" class="draft-btn" id="mixPlay">▶ Play all together</button>
+          <button type="button" class="draft-btn secondary" id="mixMp3">⬇ Mix as MP3</button>
+          <button type="button" class="draft-btn secondary" id="mixWav">⬇ Mix as WAV</button>
+          <button type="button" class="draft-btn secondary" id="mixEdit">✂️ Trim, fade &amp; use the mix</button>
+        </div>
+        <audio id="mixAudio" controls preload="auto"></audio>
+      </div>
+      <div class="ai-status" id="mixStatus" role="status" aria-live="polite"></div>
     </div>
     <div class="fn-export">
       <h3>⬇ Download</h3>
@@ -2915,11 +2952,109 @@
     } catch (e) { note($('fnStatus'), 'Could not pass the track on. Download it and add it in the other tool instead.', 'warn'); }
   });
 
+  /* ---------- My mix: several tracks layered and played together ---------- */
+  const mix = [], mixAudio = $('mixAudio'), MIX = { url: '', buf: null, dirty: true, timer: null, added: null };
+  const mixNote = (msg, kind) => note($('mixStatus'), msg, kind);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function drawMix() {
+    const on = mix.filter(t => t.on).length;
+    $('mixCount').textContent = mix.length ? '· ' + mix.length + ' track' + (mix.length > 1 ? 's' : '') + (on < mix.length ? ', ' + on + ' playing' : '') : '· layer several tracks and play them together';
+    $('mixHint').hidden = mix.length > 1;
+    $('mixPlayer').hidden = !mix.length;
+    const longest = Math.max(10, ...mix.map(t => t.buf.duration));
+    $('mixList').innerHTML = mix.map((t, i) => '<div class="mix-row' + (t.on ? '' : ' off') + '" data-i="' + i + '">' +
+      '<input type="checkbox" data-k="on" aria-label="Play ' + esc(t.title) + ' in the mix"' + (t.on ? ' checked' : '') + '>' +
+      '<span class="mix-name" title="' + esc(t.title) + '">' + (i + 1) + '. ' + esc(t.title) + ' <small>' + fmtLen(t.buf.duration) + '</small></span>' +
+      '<label>Volume <span>' + (t.db > 0 ? '+' : '') + t.db + ' dB</span><input type="range" data-k="db" min="-24" max="6" step="1" value="' + t.db + '"></label>' +
+      '<label>Starts at <span>' + fmt(t.at) + '</span><input type="range" data-k="at" min="0" max="' + Math.ceil(longest) + '" step="0.5" value="' + t.at + '"></label>' +
+      '<button type="button" class="ai-btn" data-k="solo" title="Listen to this track alone" aria-label="Listen to ' + esc(t.title) + ' alone">▶</button>' +
+      '<button type="button" class="ai-btn mix-del" data-k="del" title="Remove this track from the mix" aria-label="Remove ' + esc(t.title) + ' from the mix">✕</button></div>').join('');
+  }
+  async function renderMix() {
+    const on = mix.filter(t => t.on);
+    if (!on.length) throw new Error('Tick at least one track to hear the mix.');
+    const SR = 44100, len = Math.max(...on.map(t => t.at + t.buf.duration)), A = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const ctx = new A(2, Math.ceil(SR * len), SR);
+    on.forEach(t => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = t.buf; g.gain.value = Math.pow(10, t.db / 20); s.connect(g); g.connect(ctx.destination); s.start(t.at); });
+    const out = await ctx.startRendering();
+    M.limit(out, 0.95); // tracks added together can get too loud; keep the peaks just under the top
+    return out;
+  }
+  async function mixBuffer() { if (MIX.dirty || !MIX.buf) { MIX.buf = await renderMix(); MIX.dirty = false; if (MIX.url) URL.revokeObjectURL(MIX.url); MIX.url = URL.createObjectURL(M.toWav(MIX.buf)); mixAudio.src = MIX.url; } return MIX.buf; }
+  function mixChanged() {
+    MIX.dirty = true; drawMix();
+    if (!mix.length) { mixAudio.pause(); mixAudio.removeAttribute('src'); mixAudio.load(); return; }
+    remixWhilePlaying();
+  }
+  // While the mix is playing, a change is heard straight away from the same point.
+  function remixWhilePlaying() {
+    clearTimeout(MIX.timer); if (mixAudio.paused) return;
+    const pos = mixAudio.currentTime;
+    MIX.timer = setTimeout(async () => { try { await mixBuffer(); mixAudio.currentTime = Math.min(pos, MIX.buf.duration - 0.05); mixAudio.play().catch(() => {}); } catch (e) { mixAudio.pause(); mixNote(e.message, 'warn'); } }, 250);
+  }
+  function mixIcon() { $('mixPlay').textContent = mixAudio.paused ? '▶ Play all together' : '⏸ Pause'; }
+  mixAudio.addEventListener('play', () => { audio.pause(); mixIcon(); });
+  mixAudio.addEventListener('pause', mixIcon); mixAudio.addEventListener('ended', mixIcon);
+  audio.addEventListener('play', () => mixAudio.pause());
+  $('mixAdd').onclick = () => {
+    if (!F.edited) return;
+    if (MIX.added === F.edited) { mixNote('This track is already in your mix. Make another track above, then add it.', 'warn'); return; }
+    const title = F.meta.title || 'Track';
+    mix.push({ buf: F.edited, title, on: true, db: 0, at: 0, source: F.meta.source }); MIX.added = F.edited;
+    mixChanged();
+    mixNote('✓ Added “' + title + '”. You have ' + mix.length + ' track' + (mix.length > 1 ? 's' : '') + '. ' + (mix.length > 1 ? 'Press ▶ Play all together to hear them, or make another track.' : 'Now press 🎵 Make another track to add a second one.'));
+    if (window.MigaUsage) window.MigaUsage.action('mix-track-added');
+  };
+  $('mixMore').onclick = () => {
+    const mode = ['presetModeWrap', 'aiModeWrap', 'trackerModeWrap'].find(id => $(id).style.display !== 'none') || 'presetModeWrap';
+    $(mode).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const box = { presetModeWrap: 'mfPrompt', aiModeWrap: 'aiPrompt' }[mode];
+    if (box) setTimeout(() => $(box).focus({ preventScroll: true }), 400);
+  };
+  $('mixList').addEventListener('input', e => {
+    const row = e.target.closest('.mix-row'), k = e.target.dataset.k; if (!row || !k) return; const t = mix[+row.dataset.i];
+    if (k === 'db') { t.db = +e.target.value; e.target.previousElementSibling.textContent = (t.db > 0 ? '+' : '') + t.db + ' dB'; }
+    if (k === 'at') { t.at = +e.target.value; e.target.previousElementSibling.textContent = fmt(t.at); }
+    MIX.dirty = true; remixWhilePlaying();
+  });
+  $('mixList').addEventListener('change', e => { if (e.target.dataset.k !== 'on') return; mix[+e.target.closest('.mix-row').dataset.i].on = e.target.checked; mixChanged(); });
+  $('mixList').addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]'); if (!b) return; const i = +b.closest('.mix-row').dataset.i, t = mix[i];
+    if (b.dataset.k === 'del') {
+      mix.splice(i, 1); if (MIX.added === t.buf) MIX.added = null; mixChanged();
+      mixNote('Removed “' + t.title + '”. ' + (mix.length ? mix.length + ' track' + (mix.length > 1 ? 's' : '') + ' left.' : 'Your mix is empty.'));
+    }
+    if (b.dataset.k === 'solo') { mixAudio.pause(); window.MusicFinisher.load(t.buf, { title: t.title, source: t.source, noScroll: true }).then(() => { MIX.added = F.edited; }); mixNote('Playing “' + t.title + '” on its own in the player above.'); }
+  });
+  $('mixPlay').onclick = async () => {
+    if (!mixAudio.paused) { mixAudio.pause(); return; }
+    try { if (MIX.dirty) mixNote('Mixing ' + mix.filter(t => t.on).length + ' tracks…'); await mixBuffer(); $('mixStatus').className = 'ai-status'; await mixAudio.play(); }
+    catch (e) { mixNote(e.name === 'NotAllowedError' ? 'Press Play again to start the sound (your browser blocked autoplay).' : e.message, 'warn'); }
+  };
+  async function mixSave(kind) {
+    const b = $(kind === 'mp3' ? 'mixMp3' : 'mixWav'); b.disabled = true;
+    try {
+      mixNote('Mixing your tracks into one file…');
+      const buf = await mixBuffer(), name = 'my-mix-' + mix.filter(t => t.on).length + '-tracks.' + kind;
+      const blob = kind === 'mp3' ? await M.toMp3(buf) : M.toWav(buf);
+      const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+      mixNote('✓ Saved ' + name + ' (' + (blob.size / 1048576).toFixed(1) + ' MB). Look in your Downloads folder (on iPhone: the Files app).');
+      if (window.MigaUsage) window.MigaUsage.action('mix-downloaded');
+    } catch (e) { mixNote('Could not make the mix: ' + e.message, 'error'); } finally { b.disabled = false; }
+  }
+  $('mixMp3').onclick = () => mixSave('mp3');
+  $('mixWav').onclick = () => mixSave('wav');
+  $('mixEdit').onclick = async () => {
+    try { const buf = await mixBuffer(); mixAudio.pause(); await window.MusicFinisher.load(buf, { title: 'My mix (' + mix.filter(t => t.on).length + ' tracks)', source: mix.some(t => t.source === 'ai') ? 'ai' : 'free', isMix: true }); }
+    catch (e) { mixNote(e.message, 'warn'); }
+  };
+
   window.MusicFinisher = {
     async load(buf, meta) {
       audio.pause(); F.buf = buf; F.meta = meta || {}; computePeaks(); resetEdits();
       $('finisherWrap').hidden = false; $('fnTitle').textContent = '🎵 ' + (F.meta.title || 'Your track') + ' · ' + fmtLen(buf.duration);
       $('fnStems').hidden = !F.meta.spec;
+      $('mixAdd').hidden = !!F.meta.isMix;
       $('fnRights').innerHTML = F.meta.source === 'ai' ? '🎤 Made by Google Lyria with your key. See <a href="#mfRights">Can I use this music?</a> for what Google allows.' : '✅ Made in your browser by MigaBuilder: yours to use anywhere, including YouTube, TikTok, games, podcasts and ads. No credit needed.';
       $('fnStatus').className = 'ai-status';
       await rebuild(false);
