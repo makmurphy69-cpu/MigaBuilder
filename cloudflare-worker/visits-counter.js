@@ -127,14 +127,18 @@ async function handleHit(request, env, origin) {
   return new Response(null, { status: 204, headers: corsHeaders(origin) });
 }
 
+// Steps a tool can report (window.MigaUsage.step), to show where visitors stop.
+const STEPS = ['opened', 'sample', 'loaded', 'started', 'finished', 'saved'];
+
 async function handleEvent(request, env, origin) {
   let payload;
   try { payload = await request.json(); } catch (e) { payload = {}; }
   const page = pageKey(payload && payload.page);
   const event = sanitizePageName(payload && payload.event).replace(/[/.]/g, '_').slice(0, 40);
-  const allowed = ['tool_action', 'helpful_yes', 'helpful_no'];
+  const allowed = ['tool_action', 'helpful_yes', 'helpful_no'].concat(STEPS.map(s => 'step_' + s));
   if (!allowed.includes(event)) return json({ error: 'Unsupported aggregate event.' }, 400, origin);
-  await incrementKV(env.VISITS_KV, 'events:total', 1);
+  // Steps inside a tool are not actions, so they stay out of the actions total.
+  if (!event.startsWith('step_')) await incrementKV(env.VISITS_KV, 'events:total', 1);
   await incrementKV(env.VISITS_KV, 'events:' + event + ':' + page, 1);
   return new Response(null, { status: 204, headers: corsHeaders(origin) });
 }

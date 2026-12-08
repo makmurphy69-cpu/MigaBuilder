@@ -5,15 +5,15 @@
 <script src="/usage-counter.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Free online video editor — no watermark, no sign up — Clip Forge | MigaBuilder</title>
-<meta name="description" content="Upload a video, trim it, add music, crop it for any platform, add timed text overlays and translated captions, stamp a watermark, then export or upload straight to YouTube. Or let Auto Edit turn several clips into one video that opens on a hook, cuts on the beat and adds text, effects and sounds — or join two takes so you can talk to yourself. All in your browser.">
+<meta name="description" content="Free online video editor with no watermark and no sign-up: trim, add music and captions, crop for TikTok, Reels or YouTube, or auto-edit clips. In your browser.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Free online video editor — no watermark, no sign up — Clip Forge">
-<meta property="og:description" content="Upload a video, trim it, add music, crop it for any platform, add timed text overlays and translated captions, stamp a watermark, then export or upload straight to YouTube. Or let Auto Edit turn several clips into one video that opens on a hook, cuts on the beat and adds text, effects and sounds — or join two takes so you can talk to yourself. All in your browser.">
+<meta property="og:description" content="Free online video editor with no watermark and no sign-up: trim, add music and captions, crop for TikTok, Reels or YouTube, or auto-edit clips. In your browser.">
 <meta property="og:image" content="https://migabuilder.com/assets/og/clip-forge.jpg">
 <meta property="og:url" content="https://migabuilder.com/clip-forge.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Free online video editor — no watermark, no sign up — Clip Forge">
-<meta name="twitter:description" content="Upload a video, trim it, add music, crop it for any platform, add timed text overlays and translated captions, stamp a watermark, then export or upload straight to YouTube. Or let Auto Edit turn several clips into one video that opens on a hook, cuts on the beat and adds text, effects and sounds — or join two takes so you can talk to yourself. All in your browser.">
+<meta name="twitter:description" content="Free online video editor with no watermark and no sign-up: trim, add music and captions, crop for TikTok, Reels or YouTube, or auto-edit clips. In your browser.">
 <meta name="twitter:image" content="https://migabuilder.com/assets/og/clip-forge.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -262,6 +262,8 @@
   .tl-h.l { left: 0; } .tl-h.r { right: 0; }
   .tl-kf { position: absolute; top: 50%; width: 9px; height: 9px; margin: -5px 0 0 -5px; background: var(--amber); transform: rotate(45deg); pointer-events: none; }
   .tl-ph { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #ff5a5a; pointer-events: none; }
+  #afterRenderMusic a { color: var(--line-cyan); }
+  #musicForgeHint a { color: var(--navy); text-decoration: underline; }
 </style>
 <link rel="stylesheet" href="tutorials.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Clip Forge","url":"https://migabuilder.com/clip-forge.html","applicationCategory":"MultimediaApplication","operatingSystem":"Any modern web browser","description":"Free browser video editor: trim, crop for any platform, add styled and translated captions, layers, colour grades and music, or let Auto Edit cut several clips into one video.","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
@@ -482,6 +484,7 @@
       <label class="upload-btn" for="musicInput" data-i18n="musicUploadLabel">+ Add music or narration (optional)</label>
       <input type="file" id="musicInput" accept="audio/*" style="display:none;">
       <p class="hint" id="musicHint"></p>
+      <p class="hint" id="musicForgeHint" data-i18n-html="musicForgeHintHtml">🎵 No music yet? Make a free track that fits your clip in <a href="music-forge.html" target="_blank" rel="noopener">Music Forge</a> (opens in a new tab): choose 🎬 Match my video, download the track, then add it here.</p>
     </div>
     <div class="field" id="musicOptions" style="display:none;">
       <label for="musicVolume" data-i18n="musicVolumeLabel">Music volume</label>
@@ -660,6 +663,7 @@
       <button type="button" id="cancelRenderBtn" style="display:none;" data-i18n="cancelRenderLabel">✕ Cancel render</button>
       <button type="button" id="downloadVideoBtn" disabled class="primary" data-i18n="downloadVideoLabel">⬇ Download video (.webm)</button>
     </div>
+    <p class="hint" id="afterRenderMusic" hidden style="color: rgba(237,234,224,0.8); margin-top: 8px;" data-i18n-html="afterRenderMusicHtml">🎵 Want music under it? Make a free track that fits this clip in <a href="music-forge.html" target="_blank" rel="noopener">Music Forge</a> (opens in a new tab), then add it under Speed &amp; audio and render again.</p>
     <p class="hint" style="color: rgba(237,234,224,0.55); margin-top: 8px;" data-i18n-html="renderDisclaimerHtml">Rendering happens in real time in your browser (a 20-second clip takes about 20 seconds, divided by your chosen speed) — nothing is uploaded. Most desktop browsers (Chrome, Edge, Firefox) support this; Safari's support is limited. Got several clips to stitch together, or slides to combine with one? Try <a href="merge-forge.html" style="color:var(--line-cyan);">Merge Forge</a>.</p>
 
     <div class="yt-panel">
@@ -858,6 +862,8 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const blob = await res.blob();
       loadVideoFile(new File([blob], 'sample.mp4', { type: 'video/mp4' }));
+      usageStep('sample');
+      usageStep('loaded');
       if (!captionTextInput.value.trim()) captionTextInput.value = I18N.t('sampleCaptionText');
       try { sourceVideo.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* not essential */ }
     } catch (err) {
@@ -923,6 +929,7 @@
     musicObjectUrl = URL.createObjectURL(file);
     musicAudioEl.src = musicObjectUrl;
     musicHint.textContent = I18N.t('addedPrefix') + ' ' + file.name;
+    document.getElementById('musicForgeHint').hidden = true;
     musicOptions.style.display = 'block';
   });
   removeMusicBtn.addEventListener('click', function () {
@@ -930,6 +937,7 @@
     musicAudioEl.removeAttribute('src');
     musicAudioEl.load();
     musicHint.textContent = '';
+    document.getElementById('musicForgeHint').hidden = false;
     musicOptions.style.display = 'none';
     musicInput.value = '';
   });
@@ -1993,6 +2001,14 @@
     if (document.visibilityState === 'hidden') wentHidden = true;
     else lockScreen();
   });
+  // Count where visitors stop (opened → video loaded → render started →
+  // finished → downloaded), shown in Site Visits. Only step names are sent.
+  function usageStep(name) { try { if (window.MigaUsage && MigaUsage.step) MigaUsage.step(name); } catch (e) { /* not essential */ } }
+  usageStep('opened');
+  document.addEventListener('change', function (e) {
+    const t = e.target;
+    if (t && t.type === 'file' && /^video/.test(t.accept || '') && t.files && t.files.length) usageStep('loaded');
+  }, true);
   new MutationObserver(function () {
     const now = progressWrap.classList.contains('show');
     if (now === rendering) return;
@@ -2000,9 +2016,12 @@
     if (now) {
       wentHidden = false;
       lockScreen();
+      usageStep('started');
     } else {
       if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
       const done = titleBlockRight.textContent === I18N.t('statusRenderComplete');
+      if (done) usageStep('finished');
+      document.getElementById('afterRenderMusic').hidden = !done || document.getElementById('musicOptions').style.display !== 'none';
       document.title = done ? '✓ ' + I18N.t('renderReadyTitle') + ' · ' + baseTitle : baseTitle;
       if (done && wentHidden) showError(I18N.t('renderWentHidden'));
       setTimeout(function () { if (!rendering) document.title = baseTitle; }, 15000);
@@ -2027,6 +2046,7 @@
 
   downloadVideoBtn.addEventListener('click', function () {
     if (!renderedVideoBlob) return;
+    usageStep('saved');
     const url = URL.createObjectURL(renderedVideoBlob);
     const a = document.createElement('a');
     a.href = url;
@@ -2886,6 +2906,8 @@
       stageEmptyStrong: 'No video loaded yet.',
       stageEmptyText: 'Upload a video on the left to preview, trim, and edit it.',
       progressRendering: 'Rendering…',
+      musicForgeHintHtml: "🎵 No music yet? Make a free track that fits your clip in <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (opens in a new tab): choose 🎬 Match my video, download the track, then add it here.",
+      afterRenderMusicHtml: "🎵 Want music under it? Make a free track that fits this clip in <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (opens in a new tab), then add it under Speed &amp; audio and render again.",
       renderTimeHint: "Saving takes about {time}: the video plays through once while it is recorded. Keep this tab open and in front until it finishes.",
       renderTimeLeft: "about {time} left",
       renderReadyTitle: "Video ready",
@@ -3031,6 +3053,8 @@
       stageEmptyStrong: 'Ningún video cargado todavía.',
       stageEmptyText: 'Sube un video a la izquierda para previsualizarlo, recortarlo y editarlo.',
       progressRendering: 'Renderizando…',
+      musicForgeHintHtml: "🎵 ¿Aún no tienes música? Crea una pista gratis que encaje con tu clip en <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (se abre en otra pestaña): elige 🎬 Igual que mi vídeo, descarga la pista y añádela aquí.",
+      afterRenderMusicHtml: "🎵 ¿Quieres música de fondo? Crea gratis una pista que encaje con este clip en <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (se abre en otra pestaña), añádela en Velocidad y audio y vuelve a renderizar.",
       renderTimeHint: "Guardar tarda unos {time}: el video se reproduce una vez mientras se graba. Mantén esta pestaña abierta y al frente hasta que termine.",
       renderTimeLeft: "quedan unos {time}",
       renderReadyTitle: "Video listo",
@@ -3176,6 +3200,8 @@
       stageEmptyStrong: 'لم يُحمَّل أي فيديو بعد.',
       stageEmptyText: 'ارفع فيديو على اليسار لمعاينته وقصه وتحريره.',
       progressRendering: 'جارٍ العرض…',
+      musicForgeHintHtml: "🎵 لا توجد موسيقى بعد؟ اصنع مقطعًا مجانيًا يناسب مقطعك في <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (يُفتح في تبويب جديد): اختر 🎬 طابِق الفيديو الخاص بي، نزّل المقطع، ثم أضفه هنا.",
+      afterRenderMusicHtml: "🎵 تريد موسيقى تحته؟ اصنع مقطعًا مجانيًا يناسب هذا الفيديو في <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (يُفتح في تبويب جديد)، ثم أضفه في قسم السرعة والصوت وأعد التصيير.",
       renderTimeHint: "يستغرق الحفظ نحو {time}: يُشغَّل الفيديو مرة واحدة أثناء تسجيله. أبقِ هذا التبويب مفتوحًا وفي المقدمة حتى ينتهي.",
       renderTimeLeft: "يتبقى نحو {time}",
       renderReadyTitle: "الفيديو جاهز",
@@ -3321,6 +3347,8 @@
       stageEmptyStrong: '尚未加载视频。',
       stageEmptyText: '在左侧上传视频以预览、剪辑和编辑它。',
       progressRendering: '渲染中…',
+      musicForgeHintHtml: "🎵 还没有音乐？在 <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a>（在新标签页中打开）免费制作一段适合你视频的配乐：选择 🎬 匹配我的视频，下载音轨，然后在这里添加。",
+      afterRenderMusicHtml: "🎵 想加背景音乐？在 <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a>（在新标签页中打开）免费制作适合这段视频的配乐，然后在“速度和音频”中添加并重新渲染。",
       renderTimeHint: "保存大约需要 {time}：视频会在录制时完整播放一遍。请保持此标签页打开并处于前台，直到完成。",
       renderTimeLeft: "还剩约 {time}",
       renderReadyTitle: "视频已就绪",
@@ -3466,6 +3494,8 @@
       stageEmptyStrong: 'Hakuna video iliyopakiwa bado.',
       stageEmptyText: 'Pakia video upande wa kushoto ili kuihakiki, kuikata, na kuihariri.',
       progressRendering: 'Inatoa…',
+      musicForgeHintHtml: "🎵 Bado huna muziki? Tengeneza wimbo wa bure unaoendana na klipu yako katika <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (hufunguka kwenye kichupo kipya): chagua 🎬 Linganisha na video yangu, pakua wimbo, kisha uuongeze hapa.",
+      afterRenderMusicHtml: "🎵 Unataka muziki chini yake? Tengeneza wimbo wa bure unaoendana na klipu hii katika <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (hufunguka kwenye kichupo kipya), kisha uuongeze chini ya Kasi na sauti na utengeneze tena.",
       renderTimeHint: "Kuhifadhi huchukua takriban {time}: video huchezwa mara moja huku ikirekodiwa. Acha kichupo hiki wazi na mbele hadi kimalize.",
       renderTimeLeft: "zimebaki takriban {time}",
       renderReadyTitle: "Video iko tayari",
@@ -3611,6 +3641,8 @@
       stageEmptyStrong: "Ingen video laddad ännu.",
       stageEmptyText: "Ladda upp en video till vänster för att förhandsgranska, klippa och redigera den.",
       progressRendering: "Renderar…",
+      musicForgeHintHtml: "🎵 Ingen musik än? Gör ett gratis spår som passar ditt klipp i <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (öppnas i en ny flik): välj 🎬 Matcha min video, ladda ner spåret och lägg till det här.",
+      afterRenderMusicHtml: "🎵 Vill du ha musik under? Gör ett gratis spår som passar klippet i <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (öppnas i en ny flik), lägg till det under Hastighet &amp; ljud och rendera igen.",
       renderTimeHint: "Att spara tar ungefär {time}: videon spelas upp en gång medan den spelas in. Håll den här fliken öppen och längst fram tills den är klar.",
       renderTimeLeft: "cirka {time} kvar",
       renderReadyTitle: "Videon är klar",
@@ -3756,6 +3788,8 @@
       stageEmptyStrong: "Noch kein Video geladen.",
       stageEmptyText: "Lade links ein Video hoch, um es anzusehen, zu schneiden und zu bearbeiten.",
       progressRendering: "Wird gerendert…",
+      musicForgeHintHtml: "🎵 Noch keine Musik? Erstelle in <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (öffnet sich in einem neuen Tab) kostenlos einen passenden Track: wähle 🎬 Passend zu meinem Video, lade den Track herunter und füge ihn hier hinzu.",
+      afterRenderMusicHtml: "🎵 Musik darunter? Erstelle in <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (öffnet sich in einem neuen Tab) kostenlos einen passenden Track, füge ihn unter Tempo &amp; Ton hinzu und rendere erneut.",
       renderTimeHint: "Das Speichern dauert etwa {time}: Das Video läuft einmal durch, während es aufgenommen wird. Lass diesen Tab offen und im Vordergrund, bis es fertig ist.",
       renderTimeLeft: "noch etwa {time}",
       renderReadyTitle: "Video fertig",
@@ -3901,6 +3935,8 @@
       stageEmptyStrong: "Nenhum vídeo carregado ainda.",
       stageEmptyText: "Envie um vídeo à esquerda para ver, cortar e editar.",
       progressRendering: "Renderizando…",
+      musicForgeHintHtml: "🎵 Ainda sem música? Crie grátis uma faixa que combine com seu clipe no <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (abre em outra aba): escolha 🎬 Igual ao meu vídeo, baixe a faixa e adicione aqui.",
+      afterRenderMusicHtml: "🎵 Quer música de fundo? Crie grátis uma faixa que combine com este clipe no <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (abre em outra aba), adicione em Velocidade e áudio e renderize de novo.",
       renderTimeHint: "Salvar leva cerca de {time}: o vídeo é reproduzido uma vez enquanto é gravado. Mantenha esta aba aberta e em primeiro plano até terminar.",
       renderTimeLeft: "faltam cerca de {time}",
       renderReadyTitle: "Vídeo pronto",
@@ -4046,6 +4082,8 @@
       stageEmptyStrong: "Aucune vidéo chargée pour l'instant.",
       stageEmptyText: "Importez une vidéo à gauche pour la prévisualiser, la couper et la modifier.",
       progressRendering: "Rendu en cours…",
+      musicForgeHintHtml: "🎵 Pas encore de musique ? Créez gratuitement une piste adaptée à votre clip dans <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (s’ouvre dans un nouvel onglet) : choisissez 🎬 Caler sur ma vidéo, téléchargez la piste, puis ajoutez-la ici.",
+      afterRenderMusicHtml: "🎵 Envie de musique dessous ? Créez gratuitement une piste adaptée à ce clip dans <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (s’ouvre dans un nouvel onglet), ajoutez-la dans Vitesse et son et relancez le rendu.",
       renderTimeHint: "L’enregistrement prend environ {time} : la vidéo est lue une fois pendant qu’elle est enregistrée. Gardez cet onglet ouvert et au premier plan jusqu’à la fin.",
       renderTimeLeft: "encore environ {time}",
       renderReadyTitle: "Vidéo prête",
