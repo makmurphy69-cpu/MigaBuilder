@@ -105,6 +105,9 @@
   table.pages-table td.num { text-align: right; font-family: 'IBM Plex Mono', monospace; }
   #sourcesTable td:last-child, #sourcesTable th:last-child { white-space: normal; width: auto; overflow-wrap: anywhere; }
   #sourcesTable td:first-child { width: 34%; }
+  .steps-tool { margin-top: 14px; font-weight: 600; font-size: 14px; }
+  .steps-table td:first-child { width: auto; white-space: normal; }
+  .steps-bar { display: block; height: 6px; margin-top: 4px; border-radius: 3px; background: var(--line-cyan); }
   .pages-empty { font-size: 13px; color: rgba(237,234,224,0.5); padding: 6px 0; }
 
   footer { padding: 20px clamp(20px, 4vw, 48px) 40px; font-size: 12.5px; color: rgba(237, 234, 224, 0.45); border-top: 1px solid var(--line-cyan-dim); }
@@ -164,6 +167,12 @@
       </table>
     </div>
 
+    <div class="panel-block" id="stepsBlock" style="display:none;">
+      <h2>Where visitors stop</h2>
+      <p class="pages-empty" style="display:block;">How far visitors get inside a tool, counted once per visit. Percentages are of the visits that opened it. Counting started on 8 December 2026.</p>
+      <div id="stepsList"></div>
+    </div>
+
     <div class="panel-block">
       <h2>All tools ranked by popularity</h2>
       <table class="pages-table" id="pagesTable" style="display:none;">
@@ -197,6 +206,8 @@
   const sourcesTable = document.getElementById('sourcesTable');
   const sourcesTableBody = document.getElementById('sourcesTableBody');
   const sourcesEmpty = document.getElementById('sourcesEmpty');
+  const stepsBlock = document.getElementById('stepsBlock');
+  const stepsList = document.getElementById('stepsList');
   const SOURCE_NAMES = { direct: 'Direct (typed, bookmark or app)', migabuilder: 'Links inside MigaBuilder', 'other-site': 'Other websites', x: 'X (Twitter)', chatgpt: 'ChatGPT', 'hacker-news': 'Hacker News', producthunt: 'Product Hunt', github: 'GitHub', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube', whatsapp: 'WhatsApp', duckduckgo: 'DuckDuckGo' };
 
   const VISITS_URL = (typeof window !== 'undefined' && window.__VISITS_URL_OVERRIDE) || 'https://migabuilder-visits.makmurphy69.workers.dev';
@@ -268,6 +279,35 @@
     });
   }
 
+  const STEP_ORDER = ['opened', 'sample', 'loaded', 'started', 'finished', 'saved'];
+  const STEP_NAMES = { opened: 'Opened the tool', sample: 'Tried the sample', loaded: 'Loaded a file', started: 'Started making it', finished: 'Finished', saved: 'Downloaded it' };
+  function renderSteps(events) {
+    const byPage = new Map();
+    events.filter(e => e.event.startsWith('step_')).forEach(e => {
+      const m = byPage.get(e.page) || {};
+      m[e.event.slice(5)] = (m[e.event.slice(5)] || 0) + e.count;
+      byPage.set(e.page, m);
+    });
+    stepsList.innerHTML = '';
+    stepsBlock.style.display = byPage.size ? 'block' : 'none';
+    [...byPage.entries()].sort((a, b) => (b[1].opened || 0) - (a[1].opened || 0)).forEach(([page, counts]) => {
+      const opened = counts.opened || Math.max(...Object.values(counts));
+      const title = document.createElement('div');
+      title.className = 'steps-tool';
+      title.textContent = TOOL_NAMES[page] || page;
+      const table = document.createElement('table');
+      table.className = 'pages-table steps-table';
+      STEP_ORDER.filter(s => s in counts || s === 'opened').forEach(s => {
+        const n = counts[s] || 0;
+        const pct = opened ? Math.round(n / opened * 100) : 0;
+        const row = document.createElement('tr');
+        row.innerHTML = '<td>' + escapeHtml(STEP_NAMES[s]) + '<span class="steps-bar" style="width:' + Math.min(100, pct) + '%;"></span></td><td class="num">' + formatNumber(n) + '</td><td class="num">' + pct + '%</td>';
+        table.appendChild(row);
+      });
+      stepsList.append(title, table);
+    });
+  }
+
   function renderSources(sources) {
     sourcesTableBody.innerHTML = '';
     const bySource = new Map();
@@ -308,6 +348,7 @@
       renderDays(data.viewsByDay || []);
       renderPages(data.topPages || [], data.events || []);
       renderSources(data.sources || []);
+      renderSteps(data.events || []);
       statsWrap.classList.add('show');
       try { localStorage.setItem(STORAGE_KEY, key); } catch (e) { /* private browsing or storage disabled — not essential */ }
     } catch (err) {

@@ -11,6 +11,9 @@
   // - refreshes and back/forward navigations (page views only),
   // - opening the same page again in the same tab session (page views only).
   //
+  // A tool can also count its steps with window.MigaUsage.step("loaded")
+  // (see below), to show where visitors stop.
+  //
   // An "action" is a real use of a tool: downloading a result, copying it, or
   // sharing it (detected automatically), or a tool calling
   // window.MigaUsage.action("what-happened") itself. Only the page name and the
@@ -57,7 +60,20 @@
     } catch (e) { /* analytics must never interfere with a tool */ }
   }
 
-  window.MigaUsage = { action: action };
+  // Steps inside a tool (for example "loaded" → "started" → "finished" →
+  // "saved"), so Site Visits can show where visitors stop. Each step counts
+  // at most once per page load; only the page name and the step name are sent.
+  var STEPS = ["opened", "sample", "loaded", "started", "finished", "saved"];
+  var stepsSent = {};
+  function step(name) {
+    try {
+      if (excluded || STEPS.indexOf(name) < 0 || stepsSent[name]) return;
+      stepsSent[name] = true;
+      send("/event", { page: page, event: "step_" + name });
+    } catch (e) { /* analytics must never interfere with a tool */ }
+  }
+
+  window.MigaUsage = { action: action, step: step };
 
   // Page view.
   try {
