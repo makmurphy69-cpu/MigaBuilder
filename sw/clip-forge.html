@@ -265,6 +265,8 @@
   .tl-ph { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #ff5a5a; pointer-events: none; }
   #afterRenderMusic a { color: var(--line-cyan); }
   #musicForgeHint a { color: var(--navy); text-decoration: underline; }
+  .quick-render { margin: 12px 0 4px; }
+  .quick-render .hint { color: rgba(237,234,224,0.75); margin-top: 6px; }
 </style>
 <link rel="stylesheet" href="tutorials.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Clip Forge","url":"https://migabuilder.com/clip-forge.html","applicationCategory":"MultimediaApplication","operatingSystem":"Any modern web browser","description":"Free browser video editor: trim, crop for any platform, add styled and translated captions, layers, colour grades and music, or let Auto Edit cut several clips into one video.","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
@@ -654,6 +656,10 @@
       </div>
       <div id="tlTracks"></div>
     </div>
+    <div class="quick-render" id="quickRender" hidden>
+      <button type="button" class="draft-btn" id="quickRenderBtn" data-i18n="renderBtnLabel">🎬 Render video</button>
+      <p class="hint" id="quickRenderHint"></p>
+    </div>
 
     <div class="progress-wrap" id="progressWrap">
       <div class="progress-label"><span id="progressLabel" data-i18n="progressRendering">Rendering…</span><span id="progressPct">0%</span></div>
@@ -804,6 +810,7 @@
 
   // ---------- state ----------
   let videoObjectUrl = null;
+  let usingSample = false; // the sample video, not the visitor's own: counted apart in Site Visits
   let videoDuration = 0;
   let watermarkImg = null;
   let captions = []; // {id, text, start, duration, position, style, translatedText, translatedLang}
@@ -863,6 +870,7 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const blob = await res.blob();
       loadVideoFile(new File([blob], 'sample.mp4', { type: 'video/mp4' }));
+      usingSample = true;
       usageStep('sample');
       usageStep('loaded');
       if (!captionTextInput.value.trim()) captionTextInput.value = I18N.t('sampleCaptionText');
@@ -876,6 +884,7 @@
 
   function loadVideoFile(file) {
     if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
+    usingSample = false;
     videoObjectUrl = URL.createObjectURL(file);
     sourceVideo.src = videoObjectUrl;
     sourceVideo.style.display = 'block';
@@ -887,6 +896,15 @@
     refreshUploadEnabled();
     videoInfoHint.textContent = I18N.t('videoLoadingPrefix') + ' "' + file.name + '"…';
 
+    // A format this browser can't play (often an iPhone HEVC video) never loads: say so.
+    sourceVideo.onerror = function () {
+      if (!videoObjectUrl) return;
+      usageStep('load_failed');
+      quickRender.hidden = true;
+      const msg = I18N.t('videoLoadFailed').replace('{name}', file.name);
+      videoInfoHint.textContent = msg;
+      showError(msg);
+    };
     sourceVideo.onloadedmetadata = function () {
       videoDuration = sourceVideo.duration;
       trimStartInput.value = '0';
@@ -1971,17 +1989,28 @@
     return m + ' min' + (r ? ' ' + r + ' s' : '');
   }
   const renderTimeHint = document.getElementById('renderTimeHint');
+  const quickRender = document.getElementById('quickRender');
+  const quickRenderHint = document.getElementById('quickRenderHint');
   function updateRenderEstimate() {
     const start = Math.max(0, parseFloat(trimStartInput.value) || 0);
     const end = Math.min(videoDuration || 0, parseFloat(trimEndInput.value) || videoDuration || 0);
     const speed = parseFloat(speedSelect.value) || 1;
-    if (!videoObjectUrl || !(end > start)) { renderTimeHint.hidden = true; return; }
-    renderTimeHint.textContent = I18N.t('renderTimeHint').replace('{time}', formatDuration((end - start) / speed));
+    if (!videoObjectUrl || !(end > start)) { renderTimeHint.hidden = true; quickRender.hidden = true; return; }
+    const time = formatDuration((end - start) / speed);
+    renderTimeHint.textContent = I18N.t('renderTimeHint').replace('{time}', time);
     renderTimeHint.hidden = false;
+    // A Render button right under the video, so nobody has to scroll past every option first.
+    quickRenderHint.textContent = I18N.t('quickRenderHint').replace('{time}', time);
+    if (!rendering && !renderedVideoBlob) quickRender.hidden = false;
   }
   [trimStartInput, trimEndInput, speedSelect].forEach(el => { el.addEventListener('input', updateRenderEstimate); el.addEventListener('change', updateRenderEstimate); });
   sourceVideo.addEventListener('loadedmetadata', () => setTimeout(updateRenderEstimate, 0));
   I18N.onChange(updateRenderEstimate);
+
+  document.getElementById('quickRenderBtn').addEventListener('click', function () {
+    usageStep('quick_started');
+    renderBtn.click();
+  });
 
   function showRenderProgress(pct, secondsLeft) {
     progressFill.style.width = pct + '%';
@@ -2017,11 +2046,13 @@
     if (now) {
       wentHidden = false;
       lockScreen();
+      quickRender.hidden = true;
       usageStep('started');
     } else {
       if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
       const done = titleBlockRight.textContent === I18N.t('statusRenderComplete');
-      if (done) usageStep('finished');
+      if (!done && videoObjectUrl && !renderedVideoBlob) quickRender.hidden = false;
+      if (done) { usageStep('finished'); if (!usingSample) usageStep('own_finished'); }
       document.getElementById('afterRenderMusic').hidden = !done || document.getElementById('musicOptions').style.display !== 'none';
       document.title = done ? '✓ ' + I18N.t('renderReadyTitle') + ' · ' + baseTitle : baseTitle;
       if (done && wentHidden) showError(I18N.t('renderWentHidden'));
@@ -2048,6 +2079,7 @@
   downloadVideoBtn.addEventListener('click', function () {
     if (!renderedVideoBlob) return;
     usageStep('saved');
+    if (!usingSample) usageStep('own_saved');
     const url = URL.createObjectURL(renderedVideoBlob);
     const a = document.createElement('a');
     a.href = url;
@@ -2909,6 +2941,8 @@
       progressRendering: 'Rendering…',
       musicForgeHintHtml: "🎵 No music yet? Make a free track that fits your clip in <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (opens in a new tab): choose 🎬 Match my video, download the track, then add it here.",
       afterRenderMusicHtml: "🎵 Want music under it? Make a free track that fits this clip in <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (opens in a new tab), then add it under Speed &amp; audio and render again.",
+      quickRenderHint: "Ready? Press Render now. Trimming, music, text and the other settings on this page are all optional. Saving takes about {time}.",
+      videoLoadFailed: "This browser can't play “{name}”. Try another video, or first turn it into an MP4 with Media Convert (on MigaBuilder).",
       renderTimeHint: "Saving takes about {time}: the video plays through once while it is recorded. Keep this tab open and in front until it finishes.",
       renderTimeLeft: "about {time} left",
       renderReadyTitle: "Video ready",
@@ -3056,6 +3090,8 @@
       progressRendering: 'Renderizando…',
       musicForgeHintHtml: "🎵 ¿Aún no tienes música? Crea una pista gratis que encaje con tu clip en <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (se abre en otra pestaña): elige 🎬 Igual que mi vídeo, descarga la pista y añádela aquí.",
       afterRenderMusicHtml: "🎵 ¿Quieres música de fondo? Crea gratis una pista que encaje con este clip en <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (se abre en otra pestaña), añádela en Velocidad y audio y vuelve a renderizar.",
+      quickRenderHint: "¿Listo? Pulsa Renderizar ahora. Recortar, música, texto y los demás ajustes de esta página son opcionales. Guardar tarda unos {time}.",
+      videoLoadFailed: "Este navegador no puede reproducir «{name}». Prueba otro video o conviértelo primero a MP4 con Media Convert (en MigaBuilder).",
       renderTimeHint: "Guardar tarda unos {time}: el video se reproduce una vez mientras se graba. Mantén esta pestaña abierta y al frente hasta que termine.",
       renderTimeLeft: "quedan unos {time}",
       renderReadyTitle: "Video listo",
@@ -3203,6 +3239,8 @@
       progressRendering: 'جارٍ العرض…',
       musicForgeHintHtml: "🎵 لا توجد موسيقى بعد؟ اصنع مقطعًا مجانيًا يناسب مقطعك في <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (يُفتح في تبويب جديد): اختر 🎬 طابِق الفيديو الخاص بي، نزّل المقطع، ثم أضفه هنا.",
       afterRenderMusicHtml: "🎵 تريد موسيقى تحته؟ اصنع مقطعًا مجانيًا يناسب هذا الفيديو في <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (يُفتح في تبويب جديد)، ثم أضفه في قسم السرعة والصوت وأعد التصيير.",
+      quickRenderHint: "جاهز؟ اضغط زر التصيير الآن. القصّ والموسيقى والنص وبقية الإعدادات في هذه الصفحة كلها اختيارية. يستغرق الحفظ نحو {time}.",
+      videoLoadFailed: "لا يستطيع هذا المتصفح تشغيل «{name}». جرّب فيديو آخر، أو حوّله أولًا إلى MP4 باستخدام Media Convert (على MigaBuilder).",
       renderTimeHint: "يستغرق الحفظ نحو {time}: يُشغَّل الفيديو مرة واحدة أثناء تسجيله. أبقِ هذا التبويب مفتوحًا وفي المقدمة حتى ينتهي.",
       renderTimeLeft: "يتبقى نحو {time}",
       renderReadyTitle: "الفيديو جاهز",
@@ -3350,6 +3388,8 @@
       progressRendering: '渲染中…',
       musicForgeHintHtml: "🎵 还没有音乐？在 <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a>（在新标签页中打开）免费制作一段适合你视频的配乐：选择 🎬 匹配我的视频，下载音轨，然后在这里添加。",
       afterRenderMusicHtml: "🎵 想加背景音乐？在 <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a>（在新标签页中打开）免费制作适合这段视频的配乐，然后在“速度和音频”中添加并重新渲染。",
+      quickRenderHint: "准备好了？现在就点渲染。剪辑、音乐、文字和本页其他设置都是可选的。保存大约需要 {time}。",
+      videoLoadFailed: "此浏览器无法播放“{name}”。请换一个视频，或先用 Media Convert（MigaBuilder 上）把它转成 MP4。",
       renderTimeHint: "保存大约需要 {time}：视频会在录制时完整播放一遍。请保持此标签页打开并处于前台，直到完成。",
       renderTimeLeft: "还剩约 {time}",
       renderReadyTitle: "视频已就绪",
@@ -3497,6 +3537,8 @@
       progressRendering: 'Inatoa…',
       musicForgeHintHtml: "🎵 Bado huna muziki? Tengeneza wimbo wa bure unaoendana na klipu yako katika <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (hufunguka kwenye kichupo kipya): chagua 🎬 Linganisha na video yangu, pakua wimbo, kisha uuongeze hapa.",
       afterRenderMusicHtml: "🎵 Unataka muziki chini yake? Tengeneza wimbo wa bure unaoendana na klipu hii katika <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (hufunguka kwenye kichupo kipya), kisha uuongeze chini ya Kasi na sauti na utengeneze tena.",
+      quickRenderHint: "Uko tayari? Bonyeza Tengeneza sasa. Kukata, muziki, maandishi na mipangilio mingine kwenye ukurasa huu ni hiari. Kuhifadhi huchukua takriban {time}.",
+      videoLoadFailed: "Kivinjari hiki hakiwezi kucheza “{name}”. Jaribu video nyingine, au kwanza ibadilishe kuwa MP4 kwa Media Convert (kwenye MigaBuilder).",
       renderTimeHint: "Kuhifadhi huchukua takriban {time}: video huchezwa mara moja huku ikirekodiwa. Acha kichupo hiki wazi na mbele hadi kimalize.",
       renderTimeLeft: "zimebaki takriban {time}",
       renderReadyTitle: "Video iko tayari",
@@ -3644,6 +3686,8 @@
       progressRendering: "Renderar…",
       musicForgeHintHtml: "🎵 Ingen musik än? Gör ett gratis spår som passar ditt klipp i <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (öppnas i en ny flik): välj 🎬 Matcha min video, ladda ner spåret och lägg till det här.",
       afterRenderMusicHtml: "🎵 Vill du ha musik under? Gör ett gratis spår som passar klippet i <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (öppnas i en ny flik), lägg till det under Hastighet &amp; ljud och rendera igen.",
+      quickRenderHint: "Redo? Tryck på Rendera nu. Klippning, musik, text och de andra inställningarna på sidan är valfria. Att spara tar ungefär {time}.",
+      videoLoadFailed: "Den här webbläsaren kan inte spela upp ”{name}”. Prova en annan video, eller gör om den till MP4 med Media Convert (på MigaBuilder) först.",
       renderTimeHint: "Att spara tar ungefär {time}: videon spelas upp en gång medan den spelas in. Håll den här fliken öppen och längst fram tills den är klar.",
       renderTimeLeft: "cirka {time} kvar",
       renderReadyTitle: "Videon är klar",
@@ -3791,6 +3835,8 @@
       progressRendering: "Wird gerendert…",
       musicForgeHintHtml: "🎵 Noch keine Musik? Erstelle in <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (öffnet sich in einem neuen Tab) kostenlos einen passenden Track: wähle 🎬 Passend zu meinem Video, lade den Track herunter und füge ihn hier hinzu.",
       afterRenderMusicHtml: "🎵 Musik darunter? Erstelle in <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (öffnet sich in einem neuen Tab) kostenlos einen passenden Track, füge ihn unter Tempo &amp; Ton hinzu und rendere erneut.",
+      quickRenderHint: "Bereit? Drück jetzt auf Rendern. Schneiden, Musik, Text und die anderen Einstellungen auf dieser Seite sind optional. Das Speichern dauert etwa {time}.",
+      videoLoadFailed: "Dieser Browser kann „{name}“ nicht abspielen. Probier ein anderes Video oder wandle es zuerst mit Media Convert (auf MigaBuilder) in MP4 um.",
       renderTimeHint: "Das Speichern dauert etwa {time}: Das Video läuft einmal durch, während es aufgenommen wird. Lass diesen Tab offen und im Vordergrund, bis es fertig ist.",
       renderTimeLeft: "noch etwa {time}",
       renderReadyTitle: "Video fertig",
@@ -3938,6 +3984,8 @@
       progressRendering: "Renderizando…",
       musicForgeHintHtml: "🎵 Ainda sem música? Crie grátis uma faixa que combine com seu clipe no <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (abre em outra aba): escolha 🎬 Igual ao meu vídeo, baixe a faixa e adicione aqui.",
       afterRenderMusicHtml: "🎵 Quer música de fundo? Crie grátis uma faixa que combine com este clipe no <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (abre em outra aba), adicione em Velocidade e áudio e renderize de novo.",
+      quickRenderHint: "Pronto? Toque em Renderizar agora. Cortar, música, texto e os outros ajustes desta página são opcionais. Salvar leva cerca de {time}.",
+      videoLoadFailed: "Este navegador não consegue reproduzir “{name}”. Tente outro vídeo ou converta-o primeiro para MP4 com o Media Convert (no MigaBuilder).",
       renderTimeHint: "Salvar leva cerca de {time}: o vídeo é reproduzido uma vez enquanto é gravado. Mantenha esta aba aberta e em primeiro plano até terminar.",
       renderTimeLeft: "faltam cerca de {time}",
       renderReadyTitle: "Vídeo pronto",
@@ -4085,6 +4133,8 @@
       progressRendering: "Rendu en cours…",
       musicForgeHintHtml: "🎵 Pas encore de musique ? Créez gratuitement une piste adaptée à votre clip dans <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (s’ouvre dans un nouvel onglet) : choisissez 🎬 Caler sur ma vidéo, téléchargez la piste, puis ajoutez-la ici.",
       afterRenderMusicHtml: "🎵 Envie de musique dessous ? Créez gratuitement une piste adaptée à ce clip dans <a href=\"music-forge.html\" target=\"_blank\" rel=\"noopener\">Music Forge</a> (s’ouvre dans un nouvel onglet), ajoutez-la dans Vitesse et son et relancez le rendu.",
+      quickRenderHint: "Prêt ? Lancez le rendu maintenant. Le découpage, la musique, le texte et les autres réglages de cette page sont facultatifs. L’enregistrement prend environ {time}.",
+      videoLoadFailed: "Ce navigateur ne peut pas lire « {name} ». Essayez une autre vidéo, ou convertissez-la d’abord en MP4 avec Media Convert (sur MigaBuilder).",
       renderTimeHint: "L’enregistrement prend environ {time} : la vidéo est lue une fois pendant qu’elle est enregistrée. Gardez cet onglet ouvert et au premier plan jusqu’à la fin.",
       renderTimeLeft: "encore environ {time}",
       renderReadyTitle: "Vidéo prête",
