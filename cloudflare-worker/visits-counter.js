@@ -128,7 +128,7 @@ async function handleHit(request, env, origin) {
 }
 
 // Steps a tool can report (window.MigaUsage.step), to show where visitors stop.
-const STEPS = ['opened', 'sample', 'loaded', 'started', 'finished', 'saved'];
+const STEPS = ['opened', 'sample', 'loaded', 'load_failed', 'started', 'quick_started', 'finished', 'own_finished', 'saved', 'own_saved'];
 
 async function handleEvent(request, env, origin) {
   let payload;

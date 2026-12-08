@@ -63,7 +63,7 @@
   // Steps inside a tool (for example "loaded" → "started" → "finished" →
   // "saved"), so Site Visits can show where visitors stop. Each step counts
   // at most once per page load; only the page name and the step name are sent.
-  var STEPS = ["opened", "sample", "loaded", "started", "finished", "saved"];
+  var STEPS = ["opened", "sample", "loaded", "load_failed", "started", "quick_started", "finished", "own_finished", "saved", "own_saved"];
   var stepsSent = {};
   function step(name) {
     try {
