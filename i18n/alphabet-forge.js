@@ -245,3 +245,498 @@ I18N.phrases({
   "fr": "Seulement si vous utilisez ses fonctions d'IA : le texte que vous donnez à l'IA est alors envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder ou votre propre clé Gemini. Tout le reste reste dans votre navigateur."
  }
 });
+
+/* Each script's lesson intro and writing tips (alphabet-data.js). Feature scout 2026-12-08. */
+I18N.phrases({
+ "▶ Stroke order": {"es": "▶ Orden de trazos", "ar": "▶ ترتيب الخطوط", "zh": "▶ 笔顺", "sw": "▶ Mpangilio wa mistari", "sv": "▶ Streckordning", "de": "▶ Strichfolge", "pt": "▶ Ordem dos traços", "fr": "▶ Ordre des traits"},
+ "Thai has 44 consonants, about 32 vowel forms and 4 tone marks. Every consonant has a name made of its sound plus a word that starts with it, like ก ไก่ “gor gai” (g as in chicken). Consonants are split into three classes — mid, high and low — and the class, together with the vowel length and tone marks, decides which of the five tones a syllable is spoken in.": {
+  "es": "El tailandés tiene 44 consonantes, unas 32 formas vocálicas y 4 marcas de tono. Cada consonante tiene un nombre formado por su sonido y una palabra que empieza por ella, como ก ไก่ “gor gai” (g de gallina). Las consonantes se dividen en tres clases —media, alta y baja— y la clase, junto con la longitud de la vocal y las marcas de tono, decide en cuál de los cinco tonos se pronuncia una sílaba.",
+  "ar": "للتايلاندية 44 حرفًا ساكنًا ونحو 32 شكلًا للحروف الصوتية و4 علامات للنغمة. لكل حرف ساكن اسم مكوّن من صوته وكلمة تبدأ به، مثل ก ไก่ «gor gai» (gai تعني «دجاجة»). تنقسم الحروف الساكنة إلى ثلاث فئات — متوسطة وعالية ومنخفضة — وتحدد الفئة، مع طول الحرف الصوتي وعلامات النغمة، أيّ النغمات الخمس يُنطق بها المقطع.",
+  "zh": "泰语有 44 个辅音、约 32 种元音形式和 4 个声调符号。每个辅音的名称由它的读音加上一个以它开头的词组成，例如 ก ไก่ “gor gai”（gai 意为“鸡”）。辅音分为中、高、低三类，辅音类别加上元音长短和声调符号，决定一个音节读五个声调中的哪一个。",
+  "sw": "Kithai kina konsonanti 44, takriban maumbo 32 ya vokali na alama 4 za toni. Kila konsonanti ina jina linaloundwa na sauti yake pamoja na neno linaloanza nayo, kama ก ไก่ “gor gai” (gai maana yake “kuku”). Konsonanti zimegawanywa katika makundi matatu — ya kati, ya juu na ya chini — na kundi hilo, pamoja na urefu wa vokali na alama za toni, huamua silabi itamkwe kwa toni ipi kati ya tano.",
+  "sv": "Thailändska har 44 konsonanter, ungefär 32 vokalformer och 4 tontecken. Varje konsonant har ett namn som består av dess ljud och ett ord som börjar på den, till exempel ก ไก่ ”gor gai” (g som i gai, ”kyckling”). Konsonanterna delas in i tre klasser – mellan, hög och låg – och klassen avgör tillsammans med vokalens längd och tontecknen vilken av de fem tonerna en stavelse uttalas med.",
+  "de": "Thai hat 44 Konsonanten, etwa 32 Vokalformen und 4 Tonzeichen. Jeder Konsonant hat einen Namen aus seinem Laut und einem Wort, das mit ihm beginnt, etwa ก ไก่ „gor gai“ (g wie in gai, „Huhn“). Die Konsonanten gehören zu drei Klassen – mittel, hoch und tief –, und die Klasse bestimmt zusammen mit der Vokallänge und den Tonzeichen, in welchem der fünf Töne eine Silbe gesprochen wird.",
+  "pt": "O tailandês tem 44 consoantes, cerca de 32 formas vocálicas e 4 marcas de tom. Cada consoante tem um nome formado pelo seu som e por uma palavra que começa com ela, como ก ไก่ “gor gai” (g de galinha). As consoantes dividem-se em três classes — média, alta e baixa — e a classe, junto com a duração da vogal e as marcas de tom, decide em qual dos cinco tons uma sílaba é falada.",
+  "fr": "Le thaï compte 44 consonnes, environ 32 formes de voyelles et 4 marques de ton. Chaque consonne a un nom formé de son son et d’un mot qui commence par elle, comme ก ไก่ « gor gai » (g ; gai veut dire « poulet »). Les consonnes se répartissent en trois classes — moyenne, haute et basse — et la classe, avec la longueur de la voyelle et les marques de ton, décide lequel des cinq tons porte une syllabe."
+ },
+ "Write left to right, with no spaces between words (spaces mark the end of a sentence or phrase).": {
+  "es": "Se escribe de izquierda a derecha, sin espacios entre palabras (los espacios marcan el final de una frase u oración).",
+  "ar": "تُكتب من اليسار إلى اليمين بلا مسافات بين الكلمات (المسافات تدل على نهاية جملة أو عبارة).",
+  "zh": "从左往右写，词与词之间不留空格（空格表示一句话或一个短语结束）。",
+  "sw": "Andika kutoka kushoto kwenda kulia, bila nafasi kati ya maneno (nafasi huonyesha mwisho wa sentensi au kifungu).",
+  "sv": "Skriv från vänster till höger, utan mellanslag mellan orden (mellanslag markerar slutet på en mening eller fras).",
+  "de": "Geschrieben wird von links nach rechts, ohne Leerzeichen zwischen den Wörtern (Leerzeichen markieren das Ende eines Satzes oder Satzteils).",
+  "pt": "Escreve-se da esquerda para a direita, sem espaços entre as palavras (os espaços marcam o fim de uma frase).",
+  "fr": "On écrit de gauche à droite, sans espace entre les mots (les espaces marquent la fin d’une phrase ou d’une proposition)."
+ },
+ "Most letters start at their small loop (the “head”) and then continue in one flowing line.": {
+  "es": "La mayoría de las letras empiezan en su pequeño bucle (la “cabeza”) y siguen en un solo trazo fluido.",
+  "ar": "تبدأ معظم الحروف من حلقتها الصغيرة («الرأس») ثم تكمل بخط واحد متصل.",
+  "zh": "大多数字母从小圈（“头”）开始写，然后一笔连贯写完。",
+  "sw": "Herufi nyingi huanzia kwenye kitanzi chake kidogo (“kichwa”) kisha huendelea kwa mstari mmoja unaotiririka.",
+  "sv": "De flesta bokstäver börjar vid sin lilla ögla (”huvudet”) och fortsätter sedan i ett enda flytande drag.",
+  "de": "Die meisten Buchstaben beginnen an ihrer kleinen Schlaufe (dem „Kopf“) und laufen dann in einem fließenden Zug weiter.",
+  "pt": "A maioria das letras começa no seu pequeno laço (a “cabeça”) e segue num único traço contínuo.",
+  "fr": "La plupart des lettres commencent par leur petite boucle (la « tête ») puis continuent en un seul trait fluide."
+ },
+ "Vowels can sit before, after, above or below the consonant, but you always pronounce the consonant first.": {
+  "es": "Las vocales pueden ir antes, después, encima o debajo de la consonante, pero siempre se pronuncia primero la consonante.",
+  "ar": "قد يأتي الحرف الصوتي قبل الحرف الساكن أو بعده أو فوقه أو تحته، لكن الحرف الساكن يُنطق أولًا دائمًا.",
+  "zh": "元音可以写在辅音的前、后、上或下，但总是先读辅音。",
+  "sw": "Vokali zinaweza kukaa kabla, baada, juu au chini ya konsonanti, lakini konsonanti hutamkwa kwanza kila mara.",
+  "sv": "Vokaler kan stå före, efter, över eller under konsonanten, men konsonanten uttalas alltid först.",
+  "de": "Vokale können vor, nach, über oder unter dem Konsonanten stehen, aber gesprochen wird immer zuerst der Konsonant.",
+  "pt": "As vogais podem ficar antes, depois, acima ou abaixo da consoante, mas a consoante é sempre pronunciada primeiro.",
+  "fr": "Les voyelles peuvent se placer avant, après, au-dessus ou au-dessous de la consonne, mais on prononce toujours la consonne en premier."
+ },
+ "Tone marks sit above the consonant (or above an upper vowel).": {
+  "es": "Las marcas de tono van encima de la consonante (o encima de una vocal superior).",
+  "ar": "توضع علامات النغمة فوق الحرف الساكن (أو فوق حرف صوتي علوي).",
+  "zh": "声调符号写在辅音上方（或上方元音的上面）。",
+  "sw": "Alama za toni hukaa juu ya konsonanti (au juu ya vokali ya juu).",
+  "sv": "Tontecken står över konsonanten (eller över en övre vokal).",
+  "de": "Tonzeichen stehen über dem Konsonanten (oder über einem hochgestellten Vokal).",
+  "pt": "As marcas de tom ficam acima da consoante (ou acima de uma vogal superior).",
+  "fr": "Les marques de ton se placent au-dessus de la consonne (ou au-dessus d’une voyelle haute)."
+ },
+ "Arabic has 28 letters, written right to left. Most letters join to the next one, so each letter has up to four shapes: on its own, at the start, in the middle and at the end of a word. Short vowels are usually left out and only shown with small marks (harakat) in the Qur’an, poetry and children’s books.": {
+  "es": "El árabe tiene 28 letras y se escribe de derecha a izquierda. La mayoría de las letras se unen a la siguiente, así que cada letra tiene hasta cuatro formas: aislada, al principio, en medio y al final de una palabra. Las vocales cortas suelen omitirse y solo se muestran con pequeñas marcas (harakat) en el Corán, la poesía y los libros infantiles.",
+  "ar": "للعربية 28 حرفًا تُكتب من اليمين إلى اليسار. تتصل معظم الحروف بالحرف التالي، لذلك يكون لكل حرف حتى أربعة أشكال: منفصل، وفي أول الكلمة، ووسطها، وآخرها. تُحذف الحركات القصيرة عادةً، ولا تظهر بعلامات صغيرة (الحركات) إلا في القرآن والشعر وكتب الأطفال.",
+  "zh": "阿拉伯语有 28 个字母，从右往左写。大多数字母会与下一个字母相连，所以每个字母最多有四种形式：单独、词首、词中和词尾。短元音通常省略，只在《古兰经》、诗歌和儿童读物中用小符号（harakat）标出。",
+  "sw": "Kiarabu kina herufi 28 na huandikwa kutoka kulia kwenda kushoto. Herufi nyingi huungana na inayofuata, kwa hiyo kila herufi ina hadi maumbo manne: peke yake, mwanzoni, katikati na mwishoni mwa neno. Vokali fupi kwa kawaida huachwa na huonyeshwa kwa alama ndogo (harakat) tu katika Kurani, mashairi na vitabu vya watoto.",
+  "sv": "Arabiska har 28 bokstäver och skrivs från höger till vänster. De flesta bokstäver binds ihop med nästa, så varje bokstav har upp till fyra former: fristående, i början, i mitten och i slutet av ett ord. Korta vokaler utelämnas oftast och visas bara med små tecken (harakat) i Koranen, poesi och barnböcker.",
+  "de": "Arabisch hat 28 Buchstaben und wird von rechts nach links geschrieben. Die meisten Buchstaben verbinden sich mit dem nächsten, deshalb hat jeder Buchstabe bis zu vier Formen: allein, am Anfang, in der Mitte und am Ende eines Wortes. Kurze Vokale werden meist weggelassen und nur im Koran, in Gedichten und Kinderbüchern mit kleinen Zeichen (Harakat) gezeigt.",
+  "pt": "O árabe tem 28 letras e escreve-se da direita para a esquerda. A maioria das letras liga-se à seguinte, por isso cada letra tem até quatro formas: isolada, no início, no meio e no fim da palavra. As vogais curtas costumam ser omitidas e só aparecem com pequenos sinais (harakat) no Alcorão, na poesia e nos livros infantis.",
+  "fr": "L’arabe compte 28 lettres et s’écrit de droite à gauche. La plupart des lettres se lient à la suivante, si bien que chaque lettre a jusqu’à quatre formes : isolée, au début, au milieu et à la fin d’un mot. Les voyelles brèves sont en général omises et n’apparaissent sous forme de petits signes (harakat) que dans le Coran, la poésie et les livres pour enfants."
+ },
+ "Write right to left and join letters within a word without lifting the pen where possible.": {
+  "es": "Escribe de derecha a izquierda y une las letras de una palabra sin levantar el lápiz siempre que puedas.",
+  "ar": "اكتب من اليمين إلى اليسار وصِل حروف الكلمة دون رفع القلم قدر الإمكان.",
+  "zh": "从右往左写，同一个词里的字母尽量一笔连写，不抬笔。",
+  "sw": "Andika kutoka kulia kwenda kushoto na unganisha herufi za neno bila kuinua kalamu inapowezekana.",
+  "sv": "Skriv från höger till vänster och bind ihop bokstäverna i ett ord utan att lyfta pennan när det går.",
+  "de": "Schreibe von rechts nach links und verbinde die Buchstaben eines Wortes möglichst, ohne den Stift abzusetzen.",
+  "pt": "Escreva da direita para a esquerda e ligue as letras de uma palavra sem levantar a caneta sempre que possível.",
+  "fr": "Écrivez de droite à gauche et liez les lettres d’un mot sans lever le stylo quand c’est possible."
+ },
+ "Six letters (ا د ذ ر ز و) never join to the letter after them, so a word can break into pieces.": {
+  "es": "Seis letras (ا د ذ ر ز و) nunca se unen a la letra siguiente, así que una palabra puede quedar partida en trozos.",
+  "ar": "ستة حروف (ا د ذ ر ز و) لا تتصل أبدًا بالحرف الذي بعدها، فقد تنقسم الكلمة إلى أجزاء.",
+  "zh": "有六个字母（ا د ذ ر ز و）从不与后面的字母相连，因此一个词可能断成几段。",
+  "sw": "Herufi sita (ا د ذ ر ز و) haziungani kamwe na herufi inayofuata, kwa hiyo neno linaweza kugawanyika vipande.",
+  "sv": "Sex bokstäver (ا د ذ ر ز و) binds aldrig ihop med bokstaven efter, så ett ord kan delas upp i bitar.",
+  "de": "Sechs Buchstaben (ا د ذ ر ز و) verbinden sich nie mit dem folgenden Buchstaben, sodass ein Wort in Stücke zerfallen kann.",
+  "pt": "Seis letras (ا د ذ ر ز و) nunca se ligam à letra seguinte, por isso uma palavra pode ficar dividida em partes.",
+  "fr": "Six lettres (ا د ذ ر ز و) ne se lient jamais à la lettre suivante, ce qui peut couper un mot en morceaux."
+ },
+ "Dots are added after the main shape; the number and position of dots is often the only difference between letters (ب ت ث).": {
+  "es": "Los puntos se añaden después de la forma principal; el número y la posición de los puntos suele ser la única diferencia entre letras (ب ت ث).",
+  "ar": "تُضاف النقاط بعد رسم الشكل الأساسي؛ وكثيرًا ما يكون عدد النقاط وموضعها هو الفرق الوحيد بين الحروف (ب ت ث).",
+  "zh": "点在主体写完后再加；点的数量和位置往往是字母之间唯一的区别（ب ت ث）。",
+  "sw": "Nukta huongezwa baada ya umbo kuu; idadi na mahali pa nukta mara nyingi ndiyo tofauti pekee kati ya herufi (ب ت ث).",
+  "sv": "Prickarna läggs till efter grundformen; antalet prickar och var de sitter är ofta den enda skillnaden mellan bokstäver (ب ت ث).",
+  "de": "Punkte kommen nach der Grundform dazu; Anzahl und Lage der Punkte sind oft der einzige Unterschied zwischen Buchstaben (ب ت ث).",
+  "pt": "Os pontos são acrescentados depois da forma principal; o número e a posição dos pontos muitas vezes são a única diferença entre letras (ب ت ث).",
+  "fr": "Les points s’ajoutent après la forme principale ; le nombre et la position des points sont souvent la seule différence entre deux lettres (ب ت ث)."
+ },
+ "Letters sit on a baseline; some (like ج ع م) dip below it.": {
+  "es": "Las letras se apoyan en una línea base; algunas (como ج ع م) bajan por debajo de ella.",
+  "ar": "تقع الحروف على خط أساسي؛ وبعضها (مثل ج ع م) ينزل تحته.",
+  "zh": "字母落在基线上；有些（如 ج ع م）会伸到基线下面。",
+  "sw": "Herufi hukaa kwenye mstari wa msingi; baadhi (kama ج ع م) hushuka chini yake.",
+  "sv": "Bokstäverna står på en baslinje; några (som ج ع م) går ner under den.",
+  "de": "Die Buchstaben stehen auf einer Grundlinie; einige (wie ج ع م) reichen darunter.",
+  "pt": "As letras assentam numa linha de base; algumas (como ج ع م) descem abaixo dela.",
+  "fr": "Les lettres reposent sur une ligne de base ; certaines (comme ج ع م) descendent en dessous."
+ },
+ "Chinese is not written with an alphabet: each character stands for a syllable with a meaning. There are thousands of characters, but about 1,000 cover 90% of everyday text. Pinyin is the Latin-letter system used to show the pronunciation, and every syllable has one of four tones (plus a light neutral tone) — the same syllable with a different tone is a different word.": {
+  "es": "El chino no se escribe con un alfabeto: cada carácter representa una sílaba con significado. Hay miles de caracteres, pero unos 1.000 cubren el 90 % del texto cotidiano. El pinyin es el sistema en letras latinas que muestra la pronunciación, y cada sílaba tiene uno de cuatro tonos (más un tono neutro ligero): la misma sílaba con otro tono es otra palabra.",
+  "ar": "لا تُكتب الصينية بأبجدية: كل رمز يمثل مقطعًا له معنى. هناك آلاف الرموز، لكن نحو 1,000 منها تغطي 90% من النصوص اليومية. البينيين نظام بحروف لاتينية يبيّن النطق، ولكل مقطع واحدة من أربع نغمات (إضافة إلى نغمة محايدة خفيفة) — والمقطع نفسه بنغمة مختلفة كلمة مختلفة.",
+  "zh": "汉语不用字母书写：每个汉字代表一个有意义的音节。汉字有成千上万个，但大约 1,000 个就覆盖了日常文字的 90%。拼音是用拉丁字母标注读音的系统，每个音节都有四个声调之一（另加轻声）——同一个音节声调不同，就是不同的词。",
+  "sw": "Kichina hakiandikwi kwa alfabeti: kila herufi inawakilisha silabi yenye maana. Kuna maelfu ya herufi, lakini takriban 1,000 hufunika asilimia 90 ya maandishi ya kila siku. Pinyin ni mfumo wa herufi za Kilatini unaoonyesha matamshi, na kila silabi ina moja ya toni nne (pamoja na toni hafifu ya kati) — silabi ileile kwa toni tofauti ni neno tofauti.",
+  "sv": "Kinesiska skrivs inte med ett alfabet: varje tecken står för en stavelse med betydelse. Det finns tusentals tecken, men ungefär 1 000 täcker 90 % av vardaglig text. Pinyin är systemet med latinska bokstäver som visar uttalet, och varje stavelse har en av fyra toner (plus en lätt neutral ton) – samma stavelse med en annan ton är ett annat ord.",
+  "de": "Chinesisch wird nicht mit einem Alphabet geschrieben: Jedes Schriftzeichen steht für eine Silbe mit Bedeutung. Es gibt Tausende Zeichen, aber etwa 1.000 decken 90 % der Alltagstexte ab. Pinyin ist das System mit lateinischen Buchstaben, das die Aussprache zeigt, und jede Silbe hat einen von vier Tönen (plus einen leichten neutralen Ton) – dieselbe Silbe mit anderem Ton ist ein anderes Wort.",
+  "pt": "O chinês não se escreve com um alfabeto: cada caractere representa uma sílaba com significado. Há milhares de caracteres, mas cerca de 1.000 cobrem 90% do texto do dia a dia. O pinyin é o sistema com letras latinas que mostra a pronúncia, e cada sílaba tem um de quatro tons (mais um tom neutro leve) — a mesma sílaba com outro tom é outra palavra.",
+  "fr": "Le chinois ne s’écrit pas avec un alphabet : chaque caractère représente une syllabe porteuse de sens. Il existe des milliers de caractères, mais environ 1 000 couvrent 90 % des textes courants. Le pinyin est le système en lettres latines qui note la prononciation, et chaque syllabe porte l’un des quatre tons (plus un ton neutre léger) : la même syllabe avec un autre ton est un autre mot."
+ },
+ "Each character fits in an imaginary square, whatever its number of strokes.": {
+  "es": "Cada carácter cabe en un cuadrado imaginario, tenga los trazos que tenga.",
+  "ar": "يوضع كل رمز داخل مربع متخيَّل مهما كان عدد خطوطه.",
+  "zh": "无论笔画多少，每个汉字都写在一个想象的方格里。",
+  "sw": "Kila herufi hutoshea ndani ya mraba wa kufikirika, bila kujali idadi ya mistari yake.",
+  "sv": "Varje tecken ryms i en tänkt kvadrat, oavsett hur många streck det har.",
+  "de": "Jedes Zeichen passt in ein gedachtes Quadrat, egal wie viele Striche es hat.",
+  "pt": "Cada caractere cabe num quadrado imaginário, seja qual for o número de traços.",
+  "fr": "Chaque caractère tient dans un carré imaginaire, quel que soit son nombre de traits."
+ },
+ "Stroke order rules: top before bottom, left before right, horizontal before vertical, outside before inside, and close the box last.": {
+  "es": "Reglas del orden de trazos: arriba antes que abajo, izquierda antes que derecha, horizontal antes que vertical, fuera antes que dentro, y la caja se cierra al final.",
+  "ar": "قواعد ترتيب الخطوط: الأعلى قبل الأسفل، واليسار قبل اليمين، والأفقي قبل العمودي، والخارج قبل الداخل، ويُغلق الصندوق في النهاية.",
+  "zh": "笔顺规则：先上后下，先左后右，先横后竖，先外后内，最后封口。",
+  "sw": "Kanuni za mpangilio wa mistari: juu kabla ya chini, kushoto kabla ya kulia, mlalo kabla ya wima, nje kabla ya ndani, na kisanduku hufungwa mwisho.",
+  "sv": "Regler för streckordning: uppifrån och ner, vänster före höger, vågrätt före lodrätt, utsida före insida, och lådan stängs sist.",
+  "de": "Regeln der Strichfolge: oben vor unten, links vor rechts, waagrecht vor senkrecht, außen vor innen, und das Kästchen wird zuletzt geschlossen.",
+  "pt": "Regras da ordem dos traços: de cima para baixo, da esquerda para a direita, horizontal antes de vertical, de fora para dentro, e a caixa fecha-se por último.",
+  "fr": "Règles de l’ordre des traits : le haut avant le bas, la gauche avant la droite, l’horizontal avant le vertical, l’extérieur avant l’intérieur, et l’on ferme la boîte en dernier."
+ },
+ "Many characters combine a meaning part (radical) with a sound part, e.g. 妈 = 女 (woman) + 马 (mǎ, sound).": {
+  "es": "Muchos caracteres combinan una parte de significado (radical) con una parte de sonido, p. ej. 妈 = 女 (mujer) + 马 (mǎ, sonido).",
+  "ar": "تجمع رموز كثيرة بين جزء للمعنى (الجذر) وجزء للصوت، مثل 妈 = 女 (امرأة) + 马 (mǎ، الصوت).",
+  "zh": "许多汉字由表意的部件（部首）和表音的部件组成，例如 妈 = 女（女人）+ 马（mǎ，表音）。",
+  "sw": "Herufi nyingi huunganisha sehemu ya maana (shina) na sehemu ya sauti, k.m. 妈 = 女 (mwanamke) + 马 (mǎ, sauti).",
+  "sv": "Många tecken kombinerar en betydelsedel (radikal) med en ljuddel, t.ex. 妈 = 女 (kvinna) + 马 (mǎ, ljud).",
+  "de": "Viele Zeichen verbinden einen Bedeutungsteil (Radikal) mit einem Lautteil, z. B. 妈 = 女 (Frau) + 马 (mǎ, Laut).",
+  "pt": "Muitos caracteres juntam uma parte de significado (radical) com uma parte de som, p. ex. 妈 = 女 (mulher) + 马 (mǎ, som).",
+  "fr": "Beaucoup de caractères associent une partie de sens (la clé) et une partie de son, par ex. 妈 = 女 (femme) + 马 (mǎ, son)."
+ },
+ "Use the “Stroke order” button to watch each stroke, then the writing quiz checks every stroke you draw.": {
+  "es": "Usa el botón “Orden de trazos” para ver cada trazo; luego el ejercicio de escritura comprueba cada trazo que dibujas.",
+  "ar": "استخدم زر «ترتيب الخطوط» لمشاهدة كل خط، ثم يتحقق تمرين الكتابة من كل خط ترسمه.",
+  "zh": "用“笔顺”按钮观看每一笔，然后书写练习会检查你写的每一笔。",
+  "sw": "Tumia kitufe cha “Mpangilio wa mistari” kutazama kila mstari, kisha zoezi la kuandika hukagua kila mstari unaochora.",
+  "sv": "Använd knappen ”Streckordning” för att se varje streck; sedan kontrollerar skrivövningen varje streck du ritar.",
+  "de": "Mit der Schaltfläche „Strichfolge“ siehst du jeden Strich; danach prüft das Schreibquiz jeden Strich, den du zeichnest.",
+  "pt": "Use o botão “Ordem dos traços” para ver cada traço; depois o exercício de escrita confere cada traço que você desenha.",
+  "fr": "Utilisez le bouton « Ordre des traits » pour voir chaque trait, puis l’exercice d’écriture vérifie chaque trait que vous tracez."
+ },
+ "Hiragana is one of three Japanese scripts. Its 46 basic symbols each stand for a syllable (a, ka, shi…). It is used for grammar endings, small words and anything children have not learned the kanji for yet. Two small marks turn sounds voiced (か ka → が ga) or into p (は ha → ぱ pa).": {
+  "es": "El hiragana es una de las tres escrituras japonesas. Sus 46 símbolos básicos representan cada uno una sílaba (a, ka, shi…). Se usa para terminaciones gramaticales, palabras pequeñas y todo aquello cuyo kanji los niños aún no han aprendido. Dos pequeñas marcas hacen sonoro un sonido (か ka → が ga) o lo convierten en p (は ha → ぱ pa).",
+  "ar": "الهيراغانا إحدى الكتابات اليابانية الثلاث. يمثل كل رمز من رموزها الأساسية الستة والأربعين مقطعًا (a، ka، shi…). تُستخدم لنهايات القواعد والكلمات الصغيرة وكل ما لم يتعلم الأطفال رمز الكانجي له بعد. علامتان صغيرتان تجعلان الصوت مجهورًا (か ka → が ga) أو تحولانه إلى p (は ha → ぱ pa).",
+  "zh": "平假名是日语的三种文字之一。46 个基本符号各代表一个音节（a、ka、shi……）。它用于语法词尾、小词，以及孩子们还没学过汉字的词。两个小符号可以把音变成浊音（か ka → が ga）或变成 p（は ha → ぱ pa）。",
+  "sw": "Hiragana ni moja ya maandishi matatu ya Kijapani. Kila moja ya alama zake 46 za msingi inawakilisha silabi (a, ka, shi…). Hutumika kwa viambishi vya sarufi, maneno madogo na chochote ambacho watoto bado hawajajifunza kanji yake. Alama mbili ndogo hufanya sauti iwe ghuna (か ka → が ga) au kuigeuza kuwa p (は ha → ぱ pa).",
+  "sv": "Hiragana är en av tre japanska skrifter. Dess 46 grundtecken står vart och ett för en stavelse (a, ka, shi …). Det används för grammatiska ändelser, små ord och allt som barn ännu inte har lärt sig kanjin för. Två små tecken gör ett ljud tonande (か ka → が ga) eller till p (は ha → ぱ pa).",
+  "de": "Hiragana ist eine der drei japanischen Schriften. Seine 46 Grundzeichen stehen jeweils für eine Silbe (a, ka, shi …). Es wird für grammatische Endungen, kleine Wörter und alles verwendet, wofür Kinder das Kanji noch nicht gelernt haben. Zwei kleine Zeichen machen einen Laut stimmhaft (か ka → が ga) oder zu p (は ha → ぱ pa).",
+  "pt": "O hiragana é uma das três escritas japonesas. Os seus 46 símbolos básicos representam cada um uma sílaba (a, ka, shi…). É usado para terminações gramaticais, palavras pequenas e tudo aquilo cujo kanji as crianças ainda não aprenderam. Dois pequenos sinais tornam um som sonoro (か ka → が ga) ou o transformam em p (は ha → ぱ pa).",
+  "fr": "Le hiragana est l’une des trois écritures japonaises. Ses 46 symboles de base représentent chacun une syllabe (a, ka, shi…). On l’utilise pour les terminaisons grammaticales, les petits mots et tout ce dont les enfants ne connaissent pas encore le kanji. Deux petits signes rendent un son voisé (か ka → が ga) ou le changent en p (は ha → ぱ pa)."
+ },
+ "Hiragana is rounded and flowing — it grew from quickly brushed kanji.": {
+  "es": "El hiragana es redondeado y fluido: nació de kanji escritos rápidamente con pincel.",
+  "ar": "الهيراغانا مستديرة وانسيابية — نشأت من كانجي كُتب بسرعة بالفرشاة.",
+  "zh": "平假名圆润流畅——它源自用毛笔快速书写的汉字。",
+  "sw": "Hiragana ni ya mviringo na inatiririka — ilitokana na kanji zilizoandikwa haraka kwa brashi.",
+  "sv": "Hiragana är runt och flytande – det växte fram ur kanji som skrevs snabbt med pensel.",
+  "de": "Hiragana ist rund und fließend – es entstand aus schnell mit dem Pinsel geschriebenen Kanji.",
+  "pt": "O hiragana é arredondado e fluido — nasceu de kanji escritos rapidamente a pincel.",
+  "fr": "Le hiragana est arrondi et fluide : il est né de kanji tracés rapidement au pinceau."
+ },
+ "Write strokes top to bottom and left to right, and keep each symbol inside an imaginary square.": {
+  "es": "Escribe los trazos de arriba abajo y de izquierda a derecha, y mantén cada símbolo dentro de un cuadrado imaginario.",
+  "ar": "اكتب الخطوط من الأعلى إلى الأسفل ومن اليسار إلى اليمين، وأبقِ كل رمز داخل مربع متخيَّل.",
+  "zh": "笔画从上到下、从左到右写，每个符号都写在一个想象的方格里。",
+  "sw": "Andika mistari kutoka juu kwenda chini na kutoka kushoto kwenda kulia, na weka kila alama ndani ya mraba wa kufikirika.",
+  "sv": "Skriv strecken uppifrån och ner och från vänster till höger, och håll varje tecken inom en tänkt kvadrat.",
+  "de": "Schreibe die Striche von oben nach unten und von links nach rechts und halte jedes Zeichen in einem gedachten Quadrat.",
+  "pt": "Escreva os traços de cima para baixo e da esquerda para a direita, e mantenha cada símbolo dentro de um quadrado imaginário.",
+  "fr": "Tracez les traits de haut en bas et de gauche à droite, et gardez chaque symbole dans un carré imaginaire."
+ },
+ "Pay attention to how strokes end: some stop, some flick, and some fade out.": {
+  "es": "Fíjate en cómo terminan los trazos: unos se detienen, otros acaban con un golpe y otros se desvanecen.",
+  "ar": "انتبه لنهاية الخطوط: بعضها يتوقف، وبعضها ينتهي بنقرة، وبعضها يتلاشى.",
+  "zh": "注意笔画的收尾：有的停顿，有的出锋，有的渐渐变淡。",
+  "sw": "Zingatia jinsi mistari inavyoishia: mingine husimama, mingine huishia kwa mpindo, na mingine hufifia.",
+  "sv": "Lägg märke till hur strecken slutar: vissa stannar, vissa slutar med en snärt och vissa tonar ut.",
+  "de": "Achte darauf, wie Striche enden: Manche hören abrupt auf, manche enden mit einem Häkchen, und manche laufen aus.",
+  "pt": "Repare em como os traços terminam: alguns param, outros terminam com um toque e outros vão sumindo.",
+  "fr": "Faites attention à la fin des traits : certains s’arrêtent net, d’autres finissent par une petite flèche, d’autres s’estompent."
+ },
+ "Japanese can be written horizontally, or vertically from top to bottom with columns going right to left.": {
+  "es": "El japonés puede escribirse en horizontal, o en vertical de arriba abajo con columnas de derecha a izquierda.",
+  "ar": "يمكن كتابة اليابانية أفقيًا، أو عموديًا من الأعلى إلى الأسفل في أعمدة تسير من اليمين إلى اليسار.",
+  "zh": "日语可以横写，也可以竖写，从上往下，列从右往左排。",
+  "sw": "Kijapani kinaweza kuandikwa kwa mlalo, au kwa wima kutoka juu kwenda chini na safu zikienda kutoka kulia kwenda kushoto.",
+  "sv": "Japanska kan skrivas vågrätt, eller lodrätt uppifrån och ner med kolumner från höger till vänster.",
+  "de": "Japanisch kann waagrecht geschrieben werden oder senkrecht von oben nach unten, mit Spalten von rechts nach links.",
+  "pt": "O japonês pode ser escrito na horizontal, ou na vertical de cima para baixo, com colunas da direita para a esquerda.",
+  "fr": "Le japonais peut s’écrire à l’horizontale, ou à la verticale de haut en bas, en colonnes allant de droite à gauche."
+ },
+ "Katakana has the same sounds as hiragana but sharper, straighter shapes. It is used for words borrowed from other languages (コーヒー kōhī, coffee), foreign names, sound effects and emphasis — much like italics in English. A long dash ー makes a vowel long.": {
+  "es": "El katakana tiene los mismos sonidos que el hiragana pero con formas más afiladas y rectas. Se usa para palabras tomadas de otros idiomas (コーヒー kōhī, café), nombres extranjeros, onomatopeyas y énfasis, algo así como la cursiva en español. Una raya larga ー alarga la vocal.",
+  "ar": "للكاتاكانا الأصوات نفسها التي للهيراغانا لكن بأشكال أحدّ وأكثر استقامة. تُستخدم للكلمات المأخوذة من لغات أخرى (コーヒー kōhī، قهوة) والأسماء الأجنبية والأصوات والتوكيد — تشبه الخط المائل في الإنجليزية. الشرطة الطويلة ー تطيل الحرف الصوتي.",
+  "zh": "片假名的读音与平假名相同，但形状更尖、更直。它用于外来词（コーヒー kōhī，咖啡）、外国人名、拟声词和强调——有点像英语里的斜体。长横 ー 表示元音拉长。",
+  "sw": "Katakana ina sauti zilezile za hiragana lakini maumbo makali na yaliyonyooka zaidi. Hutumika kwa maneno ya kuazima kutoka lugha nyingine (コーヒー kōhī, kahawa), majina ya kigeni, milio na msisitizo — kama herufi za mlazo kwa Kiingereza. Kistari kirefu ー hurefusha vokali.",
+  "sv": "Katakana har samma ljud som hiragana men skarpare, rakare former. Det används för lånord från andra språk (コーヒー kōhī, kaffe), utländska namn, ljudord och betoning – ungefär som kursiv stil på svenska. Ett långt streck ー förlänger en vokal.",
+  "de": "Katakana hat dieselben Laute wie Hiragana, aber schärfere, geradere Formen. Es wird für Wörter aus anderen Sprachen (コーヒー kōhī, Kaffee), ausländische Namen, Geräuschwörter und Betonung verwendet – ähnlich wie Kursivschrift im Deutschen. Ein langer Strich ー verlängert einen Vokal.",
+  "pt": "O katakana tem os mesmos sons que o hiragana, mas formas mais afiadas e retas. É usado para palavras emprestadas de outras línguas (コーヒー kōhī, café), nomes estrangeiros, onomatopeias e ênfase — um pouco como o itálico em português. Um traço longo ー alonga a vogal.",
+  "fr": "Le katakana a les mêmes sons que le hiragana mais des formes plus droites et anguleuses. On l’utilise pour les mots empruntés à d’autres langues (コーヒー kōhī, café), les noms étrangers, les onomatopées et l’insistance — un peu comme l’italique en français. Un long trait ー allonge la voyelle."
+ },
+ "Katakana strokes are mostly straight and angular.": {
+  "es": "Los trazos del katakana son sobre todo rectos y angulosos.",
+  "ar": "خطوط الكاتاكانا مستقيمة وزاوية في الغالب.",
+  "zh": "片假名的笔画大多是直线和棱角。",
+  "sw": "Mistari ya katakana mara nyingi imenyooka na ina pembe.",
+  "sv": "Katakanas streck är mest raka och kantiga.",
+  "de": "Katakana-Striche sind meist gerade und eckig.",
+  "pt": "Os traços do katakana são sobretudo retos e angulosos.",
+  "fr": "Les traits du katakana sont surtout droits et anguleux."
+ },
+ "Watch out for look-alikes: シ shi / ツ tsu and ソ so / ン n differ only in the angle of the strokes — shi and n are written more flatly, upward from bottom-left, while tsu and so fall from the top.": {
+  "es": "Cuidado con las que se parecen: シ shi / ツ tsu y ソ so / ン n solo se distinguen por el ángulo de los trazos: shi y n se escriben más planos, hacia arriba desde abajo a la izquierda, mientras que tsu y so caen desde arriba.",
+  "ar": "احذر الحروف المتشابهة: シ shi / ツ tsu و ソ so / ン n لا تختلف إلا في زاوية الخطوط — shi و n تُكتبان بشكل أكثر انبساطًا، صعودًا من أسفل اليسار، بينما tsu و so تنزلان من الأعلى.",
+  "zh": "小心形近字：シ shi / ツ tsu 和 ソ so / ン n 只差在笔画角度——shi 和 n 写得更平，从左下往上挑，而 tsu 和 so 从上往下落。",
+  "sw": "Jihadhari na zinazofanana: シ shi / ツ tsu na ソ so / ン n hutofautiana tu kwa pembe ya mistari — shi na n huandikwa kwa ulalo zaidi, kwenda juu kutoka chini kushoto, ilhali tsu na so hushuka kutoka juu.",
+  "sv": "Se upp med tecken som liknar varandra: シ shi / ツ tsu och ソ so / ン n skiljer sig bara i streckens vinkel – shi och n skrivs plattare, uppåt från nedre vänstra hörnet, medan tsu och so faller uppifrån.",
+  "de": "Vorsicht bei Doppelgängern: シ shi / ツ tsu und ソ so / ン n unterscheiden sich nur im Winkel der Striche – shi und n werden flacher geschrieben, von unten links nach oben, während tsu und so von oben herabfallen.",
+  "pt": "Cuidado com as parecidas: シ shi / ツ tsu e ソ so / ン n só diferem no ângulo dos traços — shi e n escrevem-se mais deitados, de baixo à esquerda para cima, enquanto tsu e so caem de cima.",
+  "fr": "Attention aux sosies : シ shi / ツ tsu et ソ so / ン n ne diffèrent que par l’angle des traits — shi et n s’écrivent plus à plat, vers le haut depuis le bas à gauche, tandis que tsu et so tombent depuis le haut."
+ },
+ "The long-vowel bar ー follows the writing direction: horizontal in horizontal text, vertical in vertical text.": {
+  "es": "La barra de vocal larga ー sigue la dirección de escritura: horizontal en texto horizontal y vertical en texto vertical.",
+  "ar": "شرطة الحرف الصوتي الطويل ー تتبع اتجاه الكتابة: أفقية في النص الأفقي وعمودية في النص العمودي.",
+  "zh": "长音符 ー 跟随书写方向：横写时是横线，竖写时是竖线。",
+  "sw": "Kistari cha vokali ndefu ー hufuata mwelekeo wa uandishi: mlalo katika maandishi ya mlalo, wima katika maandishi ya wima.",
+  "sv": "Strecket för lång vokal ー följer skrivriktningen: vågrätt i vågrät text, lodrätt i lodrät text.",
+  "de": "Der Strich für lange Vokale ー folgt der Schreibrichtung: waagrecht in waagrechtem Text, senkrecht in senkrechtem Text.",
+  "pt": "A barra de vogal longa ー segue a direção da escrita: horizontal em texto horizontal e vertical em texto vertical.",
+  "fr": "Le trait de voyelle longue ー suit le sens de l’écriture : horizontal dans un texte horizontal, vertical dans un texte vertical."
+ },
+ "Hangul was designed in 1443 by King Sejong’s scholars so that everyone could learn to read. Its consonant shapes are pictures of the mouth making the sound, and its vowels are built from three symbols: a dot for heaven, a flat line for earth and a standing line for a person. Letters are grouped into square syllable blocks: 한 = ㅎ + ㅏ + ㄴ.": {
+  "es": "El hangul fue creado en 1443 por los eruditos del rey Sejong para que todo el mundo pudiera aprender a leer. Sus consonantes dibujan la boca al hacer el sonido, y sus vocales se forman con tres símbolos: un punto para el cielo, una línea plana para la tierra y una línea de pie para la persona. Las letras se agrupan en bloques silábicos cuadrados: 한 = ㅎ + ㅏ + ㄴ.",
+  "ar": "صمّم علماء الملك سيجونغ الهانغول عام 1443 ليتمكن الجميع من تعلم القراءة. أشكال حروفه الساكنة صور للفم وهو ينطق الصوت، وحروفه الصوتية مبنية من ثلاثة رموز: نقطة للسماء، وخط أفقي للأرض، وخط قائم للإنسان. تُجمع الحروف في كتل مقطعية مربعة: 한 = ㅎ + ㅏ + ㄴ.",
+  "zh": "韩文（谚文）由世宗大王的学者于 1443 年创制，好让每个人都能学会读写。辅音的形状描绘发音时的口型，元音由三个符号组成：点代表天，横线代表地，竖线代表人。字母组合成方形的音节块：한 = ㅎ + ㅏ + ㄴ。",
+  "sw": "Hangul ilibuniwa mwaka 1443 na wasomi wa Mfalme Sejong ili kila mtu aweze kujifunza kusoma. Maumbo ya konsonanti zake ni picha za mdomo ukitoa sauti, na vokali zake zimejengwa kwa alama tatu: nukta kwa mbingu, mstari wa mlalo kwa ardhi na mstari uliosimama kwa binadamu. Herufi hupangwa katika vitalu vya silabi vya mraba: 한 = ㅎ + ㅏ + ㄴ.",
+  "sv": "Hangul skapades 1443 av kung Sejongs lärda för att alla skulle kunna lära sig läsa. Konsonanternas former är bilder av munnen när ljudet bildas, och vokalerna byggs av tre tecken: en prick för himlen, ett liggande streck för jorden och ett stående streck för människan. Bokstäverna grupperas i kvadratiska stavelseblock: 한 = ㅎ + ㅏ + ㄴ.",
+  "de": "Hangul wurde 1443 von den Gelehrten König Sejongs entworfen, damit alle lesen lernen können. Die Konsonantenformen zeigen den Mund beim Bilden des Lautes, und die Vokale bestehen aus drei Zeichen: einem Punkt für den Himmel, einem liegenden Strich für die Erde und einem stehenden Strich für den Menschen. Die Buchstaben werden zu quadratischen Silbenblöcken gruppiert: 한 = ㅎ + ㅏ + ㄴ.",
+  "pt": "O hangul foi criado em 1443 pelos sábios do rei Sejong para que todos pudessem aprender a ler. As suas consoantes desenham a boca ao fazer o som, e as vogais formam-se com três símbolos: um ponto para o céu, uma linha deitada para a terra e uma linha em pé para a pessoa. As letras agrupam-se em blocos silábicos quadrados: 한 = ㅎ + ㅏ + ㄴ.",
+  "fr": "Le hangeul a été conçu en 1443 par les savants du roi Sejong pour que tout le monde puisse apprendre à lire. Ses consonnes dessinent la bouche qui produit le son, et ses voyelles sont faites de trois symboles : un point pour le ciel, un trait couché pour la terre et un trait debout pour l’être humain. Les lettres se regroupent en blocs syllabiques carrés : 한 = ㅎ + ㅏ + ㄴ."
+ },
+ "Build a syllable block: first consonant, then vowel (to its right or below), then an optional final consonant at the bottom.": {
+  "es": "Forma un bloque silábico: primero la consonante inicial, luego la vocal (a su derecha o debajo) y, si hace falta, una consonante final abajo.",
+  "ar": "ابنِ كتلة المقطع: أولًا الحرف الساكن الأول، ثم الحرف الصوتي (على يمينه أو تحته)، ثم حرف ساكن أخير اختياري في الأسفل.",
+  "zh": "组成一个音节块：先写首辅音，再写元音（在右边或下面），最后可以在底部加一个收尾辅音。",
+  "sw": "Jenga kitalu cha silabi: kwanza konsonanti ya mwanzo, kisha vokali (kulia kwake au chini), kisha konsonanti ya mwisho chini ukipenda.",
+  "sv": "Bygg ett stavelseblock: först begynnelsekonsonanten, sedan vokalen (till höger eller under) och sist eventuellt en slutkonsonant längst ner.",
+  "de": "Bau einen Silbenblock: zuerst der Anfangskonsonant, dann der Vokal (rechts daneben oder darunter), dann optional ein Endkonsonant unten.",
+  "pt": "Monte um bloco silábico: primeiro a consoante inicial, depois a vogal (à direita ou abaixo) e, se houver, uma consoante final em baixo.",
+  "fr": "Construisez un bloc syllabique : d’abord la consonne initiale, puis la voyelle (à droite ou en dessous), puis éventuellement une consonne finale en bas."
+ },
+ "Write each letter top to bottom and left to right.": {
+  "es": "Escribe cada letra de arriba abajo y de izquierda a derecha.",
+  "ar": "اكتب كل حرف من الأعلى إلى الأسفل ومن اليسار إلى اليمين.",
+  "zh": "每个字母都从上到下、从左到右写。",
+  "sw": "Andika kila herufi kutoka juu kwenda chini na kutoka kushoto kwenda kulia.",
+  "sv": "Skriv varje bokstav uppifrån och ner och från vänster till höger.",
+  "de": "Schreibe jeden Buchstaben von oben nach unten und von links nach rechts.",
+  "pt": "Escreva cada letra de cima para baixo e da esquerda para a direita.",
+  "fr": "Tracez chaque lettre de haut en bas et de gauche à droite."
+ },
+ "A syllable that starts with a vowel uses the silent ㅇ as a placeholder: 아, 이, 우.": {
+  "es": "Una sílaba que empieza por vocal usa la ㅇ muda como marcador: 아, 이, 우.",
+  "ar": "المقطع الذي يبدأ بحرف صوتي يستخدم الحرف الصامت ㅇ عنصرًا نائبًا: 아، 이، 우.",
+  "zh": "以元音开头的音节用不发音的 ㅇ 占位：아、이、우。",
+  "sw": "Silabi inayoanza na vokali hutumia ㅇ isiyotamkwa kama kishika nafasi: 아, 이, 우.",
+  "sv": "En stavelse som börjar med vokal använder det stumma ㅇ som platshållare: 아, 이, 우.",
+  "de": "Eine Silbe, die mit einem Vokal beginnt, nutzt das stumme ㅇ als Platzhalter: 아, 이, 우.",
+  "pt": "Uma sílaba que começa por vogal usa o ㅇ mudo como marcador: 아, 이, 우.",
+  "fr": "Une syllabe qui commence par une voyelle utilise le ㅇ muet comme support : 아, 이, 우."
+ },
+ "Every block takes up the same square space, whether it has two letters or four.": {
+  "es": "Cada bloque ocupa el mismo espacio cuadrado, tenga dos letras o cuatro.",
+  "ar": "تشغل كل كتلة المساحة المربعة نفسها، سواء كان فيها حرفان أو أربعة.",
+  "zh": "每个音节块占同样大小的方格，不管它有两个还是四个字母。",
+  "sw": "Kila kitalu huchukua nafasi ileile ya mraba, kiwe na herufi mbili au nne.",
+  "sv": "Varje block tar upp samma kvadratiska yta, oavsett om det har två eller fyra bokstäver.",
+  "de": "Jeder Block nimmt denselben quadratischen Platz ein, ob er zwei oder vier Buchstaben hat.",
+  "pt": "Cada bloco ocupa o mesmo espaço quadrado, tenha duas letras ou quatro.",
+  "fr": "Chaque bloc occupe le même carré, qu’il ait deux lettres ou quatre."
+ },
+ "Greek adapted the Phoenician letters around 800 BCE and was the first alphabet to write vowels as full letters. It has 24 letters, each with a capital and a small form, and it is the ancestor of both the Latin and Cyrillic alphabets. Modern Greek pronunciation differs from Ancient Greek: several letters and letter pairs now all sound like “ee”.": {
+  "es": "El griego adaptó las letras fenicias hacia el 800 a. C. y fue el primer alfabeto que escribió las vocales como letras completas. Tiene 24 letras, cada una con mayúscula y minúscula, y es el antepasado de los alfabetos latino y cirílico. La pronunciación del griego moderno difiere de la del antiguo: varias letras y pares de letras suenan ahora como “i”.",
+  "ar": "اقتبست اليونانية الحروف الفينيقية نحو عام 800 قبل الميلاد، وكانت أول أبجدية تكتب الحروف الصوتية حروفًا كاملة. لها 24 حرفًا، لكل منها شكل كبير وصغير، وهي أصل الأبجديتين اللاتينية والسيريلية. يختلف نطق اليونانية الحديثة عن القديمة: صارت عدة حروف وأزواج حروف تُنطق كلها «إي».",
+  "zh": "希腊语在公元前 800 年左右改造了腓尼基字母，是第一个把元音写成完整字母的字母表。它有 24 个字母，每个都有大写和小写，是拉丁字母和西里尔字母的祖先。现代希腊语的发音与古希腊语不同：好几个字母和字母组合现在都读作“i”。",
+  "sw": "Kigiriki kilichukua herufi za Kifoinike karibu mwaka 800 KK na kilikuwa alfabeti ya kwanza kuandika vokali kama herufi kamili. Kina herufi 24, kila moja ikiwa na umbo kubwa na dogo, na ndicho chanzo cha alfabeti za Kilatini na Kisiriliki. Matamshi ya Kigiriki cha kisasa ni tofauti na ya Kigiriki cha kale: herufi kadhaa na jozi za herufi sasa zote hutamkwa kama “i”.",
+  "sv": "Grekiskan tog över de feniciska bokstäverna runt 800 f.Kr. och var det första alfabetet som skrev vokaler som fullvärdiga bokstäver. Det har 24 bokstäver, var och en med stor och liten form, och är förfader till både det latinska och det kyrilliska alfabetet. Nygrekiskt uttal skiljer sig från forngrekiskt: flera bokstäver och bokstavspar låter nu alla som ”i”.",
+  "de": "Griechisch übernahm um 800 v. Chr. die phönizischen Buchstaben und war das erste Alphabet, das Vokale als vollwertige Buchstaben schrieb. Es hat 24 Buchstaben, jeweils mit Groß- und Kleinform, und ist der Vorfahr des lateinischen und des kyrillischen Alphabets. Die neugriechische Aussprache unterscheidet sich vom Altgriechischen: Mehrere Buchstaben und Buchstabenpaare klingen heute alle wie „i“.",
+  "pt": "O grego adaptou as letras fenícias por volta de 800 a.C. e foi o primeiro alfabeto a escrever as vogais como letras completas. Tem 24 letras, cada uma com maiúscula e minúscula, e é o antepassado dos alfabetos latino e cirílico. A pronúncia do grego moderno difere da do antigo: várias letras e pares de letras soam agora como “i”.",
+  "fr": "Le grec a adapté les lettres phéniciennes vers 800 av. J.-C. et fut le premier alphabet à noter les voyelles par de vraies lettres. Il compte 24 lettres, chacune avec une majuscule et une minuscule, et il est l’ancêtre des alphabets latin et cyrillique. La prononciation du grec moderne diffère de celle du grec ancien : plusieurs lettres et paires de lettres se prononcent désormais « i »."
+ },
+ "Write left to right.": {
+  "es": "Se escribe de izquierda a derecha.",
+  "ar": "تُكتب من اليسار إلى اليمين.",
+  "zh": "从左往右写。",
+  "sw": "Andika kutoka kushoto kwenda kulia.",
+  "sv": "Skriv från vänster till höger.",
+  "de": "Geschrieben wird von links nach rechts.",
+  "pt": "Escreve-se da esquerda para a direita.",
+  "fr": "On écrit de gauche à droite."
+ },
+ "Small letters are rounder than capitals; several dip below the line (β γ ζ η μ ξ ρ φ χ ψ).": {
+  "es": "Las minúsculas son más redondas que las mayúsculas; varias bajan por debajo de la línea (β γ ζ η μ ξ ρ φ χ ψ).",
+  "ar": "الحروف الصغيرة أكثر استدارة من الكبيرة؛ وعدة منها تنزل تحت السطر (β γ ζ η μ ξ ρ φ χ ψ).",
+  "zh": "小写字母比大写更圆；有几个会伸到线下（β γ ζ η μ ξ ρ φ χ ψ）。",
+  "sw": "Herufi ndogo ni za mviringo zaidi kuliko kubwa; kadhaa hushuka chini ya mstari (β γ ζ η μ ξ ρ φ χ ψ).",
+  "sv": "Små bokstäver är rundare än stora; flera går ner under linjen (β γ ζ η μ ξ ρ φ χ ψ).",
+  "de": "Kleinbuchstaben sind runder als Großbuchstaben; mehrere reichen unter die Linie (β γ ζ η μ ξ ρ φ χ ψ).",
+  "pt": "As minúsculas são mais redondas que as maiúsculas; várias descem abaixo da linha (β γ ζ η μ ξ ρ φ χ ψ).",
+  "fr": "Les minuscules sont plus rondes que les majuscules ; plusieurs descendent sous la ligne (β γ ζ η μ ξ ρ φ χ ψ)."
+ },
+ "σ becomes ς at the end of a word.": {
+  "es": "σ se convierte en ς al final de una palabra.",
+  "ar": "يصبح σ في آخر الكلمة ς.",
+  "zh": "σ 在词尾写作 ς。",
+  "sw": "σ huwa ς mwishoni mwa neno.",
+  "sv": "σ blir ς i slutet av ett ord.",
+  "de": "σ wird am Wortende zu ς.",
+  "pt": "σ passa a ς no fim de uma palavra.",
+  "fr": "σ devient ς à la fin d’un mot."
+ },
+ "Modern Greek puts an accent mark (΄) on the stressed vowel of words with more than one syllable.": {
+  "es": "El griego moderno pone una tilde (΄) en la vocal tónica de las palabras de más de una sílaba.",
+  "ar": "تضع اليونانية الحديثة علامة نبر (΄) على الحرف الصوتي المنبور في الكلمات التي لها أكثر من مقطع.",
+  "zh": "现代希腊语在多音节词的重读元音上加重音符号（΄）。",
+  "sw": "Kigiriki cha kisasa huweka alama ya mkazo (΄) juu ya vokali yenye mkazo katika maneno yenye silabi zaidi ya moja.",
+  "sv": "Nygrekiskan sätter en accent (΄) på den betonade vokalen i ord med mer än en stavelse.",
+  "de": "Neugriechisch setzt einen Akzent (΄) auf den betonten Vokal von Wörtern mit mehr als einer Silbe.",
+  "pt": "O grego moderno põe um acento (΄) na vogal tônica das palavras com mais de uma sílaba.",
+  "fr": "Le grec moderne place un accent (΄) sur la voyelle tonique des mots de plus d’une syllabe."
+ },
+ "Cyrillic was created in the 9th–10th century in the First Bulgarian Empire, based mostly on Greek capital letters, with new letters for Slavic sounds. The Russian version has 33 letters and is also used, with changes, for Ukrainian, Bulgarian, Serbian, Kazakh, Mongolian and many more. Watch out for “false friends” — letters that look Latin but sound different: В = v, Н = n, Р = r, С = s, У = u, Х = kh.": {
+  "es": "El cirílico se creó en los siglos IX–X en el Primer Imperio búlgaro, basado sobre todo en las mayúsculas griegas, con letras nuevas para los sonidos eslavos. La versión rusa tiene 33 letras y se usa también, con cambios, para el ucraniano, búlgaro, serbio, kazajo, mongol y muchos más. Cuidado con los “falsos amigos”, letras que parecen latinas pero suenan distinto: В = v, Н = n, Р = r, С = s, У = u, Х = j.",
+  "ar": "أُنشئت الأبجدية السيريلية في القرنين التاسع والعاشر في الإمبراطورية البلغارية الأولى، معتمدة أساسًا على الحروف اليونانية الكبيرة، مع حروف جديدة للأصوات السلافية. للنسخة الروسية 33 حرفًا، وتُستخدم مع تعديلات للأوكرانية والبلغارية والصربية والكازاخية والمنغولية وغيرها كثير. احذر «الأصدقاء الزائفين» — حروف تشبه اللاتينية لكنها تُنطق بشكل مختلف: В = v، Н = n، Р = r، С = s، У = u، Х = خ.",
+  "zh": "西里尔字母于 9–10 世纪在第一保加利亚帝国创制，主要以希腊大写字母为基础，并为斯拉夫语的音增加了新字母。俄语版本有 33 个字母，经过调整后也用于乌克兰语、保加利亚语、塞尔维亚语、哈萨克语、蒙古语等许多语言。小心“假朋友”——看起来像拉丁字母、读音却不同的字母：В = v、Н = n、Р = r、С = s、У = u、Х = kh。",
+  "sw": "Kisiriliki kiliundwa karne ya 9–10 katika Dola ya Kwanza ya Bulgaria, hasa kwa kutegemea herufi kubwa za Kigiriki, pamoja na herufi mpya za sauti za Kislavoni. Toleo la Kirusi lina herufi 33 na pia hutumika, kwa mabadiliko, kwa Kiukreni, Kibulgaria, Kiserbia, Kikazakh, Kimongolia na lugha nyingine nyingi. Jihadhari na “marafiki bandia” — herufi zinazofanana na za Kilatini lakini hutamkwa tofauti: В = v, Н = n, Р = r, С = s, У = u, Х = kh.",
+  "sv": "Kyrilliska skapades på 800–900-talet i det första bulgariska riket, främst utifrån grekiska versaler, med nya bokstäver för slaviska ljud. Den ryska varianten har 33 bokstäver och används också, med ändringar, för ukrainska, bulgariska, serbiska, kazakiska, mongoliska och många fler. Se upp för ”falska vänner” – bokstäver som ser latinska ut men låter annorlunda: В = v, Н = n, Р = r, С = s, У = u, Х = kh.",
+  "de": "Kyrillisch entstand im 9.–10. Jahrhundert im Ersten Bulgarischen Reich, vor allem aus griechischen Großbuchstaben, mit neuen Buchstaben für slawische Laute. Die russische Form hat 33 Buchstaben und wird mit Änderungen auch für Ukrainisch, Bulgarisch, Serbisch, Kasachisch, Mongolisch und viele weitere Sprachen genutzt. Vorsicht vor „falschen Freunden“ – Buchstaben, die lateinisch aussehen, aber anders klingen: В = w, Н = n, Р = r, С = s, У = u, Х = ch.",
+  "pt": "O cirílico foi criado nos séculos IX–X no Primeiro Império Búlgaro, baseado sobretudo nas maiúsculas gregas, com letras novas para os sons eslavos. A versão russa tem 33 letras e também é usada, com alterações, para ucraniano, búlgaro, sérvio, cazaque, mongol e muitas outras línguas. Cuidado com os “falsos amigos” — letras que parecem latinas mas soam diferente: В = v, Н = n, Р = r, С = s, У = u, Х = kh.",
+  "fr": "Le cyrillique a été créé aux IXe–Xe siècles dans le Premier Empire bulgare, surtout à partir des majuscules grecques, avec de nouvelles lettres pour les sons slaves. La version russe compte 33 lettres et sert aussi, avec des variantes, pour l’ukrainien, le bulgare, le serbe, le kazakh, le mongol et bien d’autres. Attention aux « faux amis », des lettres qui ressemblent au latin mais se prononcent autrement : В = v, Н = n, Р = r, С = s, У = ou, Х = kh."
+ },
+ "Handwritten (cursive) Russian looks quite different from print: т is written like a Latin m, and д and г change shape.": {
+  "es": "La escritura rusa a mano (cursiva) es bastante distinta de la impresa: т se escribe como una m latina, y д y г cambian de forma.",
+  "ar": "تختلف الروسية المكتوبة باليد (المتصلة) كثيرًا عن المطبوعة: يُكتب т مثل حرف m اللاتيني، ويتغير شكل д و г.",
+  "zh": "俄语手写体（草书）和印刷体差别很大：т 写得像拉丁字母 m，д 和 г 的形状也会变。",
+  "sw": "Kirusi cha mwandiko wa mkono (wa kuunganisha) ni tofauti sana na cha chapa: т huandikwa kama m ya Kilatini, na д na г hubadilika umbo.",
+  "sv": "Handskriven (kursiv) ryska ser helt annorlunda ut än tryckt: т skrivs som ett latinskt m, och д och г byter form.",
+  "de": "Russische Schreibschrift sieht ganz anders aus als Druckschrift: т wird wie ein lateinisches m geschrieben, und д und г ändern ihre Form.",
+  "pt": "O russo escrito à mão (cursivo) é bem diferente do impresso: т escreve-se como um m latino, e д e г mudam de forma.",
+  "fr": "Le russe manuscrit (cursif) est assez différent de l’imprimé : т s’écrit comme un m latin, et д et г changent de forme."
+ },
+ "Most letters join in handwriting; л, м and я start with a small hook.": {
+  "es": "La mayoría de las letras se unen al escribir a mano; л, м y я empiezan con un pequeño gancho.",
+  "ar": "تتصل معظم الحروف في الكتابة اليدوية؛ وتبدأ л و м و я بخطاف صغير.",
+  "zh": "手写时大多数字母相连；л、м 和 я 以一个小钩开头。",
+  "sw": "Herufi nyingi huungana katika mwandiko wa mkono; л, м na я huanza kwa ndoano ndogo.",
+  "sv": "De flesta bokstäver binds ihop i handskrift; л, м och я börjar med en liten krok.",
+  "de": "Die meisten Buchstaben werden in der Handschrift verbunden; л, м und я beginnen mit einem kleinen Häkchen.",
+  "pt": "A maioria das letras liga-se na escrita à mão; л, м e я começam com um pequeno gancho.",
+  "fr": "La plupart des lettres se lient en écriture manuscrite ; л, м et я commencent par un petit crochet."
+ },
+ "Hebrew has 22 letters, all consonants, written right to left. Vowels can be shown with small dots and dashes (niqqud), but everyday Hebrew leaves them out and readers fill them in. Five letters have a special form at the end of a word. Letter names are old words — alef, bet, gimel — and the Greek alpha, beta, gamma come from the same Phoenician source.": {
+  "es": "El hebreo tiene 22 letras, todas consonantes, y se escribe de derecha a izquierda. Las vocales pueden indicarse con puntos y rayas pequeñas (niqqud), pero el hebreo cotidiano las omite y el lector las deduce. Cinco letras tienen una forma especial al final de palabra. Los nombres de las letras son palabras antiguas —alef, bet, guímel— y alfa, beta, gamma del griego vienen de la misma fuente fenicia.",
+  "ar": "للعبرية 22 حرفًا كلها ساكنة، وتُكتب من اليمين إلى اليسار. يمكن إظهار الحروف الصوتية بنقاط وشرطات صغيرة (النيقود)، لكن العبرية اليومية تحذفها ويكملها القارئ. لخمسة حروف شكل خاص في آخر الكلمة. أسماء الحروف كلمات قديمة — ألف، بيت، جيمل — وألفا وبيتا وغاما اليونانية من المصدر الفينيقي نفسه.",
+  "zh": "希伯来语有 22 个字母，全是辅音，从右往左写。元音可以用小点和短横（niqqud）标出，但日常希伯来语省略它们，由读者自己补上。有五个字母在词尾有特殊写法。字母名称都是古老的词——alef、bet、gimel——希腊字母 alpha、beta、gamma 也来自同一个腓尼基源头。",
+  "sw": "Kiebrania kina herufi 22, zote konsonanti, na huandikwa kutoka kulia kwenda kushoto. Vokali zinaweza kuonyeshwa kwa nukta na vistari vidogo (niqqud), lakini Kiebrania cha kila siku huziacha na msomaji huzijaza. Herufi tano zina umbo maalum mwishoni mwa neno. Majina ya herufi ni maneno ya kale — alef, bet, gimel — na alfa, beta, gama za Kigiriki zinatoka kwenye chanzo kilekile cha Kifoinike.",
+  "sv": "Hebreiska har 22 bokstäver, alla konsonanter, och skrivs från höger till vänster. Vokaler kan visas med små prickar och streck (niqqud), men vardaglig hebreiska utelämnar dem och läsaren fyller i. Fem bokstäver har en särskild form i slutet av ett ord. Bokstävernas namn är gamla ord – alef, bet, gimel – och grekiskans alfa, beta, gamma kommer från samma feniciska källa.",
+  "de": "Hebräisch hat 22 Buchstaben, alles Konsonanten, und wird von rechts nach links geschrieben. Vokale können mit kleinen Punkten und Strichen (Niqqud) gezeigt werden, aber im Alltag lässt man sie weg und die Lesenden ergänzen sie. Fünf Buchstaben haben am Wortende eine eigene Form. Die Buchstabennamen sind alte Wörter – Alef, Bet, Gimel –, und das griechische Alpha, Beta, Gamma stammt aus derselben phönizischen Quelle.",
+  "pt": "O hebraico tem 22 letras, todas consoantes, e escreve-se da direita para a esquerda. As vogais podem ser indicadas com pequenos pontos e traços (niqqud), mas o hebraico do dia a dia omite-as e o leitor completa-as. Cinco letras têm uma forma especial no fim da palavra. Os nomes das letras são palavras antigas — alef, bet, guímel — e alfa, beta, gama do grego vêm da mesma fonte fenícia.",
+  "fr": "L’hébreu compte 22 lettres, toutes des consonnes, et s’écrit de droite à gauche. Les voyelles peuvent être notées par de petits points et traits (niqqoud), mais l’hébreu courant les omet et le lecteur les restitue. Cinq lettres ont une forme spéciale en fin de mot. Les noms des lettres sont des mots anciens — aleph, bet, guimel — et alpha, bêta, gamma en grec viennent de la même source phénicienne."
+ },
+ "Write right to left.": {
+  "es": "Se escribe de derecha a izquierda.",
+  "ar": "تُكتب من اليمين إلى اليسار.",
+  "zh": "从右往左写。",
+  "sw": "Andika kutoka kulia kwenda kushoto.",
+  "sv": "Skriv från höger till vänster.",
+  "de": "Geschrieben wird von rechts nach links.",
+  "pt": "Escreve-se da direita para a esquerda.",
+  "fr": "On écrit de droite à gauche."
+ },
+ "Printed letters are square; everyday handwriting uses a rounder cursive script.": {
+  "es": "Las letras impresas son cuadradas; la escritura a mano diaria usa una cursiva más redondeada.",
+  "ar": "الحروف المطبوعة مربعة؛ والكتابة اليدوية اليومية تستخدم خطًا متصلًا أكثر استدارة.",
+  "zh": "印刷体字母方正；日常手写用的是更圆的草书体。",
+  "sw": "Herufi za chapa ni za mraba; mwandiko wa kila siku hutumia mtindo wa kuunganisha wenye mviringo zaidi.",
+  "sv": "Tryckta bokstäver är fyrkantiga; vardaglig handskrift använder en rundare kursivstil.",
+  "de": "Gedruckte Buchstaben sind eckig; die Alltagshandschrift ist eine rundere Schreibschrift.",
+  "pt": "As letras impressas são quadradas; a escrita à mão do dia a dia usa uma cursiva mais arredondada.",
+  "fr": "Les lettres imprimées sont carrées ; l’écriture manuscrite courante utilise une cursive plus arrondie."
+ },
+ "Five letters (כ מ נ פ צ) change to a final form at the end of a word: ך ם ן ף ץ.": {
+  "es": "Cinco letras (כ מ נ פ צ) cambian a una forma final al terminar una palabra: ך ם ן ף ץ.",
+  "ar": "خمسة حروف (כ מ נ פ צ) تتحول إلى شكل نهائي في آخر الكلمة: ך ם ן ף ץ.",
+  "zh": "五个字母（כ מ נ פ צ）在词尾变成词尾形式：ך ם ן ף ץ。",
+  "sw": "Herufi tano (כ מ נ פ צ) hubadilika kuwa umbo la mwisho mwishoni mwa neno: ך ם ן ף ץ.",
+  "sv": "Fem bokstäver (כ מ נ פ צ) får en slutform i slutet av ett ord: ך ם ן ף ץ.",
+  "de": "Fünf Buchstaben (כ מ נ פ צ) haben am Wortende eine Endform: ך ם ן ף ץ.",
+  "pt": "Cinco letras (כ מ נ פ צ) passam a uma forma final no fim da palavra: ך ם ן ף ץ.",
+  "fr": "Cinq lettres (כ מ נ פ צ) prennent une forme finale en fin de mot : ך ם ן ף ץ."
+ },
+ "A dot inside ב כ פ (dagesh) changes the sound: בּ b / ב v, כּ k / כ kh, פּ p / פ f.": {
+  "es": "Un punto dentro de ב כ פ (dagesh) cambia el sonido: בּ b / ב v, כּ k / כ j, פּ p / פ f.",
+  "ar": "نقطة داخل ב כ פ (داغيش) تغيّر الصوت: בּ b / ב v، כּ k / כ خ، פּ p / פ f.",
+  "zh": "ב כ פ 里面加一个点（dagesh）会改变读音：בּ b / ב v，כּ k / כ kh，פּ p / פ f。",
+  "sw": "Nukta ndani ya ב כ פ (dagesh) hubadilisha sauti: בּ b / ב v, כּ k / כ kh, פּ p / פ f.",
+  "sv": "En prick i ב כ פ (dagesh) ändrar ljudet: בּ b / ב v, כּ k / כ kh, פּ p / פ f.",
+  "de": "Ein Punkt in ב כ פ (Dagesch) ändert den Laut: בּ b / ב w, כּ k / כ ch, פּ p / פ f.",
+  "pt": "Um ponto dentro de ב כ פ (dagesh) muda o som: בּ b / ב v, כּ k / כ kh, פּ p / פ f.",
+  "fr": "Un point à l’intérieur de ב כ פ (daguesh) change le son : בּ b / ב v, כּ k / כ kh, פּ p / פ f."
+ },
+ "Devanagari is used for Hindi, Marathi, Nepali and Sanskrit. Each consonant already includes a short “a” sound: क is “ka”, not “k”. Other vowels are added with marks around the consonant (कि ki, कु ku, के ke). The consonants are arranged scientifically in rows by where in the mouth the sound is made, from the throat to the lips.": {
+  "es": "El devanagari se usa para el hindi, el maratí, el nepalí y el sánscrito. Cada consonante ya incluye una “a” breve: क es “ka”, no “k”. Las demás vocales se añaden con signos alrededor de la consonante (कि ki, कु ku, के ke). Las consonantes se ordenan de forma científica en filas según el lugar de la boca donde se produce el sonido, de la garganta a los labios.",
+  "ar": "تُستخدم الديفاناغاري للهندية والماراثية والنيبالية والسنسكريتية. كل حرف ساكن يحمل أصلًا صوت «a» قصيرًا: क تُقرأ «ka» لا «k». وتُضاف الحروف الصوتية الأخرى بعلامات حول الحرف الساكن (कि ki، कु ku، के ke). الحروف الساكنة مرتبة علميًا في صفوف بحسب موضع خروج الصوت في الفم، من الحلق إلى الشفتين.",
+  "zh": "天城文用于印地语、马拉地语、尼泊尔语和梵语。每个辅音本身就带一个短“a”音：क 读“ka”，不是“k”。其他元音用辅音周围的符号表示（कि ki、कु ku、के ke）。辅音按发音部位科学地分行排列，从喉咙到嘴唇。",
+  "sw": "Devanagari hutumika kwa Kihindi, Kimarathi, Kinepali na Kisanskriti. Kila konsonanti tayari ina sauti fupi ya “a”: क ni “ka”, si “k”. Vokali nyingine huongezwa kwa alama kuzunguka konsonanti (कि ki, कु ku, के ke). Konsonanti zimepangwa kisayansi kwa safu kulingana na mahali sauti inapotolewa mdomoni, kutoka kooni hadi midomoni.",
+  "sv": "Devanagari används för hindi, marathi, nepali och sanskrit. Varje konsonant innehåller redan ett kort ”a”: क är ”ka”, inte ”k”. Andra vokaler läggs till med tecken runt konsonanten (कि ki, कु ku, के ke). Konsonanterna är vetenskapligt ordnade i rader efter var i munnen ljudet bildas, från strupen till läpparna.",
+  "de": "Devanagari wird für Hindi, Marathi, Nepali und Sanskrit verwendet. Jeder Konsonant enthält schon ein kurzes „a“: क ist „ka“, nicht „k“. Andere Vokale werden mit Zeichen rund um den Konsonanten ergänzt (कि ki, कु ku, के ke). Die Konsonanten sind wissenschaftlich in Reihen geordnet, je nachdem, wo im Mund der Laut entsteht – vom Rachen bis zu den Lippen.",
+  "pt": "O devanágari é usado para hindi, marati, nepalês e sânscrito. Cada consoante já inclui um “a” breve: क é “ka”, não “k”. As outras vogais acrescentam-se com sinais à volta da consoante (कि ki, कु ku, के ke). As consoantes estão organizadas de forma científica em filas, conforme o ponto da boca onde o som é produzido, da garganta aos lábios.",
+  "fr": "Le devanagari sert pour le hindi, le marathi, le népalais et le sanskrit. Chaque consonne contient déjà un « a » bref : क se lit « ka », pas « k ». Les autres voyelles s’ajoutent par des signes autour de la consonne (कि ki, कु ku, के ke). Les consonnes sont rangées de façon scientifique en lignes, selon l’endroit de la bouche où le son se forme, de la gorge aux lèvres."
+ },
+ "Write the body of the letter first, then draw the horizontal headline (शिरोरेखा) that joins the letters of a word.": {
+  "es": "Escribe primero el cuerpo de la letra y después la línea horizontal superior (शिरोरेखा) que une las letras de una palabra.",
+  "ar": "اكتب جسم الحرف أولًا، ثم ارسم الخط الأفقي العلوي (शिरोरेखा) الذي يصل حروف الكلمة.",
+  "zh": "先写字母的主体，再画连接整个词的上方横线（शिरोरेखा）。",
+  "sw": "Andika kiwiliwili cha herufi kwanza, kisha chora mstari wa juu wa mlalo (शिरोरेखा) unaounganisha herufi za neno.",
+  "sv": "Skriv bokstavens kropp först och dra sedan den vågräta huvudlinjen (शिरोरेखा) som binder ihop bokstäverna i ett ord.",
+  "de": "Schreibe zuerst den Körper des Buchstabens, dann die waagrechte Kopflinie (शिरोरेखा), die die Buchstaben eines Wortes verbindet.",
+  "pt": "Escreva primeiro o corpo da letra e depois a linha horizontal superior (शिरोरेखा) que liga as letras de uma palavra.",
+  "fr": "Tracez d’abord le corps de la lettre, puis la barre horizontale du haut (शिरोरेखा) qui relie les lettres d’un mot."
+ },
+ "A vowel sign can sit before (ि), after (ा ी), above (े ै) or below (ु ू) the consonant.": {
+  "es": "Un signo vocálico puede ir antes (ि), después (ा ी), encima (े ै) o debajo (ु ू) de la consonante.",
+  "ar": "يمكن أن تأتي علامة الحرف الصوتي قبل الحرف الساكن (ि) أو بعده (ा ी) أو فوقه (े ै) أو تحته (ु ू).",
+  "zh": "元音符号可以写在辅音的前面（ि）、后面（ा ी）、上面（े ै）或下面（ु ू）。",
+  "sw": "Alama ya vokali inaweza kukaa kabla (ि), baada (ा ी), juu (े ै) au chini (ु ू) ya konsonanti.",
+  "sv": "Ett vokaltecken kan stå före (ि), efter (ा ी), över (े ै) eller under (ु ू) konsonanten.",
+  "de": "Ein Vokalzeichen kann vor (ि), nach (ा ी), über (े ै) oder unter (ु ू) dem Konsonanten stehen.",
+  "pt": "Um sinal vocálico pode ficar antes (ि), depois (ा ी), acima (े ै) ou abaixo (ु ू) da consoante.",
+  "fr": "Un signe de voyelle peut se placer avant (ि), après (ा ी), au-dessus (े ै) ou au-dessous (ु ू) de la consonne."
+ },
+ "Two consonants without a vowel between them join into a conjunct: क + ष = क्ष.": {
+  "es": "Dos consonantes sin vocal entre ellas se unen en un conjunto: क + ष = क्ष.",
+  "ar": "حرفان ساكنان بلا حرف صوتي بينهما يندمجان في حرف مركّب: क + ष = क्ष.",
+  "zh": "两个辅音之间没有元音时会合成连字：क + ष = क्ष。",
+  "sw": "Konsonanti mbili bila vokali katikati huungana kuwa herufi ambatani: क + ष = क्ष.",
+  "sv": "Två konsonanter utan vokal emellan smälter ihop till en ligatur: क + ष = क्ष.",
+  "de": "Zwei Konsonanten ohne Vokal dazwischen verschmelzen zu einer Ligatur: क + ष = क्ष.",
+  "pt": "Duas consoantes sem vogal entre elas juntam-se num conjunto: क + ष = क्ष.",
+  "fr": "Deux consonnes sans voyelle entre elles se fondent en une ligature : क + ष = क्ष."
+ },
+ "Modern Georgian is written in Mkhedruli, one of three historical Georgian scripts, with 33 letters. It is perfectly phonetic — each letter always has the same sound — and it has no capital letters. Georgian is famous for “ejective” consonants, popped out with a closed throat, and for long consonant clusters such as გვფრცქვნი (gvprtskvni, “you peel us”).": {
+  "es": "El georgiano moderno se escribe en mjedruli, una de las tres escrituras históricas georgianas, con 33 letras. Es totalmente fonético —cada letra suena siempre igual— y no tiene mayúsculas. El georgiano es famoso por sus consonantes “eyectivas”, que se pronuncian con la garganta cerrada, y por largos grupos de consonantes como გვფრცქვნი (gvprtskvni, “nos pelas”).",
+  "ar": "تُكتب الجورجية الحديثة بخط مخيدرولي، وهو أحد ثلاثة خطوط جورجية تاريخية، وله 33 حرفًا. إنه صوتي تمامًا — لكل حرف الصوت نفسه دائمًا — ولا توجد فيه حروف كبيرة. تشتهر الجورجية بحروفها الساكنة «القذفية» التي تُدفع والحنجرة مغلقة، وبسلاسل طويلة من الحروف الساكنة مثل გვფრცქვნი (gvprtskvni، «تقشّرنا»).",
+  "zh": "现代格鲁吉亚语用 Mkhedruli 书写，这是格鲁吉亚三种历史文字之一，共 33 个字母。它完全按读音拼写——每个字母的读音始终不变——而且没有大写字母。格鲁吉亚语以“喷音”辅音（闭住喉咙发出）和很长的辅音串著称，例如 გვფრცქვნი（gvprtskvni，“你在给我们削皮”）。",
+  "sw": "Kijojia cha kisasa huandikwa kwa Mkhedruli, mojawapo ya maandishi matatu ya kihistoria ya Kijojia, yenye herufi 33. Ni ya kifonetiki kabisa — kila herufi ina sauti ileile kila mara — na haina herufi kubwa. Kijojia kinajulikana kwa konsonanti “zinazotupwa” zinazotolewa koo likiwa limefungwa, na kwa mfululizo mrefu wa konsonanti kama გვფრცქვნი (gvprtskvni, “unatumenya”).",
+  "sv": "Modern georgiska skrivs med mchedruli, en av tre historiska georgiska skrifter, med 33 bokstäver. Den är helt fonetisk – varje bokstav låter alltid likadant – och har inga versaler. Georgiskan är känd för sina ”ejektiva” konsonanter, som stöts ut med stängt struphuvud, och för långa konsonantkluster som გვფრცქვნი (gvprtskvni, ”du skalar oss”).",
+  "de": "Modernes Georgisch wird in Mchedruli geschrieben, einer von drei historischen georgischen Schriften, mit 33 Buchstaben. Es ist vollkommen lautgetreu – jeder Buchstabe klingt immer gleich – und hat keine Großbuchstaben. Georgisch ist berühmt für „ejektive“ Konsonanten, die mit geschlossenem Kehlkopf ausgestoßen werden, und für lange Konsonantengruppen wie გვფრცქვნი (gvprtskvni, „du schälst uns“).",
+  "pt": "O georgiano moderno escreve-se em mkhedruli, uma das três escritas históricas georgianas, com 33 letras. É totalmente fonético — cada letra tem sempre o mesmo som — e não tem maiúsculas. O georgiano é famoso pelas consoantes “ejetivas”, soltas com a garganta fechada, e por longos grupos de consoantes como გვფრცქვნი (gvprtskvni, “você nos descasca”).",
+  "fr": "Le géorgien moderne s’écrit en mkhedrouli, l’une des trois écritures géorgiennes historiques, avec 33 lettres. Il est parfaitement phonétique — chaque lettre a toujours le même son — et n’a pas de majuscules. Le géorgien est célèbre pour ses consonnes « éjectives », expulsées gorge fermée, et pour de longs groupes de consonnes comme გვფრცქვნი (gvprtskvni, « tu nous épluches »)."
+ },
+ "There are no capitals: all letters share a middle band, and some rise above or drop below it, which gives Georgian its rounded, wave-like look.": {
+  "es": "No hay mayúsculas: todas las letras comparten una franja central y algunas suben por encima o bajan por debajo, lo que da al georgiano su aspecto redondeado y ondulado.",
+  "ar": "لا توجد حروف كبيرة: تشترك كل الحروف في شريط أوسط، وبعضها يرتفع فوقه أو ينزل تحته، ما يمنح الجورجية مظهرها المستدير المتموّج.",
+  "zh": "没有大写字母：所有字母共用一条中间带，有些向上伸出或向下伸出，这让格鲁吉亚文看起来圆润、像波浪一样。",
+  "sw": "Hakuna herufi kubwa: herufi zote hushiriki ukanda wa kati, na baadhi hupanda juu au hushuka chini yake, jambo linalokipa Kijojia mwonekano wake wa mviringo kama mawimbi.",
+  "sv": "Det finns inga versaler: alla bokstäver delar ett mittband, och vissa sticker upp över eller ner under det, vilket ger georgiskan dess runda, vågiga utseende.",
+  "de": "Es gibt keine Großbuchstaben: Alle Buchstaben teilen sich ein Mittelband, und manche ragen darüber oder darunter hinaus – das gibt dem Georgischen sein rundes, wellenartiges Aussehen.",
+  "pt": "Não há maiúsculas: todas as letras partilham uma faixa central, e algumas sobem acima ou descem abaixo dela, o que dá ao georgiano o seu aspeto arredondado e ondulado.",
+  "fr": "Il n’y a pas de majuscules : toutes les lettres partagent une bande centrale, et certaines montent au-dessus ou descendent en dessous, ce qui donne au géorgien son allure arrondie et ondulée."
+ },
+ "Most letters are made of curves and loops; keep them the same height in the middle band.": {
+  "es": "La mayoría de las letras se hacen con curvas y bucles; mantenlas a la misma altura en la franja central.",
+  "ar": "تتكون معظم الحروف من منحنيات وحلقات؛ اجعلها بالارتفاع نفسه داخل الشريط الأوسط.",
+  "zh": "大多数字母由弧线和圈组成；在中间带里保持它们一样高。",
+  "sw": "Herufi nyingi zimeundwa kwa mikunjo na vitanzi; ziweke kwa urefu uleule ndani ya ukanda wa kati.",
+  "sv": "De flesta bokstäver består av bågar och öglor; håll dem lika höga i mittbandet.",
+  "de": "Die meisten Buchstaben bestehen aus Bögen und Schlaufen; halte sie im Mittelband gleich hoch.",
+  "pt": "A maioria das letras é feita de curvas e laços; mantenha-as com a mesma altura na faixa central.",
+  "fr": "La plupart des lettres sont faites de courbes et de boucles ; gardez-les à la même hauteur dans la bande centrale."
+ }
+});
