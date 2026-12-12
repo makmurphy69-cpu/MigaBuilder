@@ -55,8 +55,9 @@ async function downloadOf(page, action, timeout) {
 // Answer AI requests (Gemini proxy) with canned text chosen by the request.
 /* A stand-in for MigaBuilder's device-link service (cloudflare-worker/link-signal.js), so two pages
    in one browser can connect through miga-link.js without the internet. */
+const linkBox = new Map(); // shared, so two browser contexts (two "devices") can meet
 async function fakeLink(ctx) {
-  const box = new Map(), h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+  const box = linkBox, h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
   await ctx.addInitScript(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test'; });
   await ctx.route('https://signal.test/**', async r => {
     const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
@@ -1294,6 +1295,50 @@ test('meet-forge: breakout rooms open with topics, share everyone out and the ti
   const main = await page.evaluate(() => Object.keys(window.fakeJitsi.rooms.main.participants).length);
   expect(main === 3 && !(await page.evaluate(() => window.MeetBreakout.running)), 'everyone should be back in the main room: ' + main);
 }, { setup: ctx => ctx.route(/meet\.jit\.si\/external_api/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.JitsiMeetExternalAPI=function(){const me=this;const F=window.fakeJitsi={listeners:{},cmds:[],rooms:{main:{id:"main",jid:"main@x",name:"Main",isMainRoom:true,participants:{a:{displayName:"Ana"},b:{displayName:"Ben"},c:{displayName:"Cy"}}}}};let k=0;me.addListener=(n,f)=>{F.listeners[n]=f};me.getParticipantsInfo=()=>[];me.listBreakoutRooms=()=>Promise.resolve(F.rooms);me.executeCommand=(c,a)=>{F.cmds.push([c,a]);if(c==="addBreakoutRoom"){k++;F.rooms["r"+k]={id:"r"+k,jid:"r"+k+"@x",name:a,isMainRoom:false,participants:{}}}if(c==="autoAssignToBreakoutRooms"){const ps=Object.entries(F.rooms.main.participants);F.rooms.main.participants={};const rs=Object.values(F.rooms).filter(r=>!r.isMainRoom);ps.forEach(([id,p],i)=>{rs[i%rs.length].participants[id]=p})}if(c==="closeBreakoutRoom"){const r=F.rooms[a];Object.assign(F.rooms.main.participants,r.participants);r.participants={}}if(c==="removeBreakoutRoom"){for(const key in F.rooms)if(F.rooms[key].jid===a)delete F.rooms[key]}};me.dispose=()=>{}}' })) });
+
+test('calendar-forge: quick add, repeats, .ics export and import, CSV, print, share link and device sync', 'calendar-forge.html', async (page, ctx) => {
+  await page.evaluate(() => window.CalendarForge.go('2026-12-12'));
+  for (const q of ['Dentist 2026-12-15 14:30', 'Football every Saturday 10am', 'Anna birthday 3 January']) { await page.fill('#quick', q); await page.press('#quick', 'Enter'); }
+  const evs = await page.evaluate(() => window.CalendarForge.state.events.map(e => [e.title, e.date, e.time, e.rep.f, e.cal].join('|')));
+  expect(evs.some(e => e.startsWith('Dentist|2026-12-15|14:30|none')) && evs.some(e => /^Football\|\d{4}-\d\d-\d\d\|10:00\|week\|/.test(e)) && evs.some(e => /^Anna’s birthday\|\d{4}-01-03\|\|year\|birthdays$/.test(e)), 'quick add made the wrong events: ' + evs.join(' / '));
+  // a reminder on the dentist, then export
+  await page.click('[data-view=agenda]'); await page.fill('#agendaQ', 'Dentist'); await page.waitForTimeout(400);
+  await page.click('.ev[data-ev] b:text-is("Dentist")'); await page.selectOption('#fRemind', '30'); await page.fill('#fLoc', 'Main St 4'); await page.click('#fSave');
+  const ics = await downloadOf(page, () => page.click('#icsBtn'));
+  const t = ics.buf.toString();
+  expect(ics.name === 'calendar-forge.ics' && /SUMMARY:Dentist\r\nDTSTART:20261215T143000/.test(t) && /RRULE:FREQ=WEEKLY;BYDAY=SA/.test(t) && /TRIGGER:-PT30M/.test(t) && /LOCATION:Main St 4/.test(t) && /RRULE:FREQ=YEARLY/.test(t), 'the .ics file is wrong: ' + JSON.stringify(t.slice(0, 1600)));
+  // import a school calendar (all-day, multi-day, time zone, COUNT, alarm)
+  await page.setInputFiles('#icsFile', path.join(ROOT, 'scripts/fixtures/calendar.ics')); await page.waitForTimeout(400);
+  const imp = await page.evaluate(() => { const S = window.CalendarForge.state; const cal = S.cals.find(c => c.name === 'School'); return cal && S.events.filter(e => e.cal === cal.id).map(e => [e.title, e.date, e.end, e.time, e.endTime, e.rep.f, e.rep.until || '', e.remind, e.loc].join('|')).sort(); });
+  expect(JSON.stringify(imp) === JSON.stringify(['Chess club|2027-01-13||15:30|16:30|week|2027-02-17|30|Room 12', 'Half-term break|2027-02-15|2027-02-19|||none|||', 'Spring term, first day|2027-01-11||||none|||']), 'the .ics import is wrong: ' + JSON.stringify(imp));
+  const club = await page.evaluate(() => window.CalendarForge.between('2027-01-01', '2027-03-31').filter(o => o.ev.title === 'Chess club').length);
+  expect(club === 6, 'Chess club should happen 6 times, not ' + club);
+  const csv = await downloadOf(page, () => page.click('#csvBtn'));
+  expect(csv.name === 'calendar-forge.csv' && /Chess club,2027-01-13,,no,15:30,16:30,every week on Wed until Wed 17 Feb,School,Room 12/.test(csv.buf.toString()), 'the CSV is wrong: ' + csv.buf.toString().slice(0, 600));
+  // printable year
+  await page.evaluate(() => window.CalendarForge.go('2026-12-12'));
+  await page.click('#printBtn'); await page.selectOption('#pWhat', 'year'); await page.fill('#pTitle', 'Class 4B');
+  const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('#pGo')]);
+  await pop.waitForLoadState();
+  const pages = await pop.evaluate(() => [document.querySelectorAll('.pg').length, document.body.innerText.includes('Class 4B — December 2026'), document.body.innerText.includes('Dentist')]);
+  expect(pages[0] === 12 && pages[1] && pages[2], 'the printable year is wrong: ' + JSON.stringify(pages));
+  await pop.close();
+  // share the School calendar as a link and open it in a fresh browser
+  await page.click('#shareBtn'); await page.selectOption('#sCal', { label: 'School' }); await page.check('#sPast'); await page.waitForTimeout(400);
+  const url = await page.inputValue('#sUrl'); await page.click('#sClose');
+  const other = await ctx.browser().newContext(); await fakeLink(other);
+  const p2 = await other.newPage(); await p2.goto(url); await p2.click('#shAdd'); await p2.waitForTimeout(300);
+  const got = await p2.evaluate(() => window.CalendarForge.state.events.filter(e => /Chess club|Half-term|Spring term/.test(e.title)).length);
+  expect(got === 3, 'the share link should add the 3 school events, got ' + got);
+  // sync the two devices: each ends up with the other's events
+  await page.click('#syncBtn'); await page.waitForSelector('#syncInvite input');
+  const p3 = await other.newPage(); await p3.goto(await page.inputValue('#syncInvite input'));
+  await page.waitForFunction(() => /✓/.test(document.getElementById('syncStatus').textContent), null, { timeout: 20000 });
+  await p3.waitForFunction(() => /✓/.test((document.getElementById('syncStatus') || {}).textContent || ''), null, { timeout: 20000 });
+  const [a, b] = [await page.evaluate(() => window.CalendarForge.state.events.map(e => e.id).sort().join()), await p3.evaluate(() => window.CalendarForge.state.events.map(e => e.id).sort().join())];
+  expect(a === b && a.split(',').length >= 10, 'after syncing both devices should have the same events');
+  await other.close();
+}, { setup: fakeLink });
 
 test('chess-forge: two devices play one game through a game link, with the clock and resign', 'chess-forge.html', async (page, ctx) => {
   await page.click('[data-tab=play]');
