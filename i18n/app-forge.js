@@ -155,3 +155,7 @@ I18N.phrases({
   "fr": "Seul le texte que vous donnez à l'IA quitte votre appareil : il est envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder, ou via votre propre clé Gemini si vous en ajoutez une. L'édition, les aperçus et les téléchargements se font tous dans votre navigateur."
  }
 });
+
+I18N.phrases({
+  "📱 Try it on my phone": { es: "📱 Probarla en mi móvil", ar: "📱 جرّبه على هاتفي", zh: "📱 在我的手机上试用", sw: "📱 Ijaribu kwenye simu yangu", sv: "📱 Testa den på min telefon", de: "📱 Auf meinem Handy testen", pt: "📱 Testar no meu celular", fr: "📱 L'essayer sur mon téléphone" }
+});

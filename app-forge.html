@@ -21,7 +21,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="i18n.js"></script>
 <script src="i18n/app-forge.js"></script>
-<script src="sandbox-frame.js"></script>
+<script src="sandbox-frame.js"></script><script src="miga-link.js"></script><script src="i18n/miga-link.js"></script>
 
 <style>
   :root {
@@ -278,7 +278,9 @@
     <div class="table-actions">
       <button type="button" id="undoBtn" data-i18n="undoBtnLabel" disabled>↶ Undo</button>
       <button type="button" id="downloadBtn" disabled class="primary">⬇ Download</button>
+      <button type="button" id="phoneBtn" disabled>📱 Try it on my phone</button>
     </div>
+    <div id="phoneBox"></div>
     <p class="hint" id="modeHint" style="color: rgba(237,234,224,0.55); margin-top: 8px;"></p>
   </section>
 </main>
@@ -780,6 +782,36 @@
   }
 
   // ================= download =================
+  /* Try it on my phone: the app goes straight to the phone through the device link and runs there in a sandbox. */
+  const phoneBtn = document.getElementById('phoneBtn');
+  new MutationObserver(() => { phoneBtn.disabled = downloadBtn.disabled || !currentAppHtml; }).observe(downloadBtn, { attributes: true, attributeFilter: ['disabled'] });
+  let phoneLink = null;
+  phoneBtn.addEventListener('click', function () {
+    if (!currentAppHtml || !window.MigaLink) return;
+    if (phoneLink) try { phoneLink.close(); } catch (e) { /* closed */ }
+    const box = document.getElementById('phoneBox');
+    box.innerHTML = '<p class="hint">' + I18N.t('phoneTryHint') + '</p><div id="phoneInvite"></div><p class="hint" id="phoneStatus"></p>';
+    const send = () => { const html = currentAppHtml, P = 48000, n = Math.ceil(html.length / P); for (let i = 0; i < n; i++) phoneLink.send({ t: 'app', i, n, name: appName.value.trim() || I18N.t('defaultAppName'), s: html.slice(i * P, (i + 1) * P) }); };
+    phoneLink = MigaLink.host({ onStatus: t => { document.getElementById('phoneStatus').textContent = t; }, onOpen: () => { send(); document.getElementById('phoneStatus').textContent = '✓ ' + I18N.t('phoneSent'); }, onMessage: () => {}, onClose: () => {} });
+    MigaLink.invite(document.getElementById('phoneInvite'), location.origin + location.pathname + '?try=' + phoneLink.code, phoneLink.code, I18N.t('phoneTryTitle'));
+    window.AppForgePhone = { resend: send };
+  });
+  (function () {
+    const code = new URLSearchParams(location.search).get('try'); if (!code || !window.MigaLink) return;
+    history.replaceState(null, '', location.pathname);
+    const view = document.createElement('div'); view.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#081826;color:#EDEAE0;display:flex;flex-direction:column';
+    view.innerHTML = '<div style="display:flex;gap:8px;align-items:center;padding:8px 10px;font:600 14px system-ui,sans-serif"><span id="tryName" style="flex:1">' + I18N.t('phoneConnecting') + '</span><button type="button" id="trySave" hidden style="padding:6px 10px">⬇</button><button type="button" id="tryClose" style="padding:6px 10px">✕</button></div><iframe id="tryFrame" title="App" sandbox="allow-scripts allow-forms allow-modals" style="flex:1;border:0;background:#fff;width:100%"></iframe>';
+    document.body.appendChild(view);
+    document.getElementById('tryClose').onclick = () => view.remove();
+    const parts = []; let full = '', name = 'app';
+    MigaLink.join(code, { onStatus: t => { document.getElementById('tryName').textContent = t; }, onOpen: () => {}, onClose: () => {}, onMessage: m => {
+      if (!m || m.t !== 'app') return; parts[m.i] = m.s; if (parts.filter(x => x != null).length < m.n) return;
+      full = parts.join(''); name = m.name || 'app'; parts.length = 0;
+      document.getElementById('tryName').textContent = name; document.getElementById('trySave').hidden = false;
+      document.getElementById('tryFrame').srcdoc = window.MigaSandbox ? MigaSandbox.prepare(full) : full;
+    } });
+    document.getElementById('trySave').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([full], { type: 'text/html' })); a.download = slugify(name) + '.html'; a.click(); };
+  })();
   downloadBtn.addEventListener('click', async function () {
     if (!currentAppHtml) return;
     clearError();
@@ -879,6 +911,7 @@
       modeWebNote: 'Builds a real installable web app: a working page, a manifest, offline caching via a service worker, and app icons — download the .zip and host the files anywhere over HTTPS (GitHub Pages, Netlify, Cloudflare Pages, your own domain). Visitors can "Add to Home Screen" for an app-like icon.',
       modeWebHint: 'Unzip and upload all the files together to any static host over HTTPS — PWAs require it. Nothing here needs a server beyond plain file hosting.',
       modeUtilityNote: 'Builds one self-contained HTML file — a working little tool, no install, no hosting required. Just open the file, or host it anywhere.',
+      phoneTryHint: "Scan the code with your phone, or open the link there. The app opens on the phone at once — nothing is uploaded.", phoneSent: "App sent. Try it on the phone.", phoneTryTitle: "Try my app", phoneConnecting: "Connecting…",
       modeUtilityHint: 'Downloads a single .html file. Open it directly, or upload it anywhere to share it.',
       modeMobileNote: 'No browser can compile a real installable Android/iOS app directly — that needs Android Studio or Xcode. This instead builds a real starter project (using Capacitor, a standard tool for wrapping web apps as native apps) with your generated app already wired in, plus a step-by-step README for finishing the build with free tools outside the browser.',
       modeMobileHint: 'Downloads a project folder as .zip. See its README.md for the remaining steps (Node.js + Android Studio/Xcode, building, and publishing).',
@@ -947,6 +980,7 @@
       modeWebNote: 'Construye una app web instalable real: una página funcional, un manifiesto, caché sin conexión mediante un service worker e íconos de app — descarga el .zip y aloja los archivos en cualquier lugar por HTTPS (GitHub Pages, Netlify, Cloudflare Pages, tu propio dominio). Los visitantes pueden "Añadir a pantalla de inicio" para obtener un ícono tipo app.',
       modeWebHint: 'Descomprime y sube todos los archivos juntos a cualquier alojamiento estático por HTTPS — las PWA lo requieren. Nada aquí necesita un servidor más allá de un simple alojamiento de archivos.',
       modeUtilityNote: 'Construye un único archivo HTML autónomo — una pequeña herramienta funcional, sin instalación ni alojamiento necesarios. Solo abre el archivo, o alójalo donde quieras.',
+      phoneTryHint: "Escanea el código con tu teléfono o abre allí el enlace. La app se abre en el teléfono al instante; no se sube nada.", phoneSent: "App enviada. Pruébala en el teléfono.", phoneTryTitle: "Prueba mi app", phoneConnecting: "Conectando…",
       modeUtilityHint: 'Descarga un único archivo .html. Ábrelo directamente, o súbelo a cualquier lugar para compartirlo.',
       modeMobileNote: 'Ningún navegador puede compilar directamente una app real instalable para Android/iOS — eso requiere Android Studio o Xcode. En su lugar, esto construye un proyecto inicial real (usando Capacitor, una herramienta estándar para envolver apps web como apps nativas) con tu app generada ya integrada, más un README paso a paso para terminar la construcción con herramientas gratuitas fuera del navegador.',
       modeMobileHint: 'Descarga una carpeta de proyecto como .zip. Consulta su README.md para los pasos restantes (Node.js + Android Studio/Xcode, compilación y publicación).',
@@ -1015,6 +1049,7 @@
       modeWebNote: 'يبني تطبيق ويب حقيقيًا قابلاً للتثبيت: صفحة تعمل، بيان (manifest)، تخزين مؤقت دون اتصال عبر service worker، وأيقونات تطبيق — نزّل الـ .zip واستضف الملفات في أي مكان عبر HTTPS (GitHub Pages، Netlify، Cloudflare Pages، أو نطاقك الخاص). يمكن للزوار "إضافة إلى الشاشة الرئيسية" للحصول على أيقونة تشبه التطبيق.',
       modeWebHint: 'فك الضغط وارفع كل الملفات معًا إلى أي استضافة ثابتة عبر HTTPS — تطبيقات PWA تتطلب ذلك. لا شيء هنا يحتاج إلى خادم أكثر من استضافة ملفات عادية.',
       modeUtilityNote: 'يبني ملف HTML واحدًا مستقلاً بذاته — أداة صغيرة تعمل، بدون تثبيت أو استضافة مطلوبة. فقط افتح الملف، أو استضفه في أي مكان.',
+      phoneTryHint: "امسح الرمز بهاتفك أو افتح الرابط هناك. يفتح التطبيق على الهاتف فورًا — لا يُرفع شيء.", phoneSent: "أُرسل التطبيق. جرّبه على الهاتف.", phoneTryTitle: "جرّب تطبيقي", phoneConnecting: "جارٍ الاتصال…",
       modeUtilityHint: 'ينزّل ملف .html واحدًا. افتحه مباشرة، أو ارفعه إلى أي مكان لمشاركته.',
       modeMobileNote: 'لا يمكن لأي متصفح تجميع تطبيق Android/iOS حقيقي قابل للتثبيت مباشرة — يتطلب ذلك Android Studio أو Xcode. بدلاً من ذلك، يبني هذا مشروع بداية حقيقي (باستخدام Capacitor، أداة قياسية لتغليف تطبيقات الويب كتطبيقات أصلية) مع تطبيقك الذي تم إنشاؤه متصلاً بالفعل، بالإضافة إلى README خطوة بخطوة لإنهاء البناء بأدوات مجانية خارج المتصفح.',
       modeMobileHint: 'ينزّل مجلد مشروع كـ .zip. راجع ملف README.md الخاص به للخطوات المتبقية (Node.js + Android Studio/Xcode، البناء، والنشر).',
@@ -1083,6 +1118,7 @@
       modeWebNote: '构建一个真正可安装的网页应用：一个可运行的页面、一个清单文件、通过 service worker 实现的离线缓存，以及应用图标——下载 .zip 并通过 HTTPS 将文件托管在任何地方（GitHub Pages、Netlify、Cloudflare Pages 或你自己的域名）。访客可以"添加到主屏幕"获得类似应用的图标。',
       modeWebHint: '解压并将所有文件一起上传到任何通过 HTTPS 提供服务的静态托管——PWA 需要这样做。这里的一切都只需要普通的文件托管，无需服务器。',
       modeUtilityNote: '构建一个独立的 HTML 文件——一个可运行的小工具，无需安装或托管。只需打开文件，或将其托管在任何地方。',
+      phoneTryHint: "用手机扫码，或在手机上打开链接。应用会立即在手机上打开——不会上传任何内容。", phoneSent: "应用已发送，在手机上试试吧。", phoneTryTitle: "试试我的应用", phoneConnecting: "正在连接…",
       modeUtilityHint: '下载一个单独的 .html 文件。直接打开它，或上传到任何地方进行分享。',
       modeMobileNote: '没有浏览器可以直接编译真正可安装的 Android/iOS 应用——那需要 Android Studio 或 Xcode。因此，这会构建一个真正的起始项目（使用 Capacitor，一种将网页应用封装为原生应用的标准工具），已经接入你生成的应用，外加一份逐步说明的 README，用于在浏览器之外使用免费工具完成构建。',
       modeMobileHint: '以 .zip 形式下载一个项目文件夹。查看其 README.md 了解剩余步骤（Node.js + Android Studio/Xcode、构建和发布）。',
@@ -1151,6 +1187,7 @@
       modeWebNote: 'Inajenga programu halisi ya wavuti inayowekwa: ukurasa unaofanya kazi, manifest, hifadhi ya nje ya mtandao kupitia service worker, na alama za programu — pakua .zip na uhifadhi faili popote kupitia HTTPS (GitHub Pages, Netlify, Cloudflare Pages, kikoa chako mwenyewe). Wageni wanaweza "Ongeza kwenye Skrini ya Nyumbani" kupata alama kama ya programu.',
       modeWebHint: 'Fungua na upakie faili zote pamoja kwenye mwenyeji wowote tuli kupitia HTTPS — PWA zinahitaji hilo. Hakuna kitu hapa kinachohitaji seva zaidi ya uhifadhi wa kawaida wa faili.',
       modeUtilityNote: 'Inajenga faili moja ya HTML inayojitegemea — chombo kidogo kinachofanya kazi, hakuna usakinishaji au uhifadhi unaohitajika. Fungua tu faili, au uihifadhi popote.',
+      phoneTryHint: "Changanua msimbo kwa simu yako, au fungua kiungo huko. Programu inafunguka kwenye simu mara moja — hakuna kinachopakiwa.", phoneSent: "Programu imetumwa. Ijaribu kwenye simu.", phoneTryTitle: "Jaribu programu yangu", phoneConnecting: "Inaunganisha…",
       modeUtilityHint: 'Inapakua faili moja ya .html. Ifungue moja kwa moja, au uipakie popote kuishiriki.',
       modeMobileNote: 'Hakuna kivinjari kinachoweza kukusanya programu halisi inayowekwa ya Android/iOS moja kwa moja — hilo linahitaji Android Studio au Xcode. Badala yake, hii inajenga mradi halisi wa mwanzo (kwa kutumia Capacitor, chombo cha kawaida cha kufunga programu za wavuti kama programu asili) na programu yako iliyotengenezwa tayari imeunganishwa, pamoja na README ya hatua kwa hatua ya kumaliza ujenzi kwa vifaa vya bure nje ya kivinjari.',
       modeMobileHint: 'Inapakua folda ya mradi kama .zip. Angalia README.md yake kwa hatua zilizobaki (Node.js + Android Studio/Xcode, kujenga, na kuchapisha).',
@@ -1219,6 +1256,7 @@
       modeWebNote: "Bygger en riktig installerbar webbapp: en fungerande sida, ett manifest, offlinecache via en service worker och appikoner — ladda ner .zip-filen och lägg filerna var som helst via HTTPS (GitHub Pages, Netlify, Cloudflare Pages, din egen domän). Besökare kan välja \"Lägg till på hemskärmen\" för en appliknande ikon.",
       modeWebHint: "Packa upp och ladda upp alla filer tillsammans till valfri statisk webbhotell via HTTPS — PWA:er kräver det. Inget här behöver någon server utöver vanlig filhosting.",
       modeUtilityNote: "Bygger en fristående HTML-fil — ett fungerande litet verktyg, ingen installation och ingen hosting krävs. Öppna bara filen, eller lägg upp den var som helst.",
+      phoneTryHint: "Skanna koden med telefonen eller öppna länken där. Appen öppnas direkt i telefonen — inget laddas upp.", phoneSent: "Appen är skickad. Prova den i telefonen.", phoneTryTitle: "Prova min app", phoneConnecting: "Ansluter…",
       modeUtilityHint: "Laddar ner en enda .html-fil. Öppna den direkt, eller ladda upp den var som helst för att dela den.",
       modeMobileNote: "Ingen webbläsare kan kompilera en riktig installerbar Android/iOS-app direkt — det kräver Android Studio eller Xcode. I stället byggs ett riktigt startprojekt (med Capacitor, ett standardverktyg för att paketera webbappar som native-appar) med din genererade app redan inkopplad, plus en steg-för-steg-README för att slutföra bygget med gratisverktyg utanför webbläsaren.",
       modeMobileHint: "Laddar ner en projektmapp som .zip. Se dess README.md för de återstående stegen (Node.js + Android Studio/Xcode, bygga och publicera).",
@@ -1287,6 +1325,7 @@
       modeWebNote: "Erstellt eine echte installierbare Web-App: eine funktionierende Seite, ein Manifest, Offline-Caching über einen Service Worker und App-Symbole — lade die .zip herunter und hoste die Dateien irgendwo über HTTPS (GitHub Pages, Netlify, Cloudflare Pages, deine eigene Domain). Besucher können sie mit \"Zum Startbildschirm hinzufügen\" wie eine App ablegen.",
       modeWebHint: "Entpacke alle Dateien und lade sie zusammen auf einen beliebigen statischen Host mit HTTPS hoch — PWAs setzen das voraus. Mehr als einfaches Datei-Hosting wird nicht benötigt.",
       modeUtilityNote: "Erstellt eine einzige, eigenständige HTML-Datei — ein funktionierendes kleines Werkzeug, ohne Installation und ohne Hosting. Öffne einfach die Datei oder hoste sie irgendwo.",
+      phoneTryHint: "Scanne den Code mit dem Handy oder öffne dort den Link. Die App öffnet sich sofort auf dem Handy — nichts wird hochgeladen.", phoneSent: "App gesendet. Probiere sie auf dem Handy aus.", phoneTryTitle: "Meine App ausprobieren", phoneConnecting: "Verbinde…",
       modeUtilityHint: "Lädt eine einzelne .html-Datei herunter. Öffne sie direkt oder lade sie irgendwo hoch, um sie zu teilen.",
       modeMobileNote: "Kein Browser kann direkt eine echte installierbare Android-/iOS-App kompilieren — dafür braucht man Android Studio oder Xcode. Stattdessen wird hier ein echtes Starterprojekt erstellt (mit Capacitor, einem Standardwerkzeug, um Web-Apps als native Apps zu verpacken), in das deine erzeugte App bereits eingebunden ist, plus eine Schritt-für-Schritt-README, um den Build mit kostenlosen Werkzeugen außerhalb des Browsers abzuschließen.",
       modeMobileHint: "Lädt einen Projektordner als .zip herunter. Die übrigen Schritte stehen in der README.md (Node.js + Android Studio/Xcode, Build und Veröffentlichung).",
@@ -1355,6 +1394,7 @@
       modeWebNote: "Cria um app web instalável de verdade: uma página funcional, um manifesto, cache offline por service worker e ícones do app — baixe o .zip e hospede os arquivos em qualquer lugar com HTTPS (GitHub Pages, Netlify, Cloudflare Pages, seu próprio domínio). Os visitantes podem usar \"Adicionar à tela inicial\" para ter um ícone como de app.",
       modeWebHint: "Descompacte e envie todos os arquivos juntos para qualquer hospedagem estática com HTTPS — os PWAs exigem isso. Nada aqui precisa de servidor além de uma hospedagem simples de arquivos.",
       modeUtilityNote: "Cria um único arquivo HTML independente — uma pequena ferramenta funcional, sem instalação nem hospedagem. Basta abrir o arquivo ou hospedá-lo onde quiser.",
+      phoneTryHint: "Escaneie o código com o celular ou abra o link nele. O app abre no celular na hora — nada é enviado para servidores.", phoneSent: "App enviado. Teste no celular.", phoneTryTitle: "Teste meu app", phoneConnecting: "Conectando…",
       modeUtilityHint: "Baixa um único arquivo .html. Abra-o diretamente ou envie-o para qualquer lugar para compartilhar.",
       modeMobileNote: "Nenhum navegador consegue compilar diretamente um app Android/iOS instalável de verdade — isso exige Android Studio ou Xcode. Em vez disso, aqui é criado um projeto inicial real (com Capacitor, uma ferramenta padrão para empacotar apps web como apps nativos) com o app gerado já integrado, mais um README passo a passo para concluir a compilação com ferramentas gratuitas fora do navegador.",
       modeMobileHint: "Baixa uma pasta de projeto em .zip. Veja o README.md para os passos restantes (Node.js + Android Studio/Xcode, compilação e publicação).",
@@ -1423,6 +1463,7 @@
       modeWebNote: "Crée une véritable application web installable : une page fonctionnelle, un manifeste, une mise en cache hors ligne via un service worker et des icônes d'application — téléchargez le .zip et hébergez les fichiers n'importe où en HTTPS (GitHub Pages, Netlify, Cloudflare Pages, votre propre domaine). Les visiteurs peuvent faire \"Ajouter à l'écran d'accueil\" pour obtenir une icône comme une application.",
       modeWebHint: "Décompressez et téléversez tous les fichiers ensemble sur n'importe quel hébergeur statique en HTTPS — les PWA l'exigent. Rien ici ne nécessite de serveur au-delà d'un simple hébergement de fichiers.",
       modeUtilityNote: "Crée un seul fichier HTML autonome — un petit outil fonctionnel, sans installation ni hébergement. Ouvrez simplement le fichier ou hébergez-le où vous voulez.",
+      phoneTryHint: "Scannez le code avec votre téléphone ou ouvrez-y le lien. L’app s’ouvre aussitôt sur le téléphone — rien n’est envoyé en ligne.", phoneSent: "App envoyée. Essayez-la sur le téléphone.", phoneTryTitle: "Essayez mon app", phoneConnecting: "Connexion…",
       modeUtilityHint: "Télécharge un seul fichier .html. Ouvrez-le directement ou mettez-le en ligne n'importe où pour le partager.",
       modeMobileNote: "Aucun navigateur ne peut compiler directement une véritable application Android/iOS installable — il faut Android Studio ou Xcode. Ici, on crée plutôt un vrai projet de démarrage (avec Capacitor, un outil standard pour transformer des applications web en applications natives) dans lequel votre application générée est déjà intégrée, plus un README pas à pas pour terminer la compilation avec des outils gratuits en dehors du navigateur.",
       modeMobileHint: "Télécharge un dossier de projet en .zip. Consultez son README.md pour les étapes restantes (Node.js + Android Studio/Xcode, compilation et publication).",

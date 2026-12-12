@@ -71,6 +71,7 @@
           return plain(fn.call(lookup(parts.slice(0, -1).join('.'))));
         }
         if (m.op === 'record') return record(a);
+        if (m.op === 'snap') { var cv = (window.cartoonController && window.cartoonController.getCanvas && window.cartoonController.getCanvas()) || document.querySelector('canvas'); return cv ? cv.toDataURL('image/jpeg', 0.85) : null; }
         throw new Error('Unknown request');
       }).then(function (result) {
         window.parent.postMessage({ __migaSandbox: 2, id: m.id, result: result }, '*');

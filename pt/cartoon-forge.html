@@ -78,7 +78,7 @@
     <div class="screen"><div class="empty" id="empty"><strong>Your cartoon will appear here.</strong>Describe the story and click Generate cartoon.</div><iframe id="preview" title="Generated cartoon preview" sandbox="allow-scripts allow-modals" allow="autoplay" style="display:none"></iframe></div>
     <div class="actions"><button class="action" id="replayBtn" disabled>Replay</button><button class="action" id="recordBtn" disabled>Record WebM</button><button class="action" id="shareBtn" disabled>Share video</button><button class="action" id="saveVideoBtn" disabled>Download video</button><button class="action" id="downloadBtn" disabled>Download HTML</button><button class="action" id="sourceBtn" disabled>View source</button></div>
     <style>.cf-music{align-items:center;margin-top:6px}.cf-music a{font-size:12.5px;color:#6fd1e0}.cf-music input[type=range]{width:100px}</style>
-    <div class="actions cf-music"><label class="action" title="Background music plays with the cartoon and goes into the recorded video">🎵 <span id="musicName">Add music</span><input type="file" id="musicInput" accept="audio/*" hidden></label><input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.6" aria-label="Music volume" title="Music volume" hidden><button class="action" id="musicOff" hidden>✕ Remove music</button><a href="/pt/music-forge.html" title="Make free music in Music Forge, then Use it in → Cartoon Forge">Make free music ↗</a></div>
+    <div class="actions cf-music"><label class="action" title="Background music plays with the cartoon and goes into the recorded video">🎵 <span id="musicName">Add music</span><input type="file" id="musicInput" accept="audio/*" hidden></label><input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.6" aria-label="Music volume" title="Music volume" hidden><button class="action" id="musicOff" hidden>✕ Remove music</button><button class="action" id="comicBtn" type="button" title="Six pictures from the cartoon on one page, to print">🖨 Comic strip</button><button class="action" id="voiceBtn" type="button" title="The cartoon plays while you speak: do the voices of the characters, or tell the story">🎙 Record my voices</button><button class="action" id="voiceOff" type="button" hidden>✕ Remove my voices</button><a href="/pt/music-forge.html" title="Make free music in Music Forge, then Use it in → Cartoon Forge">Make free music ↗</a></div><p class="hint" id="voiceNote" hidden style="margin:4px 0 0"></p>
     <div class="share-panel" id="sharePanel"><div class="share-title">Publish your cartoon</div><p class="share-copy" id="shareCopy">Record the cartoon first. Then share the video through your phone or open a channel's upload page.</p><div class="share-links"><a class="share-link" href="https://studio.youtube.com/channel/UC/videos/upload" target="_blank" rel="noopener">YouTube Studio</a><a class="share-link" href="https://www.facebook.com/reels/create/" target="_blank" rel="noopener">Facebook Reels</a><a class="share-link" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a><a class="share-link" href="https://www.tiktok.com/upload" target="_blank" rel="noopener">TikTok</a><a class="share-link" href="https://x.com/compose/post" target="_blank" rel="noopener">X</a></div><div class="social-fields"><label>Suggested title<input id="socialTitle" type="text"></label><label>Description<textarea id="socialDescription"></textarea></label><label>Hashtags<input id="socialTags" type="text"></label></div><button class="action copy-social" id="copySocialBtn" type="button">Copy title, description & hashtags</button></div>
     <div class="refine"><label for="refine">Refine this cartoon</label><textarea id="refine" placeholder="Example: Make the dragon blue, slow down the final scene, and add a bigger celebration."></textarea><button class="primary" id="refineBtn" disabled style="margin-top:8px">Apply change</button></div>
     <textarea class="source" id="source" readonly></textarea>
@@ -137,6 +137,15 @@
   generateBtn.onclick=async()=>{clearError();if(!$('brief').value.trim()){fail('Describe the cartoon you want.');return}generateBtn.disabled=true;generateBtn.textContent='Animating…';status.textContent='CARTOON FORGE — WRITING THE STORY…';const started=Date.now(),progress=setInterval(()=>{const seconds=Math.floor((Date.now()-started)/1000);status.textContent=seconds<25?'CARTOON FORGE — WRITING THE STORY…':seconds<60?'CARTOON FORGE — DRAWING SCENES…':'CARTOON FORGE — FINISHING THE ANIMATION… ('+seconds+'s)'},1000);try{show(await callAI(systemPrompt(),requestText()))}catch(e){fail(e.message||String(e));status.textContent='CARTOON FORGE — GENERATION FAILED'}finally{clearInterval(progress);generateBtn.disabled=false;generateBtn.textContent='Generate cartoon'}};
   packBtn.onclick=async()=>{clearError();if(!$('brief').value.trim()){fail('Describe the cartoon you want.');return}const formats=['landscape 16:9','portrait 9:16','square 1:1'],original=$('format').value;packBtn.disabled=true;generateBtn.disabled=true;try{for(let i=0;i<formats.length;i++){$('format').value=formats[i];status.textContent='CARTOON FORGE — GENERATING FORMAT '+(i+1)+' OF 3…';show(await callAI(systemPrompt(),requestText()))}status.textContent='CARTOON FORGE — 3-FORMAT PACK READY'}catch(e){fail(e.message||String(e));status.textContent='CARTOON FORGE — FORMAT PACK STOPPED'}finally{if(!versions[$('format').value]&&versions[original]){$('format').value=original;show(versions[original],false)}packBtn.disabled=false;generateBtn.disabled=false}};
   refineBtn.onclick=async()=>{clearError();const instruction=$('refine').value.trim();if(!currentHtml||!instruction){fail(!currentHtml?'Generate a cartoon first.':'Describe the change you want.');return}refineBtn.disabled=true;refineBtn.textContent='Applying…';status.textContent='CARTOON FORGE — APPLYING CHANGE…';try{const prompt='Here is the current complete HTML cartoon:\n\n'+currentHtml+'\n\nCHANGE REQUEST:\n'+instruction+'\n\nReturn the entire updated HTML document only. Preserve all working features and window.cartoonController.';show(await callAI(systemPrompt(),prompt))}catch(e){fail(e.message||String(e));status.textContent='CARTOON FORGE — CHANGE FAILED'}finally{refineBtn.disabled=false;refineBtn.textContent='Apply change'}};
+  /* Comic strip: replay the cartoon and take six pictures from it, then open a page to print. Pictures come
+     from the sandboxed cartoon, so only real JPEG data URLs are used. */
+  $('comicBtn').onclick=async()=>{if(!currentHtml)return fail('Make a cartoon first.');const btn=$('comicBtn');btn.disabled=true;const secs=Number($('duration').value)||20,shots=[];
+    try{await MigaSandbox.call(preview,'call',{name:'cartoonController.replay'}).catch(()=>{});for(let i=0;i<6;i++){btn.textContent='🖨 '+(i+1)+'/6';await new Promise(r=>setTimeout(r,(i?secs/6:secs/12)*1000));const d=await MigaSandbox.call(preview,'snap',{}).catch(()=>null);if(typeof d==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d))shots.push(d)}
+      if(shots.length<2)throw new Error('Could not take pictures from this cartoon. Try Generate again.');
+      const title=($('brief').value.trim().split(/[.!?\n]/)[0]||'My cartoon').slice(0,80).replace(/[<&]/g,'');
+      const w=window.open('','_blank');if(!w)throw new Error('Allow pop-ups to open the comic strip.');
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>body{font-family:Comic Sans MS,Chalkboard SE,system-ui,sans-serif;margin:16px}h1{text-align:center;margin:0 0 12px}.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g div{border:4px solid #000;border-radius:6px;overflow:hidden;position:relative}.g img{width:100%;display:block}.g span{position:absolute;left:6px;top:6px;background:#fff;border:2px solid #000;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-weight:700}.cap{min-height:34px;border-top:3px solid #000;padding:4px 6px;font-size:14px;color:#888}@media print{button{display:none}}</style></head><body><button onclick="print()">🖨 Print</button><h1 contenteditable>'+title+'</h1><div class="g">'+shots.map((d,i)=>'<div><span>'+(i+1)+'</span><img src="'+d+'" alt=""><div class="cap" contenteditable>Write here…</div></div>').join('')+'</div></body></html>');w.document.close()}
+    catch(e){fail(e.message)}finally{btn.disabled=false;btn.textContent='🖨 Comic strip'}};
   $('replayBtn').onclick=()=>{window.cfMusic&&cfMusic.start();MigaSandbox.call(preview,'call',{name:'cartoonController.replay'}).catch(()=>{preview.srcdoc=MigaSandbox.prepare(currentHtml)})};
   $('downloadBtn').onclick=()=>{const blob=new Blob([currentHtml],{type:'text/html'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='migabuilder-cartoon.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
   $('sourceBtn').onclick=()=>{const visible=source.style.display==='block';source.style.display=visible?'none':'block';$('sourceBtn').textContent=visible?'View source':'Hide source'};
@@ -166,13 +175,44 @@
     const src = ctx.createMediaElementSource(bgm); gain = ctx.createGain(); gain.gain.value = +$('musicVol').value;
     src.connect(gain); gain.connect(ctx.destination);
   }
+  /* Your own voices: recorded from the microphone while the cartoon plays, then mixed with the music
+     into one sound track for the video. */
+  let voice = null, voiceEl = new Audio();
+  async function mixed() {
+    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext, dec = new (window.AudioContext || window.webkitAudioContext)();
+    const v = await dec.decodeAudioData(await voice.arrayBuffer()), m = url ? await dec.decodeAudioData(await (await fetch(url)).arrayBuffer()) : null;
+    const len = Math.max(v.duration, (Number(document.getElementById('duration').value) || 20)), rate = 44100, off = new AC(2, Math.ceil(len * rate), rate);
+    const vs = off.createBufferSource(); vs.buffer = v; const vg = off.createGain(); vg.gain.value = 1.4; vs.connect(vg); vg.connect(off.destination); vs.start(0);
+    if (m) { const ms = off.createBufferSource(); ms.buffer = m; ms.loop = true; const mg = off.createGain(); mg.gain.value = +$('musicVol').value * 0.6; ms.connect(mg); mg.connect(off.destination); ms.start(0); }
+    const out = await off.startRendering(); dec.close();
+    const n = out.length, buf = new DataView(new ArrayBuffer(44 + n * 4)), w = (o, t) => { for (let i = 0; i < t.length; i++) buf.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); buf.setUint32(4, 36 + n * 4, true); w(8, 'WAVE'); w(12, 'fmt '); buf.setUint32(16, 16, true); buf.setUint16(20, 1, true); buf.setUint16(22, 2, true); buf.setUint32(24, rate, true); buf.setUint32(28, rate * 4, true); buf.setUint16(32, 4, true); buf.setUint16(34, 16, true); w(36, 'data'); buf.setUint32(40, n * 4, true);
+    const L = out.getChannelData(0), R = out.getChannelData(1); for (let i = 0; i < n; i++) { buf.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true); buf.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true); }
+    return new Blob([buf], { type: 'audio/wav' });
+  }
   window.cfMusic = {
-    has: () => !!url,
-    start() { if (!url) return; route(); if (ctx.state === 'suspended') ctx.resume(); bgm.currentTime = 0; bgm.play().catch(() => {}); },
-    stop() { bgm.pause(); },
-    blob: () => fetch(url).then(r => r.blob()),
-    volume: () => +$('musicVol').value
+    has: () => !!url || !!voice,
+    start() { if (voice) { voiceEl.currentTime = 0; voiceEl.play().catch(() => {}); } if (!url) return; route(); if (ctx.state === 'suspended') ctx.resume(); bgm.currentTime = 0; bgm.play().catch(() => {}); },
+    stop() { bgm.pause(); voiceEl.pause(); },
+    blob: () => voice ? mixed() : fetch(url).then(r => r.blob()),
+    volume: () => voice ? 1 : +$('musicVol').value
   };
+  let recVoice = null;
+  $('voiceBtn').addEventListener('click', async () => {
+    const note = $('voiceNote'); note.hidden = false;
+    if (recVoice) { recVoice.stop(); return; }
+    if ($('replayBtn').disabled) { note.textContent = 'Make a cartoon first.'; return; }
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { note.textContent = 'The microphone is blocked. Allow it in the browser and try again.'; return; }
+    const parts = []; recVoice = new MediaRecorder(stream); recVoice.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+    recVoice.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearTimeout(recVoice._t); recVoice = null; voice = new Blob(parts, { type: parts[0] ? parts[0].type : 'audio/webm' }); voiceEl.src = URL.createObjectURL(voice);
+      $('voiceBtn').textContent = '🎙 Record my voices again'; $('voiceOff').hidden = false; note.textContent = '✓ Your voices are saved. Press Replay to hear them, or Record WebM to make the video with them.'; window.cfMusic.stop(); };
+    window.cfMusic.stop(); if (url) { route(); bgm.currentTime = 0; bgm.play().catch(() => {}); }
+    $('replayBtn').click(); voiceEl.pause(); bgm.pause(); if (url) { bgm.currentTime = 0; bgm.play().catch(() => {}); }
+    recVoice.start(250); $('voiceBtn').textContent = '⏹ Stop recording';
+    note.textContent = 'Recording… speak while the cartoon plays. Wear headphones so the music is not recorded twice.';
+    recVoice._t = setTimeout(() => recVoice && recVoice.stop(), ((Number($('duration').value) || 20) + 2) * 1000);
+  });
+  $('voiceOff').onclick = () => { voice = null; voiceEl.removeAttribute('src'); $('voiceOff').hidden = true; $('voiceBtn').textContent = '🎙 Record my voices'; $('voiceNote').hidden = true; };
   $('musicInput').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
     if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); bgm.src = url;

@@ -151,3 +151,8 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+I18N.phrases({
+  "🥁 Change photos on the beat": { es: "🥁 Cambiar las fotos al ritmo", ar: "🥁 بدّل الصور مع الإيقاع", zh: "🥁 照片随节拍切换", sw: "🥁 Badilisha picha kwa mdundo", sv: "🥁 Byt bilder i takt", de: "🥁 Fotos im Takt wechseln", pt: "🥁 Trocar as fotos na batida", fr: "🥁 Changer les photos en rythme" },
+  "Finds the tempo of your music and makes every photo last a whole number of bars, so the cuts land on the beat.": { es: "Encuentra el tempo de tu música y hace que cada foto dure un número exacto de compases, para que los cortes caigan en el ritmo.", ar: "يجد إيقاع موسيقاك ويجعل كل صورة تدوم عددًا كاملًا من المقاييس، فتقع القطعات على الإيقاع.", zh: "找出音乐的节奏，让每张照片持续整数个小节，使切换正好落在节拍上。", sw: "Inapata kasi ya muziki wako na kufanya kila picha idumu idadi kamili ya mizani, ili mikato ilingane na mdundo.", sv: "Hittar tempot i din musik och låter varje bild vara ett helt antal takter, så att klippen hamnar i takt.", de: "Findet das Tempo deiner Musik und lässt jedes Foto eine ganze Zahl von Takten dauern, damit die Schnitte auf dem Beat liegen.", pt: "Encontra o andamento da sua música e faz cada foto durar um número inteiro de compassos, para os cortes caírem na batida.", fr: "Trouve le tempo de votre musique et fait durer chaque photo un nombre entier de mesures, pour que les coupes tombent sur le temps." }
+});

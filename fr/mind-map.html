@@ -285,7 +285,9 @@ board.addEventListener('dblclick',e=>{if(editing)return;const h=hit(e);if(h&&h.t
 // ---------- templates, outlines and AI ----------
 function fromTree(t){S={nodes:[],links:[],strokes:[]};const r=addNode({text:t.title||'Main idea',shape:'root',color:COLORS[0]});
   const walk=(p,list)=>(list||[]).forEach(c=>{const n=addChild(p,c.title);walk(n,c.children)});walk(r,t.children);arrange(r);sel={type:'node',id:r.id};render();fit()}
-function parseOutline(text){const rows=text.split('\n').map(l=>l.replace(/\t/g,'    ')).filter(l=>l.trim()).map(l=>({d:l.match(/^\s*/)[0].length,t:l.trim().replace(/^([-*+•]|\d+[.)])\s+/,'').replace(/^#+\s*/,'')}));
+/* Markdown works too: "# Title", "## Branch" and the list items under a heading become its children. */
+function parseOutline(text){let hd=0;const rows=text.replace(/```[\s\S]*?```/g,'').split('\n').map(l=>l.replace(/\t/g,'    ')).filter(l=>l.trim()&&!/^\s*(-{3,}|\*{3,}|\|)/.test(l)).map(l=>{const h=/^\s*(#{1,6})\s+/.exec(l);if(h){hd=h[1].length;return{d:(hd-1)*100,t:l.trim().replace(/^#+\s*/,'')}}
+  return{d:(hd?hd*100-99:0)+l.match(/^\s*/)[0].length,t:l.trim().replace(/^([-*+•]|\d+[.)])\s+/,'').replace(/^\[[ xX]\]\s+/,'').replace(/\*\*|__|`/g,'')}});
   if(!rows.length)return null;const top={title:rows[0].t,children:[]},stack=[{d:-1,n:top}];
   if(rows.slice(1).every(r=>r.d===rows[0].d))rows.slice(1).forEach(r=>r.d=rows[0].d+1);
   for(const r of rows.slice(1)){while(stack.length>1&&stack[stack.length-1].d>=r.d)stack.pop();const n={title:r.t,children:[]};stack[stack.length-1].n.children.push(n);stack.push({d:r.d,n})}return top}

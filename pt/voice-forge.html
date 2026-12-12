@@ -59,6 +59,7 @@ audio{width:100%;margin:8px 0}
   <div class="grid">
     <div class="field"><label for="lang">Language</label><select id="lang"><option>Loading voices…</option></select></div>
     <div class="field"><label for="voice">Voice</label><select id="voice"></select><div class="voiceinfo" id="voiceInfo"></div></div>
+    <div class="field"><label for="voice2">Second voice — for lines that start with <b>B:</b></label><select id="voice2"></select><div class="voiceinfo">Write a dialogue with <b>A:</b> and <b>B:</b> at the start of the lines to hear two people talking.</div></div>
     <div class="field"><label for="pause">Pause between paragraphs</label><select id="pause"><option value="0.25">Short</option><option value="0.6" selected>Normal</option><option value="1.2">Long</option></select></div>
   </div>
   <div class="actions"><button class="primary" id="speakBtn" disabled>🔊 Make the voice-over</button><button class="secondary" id="previewBtn" disabled>▶ Hear a sample</button><button class="secondary hidden" id="stopBtn">Stop</button></div>
@@ -155,7 +156,7 @@ async function loadLib(){
 function fillVoices(){
   const code=$('lang').value,vs=voiceList.filter(v=>v.language.code===code);
   const rank={medium:0,high:1,low:2,x_low:3};vs.sort((a,b)=>(rank[a.quality]-rank[b.quality])||a.name.localeCompare(b.name));
-  $('voice').innerHTML=vs.map(v=>'<option value="'+esc(v.key)+'">'+esc(v.name.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()))+' — '+(QUALITY[v.quality]||v.quality)+' · '+mb(sizeOf(v))+'</option>').join('');
+  const opts=vs.map(v=>'<option value="'+esc(v.key)+'">'+esc(v.name.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()))+' — '+(QUALITY[v.quality]||v.quality)+' · '+mb(sizeOf(v))+'</option>').join('');$('voice').innerHTML=opts;$('voice2').innerHTML=opts;if(vs[1])$('voice2').value=vs[1].key;
   const sv=store.get('voiceForgeVoice');if(sv&&vs.some(v=>v.key===sv))$('voice').value=sv;
   store.set('voiceForgeLang',code);voiceInfo();
 }
@@ -185,14 +186,21 @@ function wavOf(pcm,rate){const v=new DataView(new ArrayBuffer(44+pcm.length*2)),
 
 async function speak(text,isSample){
   if(busy)return;const id=$('voice').value;if(!tts||!id)return;
-  const paras=text.split(/\n\s*\n/).map(p=>p.replace(/\s+/g,' ').trim()).filter(Boolean);
+  /* A dialogue (lines starting with A: and B:) is read in two voices, one line after another. */
+  const dialog=/^\s*[AB]\s*:/im.test(text)&&!isSample;
+  let paras,who=[];
+  if(dialog){paras=[];let cur='A';text.split('\n').forEach(l=>{const m=/^\s*([AB])\s*:\s*(.*)$/i.exec(l);if(m){cur=m[1].toUpperCase();if(m[2].trim()){paras.push(m[2].trim());who.push(cur)}}else if(l.trim()){if(who[who.length-1]===cur&&paras.length)paras[paras.length-1]+=' '+l.trim();else{paras.push(l.trim());who.push(cur)}}})}
+  else paras=text.split(/\n\s*\n/).map(p=>p.replace(/\s+/g,' ').trim()).filter(Boolean);
   if(!paras.length){$('script').focus();progress(true,0,'Type or paste a script first.');return}
   busy=true;stopFlag=false;$('speakBtn').disabled=$('previewBtn').disabled=true;$('stopBtn').classList.remove('hidden');
-  try{const s=await session(id),parts=[];let rate=22050;const t0=performance.now();
+  try{const s=await session(id),s2=dialog?await session($('voice2').value||id):s,parts=[];let rate=0;const t0=performance.now();
     for(let i=0;i<paras.length;i++){if(stopFlag)throw new Error('Stopped.');
       progress(true,i/paras.length,'Speaking paragraph '+(i+1)+' of '+paras.length+'…');await new Promise(r=>setTimeout(r,20));
-      const r=await pcmOf(await s.predict(paras[i]));rate=r.rate;parts.push(r.pcm);
-      if(i<paras.length-1)parts.push(new Float32Array(Math.round(rate*+$('pause').value)))}
+      const r=await pcmOf(await (who[i]==='B'?s2:s).predict(paras[i]));if(!rate)rate=r.rate;
+      // two voices can have different sample rates: bring the second one to the first one's rate
+      let pcm=r.pcm;if(r.rate!==rate){const k=r.rate/rate,n=Math.floor(pcm.length/k),o=new Float32Array(n);for(let j=0;j<n;j++){const x=j*k,a=Math.floor(x),f=x-a;o[j]=pcm[a]*(1-f)+(pcm[a+1]||0)*f}pcm=o}
+      parts.push(pcm);
+      if(i<paras.length-1)parts.push(new Float32Array(Math.round(rate*(dialog?Math.min(0.5,+$('pause').value):+$('pause').value))))}
     const len=parts.reduce((n,p)=>n+p.length,0),pcm=new Float32Array(len);let o=0;parts.forEach(p=>{pcm.set(p,o);o+=p.length});
     lastPcm=pcm;lastRate=rate;if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(wavOf(pcm,rate));
     $('player').src=audioUrl;$('resultPanel').classList.remove('hidden');
