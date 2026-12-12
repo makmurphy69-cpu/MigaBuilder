@@ -53,6 +53,21 @@ async function downloadOf(page, action, timeout) {
   return { name: dl.suggestedFilename(), buf: fs.readFileSync(file) };
 }
 // Answer AI requests (Gemini proxy) with canned text chosen by the request.
+/* A stand-in for MigaBuilder's device-link service (cloudflare-worker/link-signal.js), so two pages
+   in one browser can connect through miga-link.js without the internet. */
+async function fakeLink(ctx) {
+  const box = new Map(), h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+  await ctx.addInitScript(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test'; });
+  await ctx.route('https://signal.test/**', async r => {
+    const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
+    if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+    if (m === 'PUT') { box.set(k, r.request().postData()); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
+    if (m === 'DELETE') { box.delete(k); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
+    if (!box.has(k) && u.searchParams.get('wait')) await new Promise(res => setTimeout(res, 400));
+    return box.has(k) ? r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: box.get(k) }) : r.fulfill({ status: 404, headers: h, body: '{}' });
+  });
+}
+
 async function fakeAi(ctx, answer) {
   await ctx.route(/migabuilder-gemini/, async route => {
     const body = JSON.parse(route.request().postData() || '{}');
@@ -1260,6 +1275,90 @@ test('meet-forge: raised hands join the speaker queue, the talk timer runs and t
   const lines = csv.buf.toString().trim().split('\n');
   expect(csv.name === 'speakers.csv' && lines.length === 2 && /^"Carla",1,60,/.test(lines[1]), 'the speakers CSV is wrong: ' + csv.buf.toString());
 }, { setup: ctx => ctx.route(/meet\.jit\.si\/external_api/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.JitsiMeetExternalAPI=function(){const me=this;window.fakeJitsi={listeners:{},chat:[]};me.addListener=(n,f)=>{window.fakeJitsi.listeners[n]=f};me.getParticipantsInfo=()=>[{participantId:"a1",displayName:"Ana"},{participantId:"b2",displayName:"Ben"}];me.executeCommand=(c,m)=>{if(c==="sendChatMessage")window.fakeJitsi.chat.push(m)};me.dispose=()=>{}}' })) });
+
+test('meet-forge: breakout rooms open with topics, share everyone out and the timer calls them back', 'meet-forge.html', async (page) => {
+  await page.fill('#displayName', 'Teacher');
+  await page.click('#newMeeting'); await page.waitForTimeout(300);
+  await page.click('#breakBtn');
+  await page.selectOption('#brRooms', '2'); await page.selectOption('#brMins', '3');
+  await page.fill('#brTopics', 'Party ideas\nBudget');
+  await page.click('#brStart');
+  await page.waitForFunction(() => window.MeetBreakout.running, null, { timeout: 5000 });
+  const rooms = await page.evaluate(() => Object.values(window.fakeJitsi.rooms).filter(r => !r.isMainRoom).map(r => r.name + ':' + Object.keys(r.participants).length));
+  expect(JSON.stringify(rooms) === '["Party ideas:2","Budget:1"]', 'the rooms or the sharing out are wrong: ' + JSON.stringify(rooms));
+  const left = await page.evaluate(() => window.MeetBreakout.running.left);
+  expect(left > 170 && left <= 180, 'the room timer should start at 3 minutes: ' + left);
+  await page.click('#brMore');
+  expect((await page.evaluate(() => window.MeetBreakout.running.left)) > 230, '+1 min did not add a minute');
+  await page.evaluate(() => window.MeetBreakout.callBack('back'));
+  const main = await page.evaluate(() => Object.keys(window.fakeJitsi.rooms.main.participants).length);
+  expect(main === 3 && !(await page.evaluate(() => window.MeetBreakout.running)), 'everyone should be back in the main room: ' + main);
+}, { setup: ctx => ctx.route(/meet\.jit\.si\/external_api/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.JitsiMeetExternalAPI=function(){const me=this;const F=window.fakeJitsi={listeners:{},cmds:[],rooms:{main:{id:"main",jid:"main@x",name:"Main",isMainRoom:true,participants:{a:{displayName:"Ana"},b:{displayName:"Ben"},c:{displayName:"Cy"}}}}};let k=0;me.addListener=(n,f)=>{F.listeners[n]=f};me.getParticipantsInfo=()=>[];me.listBreakoutRooms=()=>Promise.resolve(F.rooms);me.executeCommand=(c,a)=>{F.cmds.push([c,a]);if(c==="addBreakoutRoom"){k++;F.rooms["r"+k]={id:"r"+k,jid:"r"+k+"@x",name:a,isMainRoom:false,participants:{}}}if(c==="autoAssignToBreakoutRooms"){const ps=Object.entries(F.rooms.main.participants);F.rooms.main.participants={};const rs=Object.values(F.rooms).filter(r=>!r.isMainRoom);ps.forEach(([id,p],i)=>{rs[i%rs.length].participants[id]=p})}if(c==="closeBreakoutRoom"){const r=F.rooms[a];Object.assign(F.rooms.main.participants,r.participants);r.participants={}}if(c==="removeBreakoutRoom"){for(const key in F.rooms)if(F.rooms[key].jid===a)delete F.rooms[key]}};me.dispose=()=>{}}' })) });
+
+test('chess-forge: two devices play one game through a game link, with the clock and resign', 'chess-forge.html', async (page, ctx) => {
+  await page.click('[data-tab=play]');
+  await page.selectOption('#gOpp', 'link'); await page.selectOption('#gColor', 'w'); await page.selectOption('#gClock', '300+3');
+  await page.click('#newGame');
+  await page.waitForSelector('.mlink input');
+  const guest = await ctx.newPage(); await guest.goto(await page.inputValue('.mlink input'));
+  await page.waitForFunction(() => !window.ChessForge.game.waiting, null, { timeout: 20000 });
+  await guest.waitForFunction(() => window.ChessForge.game && window.ChessForge.game.remote, null, { timeout: 20000 });
+  expect(await guest.evaluate(() => window.ChessForge.game.user) === 'b', 'the guest should play black');
+  for (const [p, m] of [[page, 'e4'], [guest, 'e5'], [page, 'Qh5'], [guest, 'Nc6'], [page, 'Bc4'], [guest, 'Nf6'], [page, 'Qxf7']]) { await p.evaluate(m => window.ChessForge.move(m), m); await p.waitForTimeout(250); }
+  expect(/won by checkmate/.test(await page.textContent('#turnInfo')) && /opponent won/.test(await guest.textContent('#turnInfo')), 'both devices should see the checkmate: ' + await guest.textContent('#turnInfo'));
+  await guest.click('#againBtn'); await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.ChessForge.game.user) === 'b' && await guest.evaluate(() => window.ChessForge.game.user) === 'w', 'Play again should swap colours on both devices');
+  page.once('dialog', d => d.accept());
+  await page.click('#resignBtn'); await guest.waitForTimeout(400);
+  expect(/resigned — you win/.test(await guest.textContent('#turnInfo')), 'the guest should win when the host resigns');
+}, { setup: fakeLink });
+
+test('go-forge: two devices play through a game link and agree on the count', 'go-forge.html', async (page, ctx) => {
+  await page.click('[data-tab=play]');
+  await page.selectOption('#gOpp', 'link'); await page.selectOption('#gColor', '1');
+  await page.click('#newGame');
+  await page.waitForSelector('.mlink input');
+  const guest = await ctx.newPage(); await guest.goto(await page.inputValue('.mlink input'));
+  await page.waitForFunction(() => !window.__goForge.game.waiting, null, { timeout: 20000 });
+  await guest.waitForFunction(() => window.__goForge.game && window.__goForge.game.remote, null, { timeout: 20000 });
+  for (const [a, b] of [['C3', 'G7'], ['C4', 'G6'], ['C5', 'G5']]) { await page.evaluate(m => window.__goForge.playUser(m), a); await guest.waitForTimeout(250); await guest.evaluate(m => window.__goForge.playUser(m), b); await page.waitForTimeout(250); }
+  await page.click('#passBtn'); await guest.waitForTimeout(300); await guest.click('#passBtn');
+  await page.waitForFunction(() => window.__goForge.game.over, null, { timeout: 20000 }); await guest.waitForFunction(() => window.__goForge.game.over, null, { timeout: 20000 });
+  const [a, b] = [await page.evaluate(() => window.__goForge.game.result), await guest.evaluate(() => window.__goForge.game.result)];
+  expect(a && a === b, 'both devices should show the same result: ' + a + ' / ' + b);
+}, { setup: fakeLink });
+
+test('slide-forge: a phone remote moves the slides and shows the notes', 'slide-forge.html', async (page, ctx) => {
+  await page.evaluate(() => window.SlideForgeDeck.load('Bakery plan', [{ title: 'Why bread', bullets: ['Fresh'], notes: 'Ask who had toast today.' }, { title: 'Hours', bullets: ['6–14'], notes: '' }]));
+  await page.click('#presentBtn'); await page.click('#spvPhone');
+  await page.waitForSelector('.spv-phone .mlink input');
+  const phone = await ctx.newPage(); await phone.goto(await page.inputValue('.spv-phone .mlink input'));
+  await phone.waitForFunction(() => /^Slide 1/.test(document.getElementById('sprPos').textContent), null, { timeout: 20000 });
+  await phone.click('#sprNext'); await phone.waitForFunction(() => /^Slide 2/.test(document.getElementById('sprPos').textContent));
+  expect((await page.evaluate(() => window.SlidePresent.state.i)) === 1, 'the laptop did not move to slide 2');
+  expect(/Ask who had toast/.test(await phone.textContent('#sprMain')), 'the phone does not show the notes');
+  await phone.click('#sprPause'); await page.waitForTimeout(300);
+  expect(/Continue/.test(await page.textContent('#spvPause')), 'pause on the phone should pause the laptop');
+}, { setup: fakeLink });
+
+test('timer-forge: field event results rank the best attempts, add team points and print certificates', 'timer-forge.html', async (page) => {
+  await page.click('#mode-race');
+  await page.evaluate(() => { document.getElementById('fieldBox').open = true; document.getElementById('certBox').open = true; });
+  await page.fill('#fieldEvent', 'Long jump');
+  await page.fill('#fieldText', 'Anna [Red] 3.42 3.55 x\nBen [Blue] 3.10 3,61\nCarlos [Red] 2.95\nDina [Green] x x\nEli [Blue] 3.55');
+  await page.dispatchEvent('#fieldText', 'input');
+  const csv = await downloadOf(page, () => page.click('#fieldCsvBtn'));
+  const lines = csv.buf.toString().trim().split('\n');
+  expect(csv.name === 'timer-forge-field.csv' && lines[1] === '1,Ben,Blue,3.61,3.10 3,61'.replace('3.10 3,61', '"3.10 3,61"') && lines[2] === '2,Anna,Red,3.55,3.42 3.55 x' && lines[3] === '2,Eli,Blue,3.55,3.55' && lines[5] === ',Dina,Green,,x x', 'the field CSV is wrong: ' + lines.join(' / '));
+  await page.click('#fieldAddBtn');
+  const board = await downloadOf(page, () => page.click('#boardCsvBtn'));
+  expect(board.buf.toString().split('\n')[1] === '1,Blue,9,9' && board.buf.toString().split('\n')[2] === '2,Red,6,6', 'the field points are wrong: ' + board.buf.toString());
+  await page.fill('#certOrg', 'Hillside School'); await page.dispatchEvent('#certOrg', 'change');
+  const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('#fieldCertBtn')]);
+  await pop.waitForLoadState();
+  const certs = await pop.locator('.c').allInnerTexts();
+  expect(certs.length === 3 && /Gold — 1st place/.test(certs[0]) && /Ben/.test(certs[0]) && /Hillside School/i.test(certs[0]) && /Silver/.test(certs[2]) && /Eli/.test(certs[2]), 'the certificates are wrong: ' + certs.join(' // '));
+});
 
 test('slide-forge: rehearse mode paces the talk and the slide times download as CSV', 'slide-forge.html', async (page) => {
   await page.evaluate(() => window.SlideForgeDeck.load('Bakery plan', [{ title: 'Why bread', bullets: ['Fresh', 'Local flour'], notes: 'Ask who had toast today.' }, { title: 'Hours', bullets: ['6–14'], notes: '' }]));

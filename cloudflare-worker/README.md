@@ -59,6 +59,25 @@ tier is hitting that limit under real traffic, you can pool several keys
   `Gemini key ...abcd is invalid` (the key's last 4 characters) in the
   Worker's **Logs** tab; remove that key from the list when you can.
 
+# Device link relay (`link-signal.js`) — deploy steps
+
+Used by Screen Share Forge, Chess/Go Forge "play on another device" and Slide Forge's
+phone remote. It replaces `screenshare-signal.js` (below), which stored handshakes in KV:
+KV's free plan allows only 1,000 writes a day for the whole account and the visit counter
+uses most of them, so screen sharing failed with error 1101 once the day's writes were gone.
+This Worker uses a SQLite Durable Object instead, which has its own free allowance.
+
+Deployed as `migabuilder-link` → `https://migabuilder-link.makmurphy69.workers.dev`.
+
+1. **Workers & Pages → Create → Create Worker**, name it `migabuilder-link`, Deploy.
+2. **Edit code**: paste `link-signal.js`, Deploy.
+3. **Settings → Bindings → Add → Durable Object**: variable name `LINK`, class `LinkBox`
+   (the dashboard adds the SQLite migration for you).
+4. The pages already point at the URL above; change `SIGNAL_URL` in `miga-link.js` and
+   `screen-forge.html` if your URL differs.
+
+The old `migabuilder-screenshare` Worker is no longer used by any page and can be deleted.
+
 # Screen share signaling relay — deploy steps
 
 Screen Share Forge (`screen-forge.html`) lets one person watch another
