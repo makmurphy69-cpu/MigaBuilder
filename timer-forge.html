@@ -106,8 +106,9 @@ body.screen-only{background:#081826}body.screen-only>*:not(#screenView){display:
 #screenView .chess{height:90vh}#screenView .chess .side.top{transform:none}#screenView .chess .mid,#screenView .turnnext,#screenView .controls{display:none}#screenView .chess .side .tm{font-size:min(14vw,30vh)}
 #screenView .waiting{text-align:center;font:600 22px 'Space Grotesk'}
 .race-how label{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;font-size:14px}
+.boardscreen{font-size:clamp(20px,3.2vw,44px);padding:3vw;max-width:1400px;margin:0 auto}.boardscreen h2{margin:0 0 .5em}.boardscreen table{width:100%;font-size:1em}.boardscreen td,.boardscreen th{padding:.3em .5em}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can it beep every minute?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Under Sounds, choose Beep every 30 seconds, 1, 2, 5, 10, 15 or 30 minutes. It works with intervals, countdowns and the stopwatch, and the voice coach can say how much time is left."}}, {"@type": "Question", "name": "Can I play music while the timer runs?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Choose workout, running, lo-fi study, calm piano or ambient music, which is made on your device, or open your own music file. The music gets quieter for each beep and during rests so you always hear the cues."}}, {"@type": "Question", "name": "Can I time several runners at once?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Open the Race tab, add the runners and press Start once. Then either press one big Finish button each time someone crosses the line and pick who it was, or tap each runner’s own button as they finish. You get places, times to a hundredth of a second and the gap to the winner, and can download the results."}}, {"@type": "Question", "name": "Can it time a relay or a race with head starts?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Choose Relay race to tap each team at every changeover and get leg times and team totals, or add @ and a time after a runner’s name (for example “Ben @0:10”) to give head starts. The voice calls each start and the results show both the finishing order and each runner’s own running time. Save personal bests to see “new best!” next time."}}, {"@type": "Question", "name": "Does it have a chess clock and a timer for board games or quizzes?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The Games tab has a chess clock with time added per move, and a turn timer that gives every player the same time per turn, counts each player’s time, or times quiz answers. There are also timers for kids with a shrinking coloured disc, a class circuit timer that tells each group which station to go to, and a big-screen window for a TV or projector."}}, {"@type": "Question", "name": "Is Timer Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free to use, with no account and no paywall, and it runs entirely in your browser."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can it beep every minute?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Under Sounds, choose Beep every 30 seconds, 1, 2, 5, 10, 15 or 30 minutes. It works with intervals, countdowns and the stopwatch, and the voice coach can say how much time is left."}}, {"@type": "Question", "name": "Can I play music while the timer runs?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Choose workout, running, lo-fi study, calm piano or ambient music, which is made on your device, or open your own music file. The music gets quieter for each beep and during rests so you always hear the cues."}}, {"@type": "Question", "name": "Can I time several runners at once?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Open the Race tab, add the runners and press Start once. Then either press one big Finish button each time someone crosses the line and pick who it was, or tap each runner’s own button as they finish. You get places, times to a hundredth of a second and the gap to the winner, and can download the results."}}, {"@type": "Question", "name": "Can it time a relay or a race with head starts?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Choose Relay race to tap each team at every changeover and get leg times and team totals, or add @ and a time after a runner’s name (for example “Ben @0:10”) to give head starts. The voice calls each start and the results show both the finishing order and each runner’s own running time. Save personal bests to see “new best!” next time."}}, {"@type": "Question", "name": "Does it have a chess clock and a timer for board games or quizzes?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The Games tab has a chess clock with time added per move, and a turn timer that gives every player the same time per turn, counts each player’s time, or times quiz answers. There are also timers for kids with a shrinking coloured disc, a class circuit timer that tells each group which station to go to, and a big-screen window for a TV or projector."}}, {"@type": "Question", "name": "Can it keep a team scoreboard for sports day?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Write a team in brackets after a runner’s name, for example Anna [Red]. After each race press Add this race: points go to the teams (5-4-3-2-1 or your own choice), the scoreboard adds them up over all races, and you can show it on the big screen or download it."}}, {"@type": "Question", "name": "Is Timer Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free to use, with no account and no paywall, and it runs entirely in your browser."}}]}</script>
 </head>
 <body>
 <nav class="tool-nav"><a href="index.html">← All tools</a><span>Timer Forge</span></nav>
@@ -155,6 +156,12 @@ body.screen-only{background:#081826}body.screen-only>*:not(#screenView){display:
       <div class="rgrid" id="runnerBtns"></div>
       <div id="raceResults"></div>
       <div class="actions hidden" id="raceActions" style="margin-top:10px;justify-content:center"><button class="secondary" id="raceCsvBtn">⬇ Download results (CSV)</button><button class="secondary" id="raceCopyBtn">📋 Copy results</button><button class="secondary" id="pbSaveBtn">💾 Save personal bests</button></div>
+      <details id="boardBox" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">🏆 Team scoreboard <span id="boardSum"></span></summary>
+        <p class="muted" style="font-size:13px;margin:6px 0">After each race, press <b>Add this race</b>. Points go to each runner's team (write <code>Anna [Red]</code>), to the relay team, or to the runner when there are no teams.</p>
+        <div class="actions" style="align-items:center"><label style="display:inline-flex;gap:6px;align-items:center">Points <select id="boardPts"><option value="5,4,3,2,1">5-4-3-2-1</option><option value="10,8,6,5,4,3,2,1">10-8-6-5-4-3-2-1</option><option value="3,2,1">3-2-1</option><option value="all">1 point for every finisher</option></select></label><button class="primary" id="boardAddBtn">➕ Add this race</button></div>
+        <div id="boardTable"></div>
+        <div class="actions" style="margin-top:6px"><button class="secondary" id="boardScreenBtn">📺 Show on the big screen</button><button class="secondary" id="boardCsvBtn">⬇ Scoreboard (CSV)</button><button class="secondary" id="boardUndoBtn">↶ Remove last race</button><button class="danger" id="boardClearBtn">New scoreboard</button></div>
+      </details>
       <details id="pbBox" class="hidden" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">🏅 Personal bests <span id="pbEvent"></span></summary><div id="pbList"></div><div class="actions" style="margin-top:6px"><button class="secondary" id="pbCsvBtn">⬇ Download all saved races (CSV)</button><button class="danger" id="pbClearBtn">Delete personal bests</button></div></details>
     </div>
     <ul class="laps hidden" id="laps"></ul>
@@ -217,7 +224,7 @@ body.screen-only{background:#081826}body.screen-only>*:not(#screenView){display:
       <div class="field" style="max-width:220px"><label for="raceLegs">Legs for teams without names</label><input id="raceLegs" type="number" min="1" max="20"></div>
       <p class="muted" style="margin-top:0">Tap a team's button at every changeover; the last tap is their finish. You get each leg's time and the team total.</p>
     </div>
-    <div id="soloBox"><div class="field"><label for="runners">Runners — one name or number per line</label><textarea id="runners" rows="6" placeholder="Anna&#10;Ben&#10;Carlos"></textarea></div>
+    <div id="soloBox"><div class="field"><label for="runners">Runners — one name or number per line</label><textarea id="runners" rows="6" placeholder="Anna [Red]&#10;Ben [Blue]&#10;Carlos [Red]"></textarea><p class="muted" style="margin:4px 0 0;font-size:13px">Sports day: put a team in brackets after a name, for example <code>Anna [Red]</code>, and add each race's points to the team scoreboard.</p></div>
     <div class="actions" style="align-items:center"><label for="runnerCount" class="muted" style="font-size:13px">Or just number them:</label><input type="number" id="runnerCount" min="1" max="200" value="10" style="width:76px;padding:9px;border:1px solid rgba(22,32,43,.28);border-radius:3px"><button class="secondary" id="numberRunners">Runner 1 … N</button></div></div>
     <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">⏩ Head starts (handicap race)</summary><p style="font-size:14px;line-height:1.5">Add <b>@</b> and a time after a name to let that runner start later, for example <code>Ben @0:10</code> starts Ben 10 seconds after the first start. Give younger or slower runners the earlier starts so everyone finishes close together. The voice calls each start, places are in the order runners cross the line, and the <b>Net</b> column shows each runner's own running time.</p></details>
   </div>
@@ -335,6 +342,8 @@ body.screen-only{background:#081826}body.screen-only>*:not(#screenView){display:
   <p>Yes. Choose Relay race to tap each team at every changeover and get leg times and team totals, or add @ and a time after a runner’s name (for example “Ben @0:10”) to give head starts. The voice calls each start and the results show both the finishing order and each runner’s own running time. Save personal bests to see “new best!” next time.</p>
   <h3>Does it have a chess clock and a timer for board games or quizzes?</h3>
   <p>Yes. The Games tab has a chess clock with time added per move, and a turn timer that gives every player the same time per turn, counts each player’s time, or times quiz answers. There are also timers for kids with a shrinking coloured disc, a class circuit timer that tells each group which station to go to, and a big-screen window for a TV or projector.</p>
+  <h3>Can it keep a team scoreboard for sports day?</h3>
+  <p>Yes. Write a team in brackets after a runner’s name, for example Anna [Red]. After each race press Add this race: points go to the teams (5-4-3-2-1 or your own choice), the scoreboard adds them up over all races, and you can show it on the big screen or download it.</p>
   <h3>Is Timer Forge free?</h3>
   <p>Yes. It is free to use, with no account and no paywall, and it runs entirely in your browser.</p>
 </section>
@@ -450,7 +459,7 @@ function parseDelay(line){const m=line.match(/\s*@\s*(\d+(?::\d{1,2})?)\s*$/);re
 function refreshEntrants(){
   const R=S.race;
   if(R.kind==='relay')ENT=R.teams.map((raw,i)=>{const {line,delay}=parseDelay(raw);const k=line.indexOf(':');const name=(k>=0?line.slice(0,k):line).trim()||'Team '+(i+1);const members=k>=0?line.slice(k+1).split(',').map(x=>x.trim()).filter(Boolean):[];return {name,delay,members,legs:members.length||Math.max(1,R.legs|0)}});
-  else ENT=R.runners.map(raw=>{const {line,delay}=parseDelay(raw);return {name:line||raw,delay,members:[],legs:1}});
+  else ENT=R.runners.map(raw=>{const {line,delay}=parseDelay(raw);const tm=line.match(/\s*\[([^\]]{1,40})\]\s*$/);const name=(tm?line.slice(0,tm.index).trim():line)||raw;return {name,team:tm?tm[1].trim():'',delay,members:[],legs:1}});
 }
 function raceStartSay(d){const ns=ENT.filter(e=>e.delay===d).map(e=>e.name);if(!ENT.some(e=>e.delay>0))return 'Go!';return ns.length?(ns.length>5?ns.length+' runners':ns.join(', '))+', go!':''}
 
@@ -985,7 +994,7 @@ function drawRace(){
     $('runnerBtns').querySelectorAll('button[data-runner]').forEach(b=>b.onclick=()=>finishOne(+b.dataset.runner));
   }
   const stopped=!running&&el>0,showPb=rows.some(r=>r.name)&&(!!S.race.event||rows.some(r=>r.pb!=null));
-  drawPbBox();
+  drawPbBox();drawBoard();
   if(!rows.length&&!stopped){$('raceResults').innerHTML=N?'':'<p class="muted">Add runners under Timing → Race, or just press Finish for each one.</p>';$('raceActions').classList.add('hidden');return}
   const pick=(row)=>{const used=fins.filter(f=>f.r!=null&&f!==fins[row.fi]).map(f=>f.r);
     return '<select data-fin="'+row.fi+'" aria-label="Who finished '+row.place+'"><option value="">— who? —</option>'+ENT.map((e,i)=>used.includes(i)?'':'<option value="'+i+'"'+(row.r===i?' selected':'')+'>'+esc(e.name)+'</option>').join('')+'</select>'};
@@ -1019,6 +1028,33 @@ function drawPbBox(){
 }
 $('pbCsvBtn').onclick=()=>{const rows=[['date','event','place','runner','time','net time']];(store.history||[]).forEach(h=>h.rows.forEach(r=>rows.push([new Date(h.at).toISOString().slice(0,16).replace('T',' '),h.event,r.place,r.name,fmtR(r.t),fmtR(r.net)])));downloadText('timer-forge-race-history.csv',rows.map(r=>r.map(csvQ).join(',')).join('\n')+'\n')};
 $('pbClearBtn').onclick=()=>{if(!confirm('Delete all personal bests and saved races in this browser?'))return;store.pb={};store.history=[];save();drawRace()};
+// ---------- team scoreboard (sports day): points per place, added up over many races ----------
+let screenBoard=false;
+const bc=('BroadcastChannel' in window)?new BroadcastChannel('miga-timer-screen'):null;let screenSeen=0;
+function teamOf(i){const e=ENT[i];return !e?'':relay()?e.name:(e.team||e.name)}
+function racePoints(){
+  const {rows}=raceRows(),sch=$('boardPts').value,pts={};
+  rows.forEach(r=>{if(r.r==null)return;const p=sch==='all'?1:(sch.split(',').map(Number)[r.place-1]||0);const t=teamOf(r.r);if(t)pts[t]=(pts[t]||0)+p});
+  return pts;
+}
+function boardTotals(){const B=store.board||{races:[]},tot={};B.races.forEach(rc=>Object.keys(rc.pts).forEach(t=>{tot[t]=(tot[t]||0)+rc.pts[t]}));return Object.keys(tot).map(t=>({team:t,pts:tot[t]})).sort((a,b)=>b.pts-a.pts||a.team.localeCompare(b.team))}
+function drawBoard(){
+  const B=store.board||{races:[]},rows=boardTotals(),last=B.races.slice(-4);
+  $('boardSum').textContent=B.races.length?'— '+B.races.length+' race'+(B.races.length>1?'s':''):'';
+  $('boardTable').innerHTML=rows.length?'<div class="tablewrap"><table class="results"><thead><tr><th>#</th><th>Team</th><th>Points</th>'+last.map(rc=>'<th>'+esc(rc.event)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,k)=>'<tr><td>'+(k&&rows[k-1].pts===r.pts?'=':k+1)+'</td><td>'+(k===0?'🥇 ':k===1?'🥈 ':k===2?'🥉 ':'')+esc(r.team)+'</td><td class="t"><b>'+r.pts+'</b></td>'+last.map(rc=>'<td class="t">'+(rc.pts[r.team]||0)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="muted">No races added yet.</p>';
+  $('boardUndoBtn').disabled=$('boardClearBtn').disabled=$('boardCsvBtn').disabled=$('boardScreenBtn').disabled=!B.races.length;
+  const {rows:rr}=raceRows();$('boardAddBtn').disabled=!rr.some(r=>r.r!=null);
+  $('boardScreenBtn').textContent=screenBoard?'⏱ Show the timer on the big screen':'📺 Show on the big screen';
+}
+$('boardAddBtn').onclick=()=>{const pts=racePoints();if(!Object.keys(pts).length){status('Pick who finished first, then add the race.');return}
+  store.board=store.board||{races:[]};const n=store.board.races.length+1;store.board.races.push({event:(S.race.event||'Race '+n),at:Date.now(),pts});save();drawBoard();
+  status('Added to the scoreboard: '+Object.keys(pts).map(t=>t+' +'+pts[t]).join(', ')+'.');$('boardBox').open=true};
+$('boardScreenBtn').onclick=()=>{screenBoard=!screenBoard;if(screenBoard&&Date.now()-screenSeen>6000)openScreen();drawBoard()};
+$('boardUndoBtn').onclick=()=>{const B=store.board;if(!B||!B.races.length)return;B.races.pop();save();drawBoard()};
+$('boardClearBtn').onclick=()=>{if(!confirm('Start a new scoreboard? The points so far will be deleted.'))return;store.board={races:[]};save();drawBoard()};
+$('boardCsvBtn').onclick=()=>{const B=store.board||{races:[]},rows=boardTotals();const head=['place','team','points'].concat(B.races.map(r=>r.event));downloadText('timer-forge-scoreboard.csv',[head].concat(rows.map((r,k)=>[k+1,r.team,r.pts].concat(B.races.map(rc=>rc.pts[r.team]||0)))).map(r=>r.map(csvQ).join(',')).join('\n')+'\n')};
+$('boardPts').onchange=()=>{store.boardPts=$('boardPts').value;save()};
+if(store.boardPts)$('boardPts').value=store.boardPts;
 $('finishBtn').onclick=()=>finishOne(null);
 document.querySelectorAll('input[name=raceStyle]').forEach(r=>r.onchange=()=>{S.race.style=r.value;if(r.value==='each')fins=fins.filter(f=>f.r!=null);save();persist();drawRace()});
 function raceChanged(){refreshEntrants();fins=fins.filter(f=>f.r==null||f.r<ENT.length);S.preset='';save();persist();drawPresets();rebuild(true);drawRace();draw()}
@@ -1120,10 +1156,11 @@ $('ciRounds').onchange=()=>{S.circ.rounds=Math.max(0,Math.min(60,Math.round(+$('
 $('visual').onchange=()=>{S.visual=$('visual').checked;save();draw()};
 
 // ---------- big-screen window (same computer: drag it onto the TV or projector) ----------
-const bc=('BroadcastChannel' in window)?new BroadcastChannel('miga-timer-screen'):null;let screenSeen=0;
+
 if(bc){bc.onmessage=e=>{if(e.data&&e.data.hello)screenSeen=Date.now()};
   setInterval(()=>{if(Date.now()-screenSeen>6000)return;
-    if(S.mode==='game')bc.postMessage({kind:'game',html:S.game.kind==='chess'?'<div class="chess">'+$('chessUI').innerHTML+'</div>':'<div class="'+$('turnDisplay').className+'">'+$('turnDisplay').innerHTML+'</div>'+$('turnStats').innerHTML});
+    if(S.mode==='race'&&screenBoard)bc.postMessage({kind:'game',html:'<div class="boardscreen"><h2>🏆 Team scoreboard</h2>'+$('boardTable').innerHTML+'</div>'});
+    else if(S.mode==='game')bc.postMessage({kind:'game',html:S.game.kind==='chess'?'<div class="chess">'+$('chessUI').innerHTML+'</div>':'<div class="'+$('turnDisplay').className+'">'+$('turnDisplay').innerHTML+'</div>'+$('turnStats').innerHTML});
     else bc.postMessage({kind:'timer',cls:$('display').className.replace(/\bfs\b/,''),html:$('display').innerHTML,results:S.mode==='race'?$('raceResults').innerHTML:''});
   },200)}
 function openScreen(){if(!bc){status('This browser cannot open a big-screen window.');return}const w=window.open(location.pathname+'?screen=1','miga-timer-screen','popup=yes,width=1280,height=720');
