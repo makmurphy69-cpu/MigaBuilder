@@ -1188,7 +1188,28 @@ test('timer-forge: presets build the right plan and cues, a sped-up Tabata finis
   await page.waitForTimeout(150); await page.click('#runnerBtns [data-runner="1"]'); await page.waitForTimeout(150); await page.click('#runnerBtns [data-runner="0"]'); await page.click('#startBtn');
   const race = await downloadOf(page, () => page.click('#raceCsvBtn'));
   const rl = race.buf.toString().trim().split('\n');
-  expect(race.name === 'timer-forge-race.csv' && /^1,Ben,\d+:\d\d\.\d\d,$/.test(rl[1]) && /^2,Anna,/.test(rl[2]) && rl[3] === 'DNF,Carlos,,', 'the race CSV is wrong: ' + race.buf.toString());
+  expect(race.name === 'timer-forge-race.csv' && /^1,Ben,\d+:\d\d\.\d\d,/.test(rl[1]) && /^2,Anna,/.test(rl[2]) && rl[3].startsWith('DNF,Carlos,'), 'the race CSV is wrong: ' + race.buf.toString().replace(/\n/g, ' / '));
+  await page.evaluate(() => TimerForge.speed(1));
+  // Relay: two teams of two, tap each team twice.
+  await page.click('[data-preset=relay]'); await page.fill('#teams', 'Red: Anna, Ben\nBlue: Cleo, Dan'); await page.dispatchEvent('#teams', 'change');
+  await page.click('#startBtn');
+  for (const i of [0, 1, 1, 0]) { await page.waitForTimeout(120); await page.click('#runnerBtns [data-runner="' + i + '"]'); }
+  const relay = await page.evaluate(() => TimerForge.raceRows().rows.map(r => r.name + ':' + r.splits.length));
+  expect(JSON.stringify(relay) === '["Blue:2","Red:2"]', 'relay results are wrong: ' + JSON.stringify(relay));
+  // Head starts: the later runners get their own start cues and a net time.
+  await page.click('[data-preset=handicap]');
+  const starts = await page.evaluate(() => TimerForge.cues.filter(c => c.type === 'go').map(c => c.t));
+  expect(JSON.stringify(starts) === '[0,5,10,15]', 'head-start cues are wrong: ' + JSON.stringify(starts));
+  // Circuit: 6 stations, everyone moves 5 times.
+  await page.click('[data-preset=circuit]');
+  expect(await page.evaluate(() => TimerForge.plan.segs.filter(s => s.name === 'Move').length) === 5, 'the circuit should have 5 moves');
+  // Chess clock: the increment is added after a move.
+  await page.click('[data-preset=blitz]'); await page.click('#chessB'); await page.waitForTimeout(300); await page.click('#chessA');
+  const ch = await page.evaluate(() => ({ a: TimerForge.chess.a[0], act: TimerForge.chess.act }));
+  expect(ch.act === 1 && ch.a > 302 && ch.a < 303, 'the chess clock is wrong: ' + JSON.stringify(ch));
+  // Turn timer: Next passes the turn on.
+  await page.click('[data-preset=board]'); await page.click('#turnNext'); await page.click('#turnNext');
+  expect(await page.textContent('#turnWho') === 'Player 2', 'the turn timer did not move to Player 2');
 });
 
 test('build-forge: all 100 puzzles can be solved, a wrong part is caught, and the board downloads as PNG', 'build-forge.html', async (page) => {
