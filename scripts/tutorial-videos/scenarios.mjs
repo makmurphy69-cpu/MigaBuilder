@@ -1303,6 +1303,8 @@ S('timer-forge.html', {
     await h.step('Here it is paused in a rest. Skip, go back or pause at any time. Full screen shows the time big enough to read from across the room, and the screen stays on.', async () => { await h.point('#skipBtn'); await h.point('#fsBtn'); });
     await h.sampleShot('#display', 'Tabata timer from this video');
     await h.step('Save your timer under My timers, or copy a link to share it with your training partner or class.', async () => { await h.scroll('#saveMine', 'center'); await h.point('#saveMine'); await h.point('#shareBtn'); });
+    await h.step('Timing a race? Open the Race tab, add the runners, and press Start once. Then press the one big Finish button each time someone crosses the line, or switch to a stop button for every runner.', async () => { await h.click('#resetBtn'); await h.scroll('#settingsPanel', 'start'); await h.click('#mode-race'); await h.click('#numberRunners'); await h.point('#raceEach'); await h.scroll('#timerPanel', 'start'); await h.click('#startBtn'); for (let i = 0; i < 4; i++) { await h.wait(500); await h.click('#finishBtn'); } });
+    await h.step('You get places, times and the gap to the winner. Pick who each finisher was, and download the results.', async () => { await h.scroll('#raceResults', 'center'); await page.selectOption('select[data-fin="0"]', '3'); await h.point('#raceCsvBtn'); });
   }
 });
 

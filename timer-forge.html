@@ -63,8 +63,22 @@
 .tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;align-items:start}.tips details{background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:6px;padding:10px 12px}.tips summary{font-weight:700;cursor:pointer}.tips p,.tips li{font-size:13.5px;line-height:1.5}
 .mine{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.mine span{display:inline-flex;border:1px solid rgba(22,32,43,.2);border-radius:6px;background:#fff;overflow:hidden}.mine button{border:0;background:none;padding:7px 10px;cursor:pointer;color:var(--ink);font-weight:600}.mine button+button{border-left:1px solid rgba(22,32,43,.15);color:rgba(22,32,43,.72)}
 input[type=range]{width:100%}
+.race{margin-top:14px}
+.race .finish{display:block;width:100%;min-height:96px;font:700 28px 'Space Grotesk';border:0;border-radius:10px;background:#c0392b;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.race .finish:active{transform:scale(.98)}
+.race button:disabled{opacity:.45;cursor:not-allowed}.rgrid button.done:disabled{opacity:1;cursor:default}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.rgrid button{min-height:68px;border:2px solid #c0392b;background:#fff;color:var(--ink);border-radius:8px;font:700 17px 'Space Grotesk';cursor:pointer;padding:6px;overflow-wrap:anywhere;touch-action:manipulation}
+.rgrid button.done{border-color:#1d7a4a;background:#e9f6ee;font-size:14px}
+.rgrid button.done small{display:block;font:500 14px 'IBM Plex Mono'}
+.results{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+.results th,.results td{text-align:left;padding:6px 6px;border-bottom:1px solid rgba(22,32,43,.12)}
+.results td.t{font:500 14px 'IBM Plex Mono';white-space:nowrap}.results select{max-width:150px;padding:4px}
+.results button{border:0;background:none;cursor:pointer;color:rgba(22,32,43,.72)}
+.results tr.dnf td{color:rgba(22,32,43,.6)}
+.race-how label{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;font-size:14px}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can it beep every minute?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Under Sounds, choose Beep every 30 seconds, 1, 2, 5, 10, 15 or 30 minutes. It works with intervals, countdowns and the stopwatch, and the voice coach can say how much time is left."}}, {"@type": "Question", "name": "Can I play music while the timer runs?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Choose workout, running, lo-fi study, calm piano or ambient music, which is made on your device, or open your own music file. The music gets quieter for each beep and during rests so you always hear the cues."}}, {"@type": "Question", "name": "Is Timer Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free to use, with no account and no paywall, and it runs entirely in your browser."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can it beep every minute?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Under Sounds, choose Beep every 30 seconds, 1, 2, 5, 10, 15 or 30 minutes. It works with intervals, countdowns and the stopwatch, and the voice coach can say how much time is left."}}, {"@type": "Question", "name": "Can I play music while the timer runs?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Choose workout, running, lo-fi study, calm piano or ambient music, which is made on your device, or open your own music file. The music gets quieter for each beep and during rests so you always hear the cues."}}, {"@type": "Question", "name": "Can I time several runners at once?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Open the Race tab, add the runners and press Start once. Then either press one big Finish button each time someone crosses the line and pick who it was, or tap each runner’s own button as they finish. You get places, times to a hundredth of a second and the gap to the winner, and can download the results."}}, {"@type": "Question", "name": "Is Timer Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free to use, with no account and no paywall, and it runs entirely in your browser."}}]}</script>
 </head>
 <body>
 <nav class="tool-nav"><a href="index.html">← All tools</a><span>Timer Forge</span></nav>
@@ -92,9 +106,15 @@ input[type=range]{width:100%}
       <button class="secondary hidden" id="plusBtn" title="Add one minute">+1 min</button>
       <button class="secondary" id="resetBtn" title="Reset (R)">↺ Reset</button>
     </div>
+    <div class="race hidden" id="racePanel" aria-live="polite">
+      <button type="button" class="finish" id="finishBtn">🏁 Finish</button>
+      <div class="rgrid" id="runnerBtns"></div>
+      <div id="raceResults"></div>
+      <div class="actions hidden" id="raceActions" style="margin-top:10px;justify-content:center"><button class="secondary" id="raceCsvBtn">⬇ Download results (CSV)</button><button class="secondary" id="raceCopyBtn">📋 Copy results</button></div>
+    </div>
     <ul class="laps hidden" id="laps"></ul>
     <div class="actions hidden" id="lapActions" style="margin-top:8px;justify-content:center"><button class="secondary" id="lapCsvBtn">⬇ Download laps (CSV)</button></div>
-    <p class="muted" style="text-align:center;margin:10px 0 0">Keys: <b>Space</b> start/pause · <b>→</b> skip · <b>←</b> back · <b>L</b> lap · <b>R</b> reset · <b>F</b> full screen</p>
+    <p class="muted" style="text-align:center;margin:10px 0 0">Keys: <b>Space</b> start/pause · <b>→</b> skip · <b>←</b> back · <b>L</b> lap · <b>Enter</b> finish (race) · <b>R</b> reset · <b>F</b> full screen</p>
   </section>
 
   <section class="panel" id="setupPanel">
@@ -108,7 +128,7 @@ input[type=range]{width:100%}
 <section class="panel" id="settingsPanel">
   <h2>Timing</h2>
   <div class="tabs" role="group" aria-label="Timer type">
-    <button type="button" data-mode="intervals" id="mode-intervals">⏱ Intervals</button><button type="button" data-mode="countdown" id="mode-countdown">⏳ Countdown</button><button type="button" data-mode="stopwatch" id="mode-stopwatch">⏲ Stopwatch</button><button type="button" data-mode="routine" id="mode-routine">📋 Routine</button>
+    <button type="button" data-mode="intervals" id="mode-intervals">⏱ Intervals</button><button type="button" data-mode="countdown" id="mode-countdown">⏳ Countdown</button><button type="button" data-mode="stopwatch" id="mode-stopwatch">⏲ Stopwatch</button><button type="button" data-mode="routine" id="mode-routine">📋 Routine</button><button type="button" data-mode="race" id="mode-race">🏁 Race</button>
   </div>
 
   <div id="pane-intervals">
@@ -137,6 +157,16 @@ input[type=range]{width:100%}
 
   <div id="pane-stopwatch" class="hidden">
     <p style="margin-top:0">Counts up from zero. Press <b>Lap</b> to record split times; turn on <b>Beep every</b> under Sounds to hear each minute go by.</p>
+  </div>
+
+  <div id="pane-race" class="hidden">
+    <p style="margin-top:0">Time many runners with one clock: press <b>Start</b> once, then stop each runner as they cross the line.</p>
+    <div class="race-how" role="radiogroup" aria-label="How to stop the runners">
+      <label><input type="radio" name="raceStyle" value="one" id="raceOne"> <span><b>One Finish button</b> — press the same button each time someone crosses the line, then pick who it was. Best when runners arrive close together.</span></label>
+      <label><input type="radio" name="raceStyle" value="each" id="raceEach"> <span><b>A stop button for every runner</b> — tap the runner's name as they finish.</span></label>
+    </div>
+    <div class="field"><label for="runners">Runners — one name or number per line</label><textarea id="runners" rows="6" placeholder="Anna&#10;Ben&#10;Carlos"></textarea></div>
+    <div class="actions" style="align-items:center"><label for="runnerCount" class="muted" style="font-size:13px">Or just number them:</label><input type="number" id="runnerCount" min="1" max="200" value="10" style="width:76px;padding:9px;border:1px solid rgba(22,32,43,.28);border-radius:3px"><button class="secondary" id="numberRunners">Runner 1 … N</button></div>
   </div>
 
   <div id="pane-routine" class="hidden">
@@ -202,13 +232,15 @@ input[type=range]{width:100%}
 </main>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Timer Forge</h2>
-  <p>Timer Forge is a free interval timer, countdown and stopwatch with presets for Tabata, HIIT, EMOM, boxing, running, study, meditation and breathing. It can beep every minute, count down 3-2-1, warn you before the end, read out the next exercise with a voice coach, and play workout, study or calm music made on your device.</p>
+  <p>Timer Forge is a free interval timer, countdown and stopwatch and race timer with presets for Tabata, HIIT, EMOM, boxing, running, study, meditation and breathing. It can beep every minute, count down 3-2-1, warn you before the end, read out the next exercise with a voice coach, and play workout, study or calm music made on your device.</p>
   <h3>How to use Timer Forge</h3>
   <ol><li>Pick a timer such as Tabata or Study 45 min, or set your own work, rest and rounds.</li><li>Choose the cue sound, how often to beep and the music, then press “Start”.</li><li>Follow the colours and beeps: green is work, blue is rest; save the timer to use it again.</li></ol>
   <h3>Can it beep every minute?</h3>
   <p>Yes. Under Sounds, choose Beep every 30 seconds, 1, 2, 5, 10, 15 or 30 minutes. It works with intervals, countdowns and the stopwatch, and the voice coach can say how much time is left.</p>
   <h3>Can I play music while the timer runs?</h3>
   <p>Yes. Choose workout, running, lo-fi study, calm piano or ambient music, which is made on your device, or open your own music file. The music gets quieter for each beep and during rests so you always hear the cues.</p>
+  <h3>Can I time several runners at once?</h3>
+  <p>Yes. Open the Race tab, add the runners and press Start once. Then either press one big Finish button each time someone crosses the line and pick who it was, or tap each runner’s own button as they finish. You get places, times to a hundredth of a second and the gap to the winner, and can download the results.</p>
   <h3>Is Timer Forge free?</h3>
   <p>Yes. It is free to use, with no account and no paywall, and it runs entirely in your browser.</p>
 </section>
@@ -225,12 +257,13 @@ let store;try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){store={}}
 const DEFAULTS={mode:'intervals',preset:'hiit',
   iv:{prep:10,work:40,rest:20,rounds:10,sets:1,setRest:60,cool:0,name:''},
   cd:{sec:600,label:''},
+  race:{style:'one',runners:['Runner 1','Runner 2','Runner 3','Runner 4','Runner 5','Runner 6','Runner 7','Runner 8','Runner 9','Runner 10']},
   rt:{prep:10,repeat:1,steps:[{name:'Jumping jacks',sec:30,kind:'work'},{name:'Rest',sec:10,kind:'rest'},{name:'Squats',sec:30,kind:'work'}]},
   cue:'beep',every:0,warn:0,count3:true,half:false,voice:false,vibrate:true,wake:true,notify:false,
   music:'off',bpm:128,musicVol:.5,cueVol:.8,restMusic:'soft'};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=Object.assign(clone(DEFAULTS),store.settings||{});
-['iv','cd','rt'].forEach(k=>S[k]=Object.assign(clone(DEFAULTS[k]),S[k]||{}));
+['iv','cd','rt','race'].forEach(k=>S[k]=Object.assign(clone(DEFAULTS[k]),S[k]||{}));
 store.mine=Array.isArray(store.mine)?store.mine:[];
 function save(){store.settings=S;try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 
@@ -261,7 +294,8 @@ const PRESETS=[
   P('egg','Everyday','Boiled egg','8 min','countdown',{sec:480,label:'Egg'},{voice:false,count3:false,cue:'bell',music:'off'}),
   P('talk','Everyday','Speech','5 min, 1 min warning','countdown',{sec:300,label:'Speech'},{warn:60,voice:false,count3:false,cue:'bell',music:'off'}),
   P('clean','Everyday','Cleaning sprint','15 min','countdown',{sec:900,label:'Cleaning'},{every:300,music:'beat',bpm:128,count3:true}),
-  P('watch','Everyday','Stopwatch','with laps','stopwatch',{},{voice:false,count3:false,music:'off'})
+  P('watch','Everyday','Stopwatch','with laps','stopwatch',{},{voice:false,count3:false,music:'off'}),
+  P('race','Exercise','Race','time many runners','race',null,{voice:false,count3:false,music:'off',every:0})
 ];
 const GROUP_ICON={'Exercise':'🏋️','Study & focus':'📚','Calm':'🧘','Everyday':'🏠'};
 function drawPresets(){
@@ -278,10 +312,11 @@ function applyPreset(id){
   resetTimer();
   S.mode=p.mode;S.preset=id;
   if(p.mode==='intervals')S.iv=clone(p.data);else if(p.mode==='countdown')S.cd=clone(p.data);else if(p.mode==='routine')S.rt=clone(p.data);
+  if(p.mode==='race'||p.mode==='stopwatch')S.bpm=S.bpm||60;
   Object.assign(S,p.opts);
   afterConfig();
 }
-const CFG_KEYS=['mode','iv','cd','rt','cue','every','warn','count3','half','voice','music','bpm','restMusic'];
+const CFG_KEYS=['mode','iv','cd','rt','race','cue','every','warn','count3','half','voice','music','bpm','restMusic'];
 function currentConfig(){const c={};CFG_KEYS.forEach(k=>c[k]=clone(S[k]));if(c.music==='file')c.music='off';return c}
 function loadConfig(c){resetTimer();CFG_KEYS.forEach(k=>{if(c[k]!==undefined)S[k]=typeof c[k]==='object'?Object.assign(clone(DEFAULTS[k]),c[k]):c[k]})}
 function afterConfig(){save();fillForm();rebuild(true);drawPresets();syncMusic()}
@@ -304,7 +339,7 @@ function buildPlan(){
     }
     if(I.cool)segs.push({name:'Cool down',kind:'rest',sec:I.cool});
   }else if(S.mode==='countdown'){segs.push({name:S.cd.label||'Countdown',kind:'work',sec:Math.max(1,S.cd.sec)})}
-  else if(S.mode==='stopwatch'){up=true;segs.push({name:'Stopwatch',kind:'work',sec:86400})}
+  else if(S.mode==='stopwatch'||S.mode==='race'){up=true;segs.push({name:S.mode==='race'?'Race':'Stopwatch',kind:'work',sec:86400})}
   else{const T=S.rt,steps=T.steps.filter(x=>x.sec>0),rep=Math.max(1,T.repeat|0);
     if(T.prep&&steps.length)segs.push({name:'Get ready',kind:'prep',sec:T.prep});
     for(let k=1;k<=rep;k++)steps.forEach((x,i)=>segs.push({name:x.name||(x.kind==='rest'?'Rest':'Step '+(i+1)),kind:x.kind==='rest'?'rest':'work',sec:x.sec,round:k,rounds:rep,idx:i+1,count:steps.length}));
@@ -347,18 +382,18 @@ function buildCues(){
 // ---------- clock (timestamps, so the timer stays right in background tabs and after a reload) ----------
 let scale=1,baseReal=Date.now(),baseVirt=Date.now();
 const now=()=>baseVirt+(Date.now()-baseReal)*scale;
-let running=false,startAt=0,pausedEl=0,finished=false,schedUpTo=-1,laps=[];
+let running=false,startAt=0,pausedEl=0,finished=false,schedUpTo=-1,laps=[],fins=[];
 const elapsed=()=>running?(now()-startAt)/1000:pausedEl;
 function segAt(el){const s=plan.segs;if(!s.length)return -1;for(let i=s.length-1;i>=0;i--)if(el>=s[i].start-1e-6)return i;return 0}
-function persist(){store.run={running,startAt,pausedEl,finished,laps,at:Date.now(),scale};save()}
+function persist(){store.run={running,startAt,pausedEl,finished,laps,fins,at:Date.now(),scale};save()}
 function start(){
   if(running)return;unlockAudio();
   if(finished){pausedEl=0;finished=false;laps=[]}
   startAt=now()-pausedEl*1000;running=true;schedUpTo=pausedEl===0?-0.001:pausedEl;
-  loop();wake(true);persist();draw();syncMusic();
+  loop();wake(true);persist();draw();syncMusic();drawRace();
 }
-function pause(){if(!running)return;pausedEl=elapsed();running=false;cancelScheduled();wake(false);persist();draw();syncMusic()}
-function resetTimer(){running=false;pausedEl=0;finished=false;laps=[];cancelScheduled();wake(false);persist();if(plan.segs.length){draw();syncMusic()}}
+function pause(){if(!running)return;pausedEl=elapsed();running=false;cancelScheduled();wake(false);persist();draw();syncMusic();drawRace()}
+function resetTimer(){running=false;pausedEl=0;finished=false;laps=[];fins=[];if(typeof drawRace==='function')drawRace();cancelScheduled();wake(false);persist();if(plan.segs.length){draw();syncMusic()}}
 function jump(to){
   to=Math.max(0,Math.min(plan.up?86400:plan.total,to));
   cancelScheduled();finished=false;
@@ -371,7 +406,7 @@ function finish(){running=false;finished=true;pausedEl=plan.total;wake(false);pe
   buzz([300,150,300,150,600]);
   if(S.notify&&'Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification('Timer Forge',{body:'Your timer is done.',icon:'/assets/icon-192.png',tag:'timer-forge'})}catch(e){}}
 }
-function lap(){if(!plan.up)return;const el=elapsed();if(el<=0)return;laps.push(el);persist();drawLaps();
+function lap(){if(S.mode==='race'){if(S.race.style==='one')finishOne(null);return}if(!plan.up)return;const el=elapsed();if(el<=0)return;laps.push(el);persist();drawLaps();
   if(S.cue!=='off'){unlockAudio();if(actx)playCue('minute',actx.currentTime)}}
 function rebuild(keep){
   const el=elapsed();buildPlan();
@@ -405,6 +440,7 @@ function draw(){
     let sub='';
     if(g.rounds&&S.mode==='intervals')sub=(g.kind==='work'?'Round ':'After round ')+g.round+' of '+g.rounds+(g.sets>1?' · Set '+g.set+' of '+g.sets:'');
     else if(S.mode==='routine'&&g.idx)sub='Step '+g.idx+' of '+g.count+(g.rounds>1?' · Round '+g.round+' of '+g.rounds:'');
+    else if(S.mode==='race')sub=fins.length+(S.race.runners.length?' of '+S.race.runners.length:'')+' finished';
     else if(plan.up)sub=laps.length?'Lap '+(laps.length+1)+' · '+fmtUp(el-(laps[laps.length-1]||0)):'';
     else if(S.mode==='countdown')sub=fmt(g.sec)+' total';
     $('sub').textContent=sub;
@@ -669,6 +705,7 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select,[contenteditable]'))return;
   if(e.key===' '&&e.target.closest('button'))return;
   if(e.key===' '){e.preventDefault();$('startBtn').click()}
+  else if(e.key==='Enter'&&S.mode==='race'&&running&&S.race.style==='one'){e.preventDefault();finishOne(null)}
   else if(e.key==='ArrowRight')skip();else if(e.key==='ArrowLeft')back();
   else if(e.key==='l'||e.key==='L')lap();else if(e.key==='r'||e.key==='R')$('resetBtn').click();
   else if(e.key==='f'||e.key==='F')toggleFs();else if(e.key==='Escape'&&$('display').classList.contains('fs'))toggleFs();
@@ -677,7 +714,7 @@ document.addEventListener('keydown',e=>{
 // ---------- the form ----------
 function fillForm(){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
-  ['intervals','countdown','stopwatch','routine'].forEach(m=>$('pane-'+m).classList.toggle('hidden',S.mode!==m));
+  ['intervals','countdown','stopwatch','routine','race'].forEach(m=>$('pane-'+m).classList.toggle('hidden',S.mode!==m));
   const I=S.iv;$('ivPrep').value=fmtIn(I.prep);$('ivWork').value=fmtIn(I.work);$('ivRest').value=fmtIn(I.rest);$('ivRounds').value=I.rounds;$('ivSets').value=I.sets;$('ivSetRest').value=fmtIn(I.setRest);$('ivCool').value=fmtIn(I.cool);$('ivName').value=I.name;
   const c=S.cd.sec;$('cdH').value=Math.floor(c/3600);$('cdM').value=Math.floor(c%3600/60);$('cdS').value=c%60;$('cdLabel').value=S.cd.label;
   $('rtPrep').value=fmtIn(S.rt.prep);$('rtRepeat').value=S.rt.repeat;drawSteps();
@@ -685,8 +722,9 @@ function fillForm(){
   ['count3','half','voice','vibrate','wake'].forEach(k=>$(k).checked=!!S[k]);
   $('notify').checked=S.notify&&'Notification' in window&&Notification.permission==='granted';
   $('cueVol').value=S.cueVol;$('musicVol').value=S.musicVol;
-  $('lapBtn').classList.toggle('hidden',S.mode!=='stopwatch');$('skipBtn').classList.toggle('hidden',S.mode==='stopwatch'||S.mode==='countdown');
-  $('backBtn').classList.toggle('hidden',S.mode==='stopwatch');
+  $('lapBtn').classList.toggle('hidden',S.mode!=='stopwatch');$('skipBtn').classList.toggle('hidden',S.mode==='stopwatch'||S.mode==='countdown'||S.mode==='race');
+  $('backBtn').classList.toggle('hidden',S.mode==='stopwatch'||S.mode==='race');
+  $('runners').value=S.race.runners.join('\n');$('raceOne').checked=S.race.style==='one';$('raceEach').checked=S.race.style!=='one';drawRace();
   $('plusBtn').classList.toggle('hidden',S.mode!=='countdown');
   drawMusic();drawLaps();
 }
@@ -715,26 +753,84 @@ $('rtRepeat').onchange=()=>{S.rt.repeat=Math.max(1,Math.min(50,Math.round(+$('rt
 ['vibrate','wake'].forEach(k=>$(k).onchange=()=>{S[k]=$(k).checked;save();if(k==='wake')wake(running&&S.wake)});
 $('notify').onchange=async()=>{if($('notify').checked&&'Notification' in window){let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();if(p!=='granted'){$('notify').checked=false;alert('Alerts are blocked for this site in your browser settings.')}}S.notify=$('notify').checked;save()};
 function status(t){$('status').textContent=t;$('status').classList.add('show');clearTimeout(status.t);status.t=setTimeout(()=>$('status').classList.remove('show'),5000)}
-function describe(){if(S.mode==='intervals')return (S.iv.name||'Intervals')+' '+fmtIn(S.iv.work)+' / '+fmtIn(S.iv.rest)+' × '+S.iv.rounds;if(S.mode==='countdown')return (S.cd.label||'Countdown')+' '+fmt(S.cd.sec);if(S.mode==='routine')return 'Routine, '+S.rt.steps.length+' steps';return 'Stopwatch'}
+function describe(){if(S.mode==='race')return 'Race, '+S.race.runners.length+' runners';if(S.mode==='intervals')return (S.iv.name||'Intervals')+' '+fmtIn(S.iv.work)+' / '+fmtIn(S.iv.rest)+' × '+S.iv.rounds;if(S.mode==='countdown')return (S.cd.label||'Countdown')+' '+fmt(S.cd.sec);if(S.mode==='routine')return 'Routine, '+S.rt.steps.length+' steps';return 'Stopwatch'}
 $('saveMine').onclick=()=>{const name=prompt('Name for this timer:',describe());if(!name)return;store.mine.push({name:name.trim().slice(0,40),cfg:currentConfig()});if(store.mine.length>40)store.mine.shift();save();drawPresets();status('Saved under My timers.')};
 $('shareBtn').onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(currentConfig())))).replace(/=+$/,'');const url=location.origin+location.pathname+'#t='+code;
   try{await navigator.clipboard.writeText(url);status('Link copied — anyone who opens it gets this timer with the same sounds.')}catch(e){prompt('Copy this link:',url)}};
 function fromHash(){const m=location.hash.match(/^#t=([A-Za-z0-9+/_-]+)/);if(!m)return false;try{const c=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));if(c&&typeof c==='object'&&c.mode){loadConfig(c);S.preset='';return true}}catch(e){}return false}
+
+// ---------- race: one clock, many runners ----------
+const fmtR=t=>{const c=Math.round(t*100),h=Math.floor(c/360000),m=Math.floor(c%360000/6000),sec=Math.floor(c%6000/100);return (h?h+':'+String(m).padStart(2,'0'):String(m))+':'+String(sec).padStart(2,'0')+'.'+String(c%100).padStart(2,'0')};
+const rname=i=>i==null?'':(S.race.runners[i]!=null?S.race.runners[i]:'Runner '+(i+1));
+function finishOne(runner){
+  if(S.mode!=='race'||!running)return;
+  const N=S.race.runners.length;
+  if(runner==null&&N&&fins.length>=N)return;
+  if(runner!=null&&fins.some(f=>f.r===runner))return;
+  fins.push({t:Math.round(elapsed()*100)/100,r:runner});
+  if(S.cue!=='off'){unlockAudio();if(actx){tone(1500,actx.currentTime,0.09,'square',0.18)}}
+  buzz([60]);
+  const allDone=N&&(S.race.style==='one'?fins.length>=N:S.race.runners.every((_,i)=>fins.some(f=>f.r===i)));
+  if(allDone){pause();status('Everyone has finished — the clock is stopped.')}
+  persist();drawRace();draw();
+}
+function raceRows(){
+  const sorted=fins.map((f,i)=>Object.assign({i},f)).sort((a,b)=>a.t-b.t),first=sorted.length?sorted[0].t:0;
+  const rows=sorted.map((f,k)=>({place:k+1,name:f.r==null?'':rname(f.r),t:f.t,gap:Math.round((f.t-first)*100)/100,fi:f.i,r:f.r}));
+  const left=S.race.runners.map((_,i)=>i).filter(i=>!fins.some(f=>f.r===i));
+  const unassigned=fins.filter(f=>f.r==null).length;
+  // In one-button mode, runners not yet picked may still be among the unnamed finishers.
+  const dnf=S.race.style==='one'?left.slice(unassigned):left;
+  return {rows,dnf,left};
+}
+function drawRace(){
+  const on=S.mode==='race';$('racePanel').classList.toggle('hidden',!on);if(!on)return;
+  const N=S.race.runners.length,one=S.race.style==='one';
+  $('finishBtn').classList.toggle('hidden',!one);$('runnerBtns').classList.toggle('hidden',one);
+  $('finishBtn').disabled=!running||(N>0&&fins.length>=N);
+  $('finishBtn').textContent='🏁 Finish'+(N?'  '+Math.min(fins.length+1,N)+' / '+N:' #'+(fins.length+1));
+  if(!one){
+    const sorted=fins.slice().sort((a,b)=>a.t-b.t);
+    $('runnerBtns').innerHTML=S.race.runners.map((n,i)=>{const f=fins.find(x=>x.r===i);
+      return f?'<button type="button" class="done" data-runner="'+i+'" disabled>✓ '+esc(n)+'<small>#'+(sorted.indexOf(f)+1)+' · '+fmtR(f.t)+'</small></button>':'<button type="button" data-runner="'+i+'"'+(running?'':' disabled')+'>'+esc(n)+'</button>'}).join('');
+    $('runnerBtns').querySelectorAll('button[data-runner]').forEach(b=>b.onclick=()=>finishOne(+b.dataset.runner));
+  }
+  const {rows,dnf}=raceRows(),stopped=!running&&elapsed()>0;
+  if(!rows.length&&!stopped){$('raceResults').innerHTML=N?'':'<p class="muted">Add runners under Timing → Race, or just press Finish for each one.</p>';$('raceActions').classList.add('hidden');return}
+  const pick=(row)=>{const used=fins.filter(f=>f.r!=null&&f!==fins[row.fi]).map(f=>f.r);
+    return '<select data-fin="'+row.fi+'" aria-label="Who finished '+row.place+'"><option value="">— who? —</option>'+S.race.runners.map((n,i)=>used.includes(i)?'':'<option value="'+i+'"'+(row.r===i?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'};
+  $('raceResults').innerHTML='<table class="results"><thead><tr><th>#</th><th>Runner</th><th>Time</th><th>Behind</th><th></th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+r.place+'</td><td>'+(one&&N?pick(r):esc(r.name||'Finisher '+r.place))+'</td><td class="t">'+fmtR(r.t)+'</td><td class="t">'+(r.place===1?'—':'+'+fmtR(r.gap))+'</td><td><button type="button" data-undo="'+r.fi+'" title="Remove this time" aria-label="Remove this time">✕</button></td></tr>').join('')+
+    dnf.map(i=>'<tr class="dnf"><td>–</td><td>'+esc(rname(i))+'</td><td class="t">'+(running?'running…':'DNF')+'</td><td></td><td></td></tr>').join('')+'</tbody></table>';
+  $('raceResults').querySelectorAll('select[data-fin]').forEach(sel=>sel.onchange=()=>{fins[+sel.dataset.fin].r=sel.value===''?null:+sel.value;persist();drawRace()});
+  $('raceResults').querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{fins.splice(+b.dataset.undo,1);persist();drawRace();draw()});
+  $('raceActions').classList.toggle('hidden',!rows.length);
+}
+function raceTable(){const {rows,dnf}=raceRows();return rows.map(r=>[r.place,r.name||'Finisher '+r.place,fmtR(r.t),r.place===1?'':'+'+fmtR(r.gap)]).concat(dnf.map(i=>['DNF',rname(i),'','']))}
+$('raceCsvBtn').onclick=()=>{const q=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;
+  const rows=[['place','runner','time','behind winner']].concat(raceTable());
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')+'\n'],{type:'text/csv'}));a.download='timer-forge-race.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('raceCopyBtn').onclick=async()=>{const t=raceTable().map(r=>r[0]+'. '+r[1]+(r[2]?'  '+r[2]:'')+(r[3]?'  ('+r[3]+')':'')).join('\n');try{await navigator.clipboard.writeText(t);status('Results copied.')}catch(e){prompt('Copy the results:',t)}};
+$('finishBtn').onclick=()=>finishOne(null);
+document.querySelectorAll('input[name=raceStyle]').forEach(r=>r.onchange=()=>{S.race.style=r.value;if(r.value==='each')fins=fins.filter(f=>f.r!=null);save();persist();drawRace()});
+$('runners').onchange=()=>{S.race.runners=$('runners').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,200);fins=fins.filter(f=>f.r==null||f.r<S.race.runners.length);S.preset='';save();persist();drawPresets();drawRace();draw()};
+$('numberRunners').onclick=()=>{const n=Math.max(1,Math.min(200,Math.round(+$('runnerCount').value)||10));S.race.runners=Array.from({length:n},(_,i)=>'Runner '+(i+1));$('runners').value=S.race.runners.join('\n');fins=[];save();persist();drawRace();draw()};
 
 // ---------- start up ----------
 const shared=fromHash();
 drawPresets();fillForm();buildPlan();drawStrip();
 const r=store.run;
 if(!shared&&r&&(r.running||r.pausedEl>0)&&!r.finished){
-  laps=Array.isArray(r.laps)?r.laps:[];
+  laps=Array.isArray(r.laps)?r.laps:[];fins=Array.isArray(r.fins)?r.fins:[];
   if(r.running){startAt=r.startAt;running=true;const el=elapsed();if(!plan.up&&el>=plan.total){running=false;finished=true;pausedEl=plan.total}else{schedUpTo=el;loop()}}
   else pausedEl=Math.min(r.pausedEl,plan.up?86400:plan.total);
 }
 if(shared)save();
-draw();drawLaps();
+draw();drawLaps();drawRace();
 
 // For automatic tests and the explanation video.
 window.TimerForge={get plan(){return plan},get cues(){return cues},get running(){return running},get finished(){return finished},get laps(){return laps.slice()},
+  get fins(){return fins.slice()},finishOne,
   elapsed,applyPreset,speed(x){baseVirt=now();baseReal=Date.now();scale=x},state:()=>({mode:S.mode,music:S.music,every:S.every,seg:plan.segs[segAt(elapsed())]&&plan.segs[segAt(elapsed())].name})};
 })();
 </script>
