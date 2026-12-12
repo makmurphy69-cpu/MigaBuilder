@@ -191,7 +191,7 @@
 </style>
 <link rel="stylesheet" href="tutorials.css">
 <script src="brand-kit.js" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Je, hutengeneza faili halisi la PowerPoint?","acceptedAnswer":{"@type":"Answer","text":"Ndiyo. Unapakua faili la .pptx linalofunguka kwenye PowerPoint, Keynote na Google Slides."}},{"@type":"Question","name":"Je, Slide Forge ni bure?","acceptedAnswer":{"@type":"Answer","text":"Ndiyo. Ni bure kutumia, bila akaunti, bila alama ya maji na bila malipo ya kufungua. AI hutumia mgao wa bure unaoshirikiwa; ikiwa ina shughuli nyingi au imefikia kikomo cha siku, jaribu baadaye au ongeza ufunguo wako wa Gemini."}},{"@type":"Question","name":"Je, faili zangu zinapakiwa?","acceptedAnswer":{"@type":"Answer","text":"Ni maandishi unayoipa AI tu yanayotoka kwenye kifaa chako: hutumwa kwa modeli ya Gemini ya Google kupitia huduma ya bure ya AI ya MigaBuilder, au kupitia ufunguo wako wa Gemini ukiuongeza. Kuhariri, kuhakiki na kupakua vyote hufanyika kwenye kivinjari chako."}}],"inLanguage":"sw"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Je, hutengeneza faili halisi la PowerPoint?","acceptedAnswer":{"@type":"Answer","text":"Ndiyo. Unapakua faili la .pptx linalofunguka kwenye PowerPoint, Keynote na Google Slides."}},{"@type":"Question","name":"Je, naweza kufanya mazoezi ya hotuba yangu kwa kipima muda?","acceptedAnswer":{"@type":"Answer","text":"Ndiyo. Bonyeza Fanya mazoezi na uwasilishe. Kila slaidi inaonyesha maelezo yako na muda uliobaki, ili uone kama uko kwa wakati. Fungua dirisha la hadhira kwenye projekta, na ulinganishe muda wako baada ya kila zoezi."}},{"@type":"Question","name":"Je, Slide Forge ni bure?","acceptedAnswer":{"@type":"Answer","text":"Ndiyo. Ni bure kutumia, bila akaunti, bila alama ya maji na bila malipo ya kufungua. AI hutumia mgao wa bure unaoshirikiwa; ikiwa ina shughuli nyingi au imefikia kikomo cha siku, jaribu baadaye au ongeza ufunguo wako wa Gemini."}},{"@type":"Question","name":"Je, faili zangu zinapakiwa?","acceptedAnswer":{"@type":"Answer","text":"Ni maandishi unayoipa AI tu yanayotoka kwenye kifaa chako: hutumwa kwa modeli ya Gemini ya Google kupitia huduma ya bure ya AI ya MigaBuilder, au kupitia ufunguo wako wa Gemini ukiuongeza. Kuhariri, kuhakiki na kupakua vyote hufanyika kwenye kivinjari chako."}}],"inLanguage":"sw"}</script>
 <!-- language versions (scripts/build-language-pages.mjs) -->
 <link rel="alternate" hreflang="en" href="https://migabuilder.com/slide-forge.html">
 <link rel="alternate" hreflang="es" href="https://migabuilder.com/es/slide-forge.html">
@@ -300,7 +300,9 @@
 
     <div class="table-actions">
       <button type="button" id="buildBtn" class="primary" data-i18n="buildBtnLabel" disabled>⬇ Build &amp; download .pptx</button>
+      <button type="button" id="presentBtn" class="primary" disabled>🎤 Rehearse &amp; present</button>
     </div>
+    <p class="hint" style="color: rgba(237,234,224,0.7); margin-top: 8px;">Rehearse &amp; present shows each slide with your speaker notes and a timer that tells you if you are on time. Open the audience window on a projector or second screen.</p>
     <p class="hint" data-i18n-html="mediaHint" style="color: rgba(237,234,224,0.55); margin-top: 8px;">Photos and videos you attach stay in your browser and are embedded directly into the .pptx file — nothing is uploaded anywhere. For best PowerPoint compatibility, use .mp4 video clips; .webm clips (e.g. from Record Forge or Clip Forge) often play in Google Slides but not always in Microsoft PowerPoint. Large videos make for a large file — trim clips short in <a href="/sw/clip-forge.html" style="color:var(--line-cyan);">Clip Forge</a> first if needed.</p>
   </section>
 </main>
@@ -311,6 +313,8 @@
   <ol><li>Describe the topic, audience, purpose, and number of slides.</li><li>Press “Plan slides with AI”.</li><li>Review each slide and download the PowerPoint file.</li></ol>
   <h3>Does it make a real PowerPoint file?</h3>
   <p>Yes. You download a .pptx file that opens in PowerPoint, Keynote and Google Slides.</p>
+  <h3>Can I rehearse my talk with a timer?</h3>
+  <p>Yes. Press Rehearse &amp; present. Each slide shows your speaker notes and how much time is left for it, so you can see whether you are on time. Open the audience window on a projector, and compare your times after each rehearsal.</p>
   <h3>Is Slide Forge free?</h3>
   <p>Yes. It is free to use, with no account, no watermark and no paywall. The AI uses a free shared allowance; if it is busy or at its daily limit, try again later or add your own Gemini key.</p>
   <h3>Are my files uploaded?</h3>
@@ -578,6 +582,7 @@
 
   function refreshBuildButton() {
     buildBtn.disabled = slides.length === 0;
+    const pb = document.getElementById('presentBtn'); if (pb) pb.disabled = slides.length === 0;
   }
 
   function renderSlidesList() {
@@ -1561,8 +1566,16 @@
 
   applyProvider();
   renderSlidesList();
+  /* Read by slide-present.js (rehearse & present) and the result test. */
+  window.SlideForgeDeck = {
+    get title() { return presentationTitle || pptxBrief.value.trim() || I18N.t('defaultPresentationTitle'); },
+    get slides() { return slides; },
+    theme: () => currentTheme(),
+    load(title, list) { presentationTitle = title; slides = list.map(x => Object.assign(newSlide(x.title, x.bullets, x.notes), x.media ? { mediaDataUrl: x.media, mediaType: 'image', position: x.position || 'right' } : {})); renderSlidesList(); }
+  };
 })();
 </script>
+<script src="slide-present.js"></script>
 <script src="tutorials.js" defer></script>
 </body>
 </html>

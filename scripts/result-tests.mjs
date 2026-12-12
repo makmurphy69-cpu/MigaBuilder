@@ -1212,6 +1212,81 @@ test('timer-forge: presets build the right plan and cues, a sped-up Tabata finis
   expect(await page.textContent('#turnWho') === 'Player 2', 'the turn timer did not move to Player 2');
 });
 
+test('chess-forge: two friends on one device with a chess clock, and the game downloads as PGN', 'chess-forge.html', async (page) => {
+  await page.click('[data-tab="play"]');
+  await page.selectOption('#gOpp', 'friend'); await page.selectOption('#gClock', '180+2'); await page.click('#newGame');
+  expect(!(await page.isVisible('#levelLab')), 'the computer level should be hidden in a friend game');
+  for (const m of ['e4', 'e5', 'Qh5', 'Nc6', 'Bc4', 'Nf6', 'Qxf7']) expect(await page.evaluate(m => window.ChessForge.move(m), m), 'move ' + m + ' was refused');
+  const g = await page.evaluate(() => ({ r: window.ChessForge.game.result, c: window.ChessForge.clock.state(), user: window.ChessForge.game.user }));
+  expect(/White won by checkmate/.test(g.r), 'Scholar’s mate should end the game: ' + g.r);
+  expect(g.c.started && g.c.done && g.c.t.w > 184000 && g.c.t.w < 186500, 'White should have 3 min plus three 2-second increments: ' + JSON.stringify(g.c));
+  const out = await downloadOf(page, () => page.click('#pgnBtn'));
+  expect(/Qxf7#/.test(out.buf.toString('utf8')), 'the PGN is missing the mate');
+  // Running out of time ends the game.
+  await page.click('#newGame'); await page.evaluate(() => window.ChessForge.move('d4'));
+  await page.evaluate(() => { const c = window.ChessForge.clock, s = c.state(); s.t.b = 300; c.load(s); c.resume(); });
+  await page.waitForFunction(() => /ran out of time/.test(window.ChessForge.game.result || ''), null, { timeout: 5000 });
+});
+
+test('go-forge: two friends play a capture game with a clock', 'go-forge.html', async (page) => {
+  await page.click('[data-tab="play"]');
+  await page.selectOption('#gOpp', 'friend'); await page.selectOption('#gMode', 'capture'); await page.selectOption('#gClock', '300+5'); await page.uncheck('#optWarn');
+  await page.click('#newGame');
+  for (const m of ['E5', 'E6', 'D6', 'A1', 'F6', 'A2', 'E7']) await page.evaluate(m => window.__goForge.playUser(m), m);
+  const g = await page.evaluate(() => ({ over: window.__goForge.game.over, r: window.__goForge.game.result, c: window.__goForge.clock.state(), n: window.__goForge.game.moves.length }));
+  expect(g.n === 7 && g.over && /Black captured 1 stone/.test(g.r), 'Black should win the capture game: ' + JSON.stringify(g));
+  expect(g.c.done && g.c.t[1] > 309000, 'Black should have 5 min plus three 5-second increments: ' + JSON.stringify(g.c.t));
+  const sgf = await downloadOf(page, () => page.click('#sgfBtn'));
+  expect(/;B\[/.test(sgf.buf.toString('utf8')), 'the SGF has no moves');
+});
+
+test('meet-forge: raised hands join the speaker queue, the talk timer runs and the speakers download as CSV', 'meet-forge.html', async (page) => {
+  await page.fill('#displayName', 'Teacher');
+  await page.click('#newMeeting'); await page.waitForTimeout(300);
+  await page.click('#speakBtn');
+  await page.fill('#spAddName', 'Carla'); await page.press('#spAddName', 'Enter');
+  await page.evaluate(() => window.fakeJitsi.listeners.raiseHandUpdated({ id: 'a1', handRaised: true }));
+  await page.click('#spEveryone');
+  const q = await page.evaluate(() => window.MeetSpeakers.state.queue.map(x => x.name));
+  expect(JSON.stringify(q) === '["Carla","Ana","Teacher","Ben"]', 'the queue is wrong: ' + JSON.stringify(q));
+  await page.check('#spChat'); await page.selectOption('#spTalk', '60');
+  await page.click('#spNext'); await page.waitForTimeout(1200);
+  const now = await page.evaluate(() => window.MeetSpeakers.current);
+  expect(now.name === 'Carla' && now.left < 59.5 && now.left > 55, 'Carla should be speaking with about a minute left: ' + JSON.stringify(now));
+  await page.click('#spNext');
+  expect((await page.evaluate(() => window.fakeJitsi.chat)).length === 2, 'two "now speaking" chat messages should be sent');
+  await page.click('.sp-log summary');
+  const csv = await downloadOf(page, () => page.click('#spCsv'));
+  const lines = csv.buf.toString().trim().split('\n');
+  expect(csv.name === 'speakers.csv' && lines.length === 2 && /^"Carla",1,60,/.test(lines[1]), 'the speakers CSV is wrong: ' + csv.buf.toString());
+}, { setup: ctx => ctx.route(/meet\.jit\.si\/external_api/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.JitsiMeetExternalAPI=function(){const me=this;window.fakeJitsi={listeners:{},chat:[]};me.addListener=(n,f)=>{window.fakeJitsi.listeners[n]=f};me.getParticipantsInfo=()=>[{participantId:"a1",displayName:"Ana"},{participantId:"b2",displayName:"Ben"}];me.executeCommand=(c,m)=>{if(c==="sendChatMessage")window.fakeJitsi.chat.push(m)};me.dispose=()=>{}}' })) });
+
+test('slide-forge: rehearse mode paces the talk and the slide times download as CSV', 'slide-forge.html', async (page) => {
+  await page.evaluate(() => window.SlideForgeDeck.load('Bakery plan', [{ title: 'Why bread', bullets: ['Fresh', 'Local flour'], notes: 'Ask who had toast today.' }, { title: 'Hours', bullets: ['6–14'], notes: '' }]));
+  await page.click('#presentBtn');
+  await page.selectOption('#spvTarget', '3');
+  const st = await page.evaluate(() => window.SlidePresent.state);
+  expect(st.n === 3 && Math.abs(st.planned.reduce((a, b) => a + b, 0) - 180000) < 5, 'three slides should share 3 minutes: ' + JSON.stringify(st.planned));
+  await page.click('#spvNext');
+  expect(/Ask who had toast/.test(await page.textContent('.spv-notes')), 'the speaker notes are not shown');
+  expect(/left on this slide/.test(await page.textContent('#spvSlide')), 'no time left for the slide');
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+  expect((await page.evaluate(() => window.SlidePresent.state.done)), 'Finish should end the rehearsal');
+  const csv = await downloadOf(page, () => page.click('#spvCsv'));
+  const lines = csv.buf.toString().trim().split('\n');
+  expect(csv.name === 'rehearsal-times.csv' && lines.length === 4 && lines[2].startsWith('2,"Why bread",'), 'the rehearsal CSV is wrong: ' + csv.buf.toString());
+});
+
+test('timer-forge: sports-day team scoreboard adds up points over races and downloads as CSV', 'timer-forge.html', async (page) => {
+  await page.click('#mode-race'); await page.click('#raceEach');
+  await page.fill('#runners', 'Anna [Red]\nBen [Blue]\nCarlos [Red]\nDina [Green]'); await page.dispatchEvent('#runners', 'change');
+  const race = async order => { await page.click('#resetBtn'); await page.click('#startBtn'); for (const i of order) { await page.waitForTimeout(60); await page.click('#runnerBtns [data-runner="' + i + '"]'); } await page.click('#boardBox summary').catch(() => {}); await page.evaluate(() => { document.getElementById('boardBox').open = true; }); await page.click('#boardAddBtn'); };
+  await race([1, 0, 3, 2]); await race([0, 2, 1, 3]);
+  const csv = await downloadOf(page, () => page.click('#boardCsvBtn'));
+  const lines = csv.buf.toString().trim().split('\n');
+  expect(csv.name === 'timer-forge-scoreboard.csv' && lines[1] === '1,Red,15,6,9' && lines[2] === '2,Blue,8,5,3' && lines[3] === '3,Green,5,3,2', 'the scoreboard is wrong: ' + lines.join(' / '));
+});
+
 test('build-forge: all 100 puzzles can be solved, a wrong part is caught, and the board downloads as PNG', 'build-forge.html', async (page) => {
   const bad = await page.evaluate(() => window.BuildForge.verifyAll());
   expect(bad.length === 0, 'puzzles with problems: ' + bad.join('; '));

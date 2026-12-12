@@ -191,7 +191,7 @@
 </style>
 <link rel="stylesheet" href="tutorials.css">
 <script src="brand-kit.js" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"它生成的是真正的 PowerPoint 文件吗？","acceptedAnswer":{"@type":"Answer","text":"是的。你下载的是 .pptx 文件，可以在 PowerPoint、Keynote 和 Google 幻灯片中打开。"}},{"@type":"Question","name":"Slide Forge 免费吗？","acceptedAnswer":{"@type":"Answer","text":"是的。它可以免费使用，无需账号，没有水印，也没有付费墙。AI 使用共享的免费额度；如果繁忙或已达到每日上限，请稍后再试，或添加你自己的 Gemini 密钥。"}},{"@type":"Question","name":"我的文件会被上传吗？","acceptedAnswer":{"@type":"Answer","text":"只有你交给 AI 的文字会离开你的设备：它通过 MigaBuilder 的免费 AI 服务发送到 Google 的 Gemini 模型，如果你添加了自己的 Gemini 密钥，则通过你的密钥发送。编辑、预览和下载都在你的浏览器中完成。"}}],"inLanguage":"zh"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"它生成的是真正的 PowerPoint 文件吗？","acceptedAnswer":{"@type":"Answer","text":"是的。你下载的是 .pptx 文件，可以在 PowerPoint、Keynote 和 Google 幻灯片中打开。"}},{"@type":"Question","name":"能用计时器排练我的演讲吗？","acceptedAnswer":{"@type":"Answer","text":"可以。点击“排练与演示”。每页都会显示你的演讲备注和剩余时间，让你知道是否按时。可在投影仪上打开观众窗口，并在每次排练后比较用时。"}},{"@type":"Question","name":"Slide Forge 免费吗？","acceptedAnswer":{"@type":"Answer","text":"是的。它可以免费使用，无需账号，没有水印，也没有付费墙。AI 使用共享的免费额度；如果繁忙或已达到每日上限，请稍后再试，或添加你自己的 Gemini 密钥。"}},{"@type":"Question","name":"我的文件会被上传吗？","acceptedAnswer":{"@type":"Answer","text":"只有你交给 AI 的文字会离开你的设备：它通过 MigaBuilder 的免费 AI 服务发送到 Google 的 Gemini 模型，如果你添加了自己的 Gemini 密钥，则通过你的密钥发送。编辑、预览和下载都在你的浏览器中完成。"}}],"inLanguage":"zh"}</script>
 <!-- language versions (scripts/build-language-pages.mjs) -->
 <link rel="alternate" hreflang="en" href="https://migabuilder.com/slide-forge.html">
 <link rel="alternate" hreflang="es" href="https://migabuilder.com/es/slide-forge.html">
@@ -300,7 +300,9 @@
 
     <div class="table-actions">
       <button type="button" id="buildBtn" class="primary" data-i18n="buildBtnLabel" disabled>⬇ Build &amp; download .pptx</button>
+      <button type="button" id="presentBtn" class="primary" disabled>🎤 Rehearse &amp; present</button>
     </div>
+    <p class="hint" style="color: rgba(237,234,224,0.7); margin-top: 8px;">Rehearse &amp; present shows each slide with your speaker notes and a timer that tells you if you are on time. Open the audience window on a projector or second screen.</p>
     <p class="hint" data-i18n-html="mediaHint" style="color: rgba(237,234,224,0.55); margin-top: 8px;">Photos and videos you attach stay in your browser and are embedded directly into the .pptx file — nothing is uploaded anywhere. For best PowerPoint compatibility, use .mp4 video clips; .webm clips (e.g. from Record Forge or Clip Forge) often play in Google Slides but not always in Microsoft PowerPoint. Large videos make for a large file — trim clips short in <a href="/zh/clip-forge.html" style="color:var(--line-cyan);">Clip Forge</a> first if needed.</p>
   </section>
 </main>
@@ -311,6 +313,8 @@
   <ol><li>Describe the topic, audience, purpose, and number of slides.</li><li>Press “Plan slides with AI”.</li><li>Review each slide and download the PowerPoint file.</li></ol>
   <h3>Does it make a real PowerPoint file?</h3>
   <p>Yes. You download a .pptx file that opens in PowerPoint, Keynote and Google Slides.</p>
+  <h3>Can I rehearse my talk with a timer?</h3>
+  <p>Yes. Press Rehearse &amp; present. Each slide shows your speaker notes and how much time is left for it, so you can see whether you are on time. Open the audience window on a projector, and compare your times after each rehearsal.</p>
   <h3>Is Slide Forge free?</h3>
   <p>Yes. It is free to use, with no account, no watermark and no paywall. The AI uses a free shared allowance; if it is busy or at its daily limit, try again later or add your own Gemini key.</p>
   <h3>Are my files uploaded?</h3>
@@ -578,6 +582,7 @@
 
   function refreshBuildButton() {
     buildBtn.disabled = slides.length === 0;
+    const pb = document.getElementById('presentBtn'); if (pb) pb.disabled = slides.length === 0;
   }
 
   function renderSlidesList() {
@@ -1561,8 +1566,16 @@
 
   applyProvider();
   renderSlidesList();
+  /* Read by slide-present.js (rehearse & present) and the result test. */
+  window.SlideForgeDeck = {
+    get title() { return presentationTitle || pptxBrief.value.trim() || I18N.t('defaultPresentationTitle'); },
+    get slides() { return slides; },
+    theme: () => currentTheme(),
+    load(title, list) { presentationTitle = title; slides = list.map(x => Object.assign(newSlide(x.title, x.bullets, x.notes), x.media ? { mediaDataUrl: x.media, mediaType: 'image', position: x.position || 'right' } : {})); renderSlidesList(); }
+  };
 })();
 </script>
+<script src="slide-present.js"></script>
 <script src="tutorials.js" defer></script>
 </body>
 </html>
