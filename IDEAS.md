@@ -273,3 +273,4 @@ not only about timing. ⭐ marks the most useful one for each tool.
 | Project Hub | ⭐ Anyone: move all work to a new phone through the device link. |
 | Screen Share Forge | ⭐ Helper: send a file to the other person over the same connection. |
 | Meet Forge | ⭐ Organiser: an attendance list with join and leave times to download. |
+| Calendar Forge (new) | ⭐ Shift worker: add a shift pattern (for example 4 days on, 4 off, or a 3-week rota) in one go. Family: a chores rota that rotates who does what each week. Teacher or club: booking slots (parent meetings, try-out times) that people pick by link. Group: “find a time” — everyone ticks the days that suit them. A shared calendar that updates for everyone (would need a small server). |
