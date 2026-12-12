@@ -134,3 +134,142 @@ New tools get their own list when they are added (see the checklist in
 | Project Hub | ⭐ Export everything to one backup file and restore on a new phone. |
 | Screen Forge | ⭐ Helper: draw arrows on the other person's screen. One-tap link by text message. |
 | Meet Forge | Done: speaker queue and talk timer, with raised hands added automatically; breakout rooms with a timer that calls everyone back. Next: ⭐ Meeting: an agenda with a time for each item that moves on by itself. Teacher: put named people into chosen rooms. Recording. |
+
+## Round 2: a full look at every tool (December 2026)
+
+This time every homepage tool was opened in a browser and its buttons,
+settings and help were listed, so these ideas start from what each tool can
+already do. They are new ideas, not repeats of the tables above, and they are
+not only about timing. ⭐ marks the most useful one for each tool.
+
+### Across all tools
+
+| Idea | Why |
+| --- | --- |
+| ⭐ **Class game by link.** The teacher's screen shows a code; students answer on their own phones and the scores appear on the big screen. Built once on the device link (`miga-link.js`) and used by the atlases, Flashcard, Geo, Dictionary and Slide Forge. | Teachers already use the quizzes; this makes them a whole-class game without accounts. |
+| ⭐ **"Send to another tool" buttons.** Dictionary saved words → a Flashcard deck; Mind Map → slides in Slide Forge; OCR text → Grammar, Letter or Redact Forge; Picture Forge → a Coloring page; Palette → Logo Forge and Website Builder colours; Markdown → Slide Forge. | People already move text between tools by copy and paste. |
+| **Move my work to my phone.** Project Hub sends every saved project to another device through the device link, no file to download. | Backup files are hard on a phone. |
+| **Large-print and read-aloud switch** in the top bar that every tool respects. | Older people and children use the learning and letter tools. |
+| **Today's challenge** on the homepage: one daily puzzle, quiz question, chess puzzle and word, with a streak. | A reason to come back each day. |
+
+### Make: websites, games, apps, video
+
+| Tool | Ideas |
+| --- | --- |
+| Website Builder | ⭐ Shop or club with visitors from two countries: the whole site in a second language with a language switch. Restaurant: allergen icons on menu items. |
+| Game Forge | ⭐ Two friends: play the made game on two phones with the device link. Gamepad support. |
+| 3D Game Forge | ⭐ Kids: record a 15-second clip of playing to show friends. Share a level as a link. |
+| Cartoon Forge | ⭐ Kids: record your own voice for each character. Print the cartoon as a comic strip. |
+| 3D Cartoon | ⭐ Parent: turn the story into a printable picture book (PDF). |
+| App Forge | ⭐ Club or family: the app's list (chores, stock, scores) shared live between two phones. A QR code to open it on a phone. |
+| Bot Forge | ⭐ Shop owner: a "test my bot" button that asks 20 typical customer questions and marks the weak answers. Hand over to email or WhatsApp when it cannot answer. |
+| Bug Scanner | ⭐ Developer: download the fixes as one patched file. A security-only check list. |
+| Mind Map | ⭐ Student: each branch becomes a slide in Slide Forge. Import an outline from Markdown. |
+| Random Forge | ⭐ Office or family: secret Santa by link — each person sees only who they give to. A tournament bracket. A wheel that removes the winner. |
+| Video Forge | ⭐ Teacher: a narrated video from a Slide Forge deck. Subtitles burned in. |
+| Talk Forge | ⭐ Language teacher: two characters having a conversation. |
+| Clip Forge | ⭐ YouTuber: export chapter times for the video description. Put a logo from Logo Forge in the corner. |
+| Merge Forge | ⭐ Family slideshow: slow zoom and pan on photos. Cuts that land on the music beat. |
+| Music Forge | ⭐ Singer: hum a melody and get it as notes. Download each instrument as its own file. |
+| Record Forge | ⭐ Anyone: trim the start and end before downloading. Show clicks and key presses on screen for tutorials. |
+| Media Convert | ⭐ Anyone: a GIF from a part of a video with a size target ("under 5 MB"). |
+| Jam Forge | ⭐ Band: the chord sheet shown to everyone and scrolling in time. |
+| Voice Forge | ⭐ Teacher or podcaster: a script with two speakers (A: / B:) read in two voices. |
+| Audio Forge | ⭐ Anyone: a ringtone maker — cut 30 seconds, fade, save in the phone's format. |
+
+### Music and sound
+
+| Tool | Ideas |
+| --- | --- |
+| Theory Forge | ⭐ Guitarist: transpose a song's chords and say where to put the capo. |
+| Sing Forge | ⭐ Singer: find your voice type from your range and get songs that suit it. |
+| Tune Forge | ⭐ Learner: a strobe view for very fine tuning. A history of how far each string drifted. |
+| Noise Forge | ⭐ Sleeper: wake up to birds that get louder at a set time. |
+
+### Business and documents
+
+| Tool | Ideas |
+| --- | --- |
+| Logo Forge | ⭐ Business: a one-page brand sheet (colours, fonts, logo sizes) to give to a printer. |
+| Slide Forge | ⭐ Speaker: print handouts with lines for notes. Export the talk as a video with Voice Forge narration. |
+| Invoice Forge | ⭐ Freelancer: a payment QR code on the invoice (EU SEPA, Swish, UPI). Turn a quote into an invoice. A saved client list. |
+| Afford Forge | ⭐ Household: list subscriptions and see what cutting each one saves in a year. Months of emergency savings. |
+| Contract Forge | ⭐ Freelancer: send the contract straight to PDF Edit / Sign to sign. A plain-words summary beside each clause. |
+| Policy Forge | ⭐ Website owner: a ready cookie-banner code to paste on the site. |
+| CV Forge | ⭐ Job seeker: "how a robot reads it" — the plain text an applicant-tracking system sees, with warnings. Practise interview questions from the CV. |
+| Name Forge | ⭐ Founder: say-it-aloud test — hear the name and check that people can spell it. Links to trademark searches. |
+| Post Forge | ⭐ Small business: a carousel of images from one post. Saved hashtag sets. |
+| Repurpose Forge | ⭐ Creator: choose the outputs (thread, newsletter, short video script) with each platform's length limit. |
+| Form Forge | ⭐ Organiser: a QR code poster for the form and a printable paper version. Choice and rating questions, and questions that only show after a certain answer. |
+| Document Forge | ⭐ Office: mail merge — one letter per row of a spreadsheet. |
+| PDF Forge | ⭐ Office: pull out only chosen pages, or insert a blank page. |
+| PDF Edit Forge | ⭐ Anyone sharing a document: real redaction — a black box that removes the text underneath. |
+| PDF Compress | ⭐ Office: a grey-scale option that makes scans much smaller. |
+| OCR Forge | ⭐ Office: a table in a scan → a spreadsheet. Many pages → one searchable PDF. |
+| Letter Forge | ⭐ Anyone with an official letter: draft the reply, and a list of documents to bring. |
+| Visit Forge | ⭐ Patient: a wallet card with medicines and allergies. |
+| Grammar Forge | ⭐ Office or school: rewrite in plain language for a chosen reading age. |
+| Text Compare | ⭐ Editor: ignore spaces and capital letters; pick left or right for each change and download the merged text. |
+| Exam Checker | ⭐ Teacher: a question bank reused across exams, and shuffled A/B versions against cheating. |
+
+### Learn
+
+| Tool | Ideas |
+| --- | --- |
+| Geo Forge | ⭐ Traveller: pin places on the map and see distances and time zones. |
+| Sim Forge | ⭐ Learner driver: parking practice (parallel and reverse bay). |
+| Typing Forge | ⭐ Kids: a typing race against a friend on another device. |
+| Reasoning Test / Pattern Lab | ⭐ Job seeker: a step-by-step explanation of every answer after the test. |
+| Strength Compass / Big Five | ⭐ Friends or partners: share the result as a link and see both side by side. What each trait means at work and in relationships. |
+| Code Forge | ⭐ Kids: share the program as a link that runs for anyone. |
+| Alphabet Forge | ⭐ Learner: write your own name in the alphabet. A keyboard for typing in it. |
+| Speak Forge | ⭐ Traveller: role-play a conversation (ordering food, checking in) with a score for pronunciation. |
+| Sign Forge | ⭐ Learner: reading practice — a hand spells a word, you guess it. |
+| History atlases | ⭐ Student: compare two entries side by side. A map of where each thing happened. |
+| Grow Forge | ⭐ Gardener: a bed planner grid that uses the good-neighbour data. |
+| Species Atlas | ⭐ Walker: a life list with date and place for each species seen, to download. |
+| Biology Map | ⭐ Student: an inheritance calculator (Punnett square — eye colour, blood group). |
+| Chemistry Map | ⭐ Student: type any reaction and get it balanced step by step. |
+| Physics Map | ⭐ Student: a projectile and pendulum lab with sliders. |
+| Build Forge | ⭐ Kids: a timed challenge with a best-time list. |
+| Circuit Forge | ⭐ Student: capacitors and logic gates (AND, OR, NOT) for the next lessons. |
+| Graph Forge | ⭐ Student: type data points and fit a line or curve (regression). |
+| Body Map | ⭐ Gym-goer: pick an exercise and see which muscles it works. |
+| Flashcard Forge | ⭐ Class: a live quiz game by link (see "Across all tools"). |
+| Dictionary Forge | ⭐ Reader: paste a text and tap any word to look it up and save it. |
+| Puzzle Forge | ⭐ Teacher and older people: word search puzzles from your own words. Killer sudoku. |
+| Memory Forge | ⭐ Memory athlete: memorise a shuffled deck of 52 cards. |
+| Focus Forge | ⭐ Student: a short "what I did" note after each session, turned into a weekly journal. |
+| Cube Forge | ⭐ Cuber: a gallery of pretty patterns (checkerboard, cube in a cube) with the moves. |
+| Chess Forge / Go Forge | ⭐ Chess: practise an opening move by move. Go: a daily life-and-death problem. |
+| Coloring Forge | ⭐ Kids: connect-the-dots pages from the picture library. |
+| Cipher Forge | ⭐ Kids: the secret message as a QR code. A book cipher. |
+
+### Pictures and design
+
+| Tool | Ideas |
+| --- | --- |
+| Paint Forge | ⭐ Kids: a symmetry (mandala) brush. A pixel-art grid mode. |
+| Image Forge | ⭐ Anyone sharing photos: remove the hidden location and camera data (EXIF). |
+| Vector Forge | ⭐ Maker: outline-only output for engraving and cutting. |
+| Passport Photo | ⭐ Applicant: warnings for shadows on the face or background. |
+| Image Studio | ⭐ Anyone posting photos: blur faces and number plates automatically. |
+| Picture Forge | ⭐ Storyteller: keep the same character across several pictures. |
+| Palette Forge | ⭐ Designer: see the palette as people with colour blindness see it. |
+| QR Forge | ⭐ Shop or school: many codes from a list on one printable sheet. |
+| Model Forge / CAD Forge | ⭐ Maker: name tags and key rings with raised text. CAD: paint and flooring amounts per room. |
+| Plane / Motor / Boat Forge | ⭐ Student: race two saved designs against each other as an animation. |
+
+### Everyday and developer tools
+
+| Tool | Ideas |
+| --- | --- |
+| Everyday Forge | ⭐ Anyone: a date calculator (days between dates, add working days). Fuel cost of a trip. |
+| Utility Forge | ⭐ Developer: YAML ↔ JSON. HMAC signatures. |
+| Markdown Forge | ⭐ Writer: send the document to Slide Forge as slides. |
+| Redact Forge | ⭐ Office: redact a PDF or Word file, not only pasted text. |
+| Regex Forge | ⭐ Developer: test many lines at once in a table of pass / fail. |
+| Site Checkup | ⭐ Website owner: the fixes as a checklist ordered by importance. |
+| Project Hub | ⭐ Anyone: move all work to a new phone through the device link. |
+| Screen Share Forge | ⭐ Helper: send a file to the other person over the same connection. |
+| Meet Forge | ⭐ Organiser: an attendance list with join and leave times to download. |
