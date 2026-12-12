@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#081826"><script src="/sw-register.js" defer></script><script src="/web-analytics.js" defer></script><script src="usage-counter.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free interval timer with beeps, voice and music — Timer Forge | MigaBuilder</title>
+<meta name="description" content="Free interval, countdown and stopwatch timer for workouts, study and meditation: Tabata, HIIT, EMOM and boxing presets, a beep every minute, 3-2-1 countdown, a voice coach and workout or study music made on your device. No signup.">
+<link rel="canonical" href="https://migabuilder.com/timer-forge.html">
+<meta property="og:image" content="https://videos.migabuilder.com/timer-forge.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Timer Forge — free interval timer with beeps, voice and music | MigaBuilder">
+<meta property="og:description" content="Interval, countdown and stopwatch timer with minute beeps, a voice coach and music for workouts, study and meditation — free in your browser.">
+<meta property="og:url" content="https://migabuilder.com/timer-forge.html"><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css">
+<style>
+.hidden{display:none!important}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+.display{--ph:#0E2A47;position:relative;background:var(--ph);color:#fff;border-radius:8px;padding:18px 18px 16px;text-align:center;transition:background .35s;overflow:hidden}
+.display.work{--ph:#1d7a4a}.display.rest{--ph:#1f5fae}.display.prep{--ph:#a86a12}.display.done{--ph:#5b3a99}
+.display .phase{font:700 clamp(20px,5vw,30px) 'Space Grotesk';letter-spacing:1px;text-transform:uppercase;min-height:1.2em;overflow-wrap:anywhere}
+.display .big{font:700 clamp(64px,19vw,150px)/1 'IBM Plex Mono';letter-spacing:-2px;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.display .sub{font:600 16px 'IBM Plex Sans';opacity:.92;min-height:1.4em}
+.display .next{font-size:14px;opacity:.85;margin-top:4px;min-height:1.3em;overflow-wrap:anywhere}
+.bar{height:10px;background:rgba(255,255,255,.22);border-radius:99px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;width:0;background:#fff;border-radius:99px}
+.strip{display:flex;gap:1px;height:12px;margin-top:8px;border-radius:3px;overflow:hidden;position:relative}
+.strip b{display:block;min-width:1px}.strip .work{background:#5fd39a}.strip .rest{background:#7fb2f0}.strip .prep{background:#f2bf63}
+.strip .cur{position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.totals{display:flex;justify-content:space-between;font:500 13px 'IBM Plex Mono';opacity:.85;margin-top:6px;gap:8px}
+.display .fsbtn{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:6px;padding:6px 9px;cursor:pointer;font-size:15px}
+.display.fs{position:fixed;inset:0;z-index:1000;border-radius:0;display:flex;flex-direction:column;justify-content:center;padding:4vh 5vw}
+.display.fs .big{font-size:min(30vw,42vh)}.display.fs .phase{font-size:min(8vw,9vh)}.display.fs .sub{font-size:min(5vw,4vh)}
+.display .fsctl{display:none;margin-top:18px;gap:10px;justify-content:center}.display.fs .fsctl{display:flex}
+.display .fsctl button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:14px 22px;font-weight:700;font-size:18px;cursor:pointer}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.controls .primary{min-width:150px;font-size:18px}
+.controls button{min-height:46px}
+.sound-hint{background:#fff3cd;color:#5c4200;border-radius:6px;padding:8px 10px;margin-top:10px;font-size:14px;cursor:pointer;text-align:center}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{border:1px solid rgba(22,32,43,.2);background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;color:var(--ink)}
+.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pgroup{margin:0 0 10px}.pgroup h3{font:700 13px 'Space Grotesk';text-transform:uppercase;letter-spacing:.6px;color:rgba(22,32,43,.72);margin:0 0 6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid rgba(22,32,43,.2);background:#fff;border-radius:6px;padding:7px 10px;cursor:pointer;font-weight:600;color:var(--ink);font-size:14px}
+.chips button.on{border-color:var(--amber);background:#fff7e6;box-shadow:inset 0 0 0 1px var(--amber)}
+.chips button small{display:block;font-weight:400;font-size:11.5px;color:rgba(22,32,43,.72)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 12px}
+.cgrid .field{margin:0}
+.quick{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.quick button{border:1px solid rgba(22,32,43,.2);background:#fff;border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:600;color:var(--ink)}
+.steps{list-style:none;padding:0;margin:8px 0}
+.steps li{display:grid;grid-template-columns:minmax(0,1fr) 74px 96px auto;gap:6px;align-items:center;margin-bottom:6px}
+.steps input,.steps select{padding:8px;border:1px solid rgba(22,32,43,.28);border-radius:3px;background:#fff;width:100%;min-width:0}
+.steps .rowbtns{display:flex;gap:2px}.steps .rowbtns button{border:1px solid rgba(22,32,43,.2);background:#fff;border-radius:4px;cursor:pointer;padding:6px 7px;color:var(--ink)}
+@media(max-width:480px){.steps li{grid-template-columns:minmax(0,1fr) 64px;}.steps li select{grid-column:1}.steps .rowbtns{justify-content:flex-end}}
+.checks{display:flex;flex-direction:column;gap:7px;margin-top:8px;font-size:14px}.checks label{display:flex;gap:8px;align-items:center}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}@media(max-width:480px){.row2{grid-template-columns:1fr}}
+.laps{list-style:none;padding:0;margin:10px 0 0;max-height:220px;overflow:auto;font:500 14px 'IBM Plex Mono'}
+.laps li{display:flex;justify-content:space-between;gap:10px;padding:5px 8px;background:#fff;border:1px solid rgba(22,32,43,.1);border-radius:4px;margin-bottom:4px}
+.laps li.best{border-color:#1d7a4a}.laps li.worst{border-color:#c0392b}
+.legend{font-size:13.5px;line-height:1.55;margin:8px 0 0;padding-left:18px}
+.tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;align-items:start}.tips details{background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:6px;padding:10px 12px}.tips summary{font-weight:700;cursor:pointer}.tips p,.tips li{font-size:13.5px;line-height:1.5}
+.mine{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.mine span{display:inline-flex;border:1px solid rgba(22,32,43,.2);border-radius:6px;background:#fff;overflow:hidden}.mine button{border:0;background:none;padding:7px 10px;cursor:pointer;color:var(--ink);font-weight:600}.mine button+button{border-left:1px solid rgba(22,32,43,.15);color:rgba(22,32,43,.72)}
+input[type=range]{width:100%}
+.race{margin-top:14px}
+.race .finish{display:block;width:100%;min-height:96px;font:700 28px 'Space Grotesk';border:0;border-radius:10px;background:#c0392b;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.race .finish:active{transform:scale(.98)}
+.race button:disabled{opacity:.45;cursor:not-allowed}.rgrid button.done:disabled{opacity:1;cursor:default}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.rgrid button{min-height:68px;border:2px solid #c0392b;background:#fff;color:var(--ink);border-radius:8px;font:700 17px 'Space Grotesk';cursor:pointer;padding:6px;overflow-wrap:anywhere;touch-action:manipulation}
+.rgrid button.done{border-color:#1d7a4a;background:#e9f6ee;font-size:14px}
+.rgrid button.done small{display:block;font:500 14px 'IBM Plex Mono'}
+.results{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+.results th,.results td{text-align:left;padding:6px 6px;border-bottom:1px solid rgba(22,32,43,.12)}
+.results td.t{font:500 14px 'IBM Plex Mono';white-space:nowrap}.results select{max-width:150px;padding:4px}
+.results button{border:0;background:none;cursor:pointer;color:rgba(22,32,43,.72)}
+.results tr.dnf td{color:rgba(22,32,43,.6)}
+.race-how label{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;font-size:14px}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can it beep every minute?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Under Sounds, choose Beep every 30 seconds, 1, 2, 5, 10, 15 or 30 minutes. It works with intervals, countdowns and the stopwatch, and the voice coach can say how much time is left."}}, {"@type": "Question", "name": "Can I play music while the timer runs?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Choose workout, running, lo-fi study, calm piano or ambient music, which is made on your device, or open your own music file. The music gets quieter for each beep and during rests so you always hear the cues."}}, {"@type": "Question", "name": "Can I time several runners at once?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Open the Race tab, add the runners and press Start once. Then either press one big Finish button each time someone crosses the line and pick who it was, or tap each runner’s own button as they finish. You get places, times to a hundredth of a second and the gap to the winner, and can download the results."}}, {"@type": "Question", "name": "Is Timer Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free to use, with no account and no paywall, and it runs entirely in your browser."}}]}</script>
+</head>
+<body>
+<nav class="tool-nav"><a href="index.html">← All tools</a><span>Timer Forge</span></nav>
+<header class="masthead"><div><h1>Timer Forge</h1><p>Interval, countdown and stopwatch timer with beeps, a voice coach and music — for workouts, study, meditation and everyday life.</p></div></header>
+<main>
+<div class="layout">
+  <section class="panel" id="timerPanel">
+    <div class="display" id="display" role="timer" aria-live="off">
+      <button type="button" class="fsbtn" id="fsBtn" title="Full screen (F)" aria-label="Full screen">⛶</button>
+      <div class="phase" id="phase">Ready</div>
+      <div class="big" id="big">0:00</div>
+      <div class="sub" id="sub"></div>
+      <div class="next" id="next"></div>
+      <div class="bar" aria-hidden="true"><i id="segBar"></i></div>
+      <div class="strip" id="strip" aria-hidden="true"></div>
+      <div class="totals"><span id="elapsed">0:00 done</span><span id="remain"></span></div>
+      <div class="fsctl"><button type="button" id="fsStart">▶</button><button type="button" id="fsSkip">⏭</button><button type="button" id="fsExit">✕</button></div>
+    </div>
+    <div class="sound-hint hidden" id="soundHint">🔈 The timer is still running. Tap here to turn the sound back on.</div>
+    <div class="controls">
+      <button class="secondary" id="backBtn" title="Back to the start of this part (←)" aria-label="Back">⏮</button>
+      <button class="primary" id="startBtn">▶ Start</button>
+      <button class="secondary" id="skipBtn" title="Next part (→)">⏭ Skip</button>
+      <button class="secondary hidden" id="lapBtn" title="Lap (L)">🏁 Lap</button>
+      <button class="secondary hidden" id="plusBtn" title="Add one minute">+1 min</button>
+      <button class="secondary" id="resetBtn" title="Reset (R)">↺ Reset</button>
+    </div>
+    <div class="race hidden" id="racePanel" aria-live="polite">
+      <button type="button" class="finish" id="finishBtn">🏁 Finish</button>
+      <div class="rgrid" id="runnerBtns"></div>
+      <div id="raceResults"></div>
+      <div class="actions hidden" id="raceActions" style="margin-top:10px;justify-content:center"><button class="secondary" id="raceCsvBtn">⬇ Download results (CSV)</button><button class="secondary" id="raceCopyBtn">📋 Copy results</button></div>
+    </div>
+    <ul class="laps hidden" id="laps"></ul>
+    <div class="actions hidden" id="lapActions" style="margin-top:8px;justify-content:center"><button class="secondary" id="lapCsvBtn">⬇ Download laps (CSV)</button></div>
+    <p class="muted" style="text-align:center;margin:10px 0 0">Keys: <b>Space</b> start/pause · <b>→</b> skip · <b>←</b> back · <b>L</b> lap · <b>Enter</b> finish (race) · <b>R</b> reset · <b>F</b> full screen</p>
+  </section>
+
+  <section class="panel" id="setupPanel">
+    <h2>Pick a timer</h2>
+    <div id="presets"></div>
+    <div id="mineWrap" class="hidden"><div class="pgroup"><h3>My timers</h3><div class="mine" id="mine"></div></div></div>
+  </section>
+</div>
+
+<div class="layout">
+<section class="panel" id="settingsPanel">
+  <h2>Timing</h2>
+  <div class="tabs" role="group" aria-label="Timer type">
+    <button type="button" data-mode="intervals" id="mode-intervals">⏱ Intervals</button><button type="button" data-mode="countdown" id="mode-countdown">⏳ Countdown</button><button type="button" data-mode="stopwatch" id="mode-stopwatch">⏲ Stopwatch</button><button type="button" data-mode="routine" id="mode-routine">📋 Routine</button><button type="button" data-mode="race" id="mode-race">🏁 Race</button>
+  </div>
+
+  <div id="pane-intervals">
+    <p class="muted" style="margin-top:0">Times as minutes:seconds (1:30) or seconds (90).</p>
+    <div class="cgrid">
+      <div class="field"><label for="ivPrep">Get ready</label><input id="ivPrep" inputmode="numeric"></div>
+      <div class="field"><label for="ivWork">Work</label><input id="ivWork" inputmode="numeric"></div>
+      <div class="field"><label for="ivRest">Rest</label><input id="ivRest" inputmode="numeric"></div>
+      <div class="field"><label for="ivRounds">Rounds</label><input id="ivRounds" type="number" min="1" max="200"></div>
+      <div class="field"><label for="ivSets">Sets</label><input id="ivSets" type="number" min="1" max="20"></div>
+      <div class="field"><label for="ivSetRest">Rest between sets</label><input id="ivSetRest" inputmode="numeric"></div>
+      <div class="field"><label for="ivCool">Cool down</label><input id="ivCool" inputmode="numeric"></div>
+      <div class="field"><label for="ivName">Name for work</label><input id="ivName" maxlength="40" placeholder="Work"></div>
+    </div>
+  </div>
+
+  <div id="pane-countdown" class="hidden">
+    <div class="cgrid">
+      <div class="field"><label for="cdH">Hours</label><input id="cdH" type="number" min="0" max="23"></div>
+      <div class="field"><label for="cdM">Minutes</label><input id="cdM" type="number" min="0" max="59"></div>
+      <div class="field"><label for="cdS">Seconds</label><input id="cdS" type="number" min="0" max="59"></div>
+      <div class="field"><label for="cdLabel">Label</label><input id="cdLabel" maxlength="40" placeholder="e.g. Homework"></div>
+    </div>
+    <div class="quick" id="quick"></div>
+  </div>
+
+  <div id="pane-stopwatch" class="hidden">
+    <p style="margin-top:0">Counts up from zero. Press <b>Lap</b> to record split times; turn on <b>Beep every</b> under Sounds to hear each minute go by.</p>
+  </div>
+
+  <div id="pane-race" class="hidden">
+    <p style="margin-top:0">Time many runners with one clock: press <b>Start</b> once, then stop each runner as they cross the line.</p>
+    <div class="race-how" role="radiogroup" aria-label="How to stop the runners">
+      <label><input type="radio" name="raceStyle" value="one" id="raceOne"> <span><b>One Finish button</b> — press the same button each time someone crosses the line, then pick who it was. Best when runners arrive close together.</span></label>
+      <label><input type="radio" name="raceStyle" value="each" id="raceEach"> <span><b>A stop button for every runner</b> — tap the runner's name as they finish.</span></label>
+    </div>
+    <div class="field"><label for="runners">Runners — one name or number per line</label><textarea id="runners" rows="6" placeholder="Anna&#10;Ben&#10;Carlos"></textarea></div>
+    <div class="actions" style="align-items:center"><label for="runnerCount" class="muted" style="font-size:13px">Or just number them:</label><input type="number" id="runnerCount" min="1" max="200" value="10" style="width:76px;padding:9px;border:1px solid rgba(22,32,43,.28);border-radius:3px"><button class="secondary" id="numberRunners">Runner 1 … N</button></div>
+  </div>
+
+  <div id="pane-routine" class="hidden">
+    <p class="muted" style="margin-top:0">A list of steps, each with its own name and time — the voice coach reads the names out.</p>
+    <div class="row2"><div class="field"><label for="rtPrep">Get ready</label><input id="rtPrep" inputmode="numeric"></div><div class="field"><label for="rtRepeat">Repeat the list</label><input id="rtRepeat" type="number" min="1" max="50"></div></div>
+    <ul class="steps" id="steps"></ul>
+    <div class="actions"><button class="secondary" id="addStep">+ Add step</button><button class="secondary" id="addRest">+ Add rest</button></div>
+  </div>
+
+  <div class="actions" style="margin-top:14px"><button class="secondary" id="saveMine">☆ Save as my timer</button><button class="secondary" id="shareBtn">🔗 Copy link to this timer</button></div>
+  <p class="status" id="status"></p>
+</section>
+
+<section class="panel" id="soundPanel">
+  <h2>Sounds</h2>
+  <div class="row2">
+    <div class="field"><label for="cue">Cue sound</label><select id="cue"><option value="beep">Beeps</option><option value="bell">Bell</option><option value="whistle">Whistle</option><option value="boxing">Boxing bell</option><option value="chime">Gong & soft chime</option><option value="off">No cue sounds</option></select></div>
+    <div class="field"><label for="every">Beep every</label><select id="every"><option value="0">Off</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option></select></div>
+    <div class="field"><label for="warn">Warn before the end</label><select id="warn"><option value="0">Off</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></div>
+    <div class="field"><label for="cueVol">Cue volume</label><input type="range" id="cueVol" min="0" max="1" step="0.05"></div>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox" id="count3"> 3-2-1 countdown beeps before each change</label>
+    <label><input type="checkbox" id="half"> Halfway beep</label>
+    <label><input type="checkbox" id="voice"> 🗣️ Voice coach (says Work, Rest, step names and time left)</label>
+    <label><input type="checkbox" id="vibrate"> 📳 Vibrate on phones</label>
+    <label><input type="checkbox" id="wake"> Keep the screen on while it runs</label>
+    <label><input type="checkbox" id="notify"> Desktop alert when the timer ends</label>
+  </div>
+  <div class="actions" style="margin-top:10px"><button class="secondary" id="testCue">🔔 Test sounds</button></div>
+
+  <h2 style="margin-top:20px">Music</h2>
+  <p style="margin-top:0">Made on your device — nothing is streamed. It gets quieter for every cue, so you always hear the beeps.</p>
+  <div class="chips" id="music"></div>
+  <input type="file" id="musicFile" accept="audio/*" class="hidden">
+  <p class="muted hidden" id="fileName"></p>
+  <div class="row2" style="margin-top:10px">
+    <div class="field" id="bpmField"><label for="bpm">Tempo: <span id="bpmVal"></span> beats per minute</label><input type="range" id="bpm" min="60" max="180" step="1"></div>
+    <div class="field"><label for="musicVol">Music volume</label><input type="range" id="musicVol" min="0" max="1" step="0.05"></div>
+    <div class="field"><label for="restMusic">Music during rests</label><select id="restMusic"><option value="same">Keep playing</option><option value="soft">Softer, no drums</option><option value="pause">Silent</option></select></div>
+  </div>
+  <ul class="legend">
+    <li><b>Work / start</b>: one long high beep (or the bell).</li>
+    <li><b>Rest</b>: a lower beep, and the music drops back.</li>
+    <li><b>Every minute / halfway</b>: a short double beep.</li>
+    <li><b>3-2-1</b>: three short ticks, then the change. <b>Finished</b>: three rising beeps.</li>
+  </ul>
+</section>
+</div>
+
+<section class="panel">
+  <h2>Which timer for what</h2>
+  <div class="tips">
+    <details open><summary>🏋️ Tabata, HIIT and EMOM</summary><p><b>Tabata</b>: 20 seconds all-out, 10 seconds rest, 8 rounds — 4 minutes. <b>HIIT</b>: 30–45 seconds hard, 15–30 easy. <b>EMOM</b> (every minute on the minute): do your reps at the beep, rest for what is left of the minute.</p></details>
+    <details><summary>🥊 Boxing and martial arts</summary><p>Rounds of 3 minutes with 1 minute rest (amateurs often 2 or 3 minutes). Turn on <b>Warn before the end: 10 seconds</b> to get the clapper before the bell.</p></details>
+    <details><summary>🏃 Running intervals</summary><p>Beginners: 1 minute run, 2 minutes walk, 8 times. Set the music tempo to your step rate (cadence), for example 160–170 beats per minute, and step on the beat.</p></details>
+    <details><summary>📚 Study and exams</summary><p>A beep every 15 minutes helps you check your pace during exam practice. For focus sessions with breaks and a task list, use <a href="focus-forge.html">Focus Forge</a>; for background noise alone, <a href="noise-forge.html">Noise Forge</a>.</p></details>
+    <details><summary>🧘 Meditation and breathing</summary><p>A soft chime every 5 minutes lets you know the time without looking. Box breathing (in 4, hold 4, out 4, hold 4) calms you down before exams, talks or sleep.</p></details>
+    <details><summary>🪥 Everyday</summary><p>Brush teeth for 2 minutes — a beep every 30 seconds tells you to move to the next part of the mouth. Tea, eggs, cleaning sprints, speeches and screen-time limits all fit a countdown.</p></details>
+  </div>
+  <p class="privacy" style="margin-top:12px">🔒 Your timers and settings are saved only in this browser. Music and sounds are made on your device; your own music file is never uploaded.</p>
+</section>
+</main>
+<section class="miga-about" aria-labelledby="miga-about-h">
+  <h2 id="miga-about-h">About Timer Forge</h2>
+  <p>Timer Forge is a free interval timer, countdown and stopwatch and race timer with presets for Tabata, HIIT, EMOM, boxing, running, study, meditation and breathing. It can beep every minute, count down 3-2-1, warn you before the end, read out the next exercise with a voice coach, and play workout, study or calm music made on your device.</p>
+  <h3>How to use Timer Forge</h3>
+  <ol><li>Pick a timer such as Tabata or Study 45 min, or set your own work, rest and rounds.</li><li>Choose the cue sound, how often to beep and the music, then press “Start”.</li><li>Follow the colours and beeps: green is work, blue is rest; save the timer to use it again.</li></ol>
+  <h3>Can it beep every minute?</h3>
+  <p>Yes. Under Sounds, choose Beep every 30 seconds, 1, 2, 5, 10, 15 or 30 minutes. It works with intervals, countdowns and the stopwatch, and the voice coach can say how much time is left.</p>
+  <h3>Can I play music while the timer runs?</h3>
+  <p>Yes. Choose workout, running, lo-fi study, calm piano or ambient music, which is made on your device, or open your own music file. The music gets quieter for each beep and during rests so you always hear the cues.</p>
+  <h3>Can I time several runners at once?</h3>
+  <p>Yes. Open the Race tab, add the runners and press Start once. Then either press one big Finish button each time someone crosses the line and pick who it was, or tap each runner’s own button as they finish. You get places, times to a hundredth of a second and the gap to the winner, and can download the results.</p>
+  <h3>Is Timer Forge free?</h3>
+  <p>Yes. It is free to use, with no account and no paywall, and it runs entirely in your browser.</p>
+</section>
+
+<footer>Part of <a href="index.html">MigaBuilder</a>. Timer Forge runs entirely in your browser. <a href="feedback.html">Found a bug or have an idea? Send feedback →</a></footer>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='miga-timer-v1';
+let store;try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){store={}}
+const DEFAULTS={mode:'intervals',preset:'hiit',
+  iv:{prep:10,work:40,rest:20,rounds:10,sets:1,setRest:60,cool:0,name:''},
+  cd:{sec:600,label:''},
+  race:{style:'one',runners:['Runner 1','Runner 2','Runner 3','Runner 4','Runner 5','Runner 6','Runner 7','Runner 8','Runner 9','Runner 10']},
+  rt:{prep:10,repeat:1,steps:[{name:'Jumping jacks',sec:30,kind:'work'},{name:'Rest',sec:10,kind:'rest'},{name:'Squats',sec:30,kind:'work'}]},
+  cue:'beep',every:0,warn:0,count3:true,half:false,voice:false,vibrate:true,wake:true,notify:false,
+  music:'off',bpm:128,musicVol:.5,cueVol:.8,restMusic:'soft'};
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S=Object.assign(clone(DEFAULTS),store.settings||{});
+['iv','cd','rt','race'].forEach(k=>S[k]=Object.assign(clone(DEFAULTS[k]),S[k]||{}));
+store.mine=Array.isArray(store.mine)?store.mine:[];
+function save(){store.settings=S;try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+
+// ---------- presets ----------
+const B={cue:'beep',every:0,warn:0,count3:true,half:false,voice:true,restMusic:'soft'};
+const P=(id,group,name,note,mode,data,opts)=>({id,group,name,note,mode,data,opts:Object.assign({},B,opts)});
+const step=(name,sec,kind)=>({name,sec,kind:kind||'work'});
+const SEVEN=['Jumping jacks','Wall sit','Push-ups','Crunches','Step-ups onto a chair','Squats','Triceps dips on a chair','Plank','High knees','Lunges','Push-up and rotation','Side plank'];
+const STRETCH=['Neck rolls','Shoulder stretch, left','Shoulder stretch, right','Hamstring stretch','Quad stretch, left','Quad stretch, right','Hip flexor stretch','Child’s pose'];
+const PRESETS=[
+  P('tabata','Exercise','Tabata','20 / 10 × 8','intervals',{prep:10,work:20,rest:10,rounds:8,sets:1,setRest:60,cool:0,name:''},{music:'beat',bpm:140}),
+  P('hiit','Exercise','HIIT','40 / 20 × 10','intervals',{prep:10,work:40,rest:20,rounds:10,sets:1,setRest:60,cool:0,name:''},{music:'beat',bpm:128,half:true}),
+  P('emom','Exercise','EMOM 10 min','every minute','intervals',{prep:10,work:60,rest:0,rounds:10,sets:1,setRest:0,cool:0,name:'Minute'},{music:'beat',bpm:120,warn:10}),
+  P('boxing','Exercise','Boxing rounds','3:00 / 1:00 × 6','intervals',{prep:10,work:180,rest:60,rounds:6,sets:1,setRest:0,cool:0,name:'Round'},{cue:'boxing',warn:10,music:'run',bpm:150,count3:false}),
+  P('run','Exercise','Run / walk','1 run / 2 walk × 8','intervals',{prep:0,work:60,rest:120,rounds:8,sets:1,setRest:0,cool:300,name:'Run'},{cue:'whistle',music:'run',bpm:165,restMusic:'same'}),
+  P('seven','Exercise','7-minute workout','12 exercises','routine',{prep:10,repeat:1,steps:SEVEN.flatMap((n,i)=>i<SEVEN.length-1?[step(n,30),step('Rest',10,'rest')]:[step(n,30)])},{music:'beat',bpm:124}),
+  P('plank','Exercise','Plank','1 minute hold','countdown',{sec:60,label:'Plank'},{half:true,music:'off'}),
+  P('stretch','Exercise','Stretching','8 × 30 s','routine',{prep:5,repeat:1,steps:STRETCH.flatMap((n,i)=>i<STRETCH.length-1?[step(n,30),step('Switch',5,'rest')]:[step(n,30)])},{cue:'chime',music:'ambient',bpm:60,count3:false}),
+  P('study45','Study & focus','Study 45 min','beep every 15 min','countdown',{sec:2700,label:'Study'},{every:900,warn:300,voice:false,music:'lofi',bpm:78,count3:false,cue:'chime'}),
+  P('deep','Study & focus','Deep work 50 min','calm piano','countdown',{sec:3000,label:'Deep work'},{warn:300,voice:false,music:'piano',bpm:66,count3:false,cue:'chime'}),
+  P('exam','Study & focus','Exam practice','90 min, ticking','countdown',{sec:5400,label:'Exam'},{every:1800,warn:300,voice:true,music:'tick',bpm:60,count3:false,cue:'bell'}),
+  P('read','Study & focus','Reading 20 min','for kids too','countdown',{sec:1200,label:'Reading'},{voice:false,music:'piano',bpm:66,count3:false,cue:'chime'}),
+  P('meditate','Calm','Meditation 10 min','chime every 5 min','countdown',{sec:600,label:'Meditation'},{cue:'chime',every:300,voice:false,count3:false,music:'ambient',bpm:60}),
+  P('box','Calm','Box breathing','in 4 · hold 4 · out 4 · hold 4','routine',{prep:5,repeat:8,steps:[step('Breathe in',4),step('Hold',4,'rest'),step('Breathe out',4),step('Hold',4,'rest')]},{cue:'chime',count3:false,music:'ambient',bpm:60}),
+  P('nap','Calm','Power nap','20 min, brown noise','countdown',{sec:1200,label:'Nap'},{cue:'chime',voice:false,count3:false,music:'brown'}),
+  P('teeth','Everyday','Brush teeth','2 min, beep every 30 s','countdown',{sec:120,label:'Brush'},{every:30,music:'beat',bpm:110,count3:false,voice:true}),
+  P('tea','Everyday','Tea','4 min','countdown',{sec:240,label:'Tea'},{voice:false,count3:false,cue:'bell',music:'off'}),
+  P('egg','Everyday','Boiled egg','8 min','countdown',{sec:480,label:'Egg'},{voice:false,count3:false,cue:'bell',music:'off'}),
+  P('talk','Everyday','Speech','5 min, 1 min warning','countdown',{sec:300,label:'Speech'},{warn:60,voice:false,count3:false,cue:'bell',music:'off'}),
+  P('clean','Everyday','Cleaning sprint','15 min','countdown',{sec:900,label:'Cleaning'},{every:300,music:'beat',bpm:128,count3:true}),
+  P('watch','Everyday','Stopwatch','with laps','stopwatch',{},{voice:false,count3:false,music:'off'}),
+  P('race','Exercise','Race','time many runners','race',null,{voice:false,count3:false,music:'off',every:0})
+];
+const GROUP_ICON={'Exercise':'🏋️','Study & focus':'📚','Calm':'🧘','Everyday':'🏠'};
+function drawPresets(){
+  const groups=[...new Set(PRESETS.map(p=>p.group))];
+  $('presets').innerHTML=groups.map(g=>'<div class="pgroup"><h3>'+GROUP_ICON[g]+' '+esc(g)+'</h3><div class="chips">'+PRESETS.filter(p=>p.group===g).map(p=>'<button type="button" data-preset="'+p.id+'" class="'+(S.preset===p.id?'on':'')+'">'+esc(p.name)+'<small>'+esc(p.note)+'</small></button>').join('')+'</div></div>').join('');
+  $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>applyPreset(b.dataset.preset));
+  $('mineWrap').classList.toggle('hidden',!store.mine.length);
+  $('mine').innerHTML=store.mine.map((m,i)=>'<span><button type="button" data-mine="'+i+'">'+esc(m.name)+'</button><button type="button" data-del="'+i+'" title="Delete" aria-label="Delete '+esc(m.name)+'">✕</button></span>').join('');
+  $('mine').querySelectorAll('[data-mine]').forEach(b=>b.onclick=()=>{loadConfig(store.mine[+b.dataset.mine].cfg);S.preset='';afterConfig()});
+  $('mine').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{store.mine.splice(+b.dataset.del,1);save();drawPresets()});
+}
+function applyPreset(id){
+  const p=PRESETS.find(x=>x.id===id);if(!p)return;
+  resetTimer();
+  S.mode=p.mode;S.preset=id;
+  if(p.mode==='intervals')S.iv=clone(p.data);else if(p.mode==='countdown')S.cd=clone(p.data);else if(p.mode==='routine')S.rt=clone(p.data);
+  if(p.mode==='race'||p.mode==='stopwatch')S.bpm=S.bpm||60;
+  Object.assign(S,p.opts);
+  afterConfig();
+}
+const CFG_KEYS=['mode','iv','cd','rt','race','cue','every','warn','count3','half','voice','music','bpm','restMusic'];
+function currentConfig(){const c={};CFG_KEYS.forEach(k=>c[k]=clone(S[k]));if(c.music==='file')c.music='off';return c}
+function loadConfig(c){resetTimer();CFG_KEYS.forEach(k=>{if(c[k]!==undefined)S[k]=typeof c[k]==='object'?Object.assign(clone(DEFAULTS[k]),c[k]):c[k]})}
+function afterConfig(){save();fillForm();rebuild(true);drawPresets();syncMusic()}
+
+// ---------- the plan: a list of parts with a name, a length and a kind ----------
+function parseDur(v){v=String(v||'').trim();if(!v)return 0;let s=0;
+  if(v.includes(':')){const p=v.split(':').map(x=>+x||0);s=p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]}else s=+v||0;
+  return Math.max(0,Math.min(86400,Math.round(s)))}
+function fmt(sec,showH){sec=Math.max(0,Math.ceil(sec-1e-6));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h||showH?h+':'+String(m).padStart(2,'0'):String(m))+':'+String(s).padStart(2,'0')}
+const fmtIn=s=>s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s);
+let plan={segs:[],total:0,up:false},cues=[];
+function buildPlan(){
+  const segs=[];let up=false;
+  if(S.mode==='intervals'){const I=S.iv,R=Math.max(1,I.rounds|0),N=Math.max(1,I.sets|0),work=Math.max(1,I.work);
+    if(I.prep)segs.push({name:'Get ready',kind:'prep',sec:I.prep});
+    for(let s=1;s<=N;s++)for(let r=1;r<=R;r++){
+      segs.push({name:I.name||'Work',kind:'work',sec:work,round:r,rounds:R,set:s,sets:N});
+      if(r<R){if(I.rest)segs.push({name:'Rest',kind:'rest',sec:I.rest,round:r,rounds:R,set:s,sets:N})}
+      else if(s<N){const x=I.setRest||I.rest;if(x)segs.push({name:'Set break',kind:'rest',sec:x,set:s,sets:N})}
+    }
+    if(I.cool)segs.push({name:'Cool down',kind:'rest',sec:I.cool});
+  }else if(S.mode==='countdown'){segs.push({name:S.cd.label||'Countdown',kind:'work',sec:Math.max(1,S.cd.sec)})}
+  else if(S.mode==='stopwatch'||S.mode==='race'){up=true;segs.push({name:S.mode==='race'?'Race':'Stopwatch',kind:'work',sec:86400})}
+  else{const T=S.rt,steps=T.steps.filter(x=>x.sec>0),rep=Math.max(1,T.repeat|0);
+    if(T.prep&&steps.length)segs.push({name:'Get ready',kind:'prep',sec:T.prep});
+    for(let k=1;k<=rep;k++)steps.forEach((x,i)=>segs.push({name:x.name||(x.kind==='rest'?'Rest':'Step '+(i+1)),kind:x.kind==='rest'?'rest':'work',sec:x.sec,round:k,rounds:rep,idx:i+1,count:steps.length}));
+    if(!segs.length)segs.push({name:'Add a step',kind:'work',sec:1});
+  }
+  let t=0;segs.forEach(g=>{g.start=t;t+=g.sec});
+  plan={segs,total:t,up};
+  cues=buildCues();
+}
+function nextWork(i){for(let j=i+1;j<plan.segs.length;j++)if(plan.segs[j].kind==='work')return plan.segs[j];return null}
+function sayDur(s){s=Math.round(s);const m=Math.floor(s/60),x=s%60;return (m?m+(m===1?' minute':' minutes'):'')+(m&&x?' ':'')+(x?x+' seconds':'')}
+function sayStart(g,i){
+  if(g.kind==='prep'){const n=nextWork(i);return 'Get ready'+(n&&S.mode==='routine'?'. First: '+n.name:'')}
+  if(g.kind==='rest'){if(S.mode==='routine'){const n=nextWork(i);return g.name+(n?'. Next: '+n.name:'')}return g.name==='Set break'?'Set break':g.name==='Cool down'?'Cool down':'Rest'}
+  if(S.mode==='intervals'){const last=g.round===g.rounds&&g.set===g.sets;return (last?'Last round. ':g.round>1?'Round '+g.round+'. ':'')+(S.iv.name||'Go')}
+  if(S.mode==='countdown')return 'Start';
+  if(S.mode==='routine')return g.name;
+  return '';
+}
+function buildCues(){
+  const c=[],segs=plan.segs;
+  segs.forEach((g,i)=>{
+    c.push({t:g.start,type:g.kind==='rest'?'rest':g.kind==='prep'?'prep':'go',say:sayStart(g,i)});
+    if(plan.up)return;
+    const end=g.start+g.sec;
+    if(S.half&&g.kind==='work'&&g.sec>=20)c.push({t:g.start+g.sec/2,type:'half',say:'Halfway'});
+    if(S.warn&&g.kind!=='prep'&&g.sec>=S.warn*2)c.push({t:end-S.warn,type:'warn',say:sayDur(S.warn)+' left'});
+    if(S.count3&&g.sec>=6)for(let k=3;k>=1;k--)c.push({t:end-k,type:'tick',say:''});
+  });
+  if(!plan.up)c.push({t:plan.total,type:'done',say:'Done. Great work!'});
+  if(S.every){const lim=plan.up?86400:plan.total;
+    for(let x=S.every;x<lim-0.5;x+=S.every){
+      if(c.some(q=>q.type!=='half'&&q.type!=='tick'&&Math.abs(q.t-x)<1.5))continue;
+      c.push({t:x,type:'minute',say:plan.up?sayDur(x):sayDur(plan.total-x)+' left'});
+    }}
+  c.sort((a,b)=>a.t-b.t);
+  return c;
+}
+
+// ---------- clock (timestamps, so the timer stays right in background tabs and after a reload) ----------
+let scale=1,baseReal=Date.now(),baseVirt=Date.now();
+const now=()=>baseVirt+(Date.now()-baseReal)*scale;
+let running=false,startAt=0,pausedEl=0,finished=false,schedUpTo=-1,laps=[],fins=[];
+const elapsed=()=>running?(now()-startAt)/1000:pausedEl;
+function segAt(el){const s=plan.segs;if(!s.length)return -1;for(let i=s.length-1;i>=0;i--)if(el>=s[i].start-1e-6)return i;return 0}
+function persist(){store.run={running,startAt,pausedEl,finished,laps,fins,at:Date.now(),scale};save()}
+function start(){
+  if(running)return;unlockAudio();
+  if(finished){pausedEl=0;finished=false;laps=[]}
+  startAt=now()-pausedEl*1000;running=true;schedUpTo=pausedEl===0?-0.001:pausedEl;
+  loop();wake(true);persist();draw();syncMusic();drawRace();
+}
+function pause(){if(!running)return;pausedEl=elapsed();running=false;cancelScheduled();wake(false);persist();draw();syncMusic();drawRace()}
+function resetTimer(){running=false;pausedEl=0;finished=false;laps=[];fins=[];if(typeof drawRace==='function')drawRace();cancelScheduled();wake(false);persist();if(plan.segs.length){draw();syncMusic()}}
+function jump(to){
+  to=Math.max(0,Math.min(plan.up?86400:plan.total,to));
+  cancelScheduled();finished=false;
+  if(running){startAt=now()-to*1000}else pausedEl=to;
+  schedUpTo=to-0.001;persist();draw();
+}
+function skip(){if(plan.up)return lap();const i=segAt(elapsed());const n=plan.segs[i+1];if(n)jump(n.start);else finish()}
+function back(){const el=elapsed(),i=segAt(el);const g=plan.segs[i];if(!g)return;if(el-g.start<2&&i>0)jump(plan.segs[i-1].start);else jump(g.start)}
+function finish(){running=false;finished=true;pausedEl=plan.total;wake(false);persist();draw();syncMusic();
+  buzz([300,150,300,150,600]);
+  if(S.notify&&'Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification('Timer Forge',{body:'Your timer is done.',icon:'/assets/icon-192.png',tag:'timer-forge'})}catch(e){}}
+}
+function lap(){if(S.mode==='race'){if(S.race.style==='one')finishOne(null);return}if(!plan.up)return;const el=elapsed();if(el<=0)return;laps.push(el);persist();drawLaps();
+  if(S.cue!=='off'){unlockAudio();if(actx)playCue('minute',actx.currentTime)}}
+function rebuild(keep){
+  const el=elapsed();buildPlan();
+  if(!keep){resetTimer()}else{if(!plan.up&&el>plan.total){resetTimer()}else{cancelScheduled();schedUpTo=el}}
+  drawStrip();draw();
+}
+let tickT=0;
+function loop(){clearInterval(tickT);tickT=setInterval(tick,100)}
+function tick(){
+  if(!running){clearInterval(tickT);return}
+  const el=elapsed();
+  schedule(el);
+  if(!plan.up&&el>=plan.total){finish();return}
+  if(segAt(el)!==lastSeg)syncMusic();
+  draw();
+}
+let lastSeg=-1;
+
+// ---------- display ----------
+function draw(){
+  const el=elapsed(),i=finished?plan.segs.length-1:segAt(el),g=plan.segs[i];
+  const d=$('display');if(!g)return;
+  lastSeg=i;
+  let cls=g.kind;if(finished)cls='done';else if(!running&&el===0)cls='';
+  d.className='display '+cls+(d.classList.contains('fs')?' fs':'');
+  const inSeg=el-g.start;
+  if(finished){$('phase').textContent='Done ✓';$('big').textContent=fmt(plan.total);$('sub').textContent='Great work!';$('next').textContent='Press Start to go again.'}
+  else{
+    $('phase').textContent=g.name;
+    $('big').textContent=plan.up?fmtUp(el):fmt(g.sec-inSeg);
+    let sub='';
+    if(g.rounds&&S.mode==='intervals')sub=(g.kind==='work'?'Round ':'After round ')+g.round+' of '+g.rounds+(g.sets>1?' · Set '+g.set+' of '+g.sets:'');
+    else if(S.mode==='routine'&&g.idx)sub='Step '+g.idx+' of '+g.count+(g.rounds>1?' · Round '+g.round+' of '+g.rounds:'');
+    else if(S.mode==='race')sub=fins.length+(S.race.runners.length?' of '+S.race.runners.length:'')+' finished';
+    else if(plan.up)sub=laps.length?'Lap '+(laps.length+1)+' · '+fmtUp(el-(laps[laps.length-1]||0)):'';
+    else if(S.mode==='countdown')sub=fmt(g.sec)+' total';
+    $('sub').textContent=sub;
+    const n=plan.segs[i+1];$('next').textContent=n?'Next: '+n.name+' '+fmt(n.sec):(plan.up?'':'Next: finished');
+  }
+  $('segBar').style.width=(plan.up?((el%60)/60*100):Math.min(100,(finished?1:inSeg/g.sec)*100))+'%';
+  $('elapsed').textContent=(plan.up?'':fmt(el,plan.total>=3600)+' done');
+  $('remain').textContent=plan.up?'':fmt(plan.total-el,plan.total>=3600)+' left of '+fmt(plan.total,plan.total>=3600);
+  const cur=$('strip').querySelector('.cur');if(cur&&!plan.up)cur.style.left='calc('+(Math.min(1,el/plan.total)*100)+'% - 1px)';
+  $('startBtn').textContent=running?'⏸ Pause':finished?'▶ Again':el>0?'▶ Resume':'▶ Start';
+  $('fsStart').textContent=running?'⏸':'▶';
+  const t=running?fmt(plan.up?el:g.sec-inSeg)+' '+g.name+' — Timer Forge':'Free interval timer with beeps, voice and music — Timer Forge | MigaBuilder';
+  if(document.title!==t)document.title=t;
+  $('soundHint').classList.toggle('hidden',!(running&&(!actx||actx.state!=='running')));
+}
+function fmtUp(el){const t=Math.floor(el*10)/10,h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60),ds=Math.floor((t*10)%10);return (h?h+':'+String(m).padStart(2,'0'):String(m))+':'+String(s).padStart(2,'0')+'.'+ds}
+function drawStrip(){
+  const st=$('strip');
+  if(plan.up||plan.segs.length>300){st.innerHTML='';st.style.display='none';return}
+  st.style.display='';
+  st.innerHTML=plan.segs.map(g=>'<b class="'+g.kind+'" style="flex:'+g.sec+' 0 0"></b>').join('')+'<span class="cur"></span>';
+}
+function drawLaps(){
+  const show=plan.up;$('laps').classList.toggle('hidden',!show||!laps.length);$('lapActions').classList.toggle('hidden',!show||!laps.length);
+  if(!show)return;
+  const splits=laps.map((t,i)=>t-(laps[i-1]||0));const best=Math.min(...splits),worst=Math.max(...splits);
+  $('laps').innerHTML=laps.map((t,i)=>'<li class="'+(splits.length>2&&splits[i]===best?'best':splits.length>2&&splits[i]===worst?'worst':'')+'"><span>Lap '+(i+1)+'</span><span>'+fmtUp(splits[i])+'</span><span>'+fmtUp(t)+'</span></li>').reverse().join('');
+}
+$('lapCsvBtn').onclick=()=>{const rows=[['lap','lap time (s)','total (s)']].concat(laps.map((t,i)=>[i+1,(t-(laps[i-1]||0)).toFixed(1),t.toFixed(1)]));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')+'\n'],{type:'text/csv'}));a.download='timer-forge-laps.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+
+// ---------- audio ----------
+let unlocking=false,actx=null,cueBus=null,musicBus=null,duckGain=null,noiseBuf=null;
+function unlockAudio(){
+  try{
+    if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)();
+      cueBus=actx.createGain();cueBus.gain.value=S.cueVol;cueBus.connect(actx.destination);
+      duckGain=actx.createGain();duckGain.connect(actx.destination);
+      musicBus=actx.createGain();musicBus.gain.value=0;musicBus.connect(duckGain);
+      const len=actx.sampleRate;noiseBuf=actx.createBuffer(1,len,actx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+      actx.onstatechange=()=>{if(actx.state==='running')unlocking=false;draw();if(running)syncMusic()};
+    }
+    if(actx.state==='suspended'){unlocking=true;actx.resume().catch(()=>{})}
+  }catch(e){}
+}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(running)unlockAudio();if(running&&!musicOn)syncMusic()},{passive:true}));
+$('soundHint').onclick=()=>{unlockAudio();syncMusic()};
+let scheduled=[],speechTimers=[];
+function track(node,until){scheduled.push({node,until})}
+function cancelScheduled(){
+  const t=actx?actx.currentTime:0;
+  scheduled.forEach(s=>{if(s.until>t+0.02){try{s.node.stop()}catch(e){}}});scheduled=[];
+  speechTimers.forEach(clearTimeout);speechTimers=[];
+  try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+}
+function schedule(el){
+  const ahead=(document.hidden?1.6:0.4)*scale,upto=el+ahead,audioOk=actx&&(actx.state==='running'||unlocking);
+  if(upto<=schedUpTo)return;
+  for(const c of cues){
+    if(c.t<=schedUpTo)continue;if(c.t>upto)break;
+    if(c.t<el-0.3*scale)continue;
+    const dt=Math.max(0,(c.t-el)/scale);
+    if(audioOk&&S.cue!=='off')playCue(c.type,actx.currentTime+dt);
+    if(S.voice&&c.say)speechTimers.push(setTimeout(()=>speak(c.say),dt*1000));
+    if(S.vibrate&&(c.type==='go'||c.type==='rest'||c.type==='prep'))speechTimers.push(setTimeout(()=>buzz(c.type==='go'?[400]:[150,100,150]),dt*1000));
+  }
+  schedUpTo=upto;
+  scheduled=scheduled.filter(s=>actx&&s.until>actx.currentTime);
+}
+function buzz(p){try{if(S.vibrate&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+let voices=null;
+function speak(text){
+  try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=1.05;u.volume=Math.min(1,S.cueVol+0.2);
+    voices=voices||speechSynthesis.getVoices();const v=voices.find(x=>/^en/i.test(x.lang)&&/natural|google|samantha|daniel/i.test(x.name))||voices.find(x=>/^en/i.test(x.lang));if(v)u.voice=v;
+    duck(1.6);speechSynthesis.speak(u)}catch(e){}
+}
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{voices=speechSynthesis.getVoices()};
+function duck(len,at){if(!actx||!duckGain)return;const t=at||actx.currentTime,g=duckGain.gain;g.cancelScheduledValues(t);g.setTargetAtTime(0.25,t,0.03);g.setTargetAtTime(1,t+len,0.25)}
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function tone(f,t,dur,type,vol,bus,attack){const o=actx.createOscillator(),g=actx.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+(attack||0.005));g.gain.setValueAtTime(vol,t+Math.max(attack||0.005,dur*0.6));g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(bus||cueBus);o.start(t);o.stop(t+dur+0.02);track(o,t+dur);return o}
+function bell(f,t,dur,vol,ratios){(ratios||[1,2.76,5.4,8.93]).forEach((r,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f*r;const v=vol/(i+1.2);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+dur/(1+i*0.6));o.connect(g).connect(cueBus);o.start(t);o.stop(t+dur);track(o,t+dur)})}
+function whistle(t,dur,vol){const o=actx.createOscillator(),l=actx.createOscillator(),lg=actx.createGain(),g=actx.createGain();o.frequency.value=2900;l.frequency.value=32;lg.gain.value=160;l.connect(lg).connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.02);g.gain.setValueAtTime(vol,t+dur-0.04);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(g).connect(cueBus);o.start(t);l.start(t);o.stop(t+dur+0.01);l.stop(t+dur+0.01);track(o,t+dur);track(l,t+dur)}
+function playCue(type,t){
+  if(!actx)return;const st=S.cue;if(st==='off')return;
+  duck(type==='done'?1.6:type==='tick'?0.25:0.7,t);
+  if(st==='beep'){
+    if(type==='tick')tone(880,t,0.12,'square',0.18);
+    else if(type==='go')tone(1320,t,0.6,'square',0.2);
+    else if(type==='prep')tone(990,t,0.35,'square',0.18);
+    else if(type==='rest'){tone(660,t,0.55,'square',0.2)}
+    else if(type==='half'||type==='minute'){tone(1040,t,0.1,'square',0.16);tone(1040,t+0.16,0.1,'square',0.16)}
+    else if(type==='warn'){for(let k=0;k<3;k++)tone(1180,t+k*0.13,0.08,'square',0.16)}
+    else if(type==='done'){[880,1100,1320].forEach((f,k)=>tone(f,t+k*0.28,k===2?0.9:0.24,'square',0.2))}
+  }else if(st==='bell'){
+    if(type==='tick')bell(1568,t,0.35,0.25,[1,2.76]);
+    else if(type==='go'){bell(880,t,2.2,0.5);bell(880,t+0.35,2.2,0.5)}
+    else if(type==='prep'||type==='rest')bell(660,t,2,0.5);
+    else if(type==='half'||type==='minute')bell(1046,t,1.4,0.4);
+    else if(type==='warn'){bell(1175,t,0.8,0.35);bell(1175,t+0.2,0.8,0.35)}
+    else if(type==='done'){[784,988,1175].forEach((f,k)=>bell(f,t+k*0.4,2.5,0.5))}
+  }else if(st==='whistle'){
+    if(type==='tick')tone(2200,t,0.07,'sine',0.25);
+    else if(type==='go')whistle(t,0.7,0.35);
+    else if(type==='prep')whistle(t,0.25,0.3);
+    else if(type==='rest'){whistle(t,0.2,0.32);whistle(t+0.3,0.2,0.32)}
+    else if(type==='half'||type==='minute'||type==='warn')whistle(t,0.12,0.3);
+    else if(type==='done'){whistle(t,0.25,0.35);whistle(t+0.35,0.25,0.35);whistle(t+0.7,0.9,0.35)}
+  }else if(st==='boxing'){
+    const ding=tt=>bell(720,tt,1.8,0.55,[1,1.48,2.1,2.92,4.1]);
+    const clack=tt=>{tone(1800,tt,0.04,'square',0.3);tone(1300,tt+0.01,0.05,'triangle',0.3)};
+    if(type==='tick'||type==='warn'){clack(t);if(type==='warn'){clack(t+0.18);clack(t+0.36)}}
+    else if(type==='go'||type==='prep')ding(t);
+    else if(type==='rest'||type==='done'){ding(t);ding(t+0.3);ding(t+0.6)}
+    else ding(t);
+  }else if(st==='chime'){
+    const gong=tt=>bell(110,tt,6,0.7,[1,1.52,2.31,2.9,4.2]);
+    if(type==='tick')tone(1318,t,0.25,'sine',0.15);
+    else if(type==='go'||type==='done'){gong(t);if(type==='done'){gong(t+2.5);gong(t+5)}}
+    else if(type==='prep'||type==='rest'){tone(784,t,1.4,'sine',0.25);tone(1046,t+0.25,1.6,'sine',0.22)}
+    else{tone(1046,t,1.6,'sine',0.22);tone(1318,t+0.3,1.8,'sine',0.18)}
+  }
+}
+$('testCue').onclick=()=>{unlockAudio();if(!actx)return;const t=actx.currentTime+0.05;const was=S.cue;if(was==='off'){$('status').textContent='Cue sounds are off.';$('status').classList.add('show');return}
+  playCue('go',t);playCue('minute',t+1.4);['tick','tick','tick'].forEach((x,k)=>playCue(x,t+2.4+k));playCue('rest',t+5.4);if(S.voice)speak('Rest');playCue('done',t+7)};
+
+// ---------- music (a small step sequencer on the Web Audio clock) ----------
+const STYLES={
+  off:{name:'🔇 Off'},
+  beat:{name:'🔥 Workout beat',bpm:128},
+  run:{name:'🏃 Running',bpm:160},
+  lofi:{name:'📚 Lo-fi study',bpm:78},
+  piano:{name:'🎹 Calm piano',bpm:66},
+  ambient:{name:'🌌 Ambient calm',bpm:60},
+  tick:{name:'🕰️ Ticking clock',bpm:60},
+  brown:{name:'🌊 Brown noise'},
+  file:{name:'📁 My music file'}
+};
+const PROG={
+  beat:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],
+  run:[[50,53,57],[46,50,53],[48,52,55],[45,48,52]],
+  lofi:[[50,53,57,60,64],[55,59,62,65,69],[48,52,55,59,62],[45,48,52,55,59]],
+  piano:[[48,55,60,64],[43,50,55,59],[45,52,57,60],[41,48,53,57]],
+  ambient:[[48,55,62,64],[45,52,57,64],[41,48,55,60],[43,50,55,62]]
+};
+let musicOn=false,musicTimer=0,nextT=0,stepN=0,fileEl=null,fileSrc=null,brownSrc=null,intensity=1;
+function wantMusic(){return S.music!=='off'&&running&&actx&&(actx.state==='running'||unlocking)}
+function curIntensity(){const g=plan.segs[segAt(elapsed())];if(!g)return 1;if(g.kind==='rest')return S.restMusic==='same'?1:S.restMusic==='soft'?0.45:0;if(g.kind==='prep')return 0.5;return 1}
+function syncMusic(){
+  if(!actx){if(S.music!=='off'&&running)unlockAudio();if(!actx)return}
+  const want=wantMusic();
+  intensity=curIntensity();
+  const vol=S.musicVol*(intensity>0?1:0);
+  if(musicBus)musicBus.gain.setTargetAtTime(want?vol*(S.music==='file'?1:0.8):0,actx.currentTime,0.25);
+  if(!want){stopMusic();return}
+  if(musicOn===S.music)return;
+  stopMusic(true);musicOn=S.music;
+  if(S.music==='file'){if(fileEl){fileEl.play().catch(()=>{})}return}
+  if(S.music==='brown'){const len=actx.sampleRate*4,buf=actx.createBuffer(2,len,actx.sampleRate);for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);let l=0;for(let i=0;i<len;i++){l=(l+0.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}}
+    brownSrc=actx.createBufferSource();brownSrc.buffer=buf;brownSrc.loop=true;brownSrc.connect(musicBus);brownSrc.start();return}
+  nextT=actx.currentTime+0.08;stepN=0;
+  musicTimer=setInterval(seq,40);seq();
+}
+function stopMusic(keepGain){
+  if(musicOn===false&&!fileEl)return;
+  clearInterval(musicTimer);musicTimer=0;
+  if(brownSrc){try{brownSrc.stop()}catch(e){}brownSrc.disconnect();brownSrc=null}
+  if(fileEl&&!(keepGain&&S.music==='file'))fileEl.pause();
+  musicOn=false;
+}
+function seq(){
+  if(!actx||!musicOn)return;
+  const style=musicOn,bpm=S.bpm||STYLES[style].bpm||100,sixteenth=60/bpm/4,ahead=document.hidden?1.5:0.25;
+  while(nextT<actx.currentTime+ahead){playStep(style,stepN,nextT,sixteenth);nextT+=sixteenth;stepN++}
+}
+const M=()=>musicBus;
+function mtone(f,t,dur,type,vol,cut,attack){const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;let out=o;if(cut){const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=cut;o.connect(lp);out=lp}
+  const a=attack||0.005;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);out.connect(g).connect(M());o.start(t);o.stop(t+dur+0.05)}
+function kick(t,v){const o=actx.createOscillator(),g=actx.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+0.12);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.32);o.connect(g).connect(M());o.start(t);o.stop(t+0.35)}
+function noise(t,dur,v,ftype,f,q){const s=actx.createBufferSource(),fl=actx.createBiquadFilter(),g=actx.createGain();s.buffer=noiseBuf;fl.type=ftype;fl.frequency.value=f;if(q)fl.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);s.connect(fl).connect(g).connect(M());s.start(t,Math.random()*0.5,dur+0.05)}
+const snare=(t,v)=>{noise(t,0.16,v,'bandpass',1900,0.8);mtone(190,t,0.1,'triangle',v*0.6)};
+const hat=(t,v,open)=>noise(t,open?0.18:0.04,v,'highpass',7500);
+function pad(chord,t,dur,v,cut){chord.forEach(m=>[-6,6].forEach(det=>{const o=actx.createOscillator(),g=actx.createGain(),lp=actx.createBiquadFilter();o.type='sawtooth';o.frequency.value=hz(m);o.detune.value=det;lp.type='lowpass';lp.frequency.value=cut||900;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+dur*0.3);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(lp).connect(g).connect(M());o.start(t);o.stop(t+dur+0.05)}))}
+function playStep(style,n,t,s16){
+  const s=n%16,bar=Math.floor(n/16),hi=intensity>0.7;
+  if(style==='tick'){if(s%4===0)mtone(s%8===0?2400:1800,t,0.03,'square',0.25,3000);return}
+  const prog=PROG[style],ch=prog[bar%prog.length];
+  if(style==='beat'){
+    if(hi){if(s%4===0)kick(t,0.9);if(s===4||s===12)snare(t,0.35);if(s%4===2)mtone(hz(ch[0]-24),t,s16*1.6,'sawtooth',0.32,420)}
+    hat(t,s%4===2?0.16:0.06,s%4===2&&hi);
+    if(s===0)pad(ch.map(m=>m+12),t,s16*16,hi?0.035:0.05,hi?1600:900);
+    if(hi&&bar%2===1&&[0,3,6,10].includes(s))mtone(hz(ch[s%3]+24),t,0.18,'square',0.06,2400);
+  }else if(style==='run'){
+    if(hi){if(s===0||s===8||s===10)kick(t,0.85);if(s===4||s===12)snare(t,0.32);if(s%2===0)mtone(hz(ch[0]-12),t,s16*1.5,'sawtooth',0.22,500)}
+    if(s%2===0)hat(t,0.08);
+    mtone(hz(ch[n%3]+(s%8<4?12:24)),t,s16*0.9,'sawtooth',hi?0.06:0.04,hi?2600:1200);
+  }else if(style==='lofi'){
+    const sw=(s%2===1)?s16*0.18:0,tt=t+sw;
+    if(hi){if(s===0||s===7||s===10)kick(tt,0.55);if(s===4||s===12)noise(tt,0.2,0.18,'bandpass',1500,0.6)}
+    if(s%2===0)hat(tt,0.035);
+    if(s===0)ch.forEach((m,k)=>{mtone(hz(m),t+k*0.012,s16*15,'triangle',0.07,1400,0.02);mtone(hz(m)*2.01,t,s16*4,'sine',0.015)});
+    if(s===8&&bar%2===0)ch.slice(1).forEach(m=>mtone(hz(m),t,s16*7,'triangle',0.045,1200,0.02));
+    if(hi&&s===0)mtone(hz(ch[0]-24),t,s16*12,'sine',0.25);
+    if(Math.random()<0.25)noise(t,0.01,0.03,'highpass',3000);
+    if(hi&&bar%4===3&&[2,6,9,13].includes(s)){const pent=[0,3,5,7,10];mtone(hz(ch[0]+24+pent[(n*7)%5]),tt,s16*3,'sine',0.06,2400)}
+  }else if(style==='piano'){
+    const notes=ch.concat([ch[1]+12,ch[2]+12]);
+    if(s%2===0)mtone(hz(notes[(s/2)%notes.length]),t,s16*6,'triangle',0.09,2600);
+    if(s===0)mtone(hz(ch[0]-12),t,s16*16,'sine',0.14);
+    if(s%4===1&&((n*13)%7)<2){const sc=[0,2,4,7,9];mtone(hz(ch[0]+24+sc[(n*3)%5]),t,s16*8,'sine',0.05)}
+  }else if(style==='ambient'){
+    if(s===0&&bar%2===0)pad(ch,t,s16*34,0.03,700);
+    if(s===0&&bar%2===0)mtone(hz(ch[0]-12),t,s16*32,'sine',0.12,0,1.5);
+    if(s===8&&(bar%3)===1){const m=ch[(bar*5)%ch.length]+24;mtone(hz(m),t,3,'sine',0.04);mtone(hz(m)*2.76,t,1.2,'sine',0.01)}
+  }
+}
+function drawMusic(){
+  $('music').innerHTML=Object.keys(STYLES).map(k=>'<button type="button" data-music="'+k+'" class="'+(S.music===k?'on':'')+'">'+STYLES[k].name+'</button>').join('');
+  $('music').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.music;
+    if(k==='file'&&!fileEl){$('musicFile').click();return}
+    S.music=k;if(STYLES[k].bpm&&k!=='tick')S.bpm=STYLES[k].bpm;else if(k==='tick')S.bpm=60;
+    save();drawMusic();stopMusic();unlockAudio();
+    if(!running&&k!=='off')previewMusic();else syncMusic();
+  });
+  const hasTempo=!!STYLES[S.music].bpm;$('bpmField').classList.toggle('hidden',!hasTempo);
+  $('bpm').value=S.bpm;$('bpmVal').textContent=S.bpm;
+  $('fileName').classList.toggle('hidden',!(S.music==='file'&&fileEl));
+}
+let previewT=0;
+function previewMusic(){
+  if(!actx)return;clearTimeout(previewT);
+  const was=running;running=true;musicOn=false;syncMusic();running=was;
+  musicBus.gain.setTargetAtTime(S.musicVol*0.8,actx.currentTime,0.1);
+  previewT=setTimeout(()=>{if(!running){musicBus.gain.setTargetAtTime(0,actx.currentTime,0.3);setTimeout(()=>{if(!running)stopMusic()},900)}},4500);
+}
+$('musicFile').onchange=()=>{
+  const f=$('musicFile').files[0];if(!f)return;unlockAudio();if(!actx)return;
+  if(fileEl){fileEl.pause();URL.revokeObjectURL(fileEl.src)}
+  if(!fileEl){fileEl=new Audio();fileEl.loop=true;fileSrc=actx.createMediaElementSource(fileEl);fileSrc.connect(musicBus)}
+  fileEl.src=URL.createObjectURL(f);
+  $('fileName').textContent='🎵 '+f.name+' (plays on repeat; open it again after reloading the page)';
+  S.music='file';save();drawMusic();stopMusic();if(!running)previewMusic();else syncMusic();
+};
+$('bpm').oninput=()=>{S.bpm=+$('bpm').value;$('bpmVal').textContent=S.bpm;save()};
+$('musicVol').oninput=()=>{S.musicVol=+$('musicVol').value;save();if(actx&&musicOn)musicBus.gain.setTargetAtTime(S.musicVol*(intensity>0?1:0)*(S.music==='file'?1:0.8),actx.currentTime,0.05)};
+$('cueVol').oninput=()=>{S.cueVol=+$('cueVol').value;save();if(cueBus)cueBus.gain.value=S.cueVol};
+$('restMusic').onchange=()=>{S.restMusic=$('restMusic').value;save();syncMusic()};
+
+// ---------- screen, full screen, keys ----------
+let lock=null;
+async function wake(on){try{if(on&&S.wake&&navigator.wakeLock&&document.visibilityState==='visible'){if(!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}}else if(!on&&lock){lock.release().catch(()=>{});lock=null}}catch(e){lock=null}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running){wake(true);schedule(elapsed());draw()}else if(running)schedule(elapsed())});
+function toggleFs(){const d=$('display'),on=!d.classList.contains('fs');d.classList.toggle('fs',on);
+  try{if(on&&d.requestFullscreen)d.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)$('display').classList.remove('fs')});
+$('fsBtn').onclick=toggleFs;$('fsExit').onclick=toggleFs;$('fsStart').onclick=()=>$('startBtn').click();$('fsSkip').onclick=()=>$('skipBtn').click();
+$('startBtn').onclick=()=>running?pause():start();
+$('resetBtn').onclick=()=>{resetTimer();drawLaps()};
+$('skipBtn').onclick=skip;$('backBtn').onclick=back;$('lapBtn').onclick=lap;
+$('plusBtn').onclick=()=>{S.cd.sec=Math.min(86400,S.cd.sec+60);if(finished){finished=false;pausedEl=plan.total}save();fillForm();rebuild(true)};
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select,[contenteditable]'))return;
+  if(e.key===' '&&e.target.closest('button'))return;
+  if(e.key===' '){e.preventDefault();$('startBtn').click()}
+  else if(e.key==='Enter'&&S.mode==='race'&&running&&S.race.style==='one'){e.preventDefault();finishOne(null)}
+  else if(e.key==='ArrowRight')skip();else if(e.key==='ArrowLeft')back();
+  else if(e.key==='l'||e.key==='L')lap();else if(e.key==='r'||e.key==='R')$('resetBtn').click();
+  else if(e.key==='f'||e.key==='F')toggleFs();else if(e.key==='Escape'&&$('display').classList.contains('fs'))toggleFs();
+});
+
+// ---------- the form ----------
+function fillForm(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
+  ['intervals','countdown','stopwatch','routine','race'].forEach(m=>$('pane-'+m).classList.toggle('hidden',S.mode!==m));
+  const I=S.iv;$('ivPrep').value=fmtIn(I.prep);$('ivWork').value=fmtIn(I.work);$('ivRest').value=fmtIn(I.rest);$('ivRounds').value=I.rounds;$('ivSets').value=I.sets;$('ivSetRest').value=fmtIn(I.setRest);$('ivCool').value=fmtIn(I.cool);$('ivName').value=I.name;
+  const c=S.cd.sec;$('cdH').value=Math.floor(c/3600);$('cdM').value=Math.floor(c%3600/60);$('cdS').value=c%60;$('cdLabel').value=S.cd.label;
+  $('rtPrep').value=fmtIn(S.rt.prep);$('rtRepeat').value=S.rt.repeat;drawSteps();
+  ['cue','every','warn','restMusic'].forEach(k=>$(k).value=String(S[k]));
+  ['count3','half','voice','vibrate','wake'].forEach(k=>$(k).checked=!!S[k]);
+  $('notify').checked=S.notify&&'Notification' in window&&Notification.permission==='granted';
+  $('cueVol').value=S.cueVol;$('musicVol').value=S.musicVol;
+  $('lapBtn').classList.toggle('hidden',S.mode!=='stopwatch');$('skipBtn').classList.toggle('hidden',S.mode==='stopwatch'||S.mode==='countdown'||S.mode==='race');
+  $('backBtn').classList.toggle('hidden',S.mode==='stopwatch'||S.mode==='race');
+  $('runners').value=S.race.runners.join('\n');$('raceOne').checked=S.race.style==='one';$('raceEach').checked=S.race.style!=='one';drawRace();
+  $('plusBtn').classList.toggle('hidden',S.mode!=='countdown');
+  drawMusic();drawLaps();
+}
+function drawSteps(){
+  const st=S.rt.steps;
+  $('steps').innerHTML=st.map((x,i)=>'<li><input data-k="name" data-i="'+i+'" value="'+esc(x.name)+'" maxlength="40" aria-label="Step '+(i+1)+' name"><input data-k="sec" data-i="'+i+'" value="'+fmtIn(x.sec)+'" inputmode="numeric" aria-label="Step '+(i+1)+' time"><select data-k="kind" data-i="'+i+'" aria-label="Step '+(i+1)+' type"><option value="work"'+(x.kind!=='rest'?' selected':'')+'>Exercise</option><option value="rest"'+(x.kind==='rest'?' selected':'')+'>Rest</option></select><span class="rowbtns"><button type="button" data-up="'+i+'" aria-label="Move up">↑</button><button type="button" data-down="'+i+'" aria-label="Move down">↓</button><button type="button" data-rm="'+i+'" aria-label="Remove step">✕</button></span></li>').join('');
+  $('steps').querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{const x=st[+el.dataset.i],k=el.dataset.k;x[k]=k==='sec'?Math.max(1,parseDur(el.value)):el.value.trim();changed()});
+  $('steps').querySelectorAll('[data-up],[data-down]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.up??b.dataset.down),j=b.dataset.up!==undefined?i-1:i+1;if(j<0||j>=st.length)return;[st[i],st[j]]=[st[j],st[i]];drawSteps();changed()});
+  $('steps').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{st.splice(+b.dataset.rm,1);drawSteps();changed()});
+}
+$('addStep').onclick=()=>{S.rt.steps.push({name:'Exercise '+(S.rt.steps.filter(x=>x.kind!=='rest').length+1),sec:30,kind:'work'});drawSteps();changed()};
+$('addRest').onclick=()=>{S.rt.steps.push({name:'Rest',sec:10,kind:'rest'});drawSteps();changed()};
+function changed(){S.preset='';save();drawPresets();rebuild(running||elapsed()>0);if(!running&&!finished&&elapsed()===0)draw()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(S.mode===b.dataset.mode)return;S.mode=b.dataset.mode;S.preset='';resetTimer();save();fillForm();rebuild(false);drawPresets();syncMusic()});
+const IVF=[['ivPrep','prep',1],['ivWork','work',1],['ivRest','rest',1],['ivSetRest','setRest',1],['ivCool','cool',1],['ivRounds','rounds',0],['ivSets','sets',0]];
+IVF.forEach(([id,k,dur])=>$(id).onchange=()=>{let v=dur?parseDur($(id).value):Math.round(+$(id).value)||1;if(k==='work')v=Math.max(1,v);if(k==='rounds')v=Math.max(1,Math.min(200,v));if(k==='sets')v=Math.max(1,Math.min(20,v));S.iv[k]=v;$(id).value=dur?fmtIn(v):v;changed()});
+$('ivName').onchange=()=>{S.iv.name=$('ivName').value.trim();changed()};
+['cdH','cdM','cdS'].forEach(id=>$(id).onchange=()=>{const v=Math.max(1,Math.min(86400,(+$('cdH').value||0)*3600+(+$('cdM').value||0)*60+(+$('cdS').value||0)));S.cd.sec=v;resetTimer();fillForm();changed()});
+$('cdLabel').onchange=()=>{S.cd.label=$('cdLabel').value.trim();changed()};
+$('quick').innerHTML=[1,2,3,5,10,15,20,25,30,45,60,90].map(m=>'<button type="button" data-min="'+m+'">'+(m<60?m+' min':m/60+' h').replace('1.5 h','1½ h')+'</button>').join('');
+$('quick').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.cd.sec=+b.dataset.min*60;resetTimer();fillForm();changed()});
+$('rtPrep').onchange=()=>{S.rt.prep=parseDur($('rtPrep').value);$('rtPrep').value=fmtIn(S.rt.prep);changed()};
+$('rtRepeat').onchange=()=>{S.rt.repeat=Math.max(1,Math.min(50,Math.round(+$('rtRepeat').value)||1));$('rtRepeat').value=S.rt.repeat;changed()};
+['cue','every','warn'].forEach(k=>$(k).onchange=()=>{S[k]=k==='cue'?$(k).value:+$(k).value;save();rebuild(true);if(k==='cue'&&S.cue!=='off'){unlockAudio();if(actx)playCue('go',actx.currentTime+0.02)}});
+['count3','half','voice'].forEach(k=>$(k).onchange=()=>{S[k]=$(k).checked;save();rebuild(true);if(k==='voice'&&S.voice)speak('Voice coach on')});
+['vibrate','wake'].forEach(k=>$(k).onchange=()=>{S[k]=$(k).checked;save();if(k==='wake')wake(running&&S.wake)});
+$('notify').onchange=async()=>{if($('notify').checked&&'Notification' in window){let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();if(p!=='granted'){$('notify').checked=false;alert('Alerts are blocked for this site in your browser settings.')}}S.notify=$('notify').checked;save()};
+function status(t){$('status').textContent=t;$('status').classList.add('show');clearTimeout(status.t);status.t=setTimeout(()=>$('status').classList.remove('show'),5000)}
+function describe(){if(S.mode==='race')return 'Race, '+S.race.runners.length+' runners';if(S.mode==='intervals')return (S.iv.name||'Intervals')+' '+fmtIn(S.iv.work)+' / '+fmtIn(S.iv.rest)+' × '+S.iv.rounds;if(S.mode==='countdown')return (S.cd.label||'Countdown')+' '+fmt(S.cd.sec);if(S.mode==='routine')return 'Routine, '+S.rt.steps.length+' steps';return 'Stopwatch'}
+$('saveMine').onclick=()=>{const name=prompt('Name for this timer:',describe());if(!name)return;store.mine.push({name:name.trim().slice(0,40),cfg:currentConfig()});if(store.mine.length>40)store.mine.shift();save();drawPresets();status('Saved under My timers.')};
+$('shareBtn').onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(currentConfig())))).replace(/=+$/,'');const url=location.origin+location.pathname+'#t='+code;
+  try{await navigator.clipboard.writeText(url);status('Link copied — anyone who opens it gets this timer with the same sounds.')}catch(e){prompt('Copy this link:',url)}};
+function fromHash(){const m=location.hash.match(/^#t=([A-Za-z0-9+/_-]+)/);if(!m)return false;try{const c=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));if(c&&typeof c==='object'&&c.mode){loadConfig(c);S.preset='';return true}}catch(e){}return false}
+
+// ---------- race: one clock, many runners ----------
+const fmtR=t=>{const c=Math.round(t*100),h=Math.floor(c/360000),m=Math.floor(c%360000/6000),sec=Math.floor(c%6000/100);return (h?h+':'+String(m).padStart(2,'0'):String(m))+':'+String(sec).padStart(2,'0')+'.'+String(c%100).padStart(2,'0')};
+const rname=i=>i==null?'':(S.race.runners[i]!=null?S.race.runners[i]:'Runner '+(i+1));
+function finishOne(runner){
+  if(S.mode!=='race'||!running)return;
+  const N=S.race.runners.length;
+  if(runner==null&&N&&fins.length>=N)return;
+  if(runner!=null&&fins.some(f=>f.r===runner))return;
+  fins.push({t:Math.round(elapsed()*100)/100,r:runner});
+  if(S.cue!=='off'){unlockAudio();if(actx){tone(1500,actx.currentTime,0.09,'square',0.18)}}
+  buzz([60]);
+  const allDone=N&&(S.race.style==='one'?fins.length>=N:S.race.runners.every((_,i)=>fins.some(f=>f.r===i)));
+  if(allDone){pause();status('Everyone has finished — the clock is stopped.')}
+  persist();drawRace();draw();
+}
+function raceRows(){
+  const sorted=fins.map((f,i)=>Object.assign({i},f)).sort((a,b)=>a.t-b.t),first=sorted.length?sorted[0].t:0;
+  const rows=sorted.map((f,k)=>({place:k+1,name:f.r==null?'':rname(f.r),t:f.t,gap:Math.round((f.t-first)*100)/100,fi:f.i,r:f.r}));
+  const left=S.race.runners.map((_,i)=>i).filter(i=>!fins.some(f=>f.r===i));
+  const unassigned=fins.filter(f=>f.r==null).length;
+  // In one-button mode, runners not yet picked may still be among the unnamed finishers.
+  const dnf=S.race.style==='one'?left.slice(unassigned):left;
+  return {rows,dnf,left};
+}
+function drawRace(){
+  const on=S.mode==='race';$('racePanel').classList.toggle('hidden',!on);if(!on)return;
+  const N=S.race.runners.length,one=S.race.style==='one';
+  $('finishBtn').classList.toggle('hidden',!one);$('runnerBtns').classList.toggle('hidden',one);
+  $('finishBtn').disabled=!running||(N>0&&fins.length>=N);
+  $('finishBtn').textContent='🏁 Finish'+(N?'  '+Math.min(fins.length+1,N)+' / '+N:' #'+(fins.length+1));
+  if(!one){
+    const sorted=fins.slice().sort((a,b)=>a.t-b.t);
+    $('runnerBtns').innerHTML=S.race.runners.map((n,i)=>{const f=fins.find(x=>x.r===i);
+      return f?'<button type="button" class="done" data-runner="'+i+'" disabled>✓ '+esc(n)+'<small>#'+(sorted.indexOf(f)+1)+' · '+fmtR(f.t)+'</small></button>':'<button type="button" data-runner="'+i+'"'+(running?'':' disabled')+'>'+esc(n)+'</button>'}).join('');
+    $('runnerBtns').querySelectorAll('button[data-runner]').forEach(b=>b.onclick=()=>finishOne(+b.dataset.runner));
+  }
+  const {rows,dnf}=raceRows(),stopped=!running&&elapsed()>0;
+  if(!rows.length&&!stopped){$('raceResults').innerHTML=N?'':'<p class="muted">Add runners under Timing → Race, or just press Finish for each one.</p>';$('raceActions').classList.add('hidden');return}
+  const pick=(row)=>{const used=fins.filter(f=>f.r!=null&&f!==fins[row.fi]).map(f=>f.r);
+    return '<select data-fin="'+row.fi+'" aria-label="Who finished '+row.place+'"><option value="">— who? —</option>'+S.race.runners.map((n,i)=>used.includes(i)?'':'<option value="'+i+'"'+(row.r===i?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'};
+  $('raceResults').innerHTML='<table class="results"><thead><tr><th>#</th><th>Runner</th><th>Time</th><th>Behind</th><th></th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+r.place+'</td><td>'+(one&&N?pick(r):esc(r.name||'Finisher '+r.place))+'</td><td class="t">'+fmtR(r.t)+'</td><td class="t">'+(r.place===1?'—':'+'+fmtR(r.gap))+'</td><td><button type="button" data-undo="'+r.fi+'" title="Remove this time" aria-label="Remove this time">✕</button></td></tr>').join('')+
+    dnf.map(i=>'<tr class="dnf"><td>–</td><td>'+esc(rname(i))+'</td><td class="t">'+(running?'running…':'DNF')+'</td><td></td><td></td></tr>').join('')+'</tbody></table>';
+  $('raceResults').querySelectorAll('select[data-fin]').forEach(sel=>sel.onchange=()=>{fins[+sel.dataset.fin].r=sel.value===''?null:+sel.value;persist();drawRace()});
+  $('raceResults').querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{fins.splice(+b.dataset.undo,1);persist();drawRace();draw()});
+  $('raceActions').classList.toggle('hidden',!rows.length);
+}
+function raceTable(){const {rows,dnf}=raceRows();return rows.map(r=>[r.place,r.name||'Finisher '+r.place,fmtR(r.t),r.place===1?'':'+'+fmtR(r.gap)]).concat(dnf.map(i=>['DNF',rname(i),'','']))}
+$('raceCsvBtn').onclick=()=>{const q=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;
+  const rows=[['place','runner','time','behind winner']].concat(raceTable());
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')+'\n'],{type:'text/csv'}));a.download='timer-forge-race.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('raceCopyBtn').onclick=async()=>{const t=raceTable().map(r=>r[0]+'. '+r[1]+(r[2]?'  '+r[2]:'')+(r[3]?'  ('+r[3]+')':'')).join('\n');try{await navigator.clipboard.writeText(t);status('Results copied.')}catch(e){prompt('Copy the results:',t)}};
+$('finishBtn').onclick=()=>finishOne(null);
+document.querySelectorAll('input[name=raceStyle]').forEach(r=>r.onchange=()=>{S.race.style=r.value;if(r.value==='each')fins=fins.filter(f=>f.r!=null);save();persist();drawRace()});
+$('runners').onchange=()=>{S.race.runners=$('runners').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,200);fins=fins.filter(f=>f.r==null||f.r<S.race.runners.length);S.preset='';save();persist();drawPresets();drawRace();draw()};
+$('numberRunners').onclick=()=>{const n=Math.max(1,Math.min(200,Math.round(+$('runnerCount').value)||10));S.race.runners=Array.from({length:n},(_,i)=>'Runner '+(i+1));$('runners').value=S.race.runners.join('\n');fins=[];save();persist();drawRace();draw()};
+
+// ---------- start up ----------
+const shared=fromHash();
+drawPresets();fillForm();buildPlan();drawStrip();
+const r=store.run;
+if(!shared&&r&&(r.running||r.pausedEl>0)&&!r.finished){
+  laps=Array.isArray(r.laps)?r.laps:[];fins=Array.isArray(r.fins)?r.fins:[];
+  if(r.running){startAt=r.startAt;running=true;const el=elapsed();if(!plan.up&&el>=plan.total){running=false;finished=true;pausedEl=plan.total}else{schedUpTo=el;loop()}}
+  else pausedEl=Math.min(r.pausedEl,plan.up?86400:plan.total);
+}
+if(shared)save();
+draw();drawLaps();drawRace();
+
+// For automatic tests and the explanation video.
+window.TimerForge={get plan(){return plan},get cues(){return cues},get running(){return running},get finished(){return finished},get laps(){return laps.slice()},
+  get fins(){return fins.slice()},finishOne,
+  elapsed,applyPreset,speed(x){baseVirt=now();baseReal=Date.now();scale=x},state:()=>({mode:S.mode,music:S.music,every:S.every,seg:plan.segs[segAt(elapsed())]&&plan.segs[segAt(elapsed())].name})};
+})();
+</script>
+<script src="tutorials.js" defer></script>
+</body>
+</html>

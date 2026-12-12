@@ -1157,6 +1157,40 @@ test('chess-forge: lessons and puzzles are solvable, the coach answers and the g
   expect(back >= 2, 'the PGN cannot be read back');
 });
 
+test('timer-forge: presets build the right plan and cues, a sped-up Tabata finishes, and stopwatch laps download as CSV', 'timer-forge.html', async (page) => {
+  await page.click('[data-preset=tabata]');
+  const tab = await page.evaluate(() => ({ total: TimerForge.plan.total, work: TimerForge.plan.segs.filter(s => s.kind === 'work').length, ticks: TimerForge.cues.filter(c => c.type === 'tick').length }));
+  expect(tab.total === 240 && tab.work === 8, 'Tabata should be 8 rounds in 4:00 with 10 s to get ready: ' + JSON.stringify(tab));
+  expect(tab.ticks === 48, 'every part longer than 5 s should end with 3-2-1 ticks: ' + tab.ticks);
+  await page.click('[data-preset=study45]');
+  const study = await page.evaluate(() => TimerForge.cues.filter(c => c.type === 'minute').map(c => c.t));
+  expect(JSON.stringify(study) === '[900,1800]', 'Study 45 min should beep at 15 and 30 minutes: ' + JSON.stringify(study));
+  await page.click('[data-preset=tabata]');
+  await page.click('#startBtn');
+  await page.evaluate(() => TimerForge.speed(60));
+  await page.waitForFunction(() => TimerForge.finished, null, { timeout: 15000 });
+  expect(/Done/.test(await page.textContent('#phase')), 'no Done screen');
+  await page.click('#mode-stopwatch');
+  await page.click('#startBtn');
+  for (let i = 0; i < 3; i++) { await page.waitForTimeout(300); await page.click('#lapBtn'); }
+  const csv = await downloadOf(page, () => page.click('#lapCsvBtn'));
+  const lines = csv.buf.toString().trim().split('\n');
+  expect(csv.name === 'timer-forge-laps.csv' && lines.length === 4 && lines[0].startsWith('lap,'), 'the laps CSV is wrong: ' + csv.buf.toString());
+  // Race, one Finish button: 3 runners, 3 presses, then name the winner.
+  await page.click('#resetBtn'); await page.click('#mode-race'); await page.click('#raceOne');
+  await page.fill('#runners', 'Anna\nBen\nCarlos'); await page.dispatchEvent('#runners', 'change');
+  await page.click('#startBtn');
+  for (let i = 0; i < 3; i++) { await page.waitForTimeout(150); await page.click('#finishBtn'); }
+  expect(!(await page.evaluate(() => TimerForge.running)), 'the clock should stop when every runner has finished');
+  await page.selectOption('select[data-fin="0"]', '2');
+  // Race, a button per runner: Ben, then Anna, Carlos is still out.
+  await page.click('#resetBtn'); await page.click('#raceEach'); await page.click('#startBtn');
+  await page.waitForTimeout(150); await page.click('#runnerBtns [data-runner="1"]'); await page.waitForTimeout(150); await page.click('#runnerBtns [data-runner="0"]'); await page.click('#startBtn');
+  const race = await downloadOf(page, () => page.click('#raceCsvBtn'));
+  const rl = race.buf.toString().trim().split('\n');
+  expect(race.name === 'timer-forge-race.csv' && /^1,Ben,\d+:\d\d\.\d\d,$/.test(rl[1]) && /^2,Anna,/.test(rl[2]) && rl[3] === 'DNF,Carlos,,', 'the race CSV is wrong: ' + race.buf.toString());
+});
+
 test('build-forge: all 100 puzzles can be solved, a wrong part is caught, and the board downloads as PNG', 'build-forge.html', async (page) => {
   const bad = await page.evaluate(() => window.BuildForge.verifyAll());
   expect(bad.length === 0, 'puzzles with problems: ' + bad.join('; '));

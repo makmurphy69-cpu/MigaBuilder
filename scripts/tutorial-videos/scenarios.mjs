@@ -1289,6 +1289,25 @@ S('policy-forge.html', {
   }
 });
 
+S('timer-forge.html', {
+  title: 'Timer Forge', subtitle: 'Interval, countdown and stopwatch timer with beeps, voice and music',
+  intro: 'Welcome to Timer Forge. A timer for workouts, studying, meditation and everyday life, with beeps, a voice coach and music.',
+  async run(h, page) {
+    await page.evaluate(() => { try { localStorage.removeItem('miga-timer-v1'); } catch (e) {} });
+    await h.step('Pick a ready made timer: Tabata, HIIT, every minute on the minute, boxing rounds, running, study blocks, meditation, box breathing, or everyday ones like brushing teeth.', async () => { await h.scroll('#setupPanel', 'start'); await h.point('#presets'); await h.click('[data-preset=tabata]'); });
+    await h.step('Or set your own. Get ready time, work, rest, rounds and sets. The countdown, stopwatch and routine tabs work the same way.', async () => { await h.scroll('#settingsPanel', 'start'); await h.point('#ivWork'); await h.point('#ivRounds'); });
+    await h.step('Choose the sounds. A beep every minute, three, two, one before each change, a warning before the end, and a voice coach that says work, rest and the next exercise.', async () => { await h.scroll('#soundPanel', 'start'); await h.select('#every', '60'); await h.point('#count3'); await h.point('#voice'); });
+    await h.step('Add music, made on your device. Workout beats, running, lo-fi study, calm piano or ambient, or open your own music file. It gets quieter for every beep and during rests.', async () => { await h.click('[data-music=beat]'); await h.point('#bpm'); });
+    await h.step('Press Start. Green means work, blue means rest, and the bar shows every round still to come.', async () => { await h.scroll('#timerPanel', 'start'); await h.click('#startBtn'); await h.wait(2500); });
+    await h.skip('Skipping ahead to a rest', () => page.evaluate(() => { window.TimerForge.speed(12); return new Promise(r => { const t = setInterval(() => { if (window.TimerForge.state().seg === 'Rest') { clearInterval(t); window.TimerForge.speed(1); document.getElementById('startBtn').click(); r(); } }, 50); }); }));
+    await h.step('Here it is paused in a rest. Skip, go back or pause at any time. Full screen shows the time big enough to read from across the room, and the screen stays on.', async () => { await h.point('#skipBtn'); await h.point('#fsBtn'); });
+    await h.sampleShot('#display', 'Tabata timer from this video');
+    await h.step('Save your timer under My timers, or copy a link to share it with your training partner or class.', async () => { await h.scroll('#saveMine', 'center'); await h.point('#saveMine'); await h.point('#shareBtn'); });
+    await h.step('Timing a race? Open the Race tab, add the runners, and press Start once. Then press the one big Finish button each time someone crosses the line, or switch to a stop button for every runner.', async () => { await h.click('#resetBtn'); await h.scroll('#settingsPanel', 'start'); await h.click('#mode-race'); await h.click('#numberRunners'); await h.point('#raceEach'); await h.scroll('#timerPanel', 'start'); await h.click('#startBtn'); for (let i = 0; i < 4; i++) { await h.wait(500); await h.click('#finishBtn'); } });
+    await h.step('You get places, times and the gap to the winner. Pick who each finisher was, and download the results.', async () => { await h.scroll('#raceResults', 'center'); await page.selectOption('select[data-fin="0"]', '3'); await h.point('#raceCsvBtn'); });
+  }
+});
+
 S('focus-forge.html', {
   title: 'Focus Forge', subtitle: 'A Pomodoro focus timer',
   intro: 'Welcome to Focus Forge. Work in focused sessions with short breaks, and watch your focus time add up.',
