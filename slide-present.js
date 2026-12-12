@@ -52,6 +52,23 @@
 .spx.full .media{position:absolute;inset:0}.spx.full .media img,.spx.full .media video{width:100%;height:100%;object-fit:cover;max-height:none}
 .spx.full .band{position:absolute;left:0;right:0;bottom:0;padding:3cqw 6cqw;opacity:.88}
 .spx .bottom{display:flex;flex-direction:column;gap:2cqw;min-height:0;flex:1}.spx .bottom .media{flex:1}
+.spv-phone{position:absolute;top:56px;right:12px;z-index:2;width:min(360px,calc(100vw - 24px));max-height:calc(100% - 70px);overflow:auto;background:#0E2538;border:1px solid rgba(111,209,224,.45);border-radius:12px;padding:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.spv-phone h3{margin:0 0 4px;font:700 16px 'Space Grotesk',sans-serif}.spv-phone .mlink-row button{background:#13324A;color:inherit;border:1px solid rgba(111,209,224,.35);border-radius:6px}
+.spv-chip.phone{background:rgba(111,209,224,.2);color:#9FE6F1}
+.spr{position:fixed;inset:0;z-index:2147483000;background:#081826;color:#EDEAE0;display:flex;flex-direction:column;font-family:'IBM Plex Sans',system-ui,sans-serif;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
+.spr button{font:inherit;cursor:pointer}
+.spr-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.spr-top .grow{flex:1}
+.spr-pos{font-weight:700}.spr-tot{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.spr-left{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:34px;font-variant-numeric:tabular-nums;margin:8px 0 2px}.spr-left small{font-size:13px;opacity:.7;font-family:'IBM Plex Sans',system-ui,sans-serif}
+.spr-main{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:6px 0}
+.spr-title{font:700 20px 'Space Grotesk',sans-serif;margin:0}
+.spr-bul{margin:0;padding-left:20px;font-size:14px;opacity:.85}
+.spr-msg{text-align:center;margin:auto;max-width:340px;line-height:1.5}
+.spr-nav{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.spr-nav button{padding:22px 10px;font-size:22px;border-radius:12px;border:1px solid rgba(111,209,224,.35);background:transparent;color:inherit}
+.spr-nav .main{background:#E2A63B;color:#3A2808;border-color:#E2A63B;font-weight:700}
+.spr button:disabled{opacity:.4}
+.spr-small{border:1px solid rgba(111,209,224,.35);background:transparent;color:inherit;border-radius:8px;padding:6px 10px}
 @media (max-width:820px){.spv-body{grid-template-columns:1fr}.spv-bar{font-size:13px}.spv-bar .spv-hide-s{display:none}}
 `;
 
@@ -97,7 +114,7 @@
       '<div class="spv-bar"><b id="spvPos"></b><span class="spv-tot" id="spvTot"></span><span class="spv-chip" id="spvPace" aria-live="polite"></span><span class="grow"></span>' +
       '<label>Aim for <select id="spvTarget">' + [2, 3, 5, 7, 10, 12, 15, 20, 25, 30, 45, 60].concat(target).filter((v, k, a) => a.indexOf(v) === k).sort((a, b) => a - b).map(m => '<option value="' + m + '">' + m + ' min</option>').join('') + '</select></label>' +
       '<label class="spv-hide-s"><input type="checkbox" id="spvSound" checked> Sound</label>' +
-      '<button class="spv-b" id="spvPause">⏸ Pause</button><button class="spv-b spv-hide-s" id="spvAud" title="Open a window with only the slides, for a projector or second screen">🖥 Audience window</button><button class="spv-b" id="spvFs" title="Full screen">⛶</button><button class="spv-b" id="spvExit">✕ Exit</button></div>' +
+      '<button class="spv-b" id="spvPause">⏸ Pause</button><button class="spv-b" id="spvPhone" title="Turn your phone into a remote: Next, Back, your notes and the time">📱 Phone remote</button><button class="spv-b spv-hide-s" id="spvAud" title="Open a window with only the slides, for a projector or second screen">🖥 Audience window</button><button class="spv-b" id="spvFs" title="Full screen">⛶</button><button class="spv-b" id="spvExit">✕ Exit</button></div>' +
       '<div class="spv-body" id="spvBody"></div>' +
       '<div class="spv-nav"><button class="spv-b" id="spvPrev">◀ Back</button><button class="spv-b main" id="spvNext">Next ▶</button></div>';
     document.body.appendChild(root);
@@ -109,6 +126,8 @@
     $('spvNext').onclick = next; $('spvPrev').onclick = prev;
     $('spvExit').onclick = close;
     $('spvAud').onclick = openAudience;
+    $('spvPhone').onclick = togglePhoneBox;
+    phoneChip();
     $('spvFs').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen(); } catch (e) { /* not allowed */ } };
     let x0 = null;
     root.addEventListener('touchstart', e => { if (e.target.closest('.spx')) x0 = e.touches[0].clientX; }, { passive: true });
@@ -125,7 +144,7 @@
     else if (e.key === 'Escape' && !document.fullscreenElement) close();
     else if (e.key === 'p' || e.key === 'P') togglePause();
   }
-  function togglePause() { if (!P || P.done) return; if (P.paused) { P.paused = false; P.since = performance.now(); } else { bank(); P.paused = true; } update(); }
+  function togglePause() { if (!P || P.done) return; if (P.paused) { P.paused = false; P.since = performance.now(); } else { bank(); P.paused = true; } update(); sendState(true); }
   function next() { if (!P) return; if (P.done) return; bank(); if (P.i < P.n - 1) { P.i++; show(); } else finish(); }
   function prev() { if (!P) return; if (P.done) { P.done = false; P.paused = false; P.since = performance.now(); show(); return; } bank(); if (P.i > 0) { P.i--; show(); } }
 
@@ -154,7 +173,7 @@
     $('spvPrev').disabled = P.i === 0;
     $('spvNext').textContent = P.i < P.n - 1 ? 'Next ▶' : 'Finish ✓';
     pushAudience();
-    update();
+    update(); sendState(true);
   }
   function update() {
     if (!P || !root) return;
@@ -177,6 +196,7 @@
       st.innerHTML = (left >= 0 ? fmt(left) + ' <small>left on this slide</small>' : '+' + fmt(-left) + ' <small>over on this slide</small>');
       const bar = $('spvSlideBar'); bar.style.width = Math.min(100, on / plannedHere * 100) + '%'; bar.className = left < 0 ? 'over' : '';
     }
+    sendState(false);
     if (!P.warned1 && target > 120000 && el >= target - 60000) { P.warned1 = true; beep(880, 0.18); }
     if (!P.warned0 && el >= target) { P.warned0 = true; beep(660, 0.25); beep(520, 0.4, 0.3); }
   }
@@ -192,6 +212,7 @@
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="spv-b main" id="spvAgain">↻ Rehearse again</button><button class="spv-b" id="spvCsv">⬇ Times (CSV)</button><button class="spv-b" id="spvClose">Close</button></div></div>';
     root.querySelector('#spvPace').textContent = '🏁 Finished'; root.querySelector('#spvPace').className = 'spv-chip';
     root.querySelector('#spvNext').disabled = true; root.querySelector('#spvPrev').disabled = false;
+    sendState(true);
     root.querySelector('#spvAgain').onclick = () => { close(); open(); };
     root.querySelector('#spvClose').onclick = close;
     root.querySelector('#spvCsv').onclick = () => {
@@ -208,6 +229,8 @@
     if (wake) { try { wake.release(); } catch (e) { /* ignore */ } wake = null; }
     if (audience && !audience.closed) audience.close();
     audience = null;
+    if (link && link.open) link.send({ t: 'closed' });
+    phoneBox = null;
     root.remove(); root = null; P = null;
     document.documentElement.style.overflow = '';
     btn.focus();
@@ -227,6 +250,109 @@
     if (el) el.innerHTML = slideHTML(P.i, P.deck, P.theme);
   }
 
+  /* ---- Phone remote: the presenter's page hosts a device link (miga-link.js); the phone opens
+     slide-forge.html?remote=CODE and shows Next / Back, the notes and the time. Only small text
+     messages go between the devices — never the slides' pictures. */
+  let link = null, phoneBox = null, linkStatus = () => {}, lastSent = 0;
+  function phoneChip() {
+    if (!root) return;
+    const b = root.querySelector('#spvPhone'); if (!b) return;
+    b.textContent = link && link.open ? '📱 Phone connected' : '📱 Phone remote';
+    b.classList.toggle('main', !!(link && link.open));
+  }
+  function togglePhoneBox() {
+    if (phoneBox) { phoneBox.remove(); phoneBox = null; return; }
+    phoneBox = document.createElement('div'); phoneBox.className = 'spv-phone';
+    root.appendChild(phoneBox);
+    if (link && link.open) {
+      phoneBox.innerHTML = '<h3>📱 Your phone is connected</h3><p>Use the big buttons on your phone to move through the slides. Your notes and the time are shown there too.</p><div style="display:flex;gap:8px;margin-top:10px"><button class="spv-b" id="sppOk">OK</button><button class="spv-b" id="sppStop">Disconnect the phone</button></div>';
+      phoneBox.querySelector('#sppOk').onclick = togglePhoneBox;
+      phoneBox.querySelector('#sppStop').onclick = () => { link.close(); link = null; phoneChip(); togglePhoneBox(); };
+      return;
+    }
+    if (!window.MigaLink) { phoneBox.innerHTML = '<p>The phone remote could not load. Check your internet connection and reload the page.</p>'; return; }
+    phoneBox.innerHTML = '<h3>📱 Use your phone as a remote</h3><div id="sppInvite"></div><button class="spv-b" id="sppClose">Close</button>';
+    phoneBox.querySelector('#sppClose').onclick = togglePhoneBox;
+    if (link) link.close();
+    link = MigaLink.host({
+      onStatus: (t, k) => linkStatus(t, k),
+      onOpen: () => { phoneChip(); if (phoneBox) { phoneBox.remove(); phoneBox = null; } sendState(true); },
+      onMessage: onPhone,
+      onClose: () => { link = null; phoneChip(); }
+    });
+    const url = location.origin + location.pathname + '?remote=' + link.code;
+    linkStatus = MigaLink.invite(phoneBox.querySelector('#sppInvite'), url, link.code, 'Scan this code with your phone (or open the link on it). Then press Next on the phone to move the slides here.').status;
+  }
+  function onPhone(m) {
+    if (!P) { if (m.t === 'hello' && link) link.send({ t: 'closed' }); return; }
+    if (m.t === 'next') next();
+    else if (m.t === 'prev') prev();
+    else if (m.t === 'pause') togglePause();
+    else if (m.t === 'hello') sendState(true);
+  }
+  function sendState(force) {
+    if (!link || !link.open || !P) return;
+    const t = performance.now();
+    if (!force && t - lastSent < 1000) return;
+    lastSent = t;
+    const s = P.i ? P.deck.slides[P.i - 1] : null, chip = root && root.querySelector('#spvPace');
+    const on = nowOn(), left = P.planned[P.i] - on;
+    link.send({ t: 'state', i: P.i, n: P.n, title: s ? s.title : P.deck.title, bullets: s ? (s.bullets || []).filter(b => b && b.trim()).slice(0, 8) : [], notes: s ? (s.notes || '').trim() : '',
+      next: P.i < P.n - 1 ? P.deck.slides[P.i].title : '', left: Math.round(left), elapsed: Math.round(elapsed()), target: P.target * 60000,
+      pace: chip ? chip.textContent : '', paceClass: chip ? chip.className : 'spv-chip', paused: P.paused, done: P.done });
+  }
+
+  /* The phone side: slide-forge.html?remote=CODE */
+  function remotePage(code) {
+    if (!document.getElementById('spv-css')) { const st = document.createElement('style'); st.id = 'spv-css'; st.textContent = CSS; document.head.appendChild(st); }
+    const r = document.createElement('div'); r.className = 'spr'; r.setAttribute('role', 'dialog'); r.setAttribute('aria-label', 'Slide remote');
+    r.innerHTML = '<div class="spr-top"><span class="spr-pos" id="sprPos">📱 Slide remote</span><span class="spr-tot" id="sprTot"></span><span class="spv-chip" id="sprPace" hidden></span><span class="grow"></span><button class="spr-small" id="sprPause" disabled>⏸ Pause</button><button class="spr-small" id="sprExit">✕</button></div>' +
+      '<div class="spr-left" id="sprLeft"></div><div class="spr-main" id="sprMain"><p class="spr-msg" id="sprMsg" aria-live="polite">Connecting to the presenter’s computer…</p></div>' +
+      '<div class="spr-nav"><button id="sprPrev" disabled>◀ Back</button><button class="main" id="sprNext" disabled>Next ▶</button></div>';
+    document.body.appendChild(r);
+    document.documentElement.style.overflow = 'hidden';
+    const $ = id => r.querySelector('#' + id);
+    let wl = null, lastLeft = null;
+    const msg = (t, bad) => { $('sprMain').innerHTML = '<p class="spr-msg" style="' + (bad ? 'color:#FFB3A6' : '') + '">' + esc(t) + '</p>'; };
+    const setBtns = on => { ['sprPrev', 'sprNext', 'sprPause'].forEach(id => { $(id).disabled = !on; }); };
+    const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* no vibration */ } };
+    let ctl = null;
+    ctl = MigaLink.join(code, {
+      onStatus: (t, k) => { if (k === 'bad') msg(t, true); else if (!ctl || !ctl.open) msg(t); },
+      onOpen: () => {
+        history.replaceState(null, '', location.pathname);
+        ctl.send({ t: 'hello' });
+        try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wl = w; }).catch(() => {}); } catch (e) { /* no wake lock */ }
+      },
+      onMessage: m => {
+        if (m.t === 'closed') { setBtns(false); $('sprLeft').textContent = ''; $('sprPace').hidden = true; msg('The presenter closed the slides. Open “Rehearse & present” again on the computer — this phone stays connected.'); return; }
+        if (m.t !== 'state') return;
+        setBtns(true);
+        $('sprPos').textContent = 'Slide ' + (m.i + 1) + ' / ' + m.n;
+        $('sprTot').textContent = fmt(m.elapsed) + ' of ' + fmt(m.target);
+        $('sprPace').hidden = !m.pace; $('sprPace').textContent = m.pace; $('sprPace').className = m.paceClass || 'spv-chip';
+        $('sprPause').textContent = m.paused && !m.done ? '▶ Continue' : '⏸ Pause'; $('sprPause').disabled = m.done;
+        $('sprPrev').disabled = m.i === 0 && !m.done; $('sprNext').disabled = m.done;
+        $('sprNext').textContent = m.done ? 'Finished' : m.i < m.n - 1 ? 'Next ▶' : 'Finish ✓';
+        $('sprLeft').innerHTML = m.done ? '🏁 <small>Finished — see the times on the computer</small>' : m.left >= 0 ? fmt(m.left) + ' <small>left on this slide</small>' : '+' + fmt(-m.left) + ' <small>over on this slide</small>';
+        if (lastLeft !== null && lastLeft >= 0 && m.left < 0 && !m.done) buzz(200);
+        lastLeft = m.left;
+        if (m.done) { msg('That was the last slide. Press ◀ Back to go back into the talk.'); return; }
+        $('sprMain').innerHTML = '<h2 class="spr-title">' + esc(m.title) + '</h2>' + (m.bullets && m.bullets.length ? '<ul class="spr-bul">' + m.bullets.map(b => '<li>' + esc(b) + '</li>').join('') + '</ul>' : '') +
+          '<div class="spv-notes' + (m.notes ? '' : ' none') + '">' + (m.notes ? esc(m.notes) : (m.i === 0 ? 'Title slide — introduce yourself and the topic.' : 'No speaker notes for this slide.')) + '</div>' +
+          '<div class="spv-next"><b>Next</b>' + (m.next ? esc(m.next) : 'The end — press Finish') + '</div>';
+      },
+      onClose: () => { setBtns(false); $('sprPace').hidden = true; $('sprLeft').textContent = ''; msg('The connection to the computer was lost. Make a new phone link on the computer (📱 Phone remote) and scan it again.', true); if (wl) { try { wl.release(); } catch (e) { /* ignore */ } } }
+    });
+    $('sprNext').onclick = () => { buzz(30); ctl.send({ t: 'next' }); };
+    $('sprPrev').onclick = () => { buzz(30); ctl.send({ t: 'prev' }); };
+    $('sprPause').onclick = () => ctl.send({ t: 'pause' });
+    $('sprExit').onclick = () => { ctl.close(); r.remove(); document.documentElement.style.overflow = ''; history.replaceState(null, '', location.pathname); };
+    window.SlideRemote = { get link() { return ctl; } };
+  }
+  const remoteCode = new URLSearchParams(location.search).get('remote');
+  if (remoteCode && window.MigaLink) remotePage(remoteCode);
+
   btn.addEventListener('click', open);
-  window.SlidePresent = { open, next, prev, close, get state() { return P && { i: P.i, n: P.n, done: P.done, target: P.target, planned: P.planned.slice(), times: P.times.slice() }; } };
+  window.SlidePresent = { open, next, prev, close, get link() { return link; }, get state() { return P && { i: P.i, n: P.n, done: P.done, target: P.target, planned: P.planned.slice(), times: P.times.slice() }; } };
 })();

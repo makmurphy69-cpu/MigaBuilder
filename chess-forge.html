@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://migabuilder.com/chess-forge.html"><meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css"><script src="miga-progress.js"></script><script src="miga-clock.js"></script>
+<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css"><script src="miga-progress.js"></script><script src="miga-clock.js"></script><script src="miga-link.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <style>
 .hidden{display:none!important}
@@ -61,7 +61,7 @@ details.box{background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:6p
   #lessonText{order:1}#exDots{order:2;margin:0}#exGoal{order:3;margin:0}.lesson-body .board-box{order:4}#exMsg{order:5;margin:0}.lesson-side .actions{order:6}}
 @media(max-width:620px){.tabs{gap:4px;flex-wrap:nowrap}.tabs button{flex:1 1 0;padding:8px 6px;font-size:13px;line-height:1.2}#setupRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}#setupRow label{flex-direction:column;align-items:stretch;gap:2px;font-size:12px}#setupRow select{width:100%}#setupRow #newGame{grid-column:1/-1}}
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I learn to play chess?","acceptedAnswer":{"@type":"Answer","text":"Start with the lessons: how each piece moves, check, checkmate, castling, en passant and a first tactic. Each lesson has small exercises on a real board. Then solve the checkmate puzzles and play the easiest computer level, pressing Advice or Feedback whenever you are unsure."}},{"@type":"Question","name":"Can I get hints while I play chess?","acceptedAnswer":{"@type":"Answer","text":"Yes. Press Advice for my next move to see the computer's best move and why, or Feedback on my last move to see how good your move was and what would have been better. The coach can also warn you before a big mistake, and you can review your whole game at the end."}},{"@type":"Question","name":"How strong is the computer?","acceptedAnswer":{"@type":"Answer","text":"There are eight levels, from a beginner that makes mistakes to a strong club player. The computer is Stockfish, an open-source chess engine, and it runs on your own device."}},{"@type":"Question","name":"Can two people play chess on one device with a chess clock?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose Opponent: A friend and take turns on the same board. Pick a clock such as 5 minutes + 3 seconds a move: it starts after the first move, switches after every move and ends the game when someone runs out of time. You can turn the board for each player, and Advice and Feedback help whoever’s turn it is."}},{"@type":"Question","name":"Is Chess Forge free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free with no account, and the computer opponent runs in your browser, so your games are not sent anywhere."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I learn to play chess?","acceptedAnswer":{"@type":"Answer","text":"Start with the lessons: how each piece moves, check, checkmate, castling, en passant and a first tactic. Each lesson has small exercises on a real board. Then solve the checkmate puzzles and play the easiest computer level, pressing Advice or Feedback whenever you are unsure."}},{"@type":"Question","name":"Can I get hints while I play chess?","acceptedAnswer":{"@type":"Answer","text":"Yes. Press Advice for my next move to see the computer's best move and why, or Feedback on my last move to see how good your move was and what would have been better. The coach can also warn you before a big mistake, and you can review your whole game at the end."}},{"@type":"Question","name":"How strong is the computer?","acceptedAnswer":{"@type":"Answer","text":"There are eight levels, from a beginner that makes mistakes to a strong club player. The computer is Stockfish, an open-source chess engine, and it runs on your own device."}},{"@type":"Question","name":"Can two people play chess on one device with a chess clock?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose Opponent: A friend and take turns on the same board. Pick a clock such as 5 minutes + 3 seconds a move: it starts after the first move, switches after every move and ends the game when someone runs out of time. You can turn the board for each player, and Advice and Feedback help whoever’s turn it is."}},{"@type":"Question","name":"Can I play chess with a friend on another phone or computer?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose Opponent: Another device and press Make a game link. Send the link, or let your friend scan the QR code; the game starts when they open it. The moves and the clock go directly between the two devices, and Play again swaps colours."}},{"@type":"Question","name":"Is Chess Forge free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free with no account, and the computer opponent runs in your browser, so your games are not sent anywhere."}}]}</script>
 </head>
 <body>
 <nav class="tool-nav"><a href="index.html">← All tools</a><span>Chess Forge</span></nav>
@@ -103,13 +103,14 @@ details.box{background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:6p
 <!-- ============================================================ PLAY -->
 <section class="panel hidden" id="playPanel">
   <div class="row" id="setupRow">
-    <label>Opponent <select id="gOpp"><option value="cpu" selected>The computer</option><option value="friend">A friend</option></select></label>
+    <label>Opponent <select id="gOpp"><option value="cpu" selected>The computer</option><option value="friend">A friend</option><option value="link">Another device</option></select></label>
     <label id="colorLab">You play <select id="gColor"><option value="w" selected>White (first)</option><option value="b">Black</option><option value="r">Random</option></select></label>
     <label id="levelLab">Level <select id="gLevel"></select></label>
     <label>Clock <select id="gClock"><option value="0" selected>No clock</option><option value="180+2">3 min + 2 s</option><option value="300+3">5 min + 3 s</option><option value="600+0">10 min</option><option value="900+10">15 min + 10 s</option><option value="1800+0">30 min</option></select></label>
     <button class="primary" type="button" id="newGame">▶ New game</button>
   </div>
   <p class="muted" id="levelInfo" style="margin:6px 0 12px"></p>
+  <div id="linkBox"></div>
   <div class="cf-wrap">
     <div class="board-box">
       <div id="clockBox"></div>
@@ -573,12 +574,12 @@ const levelInfo = () => { $('levelInfo').textContent = LEVELS[+$('gLevel').value
 $('gLevel').onchange = () => { store.set('chessForgeLevel', +$('gLevel').value); levelInfo(); };
 levelInfo();
 const clock = MigaClock.create($('clockBox'), { sides: [{ id: 'w', label: () => clockLabel('w') }, { id: 'b', label: () => clockLabel('b') }], sound: () => $('optSound').checked, onFlag: flagFall });
-function clockLabel(c) { return (c === 'w' ? '♔ ' : '♚ ') + (game && !game.friend ? (c === game.user ? 'You' : 'Computer') : side(c)); }
+function clockLabel(c) { return (c === 'w' ? '♔ ' : '♚ ') + (game && !game.friend ? (c === game.user ? 'You' : game.remote ? 'Opponent' : 'Computer') : side(c)); }
 function flagFall(c) {
   if (!game || game.result) return;
   const w = c === 'w' ? 'b' : 'w';
   game.result = '⏰ ' + side(c) + ' ran out of time — ' + side(w) + ' wins.';
-  if (!game.friend) { progress.stats[w === game.user ? 'w' : 'l']++; saveProgress(); }
+  if (!game.friend && !game.remote) { progress.stats[w === game.user ? 'w' : 'l']++; saveProgress(); }
   save();
   coach(!game.friend && w === game.user ? 'good' : 'warn', '<h3>' + esc(game.result) + '</h3><p>Press <b>Review my whole game</b> to see the best moves and biggest mistakes.</p>');
   $('endBox').classList.remove('hidden'); render();
@@ -588,12 +589,14 @@ function afterMove(c) {
   if (clock.enabled) clock.moved(c);
   if (game.friend) { game.user = playChess.turn(); if ($('optTurn').checked) game.flip = game.user === 'b'; }
 }
-function showOpp() { const f = $('gOpp').value === 'friend'; $('colorLab').style.display = f ? 'none' : ''; $('levelLab').style.display = f ? 'none' : ''; $('levelInfo').style.display = f ? 'none' : ''; }
+function showOpp() { const v = $('gOpp').value, f = v === 'friend', h = v !== 'cpu'; $('colorLab').style.display = f ? 'none' : ''; $('levelLab').style.display = h ? 'none' : ''; $('levelInfo').style.display = h ? 'none' : ''; $('newGame').textContent = v === 'link' ? '🔗 Make a game link' : '▶ New game'; }
 $('gOpp').onchange = showOpp;
 function save() { if (game) { if (clock.enabled) game.clock = clock.state(); store.set('chessForgeGame', game); } }
 function rebuild(upto) { const c = new Chess(game.start || undefined); const n = upto === undefined ? game.moves.length : upto; for (let i = 0; i < n; i++) c.move(game.moves[i], { sloppy: true }); return c; }
 function coach(kind, html) { const c = $('coach'); c.className = 'coach' + (kind ? ' ' + kind : ''); c.innerHTML = html; }
 function newGame() {
+  closeLink(); $('linkBox').innerHTML = '';
+  if ($('gOpp').value === 'link') { startHostGame(); return; }
   const friend = $('gOpp').value === 'friend';
   let user = friend ? 'w' : $('gColor').value; if (user === 'r') user = Math.random() < 0.5 ? 'w' : 'b';
   game = { user, friend, clockSet: $('gClock').value, level: +$('gLevel').value, moves: [], result: null, reviews: {}, flip: user === 'b', date: new Date().toISOString().slice(0, 10) };
@@ -611,7 +614,7 @@ function render(sel) {
   const hist = c.history({ verbose: true }), last = hist[hist.length - 1];
   draw($('playBoard'), c, { flip: game.flip, sel: viewAt < 0 ? sel : null, dests: viewAt < 0 && sel && $('optMoves').checked ? c.moves({ square: sel, verbose: true }).map(m => m.to) : [], last: last && { from: last.from, to: last.to }, marks: overlay && overlay.at === (viewAt < 0 ? game.moves.length : viewAt) ? overlay.marks : [], check: c.in_check() ? kingSquare(c, c.turn()) : null, hl: overlay && overlay.hl });
   const over = game.result;
-  $('turnInfo').textContent = over ? over : viewAt >= 0 ? 'Looking back at move ' + Math.ceil(viewAt / 2) + ' — tap the last move to return' : busy ? 'Thinking…' : game.friend ? side(playChess.turn()) + ' to move' : (playChess.turn() === game.user ? 'Your move (' + side(game.user) + ')' : 'Computer to move');
+  $('turnInfo').textContent = over ? over : viewAt >= 0 ? 'Looking back at move ' + Math.ceil(viewAt / 2) + ' — tap the last move to return' : busy ? 'Thinking…' : game.waiting ? 'Waiting for the other player to join…' : game.friend ? side(playChess.turn()) + ' to move' : game.remote && playChess.turn() !== game.user ? 'Waiting for your opponent…' : (playChess.turn() === game.user ? 'Your move (' + side(game.user) + ')' : 'Computer to move');
   let mw = 0, mb = 0; const b = c.board(); b.forEach(r => r.forEach(p => { if (p) { if (p.color === 'w') mw += VALUE[p.type]; else mb += VALUE[p.type]; } }));
   const diff = game.user === 'w' ? mw - mb : mb - mw;
   $('matInfo').textContent = diff === 0 ? 'Material even' : game.friend ? side(mw > mb ? 'w' : 'b') + ' is up ' + Math.abs(diff) + ' point' + (Math.abs(diff) === 1 ? '' : 's') : (diff > 0 ? 'You are up ' : 'You are down ') + Math.abs(diff) + ' point' + (Math.abs(diff) === 1 ? '' : 's');
@@ -621,21 +624,21 @@ function render(sel) {
   $('moveList').querySelectorAll('[data-i]').forEach(s => s.onclick = () => { const i = +s.dataset.i; viewAt = i === game.moves.length ? -1 : i; render(); });
   const mvl = $('moveList'); mvl.scrollTop = mvl.scrollHeight;
   const myTurn = !over && viewAt < 0 && playChess.turn() === game.user && !busy;
-  $('adviceBtn').disabled = !myTurn; $('feedbackBtn').disabled = busy || !game.moves.length; $('undoBtn').disabled = busy || game.moves.length < 1 || !!over; $('resignBtn').disabled = !!over || busy;
+  $('adviceBtn').disabled = !myTurn || !!game.remote; $('feedbackBtn').disabled = busy || !game.moves.length; $('undoBtn').disabled = busy || game.moves.length < 1 || !!over || !!game.remote; $('resignBtn').disabled = !!over || busy;
   const st = progress.stats; $('stats').textContent = 'Your record here: ' + st.w + ' won · ' + st.l + ' lost · ' + st.d + ' drawn.';
 }
 function finishIfOver() {
   if (!playChess.game_over() || game.result) return false;
   let r;
-  if (playChess.in_checkmate()) { const winner = playChess.turn() === 'w' ? 'b' : 'w'; r = game.friend ? '🏆 ' + side(winner) + ' won by checkmate!' : (winner === game.user ? '🏆 You won by checkmate!' : 'Checkmate — the computer won.'); if (!game.friend) progress.stats[winner === game.user ? 'w' : 'l']++; }
-  else { r = 'Draw — ' + (playChess.in_stalemate() ? 'stalemate' : playChess.in_threefold_repetition() ? 'the same position three times' : playChess.insufficient_material() ? 'not enough pieces to mate' : '50 moves without a capture or pawn move') + '.'; if (!game.friend) progress.stats.d++; }
+  if (playChess.in_checkmate()) { const winner = playChess.turn() === 'w' ? 'b' : 'w'; r = game.friend ? '🏆 ' + side(winner) + ' won by checkmate!' : (winner === game.user ? '🏆 You won by checkmate!' : game.remote ? 'Checkmate — your opponent won.' : 'Checkmate — the computer won.'); if (!game.friend && !game.remote) progress.stats[winner === game.user ? 'w' : 'l']++; }
+  else { r = 'Draw — ' + (playChess.in_stalemate() ? 'stalemate' : playChess.in_threefold_repetition() ? 'the same position three times' : playChess.insufficient_material() ? 'not enough pieces to mate' : '50 moves without a capture or pawn move') + '.'; if (!game.friend && !game.remote) progress.stats.d++; }
   clock.finish(); game.result = r; saveProgress(); save();
   coach(r.startsWith('🏆') ? 'good' : r.startsWith('Draw') ? 'warn' : 'bad', '<h3>' + esc(r) + '</h3><p>Press <b>Review my whole game</b> to see your best moves and biggest mistakes — your mistakes then become puzzles in the Puzzles tab.</p>');
   $('endBox').classList.remove('hidden');
   return true;
 }
 async function maybeComputer() {
-  if (!game || game.result || playChess.turn() === game.user) return;
+  if (!game || game.result || game.remote || game.waiting || playChess.turn() === game.user) return;
   busy = true; render();
   try {
     const L = LEVELS[game.level];
@@ -650,10 +653,10 @@ async function maybeComputer() {
   if (!finishIfOver()) render(); else render();
 }
 const playCtl = attachBoard($('playBoard'), () => {
-  if (!game || game.result || busy || viewAt >= 0 || playChess.turn() !== game.user) return null;
+  if (!game || game.result || game.waiting || busy || viewAt >= 0 || playChess.turn() !== game.user) return null;
   return { chess: playChess, flip: game.flip, locked: false, redraw: render };
 }, async mv => {
-  if ($('optWarn').checked && !game.skipWarn) {
+  if ($('optWarn').checked && !game.skipWarn && !game.remote) {
     const before = playChess.fen(), test = new Chess(before), m = test.move(mv);
     busy = true; render(); $('turnInfo').textContent = 'Checking your move…';
     let warn = null;
@@ -685,7 +688,9 @@ const playCtl = attachBoard($('playBoard'), () => {
 });
 function doUserMove(mv) {
   const m = playChess.move(mv); if (!m) return;
-  game.moves.push(m.san); click(!!m.captured); afterMove(m.color); overlay = null; save();
+  game.moves.push(m.san); click(!!m.captured); afterMove(m.color); overlay = null;
+  if (game.remote && link) link.send({ t: 'move', san: m.san, clock: clock.enabled ? clock.state() : null });
+  save();
   if (finishIfOver()) { render(); return; }
   render();
   if ($('optAuto').checked) feedback(true).then(maybeComputer); else maybeComputer();
@@ -769,8 +774,81 @@ $('undoBtn').onclick = () => {
   coach('', '<h3>↶ Taken back</h3><p>Try another move.</p>'); render(); maybeComputer();
 };
 $('flipBtn').onclick = () => { if (game) { game.flip = !game.flip; save(); render(); } };
-$('resignBtn').onclick = () => { if (!game || game.result) return; clock.finish(); const loser = playChess.turn(); game.result = game.friend ? side(loser) + ' resigned — ' + side(loser === 'w' ? 'b' : 'w') + ' wins.' : 'You resigned — the computer won.'; if (!game.friend) { progress.stats.l++; saveProgress(); } save(); coach('bad', '<h3>' + esc(game.friend ? game.result : 'You resigned') + '</h3><p>Press <b>Review my whole game</b> to learn from it.</p>'); $('endBox').classList.remove('hidden'); render(); };
-$('newGame').onclick = newGame; $('againBtn').onclick = newGame;
+$('resignBtn').onclick = () => { if (!game || game.result) return; clock.finish(); const loser = playChess.turn(); game.result = game.friend ? side(loser) + ' resigned — ' + side(loser === 'w' ? 'b' : 'w') + ' wins.' : game.remote ? 'You resigned — your opponent wins.' : 'You resigned — the computer won.'; if (game.remote && link) link.send({ t: 'resign' }); if (!game.friend && !game.remote) { progress.stats.l++; saveProgress(); } save(); coach('bad', '<h3>' + esc(game.friend ? game.result : 'You resigned') + '</h3><p>Press <b>Review my whole game</b> to learn from it.</p>'); $('endBox').classList.remove('hidden'); render(); };
+$('newGame').onclick = newGame; $('againBtn').onclick = () => { if (game && game.remote && link && link.open) rematch(); else newGame(); };
+
+/* ================================================================ PLAY SOMEONE ON ANOTHER DEVICE (miga-link.js) */
+let link = null, linkStatus = () => {};
+function linkUrl(code) { return location.origin + location.pathname + '?play=' + code + '#play'; }
+function closeLink() { if (link) { link.close(); link = null; } }
+function setupRemoteGame(user, clockSet) {
+  game = { user, remote: true, clockSet: clockSet || '0', level: +$('gLevel').value, moves: [], result: null, reviews: {}, flip: user === 'b', date: new Date().toISOString().slice(0, 10) };
+  playChess = new Chess(); viewAt = -1; overlay = null;
+  const [base, inc] = game.clockSet.split('+').map(Number); clock.setup(base || 0, inc || 0, 'w');
+  $('endBox').classList.add('hidden'); $('reviewOut').innerHTML = ''; $('confirmBox').classList.add('hidden');
+}
+function remoteStartCoach() {
+  coach('good', '<h3>Connected — the game is on</h3><p>You play <b>' + side(game.user) + '</b>.</p><p>' + (game.user === 'w' ? 'Your move.' : 'Your opponent moves first.') + '</p>' + (clock.enabled ? '<p>The clock starts after the first move and switches to the other player after each move.</p>' : '') + '<p class="muted">Advice and take-backs are off in games against another person. Feedback and the game review still work.</p>');
+}
+function linkHandlers() {
+  return {
+    onStatus: (t, k) => { linkStatus(t, k); if (k === 'bad' && game && game.waiting) coach('bad', '<h3>Could not connect</h3><p>' + esc(t) + '</p>'); },
+    onOpen: () => {
+      history.replaceState(null, '', location.pathname + '#play');
+      if (link.role === 'host') { link.send({ t: 'setup', color: game.user === 'w' ? 'b' : 'w', clockSet: game.clockSet }); game.waiting = false; $('linkBox').innerHTML = ''; save(); remoteStartCoach(); render(); }
+    },
+    onMessage: onRemote,
+    onClose: () => {
+      if (game && game.remote && !game.result) {
+        coach('warn', '<h3>The connection was lost</h3><p>Your game is saved. You can finish it here, taking turns on this device.</p><div class="actions"><button class="secondary" type="button" id="toFriend">Continue on this device</button></div>');
+        $('toFriend').onclick = toFriend; clock.pause();
+      }
+      link = null; render();
+    }
+  };
+}
+function startHostGame() {
+  let user = $('gColor').value; if (user === 'r') user = Math.random() < 0.5 ? 'w' : 'b';
+  setupRemoteGame(user, $('gClock').value);
+  game.waiting = true;
+  link = MigaLink.host(linkHandlers());
+  linkStatus = MigaLink.invite($('linkBox'), linkUrl(link.code), link.code, 'Send this link to the other player, or let them scan the code with their phone. The game starts when they open it.').status;
+  coach('', '<h3>Waiting for your opponent</h3><p>You play <b>' + side(user) + '</b>. Send the link below; the board unlocks as soon as the other player opens it.</p>');
+  save(); render();
+}
+function joinGame(code) {
+  closeLink(); setTab('play');
+  coach('', '<h3>Joining the game…</h3><p>Connecting to the other player.</p>');
+  $('linkBox').innerHTML = '<p class="muted" id="joinStatus" aria-live="polite">Connecting…</p>';
+  linkStatus = (t, k) => { const p = $('joinStatus'); if (p) { p.textContent = t; p.style.color = k === 'bad' ? 'var(--error,#D8604A)' : ''; } if (k === 'bad') coach('bad', '<h3>Could not join the game</h3><p>' + esc(t) + '</p>'); };
+  link = MigaLink.join(code, linkHandlers());
+}
+function rematch() {
+  const mine = game.user === 'w' ? 'b' : 'w';
+  setupRemoteGame(mine, game.clockSet);
+  link.send({ t: 'setup', color: mine === 'w' ? 'b' : 'w', clockSet: game.clockSet });
+  save(); remoteStartCoach(); render();
+}
+function toFriend() {
+  closeLink(); game.remote = false; game.friend = true; game.user = playChess.turn(); $('gOpp').value = 'friend'; showOpp();
+  clock.resume(); save();
+  coach('', '<h3>Two players on this device</h3><p>' + side(game.user) + ' to move. Make your move, then hand the device over.</p>'); render();
+}
+function onRemote(m) {
+  if (m.t === 'setup') { setupRemoteGame(m.color === 'b' ? 'b' : 'w', m.clockSet); $('gOpp').value = 'link'; $('gClock').value = game.clockSet; showOpp(); $('linkBox').innerHTML = ''; save(); remoteStartCoach(); render(); return; }
+  if (!game || !game.remote || game.result) return;
+  if (m.t === 'move') {
+    if (playChess.turn() === game.user) return;
+    const mv = playChess.move(m.san); if (!mv) return;
+    game.moves.push(mv.san); click(!!mv.captured); overlay = null; viewAt = -1;
+    if (clock.enabled && m.clock) { clock.load(m.clock); clock.resume(); }
+    finishIfOver(); save(); render();
+  } else if (m.t === 'resign') {
+    clock.finish(); game.result = '🏆 Your opponent resigned — you win!'; save();
+    coach('good', '<h3>' + esc(game.result) + '</h3><p>Press <b>Review my whole game</b> to see your best moves and biggest mistakes.</p>');
+    $('endBox').classList.remove('hidden'); render();
+  }
+}
 $('reviewBtn').onclick = async () => {
   if (!game || busy) return;
   const mineIdx = game.moves.map((_, i) => i).filter(i => game.friend || (i % 2 === 0 ? 'w' : 'b') === game.user);
@@ -835,13 +913,15 @@ function setTab(t) {
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 const savedGame = store.get('chessForgeGame', null);
-if (savedGame && Array.isArray(savedGame.moves)) { game = savedGame; try { playChess = rebuild(); } catch (e) { game = null; } if (game) { if (game.clock) clock.load(game.clock); $('gOpp').value = game.friend ? 'friend' : 'cpu'; if (game.clockSet) $('gClock').value = game.clockSet; } if (game && game.result) $('endBox').classList.remove('hidden'); if (game && Object.keys(game.reviews || {}).length) setTimeout(renderReview, 0); }
+if (savedGame && Array.isArray(savedGame.moves)) { game = savedGame; try { playChess = rebuild(); } catch (e) { game = null; } if (game && game.remote) { if (game.waiting || (!game.moves.length && !game.result)) game = null; else { game.remote = false; game.friend = true; game.user = playChess.turn(); } } if (game) { if (game.clock) clock.load(game.clock); $('gOpp').value = game.friend ? 'friend' : 'cpu'; if (game.clockSet) $('gClock').value = game.clockSet; } if (game && game.result) $('endBox').classList.remove('hidden'); if (game && Object.keys(game.reviews || {}).length) setTimeout(renderReview, 0); }
 showOpp();
 addEventListener('pagehide', save);
 openLesson(Math.min(store.get('chessForgeLesson', 0), LESSONS.length - 1), 0);
 const sp = store.get('chessForgePuzzle', ['mate', 0]); openPuzzle(sp[0] === 'mine' && mine()[sp[1]] ? 'mine' : 'mate', sp[0] === 'mine' && mine()[sp[1]] ? sp[1] : Math.min(sp[1] || 0, PUZZLES.length - 1));
 render();
 setTab(store.get('chessForgeTab', 'learn'));
+const joinCode = new URLSearchParams(location.search).get('play');
+if (joinCode) joinGame(joinCode);
 if (game && !game.result && playChess.turn() !== game.user) maybeComputer();
 /* Used by the result test: every puzzle answer must mate, every lesson answer must be legal and do what it says. */
 function verify() {
@@ -855,7 +935,7 @@ function verify() {
   }));
   return bad;
 }
-window.ChessForge = { newGame, setTab, verify, clock, get game() { return game; }, move(san) { const m = playChess.move(san); if (!m) return false; playChess.undo(); doUserMove(san); return true; } };
+window.ChessForge = { newGame, setTab, verify, clock, get link() { return link; }, get game() { return game; }, move(san) { const m = playChess.move(san); if (!m) return false; playChess.undo(); doUserMove(san); return true; } };
 })();
 </script>
 <script src="tutorials.js" defer></script>

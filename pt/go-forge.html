@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://migabuilder.com/pt/go-forge.html"><meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css"><script src="miga-progress.js"></script><script src="miga-clock.js"></script><script src="go-engine.js"></script>
+<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css"><script src="miga-progress.js"></script><script src="miga-clock.js"></script><script src="miga-link.js"></script><script src="go-engine.js"></script>
 <style>
 .hidden{display:none!important}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
@@ -65,9 +65,10 @@ details.box{background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:6p
   #lessonText{order:1}#exDots{order:2;margin:0}#exGoal{order:3;margin:0}.lesson-body .board-box{order:4}#exMsg{order:5;margin:0}.lesson-side .actions{order:6}
   .lesson-side .actions button{flex:1 1 auto;min-height:44px}}
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I learn to play Go?","acceptedAnswer":{"@type":"Answer","text":"Start with the lessons: liberties, capturing, atari, connecting, eyes, ko and counting. Each lesson has small puzzles on a real board. Then play the capture game and small 9×9 games against the easiest computer level, and press Advice or Feedback whenever you are unsure."}},{"@type":"Question","name":"Can I get hints while I play Go?","acceptedAnswer":{"@type":"Answer","text":"Yes. Press Advice for my next move to see the computer's best idea and why, or Feedback on my last move to see how good your move was and what would have been better. You can also ask the coach to warn you before a big mistake."}},{"@type":"Question","name":"Which board size should a beginner use?","acceptedAnswer":{"@type":"Answer","text":"Start on 9×9: games take about ten minutes and every principle of the big board already appears. Move to 13×13 and then 19×19 when 9×9 feels comfortable."}},{"@type":"Question","name":"Can two people play Go on one device?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose Opponent: A friend and take turns on the same board. Add a clock, from 5 to 30 minutes with seconds added after each move, and the game ends when someone runs out of time. Advice and Feedback help whoever’s turn it is."}},{"@type":"Question","name":"Is Go Forge free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free with no account, and the computer opponent runs on your own device, so it also works offline."}}],"inLanguage":"pt"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I learn to play Go?","acceptedAnswer":{"@type":"Answer","text":"Start with the lessons: liberties, capturing, atari, connecting, eyes, ko and counting. Each lesson has small puzzles on a real board. Then play the capture game and small 9×9 games against the easiest computer level, and press Advice or Feedback whenever you are unsure."}},{"@type":"Question","name":"Can I get hints while I play Go?","acceptedAnswer":{"@type":"Answer","text":"Yes. Press Advice for my next move to see the computer's best idea and why, or Feedback on my last move to see how good your move was and what would have been better. You can also ask the coach to warn you before a big mistake."}},{"@type":"Question","name":"Which board size should a beginner use?","acceptedAnswer":{"@type":"Answer","text":"Start on 9×9: games take about ten minutes and every principle of the big board already appears. Move to 13×13 and then 19×19 when 9×9 feels comfortable."}},{"@type":"Question","name":"Can two people play Go on one device?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose Opponent: A friend and take turns on the same board. Add a clock, from 5 to 30 minutes with seconds added after each move, and the game ends when someone runs out of time. Advice and Feedback help whoever’s turn it is."}},{"@type":"Question","name":"Can I play Go with a friend on another phone or computer?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose Opponent: Another device and press Make a game link. Send the link, or let your friend scan the QR code; the game starts when they open it. The moves and the clock go directly between the two devices, and at the end both see the same count."}},{"@type":"Question","name":"Is Go Forge free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free with no account, and the computer opponent runs on your own device, so it also works offline."}}],"inLanguage":"pt"}</script>
 <script src="i18n.js"></script>
 <script src="i18n/go-forge.js"></script>
+<script src="i18n/miga-link.js"></script>
 <!-- language versions (scripts/build-language-pages.mjs) -->
 <link rel="alternate" hreflang="en" href="https://migabuilder.com/go-forge.html">
 <link rel="alternate" hreflang="es" href="https://migabuilder.com/es/go-forge.html">
@@ -121,7 +122,7 @@ details.box{background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:6p
 <section class="panel hidden" id="playPanel">
   <div class="row" id="setupRow">
     <label>Board <select id="gSize"><option value="9" selected>9×9 (start here)</option><option value="13">13×13</option><option value="19">19×19</option></select></label>
-    <label>Opponent <select id="gOpp"><option value="cpu" selected>The computer</option><option value="friend">A friend</option></select></label>
+    <label>Opponent <select id="gOpp"><option value="cpu" selected>The computer</option><option value="friend">A friend</option><option value="link">Another device</option></select></label>
     <label id="colorLab">You play <select id="gColor"><option value="1" selected>Black (first)</option><option value="2">White</option><option value="0">Random</option></select></label>
     <label id="levelLab">Level <select id="gLevel"></select></label>
     <label>Game <select id="gMode"><option value="normal" selected>Normal Go</option><option value="capture">Capture game (first capture wins)</option></select></label>
@@ -130,6 +131,7 @@ details.box{background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:6p
     <button class="primary" type="button" id="newGame">▶ New game</button>
   </div>
   <p class="muted" id="levelInfo" style="margin:6px 0 12px"></p>
+  <div id="linkBox"></div>
   <div class="go-wrap">
     <div class="board-box">
       <div id="clockBox"></div>
@@ -665,17 +667,18 @@ let lastAnalysis = null;    // cached analysis {key, result}
 let advMarks = null;       // the advice options, for the per-option "Show on the board" buttons
 let revealNext = false;     // "Show me the move" after a hint
 const clock = MigaClock.create($('clockBox'), { sides: [{ id: BLACK, label: () => clockLabel(BLACK) }, { id: WHITE, label: () => clockLabel(WHITE) }], sound: () => $('optSound').checked, onFlag: c => { if (game && !game.over) { stopEngine(); endGame(3 - c, '⏰ ' + colName(c) + ' ran out of time — ' + colName(3 - c) + ' wins.'); } } });
-function clockLabel(c) { return (c === BLACK ? '⚫ ' : '⚪ ') + (game && !game.friend ? (c === game.user ? 'You' : 'Computer') : colName(c)); }
+function clockLabel(c) { return (c === BLACK ? '⚫ ' : '⚪ ') + (game && !game.friend ? (c === game.user ? 'You' : game.remote ? 'Opponent' : 'Computer') : colName(c)); }
 /* After a move by colour c: run the clock for the other side; in friend games the coach now helps the player to move. */
 function afterMove(c) {
   if (clock.enabled) clock.moved(c);
   if (game.friend) game.user = 3 - c;
 }
-function showOpp() { const f = $('gOpp').value === 'friend'; $('colorLab').style.display = f ? 'none' : ''; $('levelLab').style.display = f ? 'none' : ''; $('levelInfo').style.display = f ? 'none' : ''; }
+function showOpp() { const o = $('gOpp').value, f = o === 'friend', h = o !== 'cpu'; $('colorLab').style.display = f ? 'none' : ''; $('levelLab').style.display = h ? 'none' : ''; $('levelInfo').style.display = h ? 'none' : ''; $('newGame').textContent = o === 'link' ? '🔗 Make a game link' : '▶ New game'; }
 $('gOpp').addEventListener('change', showOpp);
 
 function newGame(opts) {
-  stopEngine(); busy = false;
+  stopEngine(); busy = false; closeLink(); $('linkBox').innerHTML = '';
+  const remote = $('gOpp').value === 'link' && !(opts && opts.friend);
   const n = +$('gSize').value, h = +$('gHandicap').value, mode = $('gMode').value;
   const friend = $('gOpp').value === 'friend';
   let user = +$('gColor').value; if (!user) user = Math.random() < 0.5 ? BLACK : WHITE;
@@ -688,6 +691,7 @@ function newGame(opts) {
   const [base, inc] = String(game.clockSet || '0').split('+').map(Number); clock.setup(base || 0, inc || 0, game.first);
   $('endBox').classList.add('hidden'); $('reviewOut').innerHTML = '';
   const clockTip = clock.enabled ? '<p>The clock starts after the first move and switches to the other player after each move.</p>' : '';
+  if (remote) { startHostGame(); return; }
   if (friend) { coach('', '<h3>New game — two players</h3><p>' + colName(game.first) + ' plays first. Place your stone, then hand the device to your friend.</p>' + (game.mode === 'capture' ? '<p>Capture game: the first player to capture a stone wins.</p>' : '') + clockTip + '<p>Advice and Feedback help whoever’s turn it is.</p>'); save(); render(); return; }
   coach('', '<h3>New game</h3><p data-i18n-block>You play <b>' + colName(game.user) + '</b> on ' + n + '×' + n + ' against level ' + game.level + '.' + (game.mode === 'capture' ? ' Capture game: the first player to capture a stone wins.' : (game.handicap ? ' You have ' + game.handicap + ' handicap stones.' : '')) + '</p><p data-i18n-block>Press <b>💡 Advice</b> whenever you are unsure what to play.</p>');
   if (clockTip) $('coach').insertAdjacentHTML('beforeend', clockTip);
@@ -698,7 +702,7 @@ function pos(upto) { return { n: game.n, setup: game.setup, first: game.first, m
 function boardAt(upto) { return G.fromPos(pos(upto)); }
 function liveBoard() { return boardAt(); }
 function save() { if (game) { if (clock.enabled) game.clock = clock.state(); store.set('goForgeGame', game); } }
-function userTurn() { return game && !game.over && liveBoard().turn === game.user; }
+function userTurn() { return game && !game.over && !game.waiting && liveBoard().turn === game.user; }
 
 function render() {
   if (!game) return;
@@ -718,17 +722,19 @@ function render() {
   let t;
   if (game.over) t = '🏁 ' + game.result;
   else if (!live) t = '⏪ Looking at move ' + k + ' — press ⏭ to go back to the game';
-  else if (busy) t = dot(b.turn) + (b.turn === game.user ? 'Coach is thinking…' : 'Computer is thinking…');
+  else if (game.waiting) t = '⏳ Waiting for the other player to join…';
+  else if (busy) t = dot(b.turn) + (b.turn === game.user ? 'Coach is thinking…' : game.remote ? 'Counting…' : 'Computer is thinking…');
+  else if (game.remote && b.turn !== game.user) t = dot(b.turn) + 'Waiting for your opponent…';
   else if (pendingMove > 0 && b.turn === game.user) t = '👆 Tap ' + b.name(pendingMove) + ' again to place your stone';
   else t = dot(b.turn) + (b.turn === game.user && !game.friend ? 'Your move (' + colName(b.turn) + ')' : colName(b.turn) + ' to play');
   $('turnInfo').innerHTML = t;
   $('capInfo').textContent = game.mode === 'capture' ? 'First capture wins' : 'Captured: ⚫ ' + b.caps[BLACK] + ' · ⚪ ' + b.caps[WHITE] + ' · komi ' + game.komi;
   const canAct = live && !busy && !game.over;
-  $('adviceBtn').disabled = !(canAct && b.turn === game.user);
+  $('adviceBtn').disabled = !(canAct && b.turn === game.user) || !!game.remote;
   $('feedbackBtn').disabled = busy || !game.moves.some(m => game.friend || m[0] === game.user);
-  $('passBtn').disabled = !(canAct && b.turn === game.user);
-  $('resignBtn').disabled = !canAct;
-  $('undoBtn').disabled = busy || !game.moves.some(m => game.friend || m[0] === game.user);
+  $('passBtn').disabled = !(canAct && b.turn === game.user) || !!game.waiting;
+  $('resignBtn').disabled = !canAct || !!game.waiting;
+  $('undoBtn').disabled = busy || !!game.remote || !game.moves.some(m => game.friend || m[0] === game.user);
   clock.render();
   $('aheadBtn').disabled = busy;
   renderStats();
@@ -741,7 +747,7 @@ $('playBoard').addEventListener('click', e => {
   const b = liveBoard(), p = pointAt($('playBoard'), b, e);
   if (p < 0) return;
   if (game.over && viewAt === null && game.mode === 'normal') { toggleDead(p); return; }
-  if (viewAt !== null || busy || game.over || b.turn !== game.user) return;
+  if (viewAt !== null || busy || game.over || game.waiting || b.turn !== game.user) return;
   if ($('optConfirm').checked && pendingMove !== p) { pendingMove = p; hover = p; render(); return; }
   pendingMove = -1;
   tryUserMove(p);
@@ -758,7 +764,7 @@ function tryUserMove(p) {
   const b = liveBoard();
   const why = b.whyIllegal(p, game.user);
   if (why) { coach('bad', '<h3>You cannot play ' + b.name(p) + '</h3><p>' + esc(why) + '</p>'); return; }
-  if ($('optWarn').checked && game.mode === 'normal') {
+  if ($('optWarn').checked && game.mode === 'normal' && !game.remote) {
     const f = G.moveFacts(b, p, game.user), warn = [];
     if (f.selfAtari >= 2 && !f.captures) warn.push('your ' + plural(f.selfAtari, 'stone') + ' would have only one liberty left, so they can be captured next move');
     const savable = G.urgent(b, game.user).filter(u => u.kind === 'mine' && u.size >= 2 && (u.canRun || u.canCaptureOut));
@@ -767,7 +773,7 @@ function tryUserMove(p) {
     if (f.ownEye && b.moveNo > 4) warn.push('this fills one of your own eyes');
     if (warn.length) { askConfirm(p, warn); return; }
   }
-  if ($('optWarn').checked && game.mode === 'capture') {
+  if ($('optWarn').checked && game.mode === 'capture' && !game.remote) {
     const bb = b.clone(); bb.play(p, game.user);
     const danger = G.urgent(bb, 3 - game.user).find(u => u.kind === 'theirs');
     if (danger) { askConfirm(p, [(game.friend ? 'your opponent' : 'the computer') + ' could then capture at ' + bb.name(danger.lib) + ' and win']); return; }
@@ -790,7 +796,7 @@ function commitMove(p) {
   if (cap < 0) return;
   click();
   const me = game.user;
-  game.moves.push([me, p]); afterMove(me);
+  game.moves.push([me, p]); afterMove(me); sendMove(p);
   overlay = null; lastAnalysis = null;
   if (game.mode === 'capture' && cap > 0) { endGame(me, game.friend ? colName(me) + ' captured ' + plural(cap, 'stone') + ' — ' + colName(me) + ' wins the capture game!' : 'You captured ' + plural(cap, 'stone') + ' — you win the capture game!'); return; }
   save(); render();
@@ -831,7 +837,7 @@ function pickMove(r, lv) {
   return cand[0].move;
 }
 async function maybeComputer() {
-  if (!game || game.over || busy) return;
+  if (!game || game.over || busy || game.remote) return;
   const b = liveBoard();
   if (b.turn === game.user) return;
   busy = true; render();
@@ -883,14 +889,17 @@ $('passBtn').onclick = () => {
   if (!userTurn()) return;
   const b = liveBoard();
   const me = game.user;
-  game.moves.push([me, PASS]); click(); afterMove(me);
+  game.moves.push([me, PASS]); click(); afterMove(me); sendMove(PASS);
   const compPassed = game.moves.length >= 2 && game.moves[game.moves.length - 2][1] === PASS;
   if (game.mode === 'capture') { save(); render(); maybeComputer(); return; }
   if (compPassed) { save(); scoreGame(); return; }
-  coach('', '<h3>' + (game.friend ? colName(me) + ' passed' : 'You passed') + '</h3><p>' + (b.moveNo < game.n * game.n / 3 ? 'That is early — there are usually still big points on the board. ' : '') + (game.friend ? 'If ' + colName(3 - me) + ' passes too, the game ends and is counted.' : 'If the computer passes too, the game ends and is counted.') + '</p>');
+  coach('', '<h3>' + (game.friend ? colName(me) + ' passed' : 'You passed') + '</h3><p>' + (b.moveNo < game.n * game.n / 3 ? 'That is early — there are usually still big points on the board. ' : '') + (game.friend ? 'If ' + colName(3 - me) + ' passes too, the game ends and is counted.' : game.remote ? 'If your opponent passes too, the game ends and is counted.' : 'If the computer passes too, the game ends and is counted.') + '</p>');
   save(); render(); maybeComputer();
 };
-$('resignBtn').onclick = () => { if (!game || game.over) return; const loser = game.friend ? liveBoard().turn : game.user; if (confirm(game.friend ? colName(loser) + ': resign this game?' : 'Resign this game?')) endGame(3 - loser, (game.friend ? colName(loser) + ' resigned. ' : 'You resigned. ') + colName(3 - loser) + ' wins.'); };
+$('resignBtn').onclick = () => {
+  if (!game || game.over || game.waiting) return;
+  if (game.remote) { if (confirm('Resign this game?')) { if (link) link.send({ t: 'resign' }); endGame(3 - game.user, 'You resigned — your opponent wins.'); } return; }
+  const loser = game.friend ? liveBoard().turn : game.user; if (confirm(game.friend ? colName(loser) + ': resign this game?' : 'Resign this game?')) endGame(3 - loser, (game.friend ? colName(loser) + ' resigned. ' : 'You resigned. ') + colName(3 - loser) + ' wins.'); };
 $('undoBtn').onclick = () => {
   if (!game || busy) return;
   if (game.over) { game.over = false; game.result = ''; game.winner = 0; game.dead = []; $('endBox').classList.add('hidden'); }
@@ -916,6 +925,7 @@ async function scoreGame() {
   } catch (e) { /* count without dead stones */ }
   busy = false;
   game.dead = dead;
+  if (game.remote && link) link.send({ t: 'dead', dead });
   finishCount();
 }
 function finishCount() {
@@ -927,8 +937,8 @@ function finishCount() {
   game.scoreText = '⚫ Black ' + s.black + ' · ⚪ White ' + s.white + ' + ' + game.komi + ' komi = ' + (s.white + game.komi);
   overlay = { at: game.moves.length, own: Array.from(s.own) };
   clock.finish();
-  if (!game.friend) recordResult(winner === game.user);
-  coach(winner === game.user || game.friend ? 'good' : 'warn', '<h3>' + (game.friend ? '🎉' : winner === game.user ? '🎉 You win!' : 'The computer wins') + ' — ' + esc(game.result) + '</h3><p>' + esc(game.scoreText) + '. Squares show whose area each point is; crossed stones are dead.</p><p class="muted">Disagree about a dead group? Tap it to mark it dead or alive and the score updates.</p>');
+  if (!game.friend && !game.remote) recordResult(winner === game.user);
+  coach(winner === game.user || game.friend ? 'good' : 'warn', '<h3>' + (game.friend ? '🎉' : winner === game.user ? '🎉 You win!' : game.remote ? 'Your opponent wins' : 'The computer wins') + ' — ' + esc(game.result) + '</h3><p>' + esc(game.scoreText) + '. Squares show whose area each point is; crossed stones are dead.</p><p class="muted">Disagree about a dead group? Tap it to mark it dead or alive and the score updates.</p>');
   $('endBox').classList.remove('hidden');
   save(); render();
 }
@@ -938,18 +948,110 @@ function toggleDead(p) {
   const stones = b.group(p).stones, set = new Set(game.dead), isDead = set.has(p);
   stones.forEach(s => isDead ? set.delete(s) : set.add(s));
   game.dead = [...set];
+  if (game.remote && link) link.send({ t: 'dead', dead: game.dead });
   if (game.recorded) undoRecord();
   finishCount();
 }
 function endGame(winner, text) {
   game.over = true; game.winner = winner; game.result = text;
   busy = false; clock.finish();
-  if (!game.friend) recordResult(winner === game.user);
+  if (!game.friend && !game.remote) recordResult(winner === game.user);
   coach(winner === game.user || game.friend ? 'good' : 'warn', '<h3>' + (winner === game.user || game.friend ? '🎉 ' : '') + esc(text) + '</h3><p>Press <b>📈 Review my whole game</b> to see your biggest mistakes, or play again.</p>');
   $('endBox').classList.remove('hidden');
   save(); render();
 }
-$('againBtn').onclick = () => newGame();
+$('againBtn').onclick = () => { if (game && game.remote && link && link.open) rematch(); else newGame(); };
+
+/* ---------------------------------------------------------------- play on another device (miga-link.js) */
+let link = null, linkStatus = () => {};
+function linkUrl(code) { return location.origin + location.pathname + '?play=' + code + '#play'; }
+function closeLink() { if (link) { link.close(); link = null; } }
+function sendMove(p) { if (game.remote && link) link.send({ t: 'move', p, clock: clock.enabled ? clock.state() : null }); }
+/* The game settings both devices share; the guest gets them with the other colour. */
+function gameTemplate() { return { n: game.n, mode: game.mode, handicap: game.handicap, komi: game.komi, setup: game.setup, first: game.first, clockSet: game.clockSet }; }
+function setupRemoteGame(t, user) {
+  game = Object.assign({ user, remote: true, friend: false, level: +$('gLevel').value, moves: [], over: false, result: '', winner: 0, dead: [], reviews: {}, date: new Date().toISOString().slice(0, 10) }, t);
+  viewAt = null; overlay = null; lastAnalysis = null; pendingMove = -1;
+  const [base, inc] = String(game.clockSet || '0').split('+').map(Number); clock.setup(base || 0, inc || 0, game.first);
+  $('endBox').classList.add('hidden'); $('reviewOut').innerHTML = ''; $('confirmBox').classList.add('hidden');
+}
+function remoteStartCoach() {
+  coach('good', '<h3>Connected — the game is on</h3><p data-i18n-block>You play <b>' + colName(game.user) + '</b> on ' + game.n + '×' + game.n + '.</p>' + (game.mode === 'capture' ? '<p>Capture game: the first player to capture a stone wins.</p>' : '') + '<p>' + (game.user === game.first ? 'Your move.' : 'Your opponent moves first.') + '</p>' + (clock.enabled ? '<p>The clock starts after the first move and switches to the other player after each move.</p>' : '') + '<p class="muted">Advice and take-backs are off in games against another person. Feedback and the game review still work.</p>');
+}
+function linkHandlers() {
+  return {
+    onStatus: (t, k) => { linkStatus(t, k); if (k === 'bad' && game && game.waiting) coach('bad', '<h3>Could not connect</h3><p>' + esc(t) + '</p>'); },
+    onOpen: () => {
+      history.replaceState(null, '', location.pathname + '#play');
+      if (link.role === 'host') { link.send({ t: 'setup', color: 3 - game.user, g: gameTemplate() }); game.waiting = false; $('linkBox').innerHTML = ''; save(); remoteStartCoach(); render(); }
+    },
+    onMessage: onRemote,
+    onClose: () => {
+      if (game && game.remote && !game.over && !game.waiting) {
+        coach('warn', '<h3>The connection was lost</h3><p>Your game is saved. You can finish it here, taking turns on this device.</p><div class="actions"><button class="secondary" type="button" id="toFriend">Continue on this device</button></div>');
+        $('toFriend').onclick = toFriend; clock.pause();
+      }
+      link = null; render();
+    }
+  };
+}
+function startHostGame() {
+  game.remote = true; game.waiting = true; game.friend = false;
+  const [base, inc] = String(game.clockSet || '0').split('+').map(Number); clock.setup(base || 0, inc || 0, game.first);
+  link = MigaLink.host(linkHandlers());
+  linkStatus = MigaLink.invite($('linkBox'), linkUrl(link.code), link.code, 'Send this link to the other player, or let them scan the code with their phone. The game starts when they open it.').status;
+  coach('', '<h3>Waiting for your opponent</h3><p data-i18n-block>You play <b>' + colName(game.user) + '</b>. Send the link below; the board unlocks as soon as the other player opens it.</p>');
+  save(); render();
+}
+function joinGame(code) {
+  closeLink(); showTab('play');
+  coach('', '<h3>Joining the game…</h3><p>Connecting to the other player.</p>');
+  $('linkBox').innerHTML = '<p class="muted" id="joinStatus" aria-live="polite">Connecting…</p>';
+  linkStatus = (t, k) => { const p = $('joinStatus'); if (p) { p.textContent = t; p.style.color = k === 'bad' ? 'var(--error,#D8604A)' : ''; } if (k === 'bad') coach('bad', '<h3>Could not join the game</h3><p>' + esc(t) + '</p>'); };
+  link = MigaLink.join(code, linkHandlers());
+}
+function rematch() {
+  const t = gameTemplate(), mine = 3 - game.user;
+  setupRemoteGame(t, mine);
+  link.send({ t: 'setup', color: 3 - mine, g: t });
+  save(); remoteStartCoach(); render();
+}
+function toFriend() {
+  closeLink(); game.remote = false; game.friend = true; game.user = liveBoard().turn; $('gOpp').value = 'friend'; showOpp();
+  clock.resume(); save();
+  coach('', '<h3>Two players on this device</h3><p>' + colName(game.user) + ' to play. Place your stone, then hand the device over.</p>'); render();
+}
+function onRemote(m) {
+  if (m.t === 'setup' && m.g && [9, 13, 19].includes(m.g.n)) {
+    try { G.fromPos({ n: m.g.n, setup: m.g.setup, first: m.g.first, moves: [] }); } catch (e) { return; }
+    setupRemoteGame({ n: m.g.n, mode: m.g.mode === 'capture' ? 'capture' : 'normal', handicap: +m.g.handicap || 0, komi: +m.g.komi || 0, setup: m.g.setup, first: m.g.first === WHITE ? WHITE : BLACK, clockSet: String(m.g.clockSet || '0') }, m.color === WHITE ? WHITE : BLACK);
+    $('gOpp').value = 'link'; $('gSize').value = String(game.n); $('gMode').value = game.mode; if ([...$('gClock').options].some(o => o.value === game.clockSet)) $('gClock').value = game.clockSet; showOpp();
+    $('linkBox').innerHTML = ''; save(); remoteStartCoach(); render(); return;
+  }
+  if (!game || !game.remote) return;
+  if (m.t === 'dead' && (game.over || game.counting) && game.mode === 'normal' && Array.isArray(m.dead)) {
+    const b = liveBoard(); game.dead = m.dead.filter(p => Number.isInteger(p) && p >= 0 && p < b.L && (b.c[p] === BLACK || b.c[p] === WHITE));
+    busy = false; game.counting = false; finishCount(); return;
+  }
+  if (game.over) return;
+  if (m.t === 'move') {
+    const b = liveBoard(), col = b.turn, p = m.p;
+    if (col === game.user || !Number.isInteger(p)) return;
+    const cap = b.play(p, col);
+    if (cap < 0) return;
+    game.moves.push([col, p]); click(); overlay = null; lastAnalysis = null; viewAt = null;
+    if (clock.enabled && m.clock) { clock.load(m.clock); clock.resume(); }
+    if (game.mode === 'capture' && cap > 0) { endGame(col, 'Your opponent captured ' + plural(cap, 'stone') + ' — they win the capture game.'); return; }
+    if (p === PASS) {
+      const iPassed = game.moves.length >= 2 && game.moves[game.moves.length - 2][1] === PASS;
+      if (iPassed && game.mode === 'normal') { busy = true; game.counting = true; coach('', '<h3>Counting…</h3><p>Both players passed. Your opponent’s device is finding the dead stones.</p>'); save(); render(); return; }
+      coach('', '<h3>Your opponent passed</h3><p data-i18n-block>If you think the game is over, press <b>Pass</b> too and the game is counted. If not, keep playing.</p>');
+    }
+    save(); render();
+  } else if (m.t === 'resign') {
+    endGame(game.user, 'Your opponent resigned — you win!');
+  }
+}
 $('newGame').onclick = () => { if (game && !game.over && game.moves.length > 4 && !confirm('Start a new game? The current one will be lost.')) return; newGame(); };
 
 /* ---------------------------------------------------------------- stats */
@@ -1289,7 +1391,10 @@ openLesson(firstOpen < 0 ? 0 : firstOpen, 0);
 const savedGame = store.get('goForgeGame', null);
 if (savedGame && savedGame.n && Array.isArray(savedGame.moves)) {
   try {
-    G.fromPos(savedGame); game = savedGame; game.reviews = game.reviews || {};
+    G.fromPos(savedGame);
+    if (savedGame.remote && (savedGame.waiting || !savedGame.moves.length)) throw new Error('unfinished link');
+    if (savedGame.remote) { savedGame.remote = false; savedGame.friend = true; savedGame.user = G.fromPos(savedGame).turn; }
+    game = savedGame; game.reviews = game.reviews || {};
     $('gSize').value = String(game.n); $('gLevel').value = String(game.level); $('gMode').value = game.mode;
     $('gOpp').value = game.friend ? 'friend' : 'cpu'; if (game.clockSet) $('gClock').value = game.clockSet; if (game.clock) clock.load(game.clock);
     if (game.over) { $('endBox').classList.remove('hidden'); renderReview(); coach('', '<h3>Your last game</h3><p>' + esc(game.result) + '</p>'); }
@@ -1302,9 +1407,10 @@ const params = new URLSearchParams(location.search);
 const startTab = params.get('tab') || (location.hash === '#play' ? 'play' : store.get('goForgeTab', 'learn'));
 showTab(['learn', 'play', 'guide'].includes(startTab) ? startTab : 'learn');
 maybeComputer();
+if (params.get('play')) joinGame(params.get('play'));
 
 window.__goForge = {
-  get game() { return game; }, get busy() { return busy; }, clock, LESSONS, judge, exBoard, toSgf, parseSgf, newGame, reviewMove, optionHtml,
+  get game() { return game; }, get busy() { return busy; }, get link() { return link; }, clock, LESSONS, judge, exBoard, toSgf, parseSgf, newGame, reviewMove, optionHtml,
   playUser(name) { const b = liveBoard(); tryUserMove(b.parse(name)); },
   verifyLessons() {
     const out = [];

@@ -51,7 +51,7 @@ New tools get their own list when they are added (see the checklist in
 | Tool | Ideas |
 | --- | --- |
 | Logo Forge | ⭐ Small business: matching business card, email signature and social banner. Club: a badge or crest style. Check how the logo looks tiny and on dark. |
-| Slide Forge | Done: rehearse & present mode with notes, pace timer, audience window and rehearsal times. Next: ⭐ Presenter: control the slides from your phone while the laptop shows them. Teacher: quiz slides with answers revealed. Record yourself while rehearsing and play it back. Import an outline from Markdown. |
+| Slide Forge | Done: rehearse & present mode with notes, pace timer, audience window and rehearsal times; phone remote with notes and time. Next: ⭐ Teacher: a live poll or quiz the class answers on their phones, with the results on the slide. Record yourself while rehearsing and play it back. Import an outline from Markdown. |
 | Invoice Forge | ⭐ Freelancer: recurring invoices and "unpaid" reminders. Tradesperson: photo of the finished job attached. Simple yearly income summary for taxes. |
 | Afford Forge | ⭐ Couple: compare two people's incomes and split costs fairly. Student: a first-flat budget. Save scenarios side by side. |
 | Contract Forge | ⭐ Landlord / tenant: a move-in checklist with photos. Freelancer: a change-request form. Both sides sign on the same page. |
@@ -101,8 +101,8 @@ New tools get their own list when they are added (see the checklist in
 | Memory Forge | ⭐ Student: memorise a speech or poem line by line. Names and faces practice. |
 | Focus Forge | ⭐ Study group: focus together with friends by link. Weekly report by subject. Block-list reminder. |
 | Cube Forge | ⭐ Speedcuber: a solve timer with averages (ao5, ao12) and scrambles. Camera scan of your cube. |
-| Go Forge / Chess Forge | Done: play a friend on one device with a chess clock. Next: ⭐ Club: play a friend on another device through a game link. Review your game move by move. Daily puzzle. Byo-yomi (Japanese overtime) for Go clocks. |
-| Timer Forge | Done: relays, head starts, personal bests, class circuit, chess clock, turn and quiz timer, kids timers, big screen, sports-day team scoreboard. Next: ⭐ show the clock on another phone (needs a small server). Coach: medals and certificates printed from the results. Teacher: points for non-race events (long jump, throws). |
+| Go Forge / Chess Forge | Done: play a friend on one device with a chess clock, or on another device through a game link. Next: ⭐ Club / teacher: a small tournament — pairings, rounds and a standings table for a class or club. Let others watch a game live through a link. Review your game move by move. Byo-yomi (Japanese overtime) for Go clocks. |
+| Timer Forge | Done: relays, head starts, personal bests, class circuit, chess clock, turn and quiz timer, kids timers, big screen, sports-day team scoreboard, field events, medals and certificates. Next: ⭐ Coach: a helper at the finish line taps the runners on their own phone while the starter runs the clock (now possible with the device link). Age groups and girls/boys categories in the results and certificates. A season chart of each athlete’s personal bests. |
 | Coloring Forge | ⭐ Parent: colour on the screen with a finger, not only print. Teacher: a colouring page from a word ("volcano"). Birthday card with the child's name. |
 | Cipher Forge | ⭐ Teacher: an escape-room / treasure hunt builder with clues. Kids: secret-code birthday invitations. |
 
@@ -133,4 +133,4 @@ New tools get their own list when they are added (see the checklist in
 | Site Checkup | ⭐ Shop owner: check the live site by URL, mobile speed, broken links. A monthly re-check list. |
 | Project Hub | ⭐ Export everything to one backup file and restore on a new phone. |
 | Screen Forge | ⭐ Helper: draw arrows on the other person's screen. One-tap link by text message. |
-| Meet Forge | Done: speaker queue and talk timer, with raised hands added automatically. Next: ⭐ Teacher: breakout rooms with a timer that calls everyone back. Meeting: agenda with a time for each item. Recording. |
+| Meet Forge | Done: speaker queue and talk timer, with raised hands added automatically; breakout rooms with a timer that calls everyone back. Next: ⭐ Meeting: an agenda with a time for each item that moves on by itself. Teacher: put named people into chosen rooms. Recording. |
