@@ -204,6 +204,7 @@
         <button class="secondary" id="againBtn" type="button">↻ Another version</button>
         <button class="secondary" id="useRefBtn" type="button">📎 Use as photo</button>
         <button class="secondary" id="studioBtn" type="button">🪄 Edit in Image Studio</button>
+        <button class="secondary" id="colorBtn" type="button">🖍 Make a coloring page</button>
       </div>
       <div class="change-box" id="changeBox" hidden>
         <label for="changeText"><b>Change this picture</b> — say what to change, the rest stays the same</label>
@@ -654,6 +655,11 @@
     if (!current) return;
     try { await tx('miga-handoff', 'files', s => s.put({ id: 'image', blob: current.blob, name: slug(current.prompt) + '.png', from: 'picture-forge', at: Date.now() }), true); location.href = 'image-studio.html?from=picture-forge'; }
     catch (e) { note('Could not pass the picture on. Download it, then open it in Image Studio.', 'warn'); }
+  };
+  $('colorBtn').onclick = async () => {
+    if (!current) return;
+    try { await tx('miga-handoff', 'files', s => s.put({ id: 'image', blob: current.blob, name: slug(current.prompt) + '.png', from: 'picture-forge', at: Date.now() }), true); location.href = 'coloring-forge.html?from=picture-forge'; }
+    catch (e) { note('Could not pass the picture on. Download it, then open it in Coloring Forge.', 'warn'); }
   };
   async function saveToGallery(v) {
     try {

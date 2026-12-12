@@ -1340,6 +1340,52 @@ test('calendar-forge: quick add, repeats, .ics export and import, CSV, print, sh
   await other.close();
 }, { setup: fakeLink });
 
+test('idea-atlas: a class game — two phones join by code, answer, and the results download as CSV', 'idea-atlas.html', async (page, ctx) => {
+  await page.click('#classQuiz'); await page.waitForSelector('.mc-code', { timeout: 20000 });
+  const code = (await page.textContent('.mc-code')).replace(/\s/g, '');
+  const phones = [];
+  for (const name of ['Ana', 'Ben']) {
+    const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c);
+    const p = await c.newPage(); await p.goto(page.url().replace(/[a-z-]+\.html.*/, 'class.html?c=' + code));
+    await p.fill('#mcName', name); await p.click('#mcGo'); phones.push(p);
+  }
+  await page.waitForFunction(() => window.MigaClass.current.room.students.size === 2, null, { timeout: 40000 });
+  await page.click('[data-x=start]');
+  for (const p of phones) await p.waitForSelector('.mc-opt[data-c]', { timeout: 15000 });
+  const right = await page.evaluate(() => { const c = window.MigaClass.current; return c.questions ? c.questions[0].a : null; });
+  await phones[0].click('[data-c="' + (right == null ? 0 : right) + '"]'); await phones[1].click('[data-c="' + (right === 0 ? 1 : 0) + '"]');
+  await page.waitForFunction(() => window.MigaClass.current.phase === 'reveal', null, { timeout: 10000 });
+  await page.click('[data-x=end]').catch(async () => { await page.evaluate(() => window.MigaClass.current.end()); });
+  const csv = await downloadOf(page, () => page.click('[data-x=csv]'));
+  const t = csv.buf.toString();
+  expect(csv.name === 'class-game-results.csv' && /Ana/.test(t) && /Ben/.test(t), 'the class results CSV is wrong: ' + t.slice(0, 300));
+  for (const p of phones) await p.context().close();
+}, { setup: fakeLink, timeout: 150000 });
+
+test('slide-forge: slides arrive from Markdown Forge and Mind Map, and a live poll collects phone votes', 'markdown-forge.html', async (page, ctx) => {
+  await page.fill('#mdInput', '# Club plan\n\n## Why\n- fun\n- cheap\n\n## When\nEvery Friday at five.\n\n## Next steps\n1. book a room\n2. tell friends');
+  await page.evaluate(() => document.getElementById('mdSlides').click());
+  await page.waitForURL(/slide-forge\.html/); await page.waitForTimeout(600);
+  const deck = await page.evaluate(() => [window.SlideForgeDeck.title, window.SlideForgeDeck.slides.map(s => s.title + ':' + s.bullets.join('/')).join('|')]);
+  expect(deck[0] === 'Club plan' && deck[1] === 'Why:fun/cheap|When:Every Friday at five.|Next steps:book a room/tell friends', 'Markdown → slides is wrong: ' + JSON.stringify(deck));
+  await page.goto(page.url().replace('slide-forge.html', 'mind-map.html')); await page.waitForTimeout(600);
+  await page.click('#toSlides'); await page.waitForURL(/slide-forge\.html/); await page.waitForTimeout(600);
+  const n = await page.evaluate(() => window.SlideForgeDeck.slides.length);
+  expect(n >= 2, 'Mind Map → slides should give a slide per branch, got ' + n);
+  // live poll
+  await page.click('#pollBtn'); await page.fill('#pollText', 'Pizza or pasta?\nPizza\nPasta'); await page.click('#pollStart');
+  await page.waitForSelector('.mc-code', { timeout: 20000 });
+  const code = (await page.textContent('.mc-code')).replace(/\s/g, '');
+  const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c);
+  const p = await c.newPage(); await p.goto(page.url().replace(/[a-z-]+\.html.*/, 'class.html?c=' + code)); await p.fill('#mcName', 'Kim'); await p.click('#mcGo');
+  await page.waitForFunction(() => window.MigaClass.current.room.students.size === 1, null, { timeout: 40000 });
+  await page.click('[data-x=start]'); await p.waitForSelector('.mc-opt[data-c]', { timeout: 15000 }); await p.click('[data-c="1"]');
+  await page.waitForFunction(() => window.MigaClass.current.phase === 'reveal', null, { timeout: 10000 });
+  const shown = await page.evaluate(() => document.querySelector('.mclass').innerText);
+  expect(/Pasta\s*1/.test(shown.replace(/\n/g, ' ')) || /Pasta[\s\S]{0,40}1/.test(shown), 'the poll should show 1 vote for Pasta: ' + shown.slice(0, 300));
+  await c.close();
+}, { setup: fakeLink, timeout: 150000 });
+
 test('chess-forge: two devices play one game through a game link, with the clock and resign', 'chess-forge.html', async (page, ctx) => {
   await page.click('[data-tab=play]');
   await page.selectOption('#gOpp', 'link'); await page.selectOption('#gColor', 'w'); await page.selectOption('#gClock', '300+3');

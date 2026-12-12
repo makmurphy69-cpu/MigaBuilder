@@ -41,6 +41,7 @@ kbd{font:12px monospace;padding:1px 5px;border:1px solid rgba(22,32,43,.3);borde
 </style>
 <script src="i18n.js"></script>
 <script src="i18n/mind-map.js"></script>
+<script src="miga-send.js"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Também posso fazer um fluxograma?","acceptedAnswer":{"@type":"Answer","text":"Sim. Use as formas caixa, decisão e início/fim e a ferramenta de seta, ou comece pelo modelo de fluxograma. Clique duas vezes numa seta para escrever Sim ou Não nela."}},{"@type":"Question","name":"Posso transformar uma lista num mapa mental?","acceptedAnswer":{"@type":"Answer","text":"Sim. Cole uma lista com recuo ou tópicos em “Transformar uma lista em mapa”, e cada recuo vira um ramo. Você também pode baixar qualquer mapa como estrutura."}},{"@type":"Question","name":"O Mapa mental é grátis?","acceptedAnswer":{"@type":"Answer","text":"Sim. É gratuito, sem conta, sem marca d'água e sem cobrança."}},{"@type":"Question","name":"Meus mapas são enviados?","acceptedAnswer":{"@type":"Answer","text":"Não. Seu mapa fica salvo só neste navegador, e você pode baixá-lo como arquivo. Só o botão opcional “Fazer um mapa com IA” envia seu tema a um serviço de IA."}}],"inLanguage":"pt"}</script>
 <!-- language versions (scripts/build-language-pages.mjs) -->
 <link rel="alternate" hreflang="en" href="https://migabuilder.com/mind-map.html">
@@ -94,6 +95,7 @@ kbd{font:12px monospace;padding:1px 5px;border:1px solid rgba(22,32,43,.3);borde
     <button class="primary" id="png">Download PNG</button>
     <button class="secondary" id="svg">Download SVG</button>
     <button class="secondary" id="outlineBtn">Download outline (.txt)</button>
+    <button class="secondary" id="toSlides" title="Each branch becomes a slide in Slide Forge">📊 Make slides</button>
     <button class="secondary" id="save">Save map file</button>
     <label class="secondary button-like" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:8px 12px;border:1px solid rgba(22,32,43,.25);border-radius:6px">Open map file<input id="open" type="file" accept=".json,application/json" hidden></label>
   </div>
@@ -321,6 +323,9 @@ function exportSvg(){const b=bounds();if(!b)return null;const pad=30,w=Math.ceil
   c.querySelectorAll('text').forEach(t=>t.setAttribute('font-family','Arial, Helvetica, sans-serif'));sel=saved;render();return{svg:'<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(c),w,h}}
 $('svg').onclick=()=>{const r=exportSvg();if(!r)return note('The board is empty.');download(fname('svg'),new Blob([r.svg],{type:'image/svg+xml'}));note('SVG downloaded — it stays sharp at any size.')};
 $('png').onclick=()=>{const r=exportSvg();if(!r)return note('The board is empty.');const img=new Image(),scale=Math.min(2,8000/Math.max(r.w,r.h));img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(r.w*scale);c.height=Math.round(r.h*scale);const g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{download(fname('png'),b);note('PNG downloaded.')},'image/png')};img.onerror=()=>note('The picture could not be made in this browser. Try Download SVG.');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(r.svg)};
+$('toSlides').onclick=()=>{const roots=S.nodes.filter(n=>!parentOf(n.id)&&kids(n.id).length);if(!roots.length)return note('Add some branches first: each branch becomes a slide.');const r=roots.find(n=>n.shape==='root')||roots[0];const one=t=>(t||'').replace(/\n/g,' ').trim();
+  const slides=kids(r.id).map(b=>({title:one(b.text)||'…',bullets:kids(b.id).map(c=>one(c.text)+(kids(c.id).length?': '+kids(c.id).map(g=>one(g.text)).join(', '):'')).filter(Boolean).slice(0,8),notes:''}));
+  slides.forEach(s=>{if(!s.bullets.length)s.bullets=['']});MigaSend.to('slide-forge','slides',{title:one(r.text),slides})};
 $('outlineBtn').onclick=()=>{const t=toOutline();if(!t)return note('The board has no text yet.');download(fname('txt'),new Blob([t+'\n'],{type:'text/plain'}));note('Outline downloaded. Paste it into a document, or back into “Turn a list into a map”.')};
 $('save').onclick=()=>{download(fname('json'),new Blob([JSON.stringify({app:'migabuilder-mind-map',version:1,board:JSON.parse(ser())},null,1)],{type:'application/json'}));note('Map file saved. Open it here later to keep working.')};
 $('open').onchange=async()=>{const f=$('open').files[0];$('open').value='';if(!f)return;try{const j=JSON.parse(await f.text()),b=j.board||j;if(!Array.isArray(b.nodes))throw 0;snap();S={nodes:b.nodes,links:b.links||[],strokes:b.strokes||[]};sel=null;render();fit();note('Map opened.')}catch(e){note('This file is not a Mind Map file.')}};

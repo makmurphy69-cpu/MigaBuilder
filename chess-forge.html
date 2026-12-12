@@ -920,6 +920,8 @@ openLesson(Math.min(store.get('chessForgeLesson', 0), LESSONS.length - 1), 0);
 const sp = store.get('chessForgePuzzle', ['mate', 0]); openPuzzle(sp[0] === 'mine' && mine()[sp[1]] ? 'mine' : 'mate', sp[0] === 'mine' && mine()[sp[1]] ? sp[1] : Math.min(sp[1] || 0, PUZZLES.length - 1));
 render();
 setTab(store.get('chessForgeTab', 'learn'));
+/* Today's challenge on the homepage links here with ?puzzle=daily: the same checkmate puzzle for everyone today. */
+if (new URLSearchParams(location.search).get('puzzle') === 'daily') { const d = Math.round(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) / 864e5); openPuzzle('mate', d % PUZZLES.length); setTab('puzzles'); setTimeout(() => $('puzzlePanel').scrollIntoView({ block: 'start' }), 300); }
 const joinCode = new URLSearchParams(location.search).get('play');
 if (joinCode) joinGame(joinCode);
 if (game && !game.result && playChess.turn() !== game.user) maybeComputer();

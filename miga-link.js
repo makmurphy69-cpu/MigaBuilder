@@ -135,6 +135,8 @@
     cleanCode,
     host: (h, code) => make(code || newCode(), 'host', h),
     join: (code, h) => make(cleanCode(code), 'guest', h),
+    // Is someone waiting at this code (an offer is there)? Used by miga-class.js to find a free seat.
+    peek: async code => { try { return !!(await get(cleanCode(code), 'offer', 0)); } catch (e) { return false; } },
     invite,
   };
 })();

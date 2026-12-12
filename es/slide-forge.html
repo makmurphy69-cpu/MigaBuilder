@@ -21,7 +21,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script src="i18n.js"></script>
-<script src="i18n/slide-forge.js"></script><script src="i18n/miga-link.js"></script>
+<script src="i18n/slide-forge.js"></script><script src="miga-send.js"></script><script src="i18n/miga-link.js"></script>
 
 <style>
   :root {
@@ -301,7 +301,17 @@
     <div class="table-actions">
       <button type="button" id="buildBtn" class="primary" data-i18n="buildBtnLabel" disabled>⬇ Build &amp; download .pptx</button>
       <button type="button" id="presentBtn" class="primary" disabled>🎤 Rehearse &amp; present</button>
+      <button type="button" id="pollBtn" class="secondary">📊 Poll the audience</button>
     </div>
+    <div id="pollBox" hidden style="margin-top:12px"><label for="pollText" style="display:block;font-weight:600;margin-bottom:4px">Poll questions — the first line is the question, the next lines are the answers. Leave an empty line between questions.</label><textarea id="pollText" style="width:100%;min-height:130px">Which part should I explain again?
+The problem
+The plan
+The cost
+
+How useful was this talk?
+Very useful
+A bit useful
+Not useful</textarea><p class="hint" style="color: rgba(237,234,224,0.7)">People answer on their phones by scanning the code; the big screen shows how many chose each answer. Answers are anonymous.</p><button type="button" id="pollStart" class="primary">▶ Start the poll</button></div>
     <p class="hint" style="color: rgba(237,234,224,0.7); margin-top: 8px;">Rehearse &amp; present shows each slide with your speaker notes and a timer that tells you if you are on time. Open the audience window on a projector or second screen.</p>
     <p class="hint" data-i18n-html="mediaHint" style="color: rgba(237,234,224,0.55); margin-top: 8px;">Photos and videos you attach stay in your browser and are embedded directly into the .pptx file — nothing is uploaded anywhere. For best PowerPoint compatibility, use .mp4 video clips; .webm clips (e.g. from Record Forge or Clip Forge) often play in Google Slides but not always in Microsoft PowerPoint. Large videos make for a large file — trim clips short in <a href="/es/clip-forge.html" style="color:var(--line-cyan);">Clip Forge</a> first if needed.</p>
   </section>
@@ -939,6 +949,8 @@
       positionBottom: 'Below text',
       positionFull: 'Full-slide',
       defaultSlideTitle: 'New slide',
+      pollNeedsAnswers: "Write a question and at least two answers.",
+      sentSlides: "{n} slides arrived. Check them, then download or present.",
       defaultBulletPoint: 'Point one',
       moveUpTitle: 'Move up',
       moveDownTitle: 'Move down',
@@ -1013,6 +1025,8 @@
       positionBottom: 'Debajo del texto',
       positionFull: 'Diapositiva completa',
       defaultSlideTitle: 'Nueva diapositiva',
+      pollNeedsAnswers: "Escribe una pregunta y al menos dos respuestas.",
+      sentSlides: "Llegaron {n} diapositivas. Revísalas y descarga o presenta.",
       defaultBulletPoint: 'Punto uno',
       moveUpTitle: 'Subir',
       moveDownTitle: 'Bajar',
@@ -1087,6 +1101,8 @@
       positionBottom: 'أسفل النص',
       positionFull: 'ملء الشريحة',
       defaultSlideTitle: 'شريحة جديدة',
+      pollNeedsAnswers: "اكتب سؤالًا وإجابتين على الأقل.",
+      sentSlides: "وصلت {n} شرائح. راجعها ثم نزّلها أو اعرضها.",
       defaultBulletPoint: 'النقطة الأولى',
       moveUpTitle: 'تحريك لأعلى',
       moveDownTitle: 'تحريك لأسفل',
@@ -1161,6 +1177,8 @@
       positionBottom: '文字下方',
       positionFull: '整页幻灯片',
       defaultSlideTitle: '新幻灯片',
+      pollNeedsAnswers: "请写一个问题和至少两个答案。",
+      sentSlides: "已收到 {n} 张幻灯片。检查后即可下载或演示。",
       defaultBulletPoint: '要点一',
       moveUpTitle: '上移',
       moveDownTitle: '下移',
@@ -1235,6 +1253,8 @@
       positionBottom: 'Chini ya maandishi',
       positionFull: 'Slaidi nzima',
       defaultSlideTitle: 'Slaidi mpya',
+      pollNeedsAnswers: "Andika swali na angalau majibu mawili.",
+      sentSlides: "Slaidi {n} zimefika. Zikague, kisha pakua au wasilisha.",
       defaultBulletPoint: 'Jambo la kwanza',
       moveUpTitle: 'Panda juu',
       moveDownTitle: 'Shuka chini',
@@ -1309,6 +1329,8 @@
       positionBottom: "Under texten",
       positionFull: "Hela bilden",
       defaultSlideTitle: "Ny bild",
+      pollNeedsAnswers: "Skriv en fråga och minst två svar.",
+      sentSlides: "{n} bilder har kommit. Titta igenom dem och ladda ner eller presentera.",
       defaultBulletPoint: "Punkt ett",
       moveUpTitle: "Flytta upp",
       moveDownTitle: "Flytta ner",
@@ -1383,6 +1405,8 @@
       positionBottom: "Unter dem Text",
       positionFull: "Ganze Folie",
       defaultSlideTitle: "Neue Folie",
+      pollNeedsAnswers: "Schreibe eine Frage und mindestens zwei Antworten.",
+      sentSlides: "{n} Folien sind da. Prüfe sie, dann herunterladen oder präsentieren.",
       defaultBulletPoint: "Punkt eins",
       moveUpTitle: "Nach oben",
       moveDownTitle: "Nach unten",
@@ -1457,6 +1481,8 @@
       positionBottom: "Abaixo do texto",
       positionFull: "Slide inteiro",
       defaultSlideTitle: "Novo slide",
+      pollNeedsAnswers: "Escreva uma pergunta e pelo menos duas respostas.",
+      sentSlides: "Chegaram {n} slides. Confira e depois baixe ou apresente.",
       defaultBulletPoint: "Ponto um",
       moveUpTitle: "Mover para cima",
       moveDownTitle: "Mover para baixo",
@@ -1531,6 +1557,8 @@
       positionBottom: "Sous le texte",
       positionFull: "Pleine diapositive",
       defaultSlideTitle: "Nouvelle diapositive",
+      pollNeedsAnswers: "Écrivez une question et au moins deux réponses.",
+      sentSlides: "{n} diapositives sont arrivées. Vérifiez-les, puis téléchargez ou présentez.",
       defaultBulletPoint: "Point un",
       moveUpTitle: "Monter",
       moveDownTitle: "Descendre",
@@ -1575,6 +1603,21 @@
     theme: () => currentTheme(),
     load(title, list) { presentationTitle = title; slides = list.map(x => Object.assign(newSlide(x.title, x.bullets, x.notes), x.media ? { mediaDataUrl: x.media, mediaType: 'image', position: x.position || 'right' } : {})); renderSlidesList(); }
   };
+  /* Live poll: the audience answers on their phones (miga-class.js through miga-extras.js). */
+  document.getElementById('pollBtn').addEventListener('click', function () { const b = document.getElementById('pollBox'); b.hidden = !b.hidden; if (!b.hidden) document.getElementById('pollText').focus(); });
+  document.getElementById('pollStart').addEventListener('click', function () {
+    const qs = document.getElementById('pollText').value.split(/\n\s*\n/).map(function (block) { const l = block.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); return { q: l[0], opts: l.slice(1, 7), poll: true }; }).filter(function (q) { return q.q && q.opts.length >= 2; });
+    if (!qs.length) { showError(I18N.t('pollNeedsAnswers')); return; }
+    if (window.MigaClassGame) MigaClassGame(qs, { title: presentationTitle || pptxBrief.value.trim() || 'Poll' });
+  });
+  /* Slides sent from Mind Map or Markdown Forge ("Make slides"). */
+  const sent = window.MigaSend && MigaSend.take('slides');
+  if (sent && sent.data && Array.isArray(sent.data.slides) && sent.data.slides.length) {
+    window.SlideForgeDeck.load(sent.data.title || '', sent.data.slides);
+    if (sent.data.title && !pptxBrief.value) pptxBrief.value = sent.data.title;
+    refreshBuildButton();
+    MigaSend.note(I18N.t('sentSlides').replace('{n}', sent.data.slides.length));
+  }
 })();
 </script>
 <script src="miga-link.js"></script><script src="slide-present.js"></script>

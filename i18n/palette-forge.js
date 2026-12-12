@@ -224,3 +224,26 @@ I18N.phrases({
   "Can I make CSS gradients and shadows?": { es: "¿Puedo crear degradados y sombras CSS?", ar: "هل يمكنني صنع تدرجات وظلال CSS؟", zh: "可以制作 CSS 渐变和阴影吗？", sw: "Naweza kutengeneza gradienti na vivuli vya CSS?", sv: "Kan jag göra CSS-gradienter och skuggor?", de: "Kann ich CSS-Verläufe und Schatten machen?", pt: "Posso fazer gradientes e sombras CSS?", fr: "Puis-je créer des dégradés et des ombres CSS ?" },
   "Yes. The gradient generator builds linear, radial and conic gradients from your palette, and the box shadow generator makes soft, layered or inset shadows. Copy the CSS, or download the gradient as a PNG.": { es: "Sí. El generador de degradados crea degradados lineales, radiales y cónicos con tu paleta, y el generador de sombras hace sombras suaves, en capas o interiores. Copia el CSS o descarga el degradado como PNG.", ar: "نعم. ينشئ مولّد التدرجات تدرجات خطية وشعاعية ومخروطية من لوحتك، ويصنع مولّد الظلال ظلالًا ناعمة أو متعددة الطبقات أو داخلية. انسخ CSS أو نزّل التدرج بصيغة PNG.", zh: "可以。渐变生成器能用你的配色制作线性、径向和锥形渐变，阴影生成器能制作柔和、分层或内嵌阴影。复制 CSS，或将渐变下载为 PNG。", sw: "Ndiyo. Kizalishaji cha gradienti hutengeneza gradienti za mstari, mviringo na koni kutoka paleti yako, na kizalishaji cha kivuli hutengeneza vivuli laini, vya matabaka au vya ndani. Nakili CSS, au pakua gradienti kama PNG.", sv: "Ja. Gradientgeneratorn bygger linjära, radiella och koniska gradienter av din palett, och skuggeneratorn gör mjuka skuggor, skuggor i lager eller inre skuggor. Kopiera CSS:en eller ladda ner gradienten som PNG.", de: "Ja. Der Verlaufsgenerator baut lineare, radiale und konische Verläufe aus deiner Palette, und der Schattengenerator macht weiche, geschichtete oder innere Schatten. Kopiere das CSS oder lade den Verlauf als PNG herunter.", pt: "Sim. O gerador de gradiente cria gradientes lineares, radiais e cônicos com sua paleta, e o gerador de sombra faz sombras suaves, em camadas ou internas. Copie o CSS ou baixe o gradiente em PNG.", fr: "Oui. Le générateur de dégradé crée des dégradés linéaires, radiaux et coniques à partir de votre palette, et le générateur d'ombre fait des ombres douces, en couches ou intérieures. Copiez le CSS, ou téléchargez le dégradé en PNG." }
 });
+/* Round 2: send to other tools, polls, moving work. */
+I18N.phrases({
+ "🏷 Use in Logo Forge": {
+  "es": "🏷 Usar en Logo Forge",
+  "ar": "🏷 استخدمها في Logo Forge",
+  "zh": "🏷 在 Logo Forge 中使用",
+  "sw": "🏷 Tumia katika Logo Forge",
+  "sv": "🏷 Använd i Logo Forge",
+  "de": "🏷 In Logo Forge verwenden",
+  "pt": "🏷 Usar no Logo Forge",
+  "fr": "🏷 Utiliser dans Logo Forge"
+ },
+ "🌐 Use in Website Builder": {
+  "es": "🌐 Usar en Website Builder",
+  "ar": "🌐 استخدمها في Website Builder",
+  "zh": "🌐 在 Website Builder 中使用",
+  "sw": "🌐 Tumia katika Website Builder",
+  "sv": "🌐 Använd i Website Builder",
+  "de": "🌐 Im Website Builder verwenden",
+  "pt": "🌐 Usar no Website Builder",
+  "fr": "🌐 Utiliser dans Website Builder"
+ }
+});

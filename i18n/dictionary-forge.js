@@ -831,3 +831,16 @@ I18N.phrases({
   "fr": "Comment utiliser Dictionary Forge"
  }
 });
+/* Round 2: send to other tools, polls, moving work. */
+I18N.phrases({
+ "🃏 Make flashcards": {
+  "es": "🃏 Hacer tarjetas",
+  "ar": "🃏 إنشاء بطاقات",
+  "zh": "🃏 制作抽认卡",
+  "sw": "🃏 Tengeneza kadi",
+  "sv": "🃏 Gör flashcards",
+  "de": "🃏 Karteikarten erstellen",
+  "pt": "🃏 Criar flashcards",
+  "fr": "🃏 Créer des cartes"
+ }
+});

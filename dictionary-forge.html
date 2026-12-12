@@ -110,6 +110,8 @@ table.mine td button{border:0;background:none;cursor:pointer;font-size:16px}
   <div class="actions" style="margin-top:12px">
     <button class="primary" id="toCross" type="button">✏️ Make a crossword</button>
     <button class="secondary" id="toScr" type="button">🔀 Play word scramble</button>
+    <button class="secondary" id="toCards" type="button">🃏 Make flashcards</button>
+    <button class="secondary" id="classQuiz" type="button">🎓 Play as a class game</button>
     <button class="secondary" id="csvBtn" type="button">⬇ Download CSV</button>
     <button class="secondary" id="clearMine" type="button">Clear the list</button>
   </div>
@@ -309,6 +311,16 @@ $('histChips').addEventListener('click',e=>{const b=e.target.closest('button[dat
 
 /* ---------- my words ---------- */
 const mine=()=>store.get('dictMine',[]);
+// Send the saved words to Flashcard Forge: the deck travels inside the link, like a shared deck.
+async function deckLink(list){const raw=new TextEncoder().encode(JSON.stringify({n:'My words',c:list.map(m=>[m.w,m.m||''])}));let tag='j',bytes=raw;
+  if('CompressionStream' in window){bytes=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());tag='z'}
+  let b='';bytes.forEach(x=>b+=String.fromCharCode(x));return 'flashcard-forge.html#deck='+tag+btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+document.addEventListener('click',async e=>{const id=e.target&&e.target.id;if(id!=='toCards'&&id!=='classQuiz')return;const list=mine().filter(m=>m.w&&m.m);
+  if(id==='toCards'){if(!list.length){alert('Save some words first (⭐ Save after looking a word up).');return}location.href=await deckLink(list);return}
+  if(list.length<4){alert('Save at least 4 words with a meaning to play a class game.');return}
+  const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const qs=sh(list.slice()).slice(0,20).map(m=>({q:'What does “'+m.w+'” mean?',a:m.m,opts:sh(list.filter(x=>x.m!==m.m).map(x=>x.m)).slice(0,3)}));
+  if(window.MigaClassGame)MigaClassGame(qs,{title:'My words'})});
 function shortMeaning(){
   if(cur.ai&&cur.ai.found!==false)return cur.ai.short||cur.ai.meaning;
   const e=cur.wiki&&cur.wiki.entries&&cur.wiki.entries[0],d=e&&(e.definitions||[]).map(x=>plain(x.definition)).find(Boolean);

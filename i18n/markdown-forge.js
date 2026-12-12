@@ -69,3 +69,26 @@ I18N.phrases({
   "Is Markdown Forge free?": { es: "¿Markdown Forge es gratis?", ar: "هل Markdown Forge مجاني؟", zh: "Markdown Forge 免费吗？", sw: "Je, Markdown Forge ni bure?", sv: "Är Markdown Forge gratis?", de: "Ist Markdown Forge kostenlos?", pt: "O Markdown Forge é gratuito?", fr: "Markdown Forge est-il gratuit ?" },
   "Related tools:": { es: "Herramientas relacionadas:", ar: "أدوات ذات صلة:", zh: "相关工具：", sw: "Zana zinazohusiana:", sv: "Relaterade verktyg:", de: "Verwandte Werkzeuge:", pt: "Ferramentas relacionadas:", fr: "Outils associés :" }
 });
+/* Round 2: send to other tools, polls, moving work. */
+I18N.phrases({
+ "📊 Make slides in Slide Forge": {
+  "es": "📊 Hacer diapositivas en Slide Forge",
+  "ar": "📊 إنشاء شرائح في Slide Forge",
+  "zh": "📊 在 Slide Forge 中生成幻灯片",
+  "sw": "📊 Tengeneza slaidi katika Slide Forge",
+  "sv": "📊 Gör bilder i Slide Forge",
+  "de": "📊 Folien in Slide Forge erstellen",
+  "pt": "📊 Criar slides no Slide Forge",
+  "fr": "📊 Créer des diapositives dans Slide Forge"
+ },
+ "Add some headings first: each heading becomes a slide.": {
+  "es": "Añade primero algunos títulos: cada título se convierte en una diapositiva.",
+  "ar": "أضف بعض العناوين أولًا: يصبح كل عنوان شريحة.",
+  "zh": "请先添加一些标题：每个标题会成为一张幻灯片。",
+  "sw": "Ongeza vichwa kwanza: kila kichwa kinakuwa slaidi.",
+  "sv": "Lägg till några rubriker först: varje rubrik blir en bild.",
+  "de": "Füge zuerst Überschriften hinzu: Jede Überschrift wird zu einer Folie.",
+  "pt": "Adicione alguns títulos primeiro: cada título vira um slide.",
+  "fr": "Ajoutez d’abord des titres : chaque titre devient une diapositive."
+ }
+});
