@@ -221,3 +221,46 @@ I18N.phrases({
   "Yes. In Rehearse & present, press Phone remote and scan the QR code with your phone. The phone gets big Next and Back buttons, your speaker notes and the time left, while the laptop shows the slides.": { es: "Sí. En Ensayar y presentar, pulsa Mando con el móvil y escanea el código QR con el teléfono. El móvil muestra botones grandes de Siguiente y Atrás, tus notas y el tiempo que queda, mientras el portátil muestra las diapositivas.", ar: "نعم. في «تدرّب واعرض» اضغط «الهاتف كجهاز تحكم» وامسح رمز QR بهاتفك. يعرض الهاتف زرّين كبيرين للتالي والرجوع وملاحظاتك والوقت المتبقي، بينما يعرض الحاسوب الشرائح.", zh: "可以。在“排练与演示”中点“手机遥控”，用手机扫描二维码。手机上会显示大大的下一页和上一页按钮、你的备注和剩余时间，笔记本电脑则显示幻灯片。", sw: "Ndiyo. Kwenye Fanya mazoezi na uwasilishe, bonyeza Simu kama rimoti na uchanganue msimbo wa QR kwa simu yako. Simu inapata vitufe vikubwa vya Inayofuata na Rudi, maelezo yako na muda uliobaki, huku kompyuta ikionyesha slaidi.", sv: "Ja. I Öva och presentera trycker du på Mobilen som fjärrkontroll och skannar QR-koden med mobilen. Mobilen får stora knappar för Nästa och Bakåt, dina anteckningar och tiden som är kvar, medan datorn visar bilderna.", de: "Ja. Tippe in Üben & präsentieren auf Handy als Fernbedienung und scanne den QR-Code mit dem Handy. Das Handy zeigt große Weiter- und Zurück-Tasten, deine Notizen und die restliche Zeit, während der Laptop die Folien zeigt.", pt: "Sim. Em Ensaiar e apresentar, toque em Controle pelo celular e leia o código QR com o celular. O celular ganha botões grandes de Próximo e Voltar, suas notas e o tempo restante, enquanto o notebook mostra os slides.", fr: "Oui. Dans Répéter et présenter, appuyez sur Télécommande téléphone et scannez le code QR avec votre téléphone. Le téléphone affiche de grands boutons Suivant et Retour, vos notes et le temps restant, pendant que l’ordinateur montre les diapositives." },
   "✕": { es: "✕", ar: "✕", zh: "✕", sw: "✕", sv: "✕", de: "✕", pt: "✕", fr: "✕" }
 });
+/* Round 2: send to other tools, polls, moving work. */
+I18N.phrases({
+ "📊 Poll the audience": {
+  "es": "📊 Encuesta al público",
+  "ar": "📊 استطلاع رأي الجمهور",
+  "zh": "📊 观众投票",
+  "sw": "📊 Kura ya hadhira",
+  "sv": "📊 Fråga publiken",
+  "de": "📊 Publikum abstimmen lassen",
+  "pt": "📊 Enquete com o público",
+  "fr": "📊 Sondage du public"
+ },
+ "Poll questions — the first line is the question, the next lines are the answers. Leave an empty line between questions.": {
+  "es": "Preguntas de la encuesta: la primera línea es la pregunta y las siguientes son las respuestas. Deja una línea vacía entre preguntas.",
+  "ar": "أسئلة الاستطلاع — السطر الأول هو السؤال والأسطر التالية هي الإجابات. اترك سطرًا فارغًا بين الأسئلة.",
+  "zh": "投票问题：第一行是问题，后面几行是答案。问题之间空一行。",
+  "sw": "Maswali ya kura — mstari wa kwanza ni swali, inayofuata ni majibu. Acha mstari mtupu kati ya maswali.",
+  "sv": "Frågor — första raden är frågan, raderna under är svaren. Lämna en tom rad mellan frågorna.",
+  "de": "Umfragefragen — die erste Zeile ist die Frage, die nächsten sind die Antworten. Lass zwischen Fragen eine Leerzeile.",
+  "pt": "Perguntas da enquete — a primeira linha é a pergunta, as seguintes são as respostas. Deixe uma linha vazia entre as perguntas.",
+  "fr": "Questions du sondage — la première ligne est la question, les suivantes sont les réponses. Laissez une ligne vide entre les questions."
+ },
+ "People answer on their phones by scanning the code; the big screen shows how many chose each answer. Answers are anonymous.": {
+  "es": "La gente responde en su teléfono escaneando el código; la pantalla grande muestra cuántos eligieron cada respuesta. Las respuestas son anónimas.",
+  "ar": "يجيب الناس على هواتفهم بمسح الرمز، وتعرض الشاشة الكبيرة عدد من اختار كل إجابة. الإجابات مجهولة.",
+  "zh": "观众扫码用手机作答，大屏幕显示每个答案的人数。回答是匿名的。",
+  "sw": "Watu wanajibu kwenye simu kwa kuchanganua msimbo; skrini kubwa inaonyesha wangapi walichagua kila jibu. Majibu hayana majina.",
+  "sv": "Publiken svarar i mobilen genom att skanna koden; storbilden visar hur många som valde varje svar. Svaren är anonyma.",
+  "de": "Alle antworten am Handy, indem sie den Code scannen; der große Bildschirm zeigt, wie viele jede Antwort gewählt haben. Die Antworten sind anonym.",
+  "pt": "As pessoas respondem no celular escaneando o código; a tela grande mostra quantos escolheram cada resposta. As respostas são anônimas.",
+  "fr": "Chacun répond sur son téléphone en scannant le code ; le grand écran montre combien ont choisi chaque réponse. Les réponses sont anonymes."
+ },
+ "▶ Start the poll": {
+  "es": "▶ Empezar la encuesta",
+  "ar": "▶ ابدأ الاستطلاع",
+  "zh": "▶ 开始投票",
+  "sw": "▶ Anza kura",
+  "sv": "▶ Starta omröstningen",
+  "de": "▶ Umfrage starten",
+  "pt": "▶ Começar a enquete",
+  "fr": "▶ Lancer le sondage"
+ }
+});

@@ -205,7 +205,7 @@ details.ill .b{padding:0 12px 10px;font-size:13.5px;line-height:1.5}.b p{margin:
       <label><input type="checkbox" value="digest" checked> Eating &amp; drinking</label>
       <label><input type="checkbox" value="fast" checked> Fasting</label>
     </div>
-    <div class="actions"><button class="primary" id="makeQuiz" data-primary>Generate quiz</button><button class="secondary" id="printQuiz">⬇ Printable quiz + answers</button></div>
+    <div class="actions"><button class="primary" id="makeQuiz" data-primary>Generate quiz</button><button class="secondary" id="printQuiz">⬇ Printable quiz + answers</button><button class="secondary" id="classQuiz" type="button">🎓 Play as a class game</button></div>
     <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">🤖 AI quiz on any body topic</summary>
       <p class="muted">Type any topic (e.g. “the heart for 10-year-olds”, “vitamins”, “the immune system”). The AI writes the questions; check anything surprising against a trusted health source.</p>
       <div class="grid"><div class="field"><label for="aiTopic">Topic</label><input id="aiTopic" placeholder="e.g. How vaccines work"></div><div class="field"><label for="aiLevel">Level</label><select id="aiLevel"><option>beginner</option><option selected>intermediate</option><option>advanced</option></select></div></div>
@@ -695,7 +695,8 @@ function finish(){clearInterval(timer);$('quizArea').classList.add('hidden');$('
   $('doneSub').innerHTML=(challenge?'<b>'+points+' points</b> · best streak '+bestStreak+' · ':'')+(newBest?'🎉 New personal best!':'Personal best: '+(challenge?best.points+' points':best.pct+'%'));
   $('review').innerHTML=quiz.map(q=>'<li class="'+(q.ok?'good':'bad')+'">'+(q.ok?'✓ ':'✗ ')+esc(q.q)+'<br><small>Answer: '+esc(q.a)+(q.ok?'':' · you chose: '+esc(q.given==null?'(no answer)':q.given))+'</small></li>').join('');
   $('retryWrong').classList.toggle('hidden',!missed.length);showBest();$('quizDone').scrollIntoView({behavior:'smooth',block:'nearest'})}
-$('makeQuiz').onclick=()=>start(generate());$('newQuiz').onclick=()=>{if(lastCustom)start(lastCustom());else start(generate())};
+$('makeQuiz').onclick=()=>start(generate());
+$('classQuiz').onclick=()=>{const qs=generate();if(qs&&window.MigaClassGame)MigaClassGame(qs,{title:'Body quiz'})};$('newQuiz').onclick=()=>{if(lastCustom)start(lastCustom());else start(generate())};
 $('retryWrong').onclick=()=>start(missed.map(q=>Object.assign({},q,{ok:undefined,given:undefined,opts:shuffle(q.opts.slice())})),{keep:true});
 function showBest(){const b=store.get('bodyBest',null);$('bestLine').textContent=b?'Your best: '+b.points+' points in challenge mode · '+b.pct+'% accuracy':''}
 showBest();

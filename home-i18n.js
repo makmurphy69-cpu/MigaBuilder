@@ -1304,3 +1304,25 @@ window.HOME_I18N = {
     Object.keys(add[k]).forEach(function (l) { if (T[l]) T[l][k] = add[k][l]; });
   });
 })(window.HOME_I18N);
+/* Today's challenge (daily-challenge.js). */
+(function (T) {
+  var add = {
+    dcTitle: { en: 'Today’s challenge', es: 'El reto de hoy', ar: 'تحدي اليوم', zh: '今日挑战', sw: 'Changamoto ya leo', sv: 'Dagens utmaning', de: 'Die Herausforderung des Tages', pt: 'O desafio de hoje', fr: 'Le défi du jour' },
+    dcStreak: { en: '{s} days in a row', es: '{s} días seguidos', ar: '{s} أيام متتالية', zh: '连续 {s} 天', sw: 'Siku {s} mfululizo', sv: '{s} dagar i rad', de: '{s} Tage am Stück', pt: '{s} dias seguidos', fr: '{s} jours d’affilée' },
+    dcStart: { en: 'Answer one to start a streak', es: 'Responde uno para empezar una racha', ar: 'أجب عن واحد لتبدأ سلسلة', zh: '答一题开始连续纪录', sw: 'Jibu moja kuanza mfululizo', sv: 'Svara på en för att börja en svit', de: 'Beantworte eine, um eine Serie zu starten', pt: 'Responda um para começar uma sequência', fr: 'Répondez à un défi pour lancer une série' },
+    dcNumber: { en: 'Number puzzle', es: 'Acertijo numérico', ar: 'لغز الأرقام', zh: '数字谜题', sw: 'Fumbo la namba', sv: 'Talgåta', de: 'Zahlenrätsel', pt: 'Enigma numérico', fr: 'Énigme de nombres' },
+    dcRight: { en: 'Right!', es: '¡Correcto!', ar: 'صحيح!', zh: '答对了！', sw: 'Sahihi!', sv: 'Rätt!', de: 'Richtig!', pt: 'Certo!', fr: 'Bravo !' },
+    dcAnswer: { en: 'Answer:', es: 'Respuesta:', ar: 'الإجابة:', zh: '答案：', sw: 'Jibu:', sv: 'Svar:', de: 'Lösung:', pt: 'Resposta:', fr: 'Réponse :' },
+    dcYourAnswer: { en: 'Your answer', es: 'Tu respuesta', ar: 'إجابتك', zh: '你的答案', sw: 'Jibu lako', sv: 'Ditt svar', de: 'Deine Antwort', pt: 'Sua resposta', fr: 'Votre réponse' },
+    dcCheck: { en: 'Check', es: 'Comprobar', ar: 'تحقق', zh: '检查', sw: 'Kagua', sv: 'Kolla', de: 'Prüfen', pt: 'Verificar', fr: 'Vérifier' },
+    dcCapital: { en: 'Which country has this capital?', es: '¿De qué país es esta capital?', ar: 'أي دولة عاصمتها هذه المدينة؟', zh: '这是哪个国家的首都？', sw: 'Huu ni mji mkuu wa nchi gani?', sv: 'Vilket land har den här huvudstaden?', de: 'Welches Land hat diese Hauptstadt?', pt: 'De que país é esta capital?', fr: 'Quel pays a cette capitale ?' },
+    dcChess: { en: 'Chess puzzle', es: 'Problema de ajedrez', ar: 'لغز شطرنج', zh: '国际象棋谜题', sw: 'Fumbo la sataranji', sv: 'Schackproblem', de: 'Schachaufgabe', pt: 'Problema de xadrez', fr: 'Problème d’échecs' },
+    dcChessText: { en: 'Find the checkmate in one move.', es: 'Encuentra el jaque mate en una jugada.', ar: 'جد كش مات في نقلة واحدة.', zh: '一步将死对方。', sw: 'Tafuta kumaliza mchezo kwa hatua moja.', sv: 'Hitta schack matt i ett drag.', de: 'Finde das Matt in einem Zug.', pt: 'Encontre o xeque-mate em um lance.', fr: 'Trouvez le mat en un coup.' },
+    dcSolve: { en: 'Solve it', es: 'Resolver', ar: 'حلّه', zh: '去解题', sw: 'Litatue', sv: 'Lös den', de: 'Lösen', pt: 'Resolver', fr: 'Le résoudre' },
+    dcWord: { en: 'English word of the day', es: 'Palabra inglesa del día', ar: 'كلمة إنجليزية اليوم', zh: '每日英语单词', sw: 'Neno la Kiingereza la leo', sv: 'Dagens engelska ord', de: 'Englisches Wort des Tages', pt: 'Palavra em inglês do dia', fr: 'Le mot anglais du jour' },
+    dcLook: { en: 'Look it up', es: 'Buscarla', ar: 'ابحث عنها', zh: '查一查', sw: 'Litafute', sv: 'Slå upp det', de: 'Nachschlagen', pt: 'Consultar', fr: 'Le chercher' }
+  };
+  Object.keys(add).forEach(function (k) {
+    Object.keys(add[k]).forEach(function (l) { if (T[l]) T[l][k] = add[k][l]; });
+  });
+})(window.HOME_I18N);

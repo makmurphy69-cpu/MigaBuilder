@@ -270,3 +270,16 @@ I18N.phrases({
   "fr": "Il est conçu pour le texte imprimé. Une écriture soignée fonctionne parfois, mais vérifiez bien le résultat."
  }
 });
+/* Round 2: send to other tools, polls, moving work. */
+I18N.phrases({
+ "Use the text in:": {
+  "es": "Usar el texto en:",
+  "ar": "استخدم النص في:",
+  "zh": "在以下工具中使用文字：",
+  "sw": "Tumia maandishi katika:",
+  "sv": "Använd texten i:",
+  "de": "Text verwenden in:",
+  "pt": "Usar o texto em:",
+  "fr": "Utiliser le texte dans :"
+ }
+});

@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <script src="i18n.js"></script>
-<script src="i18n/palette-forge.js"></script>
+<script src="i18n/palette-forge.js"></script><script src="miga-send.js"></script>
 
 <style>
   :root {
@@ -178,6 +178,8 @@
     <div class="btn-row" style="margin-top:14px;">
       <button type="button" class="draft-btn secondary" id="copyHexBtn" data-i18n="copyHexLabel">Copy hex codes</button>
       <button type="button" class="draft-btn secondary" id="copyCssBtn" data-i18n="copyCssLabel">Copy as CSS</button>
+      <button type="button" class="draft-btn secondary" id="toLogo">🏷 Use in Logo Forge</button>
+      <button type="button" class="draft-btn secondary" id="toSite">🌐 Use in Website Builder</button>
     </div>
     <div class="status-box" id="statusBox"></div>
     <pre class="copy-box" id="cssPreview" style="display:none;"></pre>
@@ -387,6 +389,20 @@
     renderPalette(buildPalette(baseColor.value, harmonyType.value));
   }
   window.PaletteForge = { render: renderPalette, colors: function () { return currentPalette.slice(); } };
+  /* Send the palette to Logo Forge or Website Builder; it also becomes the brand kit used by Slide Forge and Image Studio. */
+  function sendPalette(tool) {
+    const cols = currentPalette.slice(); if (!cols.length) return;
+    const lum = h => { const n = parseInt(h.slice(1), 16); return 0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255); };
+    const sat = h => { const n = parseInt(h.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return Math.max(r, g, b) - Math.min(r, g, b); };
+    const byDark = cols.slice().sort((a, b) => lum(a) - lum(b));
+    const primary = byDark.find(h => lum(h) < 150) || byDark[0];
+    const accent = cols.filter(h => h !== primary).sort((a, b) => sat(b) - sat(a))[0] || primary;
+    try { const old = JSON.parse(localStorage.getItem('miga-brand-kit-v1') || '{}') || {}; localStorage.setItem('miga-brand-kit-v1', JSON.stringify(Object.assign(old, { primary, accent, body: lum(byDark[0]) < 60 ? byDark[0] : '#16202b', configured: true }))); } catch (e) { /* storage blocked */ }
+    MigaSend.to(tool, 'palette', { colors: cols, primary, accent });
+  }
+  document.getElementById('toLogo').onclick = function () { sendPalette('logo-forge'); };
+  document.getElementById('toSite').onclick = function () { sendPalette('website-builder'); };
+
 
   document.getElementById('generateBtn').addEventListener('click', generate);
   document.getElementById('randomBtn').addEventListener('click', function () {

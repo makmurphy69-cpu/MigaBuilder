@@ -101,3 +101,36 @@ I18N.phrases({
 I18N.phrases({
   "Mind Map · part of MigaBuilder · your maps stay in your browser": { es: "Mind Map · parte de MigaBuilder · tus mapas se quedan en tu navegador", ar: "Mind Map · جزء من MigaBuilder · تبقى خرائطك في متصفحك", zh: "Mind Map · MigaBuilder 的一部分 · 你的导图只保存在你的浏览器中", sw: "Mind Map · sehemu ya MigaBuilder · ramani zako zinabaki kwenye kivinjari chako", sv: "Mind Map · en del av MigaBuilder · dina kartor stannar i din webbläsare", de: "Mind Map · Teil von MigaBuilder · deine Maps bleiben in deinem Browser", pt: "Mind Map · parte do MigaBuilder · seus mapas ficam no seu navegador", fr: "Mind Map · fait partie de MigaBuilder · vos cartes restent dans votre navigateur" }
 });
+/* Round 2: send to other tools, polls, moving work. */
+I18N.phrases({
+ "📊 Make slides": {
+  "es": "📊 Hacer diapositivas",
+  "ar": "📊 إنشاء شرائح",
+  "zh": "📊 生成幻灯片",
+  "sw": "📊 Tengeneza slaidi",
+  "sv": "📊 Gör bilder",
+  "de": "📊 Folien erstellen",
+  "pt": "📊 Criar slides",
+  "fr": "📊 Créer des diapositives"
+ },
+ "Each branch becomes a slide in Slide Forge": {
+  "es": "Cada rama se convierte en una diapositiva en Slide Forge",
+  "ar": "يصبح كل فرع شريحة في Slide Forge",
+  "zh": "每个分支会成为 Slide Forge 中的一张幻灯片",
+  "sw": "Kila tawi linakuwa slaidi katika Slide Forge",
+  "sv": "Varje gren blir en bild i Slide Forge",
+  "de": "Jeder Zweig wird zu einer Folie in Slide Forge",
+  "pt": "Cada ramo vira um slide no Slide Forge",
+  "fr": "Chaque branche devient une diapositive dans Slide Forge"
+ },
+ "Add some branches first: each branch becomes a slide.": {
+  "es": "Añade primero algunas ramas: cada rama se convierte en una diapositiva.",
+  "ar": "أضف بعض الفروع أولًا: يصبح كل فرع شريحة.",
+  "zh": "请先添加一些分支：每个分支会成为一张幻灯片。",
+  "sw": "Ongeza matawi kwanza: kila tawi linakuwa slaidi.",
+  "sv": "Lägg till några grenar först: varje gren blir en bild.",
+  "de": "Füge zuerst Zweige hinzu: Jeder Zweig wird zu einer Folie.",
+  "pt": "Adicione alguns ramos primeiro: cada ramo vira um slide.",
+  "fr": "Ajoutez d’abord des branches : chacune devient une diapositive."
+ }
+});
