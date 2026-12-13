@@ -1386,6 +1386,25 @@ test('meet-forge: breakout rooms open with topics, share everyone out and the ti
   expect(main === 3 && !(await page.evaluate(() => window.MeetBreakout.running)), 'everyone should be back in the main room: ' + main);
 }, { setup: ctx => ctx.route(/meet\.jit\.si\/external_api/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.JitsiMeetExternalAPI=function(){const me=this;const F=window.fakeJitsi={listeners:{},cmds:[],rooms:{main:{id:"main",jid:"main@x",name:"Main",isMainRoom:true,participants:{a:{displayName:"Ana"},b:{displayName:"Ben"},c:{displayName:"Cy"}}}}};let k=0;me.addListener=(n,f)=>{F.listeners[n]=f};me.getParticipantsInfo=()=>[];me.listBreakoutRooms=()=>Promise.resolve(F.rooms);me.executeCommand=(c,a)=>{F.cmds.push([c,a]);if(c==="addBreakoutRoom"){k++;F.rooms["r"+k]={id:"r"+k,jid:"r"+k+"@x",name:a,isMainRoom:false,participants:{}}}if(c==="autoAssignToBreakoutRooms"){const ps=Object.entries(F.rooms.main.participants);F.rooms.main.participants={};const rs=Object.values(F.rooms).filter(r=>!r.isMainRoom);ps.forEach(([id,p],i)=>{rs[i%rs.length].participants[id]=p})}if(c==="closeBreakoutRoom"){const r=F.rooms[a];Object.assign(F.rooms.main.participants,r.participants);r.participants={}}if(c==="removeBreakoutRoom"){for(const key in F.rooms)if(F.rooms[key].jid===a)delete F.rooms[key]}};me.dispose=()=>{}}' })) });
 
+test('calendar-forge: shift hours per week and month, and find-a-time answers with times come back as links', 'calendar-forge.html', async (page, ctx) => {
+  await page.evaluate(() => { document.getElementById('shHoursBox').open = true; });
+  await page.selectOption('#shPreset', { index: 0 }); await page.fill('#shStart', '2027-01-04'); await page.fill('#shWeeks', '8');
+  const sum = await page.textContent('#shHoursSum');
+  expect(/^224 hours in 28 shifts/.test(sum) && /28 hours a week/.test(sum) && /128/.test(await page.textContent('#shHours')), 'hours: ' + sum);
+  await page.click('.pl-tab[data-pl=find]'); await page.fill('#fdFrom', '2027-01-11'); await page.fill('#fdTo', '2027-01-13'); await page.fill('#fdTimes', '18:00, 9.30'); await page.click('#fdLink');
+  const link = await page.inputValue('#fdUrl');
+  const answer = async (name, picks) => { const q = await ctx.newPage(); await q.goto(link); const bx = await q.$$('#fdBoxes input');
+    expect(bx.length === 6, 'should be 3 days x 2 times, got ' + bx.length); await q.fill('#fdName', name); for (const i of picks) await bx[i].check(); await q.click('#fdSend'); const v = await q.inputValue('#fdMine'); await q.close(); return v; };
+  const a1 = await answer('Ana', [3, 5]), a2 = await answer('Bo', [3]);
+  expect(/\?findans=/.test(a1), 'the answer is not a link: ' + a1);
+  await page.goto(a1); await page.goto(a2); await page.waitForTimeout(300);
+  const res = await page.textContent('#fdResult');
+  expect(/Bo’s answer was added/.test(res) && /2 answers/.test(res) && /Best time: .*12.* 18:00 — 2 of 2/.test(res), 'result: ' + res);
+  await page.click('#fdAddBest');
+  const ev = await page.evaluate(() => window.CalendarForge.state.events.slice(-1)[0]);
+  expect(ev.date === '2027-01-12' && ev.time === '18:00' && !ev.allDay, 'event: ' + JSON.stringify(ev));
+});
+
 test('calendar-forge: quick add, repeats, .ics export and import, CSV, print, share link and device sync', 'calendar-forge.html', async (page, ctx) => {
   await page.evaluate(() => window.CalendarForge.go('2026-12-12'));
   for (const q of ['Dentist 2026-12-15 14:30', 'Football every Saturday 10am', 'Anna birthday 3 January']) { await page.fill('#quick', q); await page.press('#quick', 'Enter'); }
@@ -2199,6 +2218,20 @@ test('paint-forge: the whole canvas can be painted on a laptop-sized screen, and
   expect(painted > 100, 'the stroke near the left edge is missing from the export (' + painted + ' pixels)');
 });
 
+test('paint-forge: pixel art in bead colours downloads as a bead pattern PDF with a shopping list', 'paint-forge.html', async (page) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.check('#pixMode'); await page.click('[data-bead="#c8202f"]');
+  const c = page.locator('#viewCanvas'); await c.scrollIntoViewIfNeeded(); const bb = await c.boundingBox();
+  await page.mouse.move(bb.x + 60, bb.y + 60); await page.mouse.down(); await page.mouse.move(bb.x + 300, bb.y + 70, { steps: 20 }); await page.mouse.up();
+  await page.click('[data-bead="#233a8b"]');
+  await page.mouse.move(bb.x + 60, bb.y + 150); await page.mouse.down(); await page.mouse.move(bb.x + 200, bb.y + 160, { steps: 20 }); await page.mouse.up();
+  const pdf = await downloadOf(page, () => page.click('#beadPdf'));
+  expect(pdf.name === 'bead-pattern.pdf' && ascii(pdf.buf, 0, '%PDF'), 'not a PDF: ' + pdf.name);
+  const text = (await pdfPageTexts(page, pdf.buf)).join(' ');
+  expect(/Bead pattern/.test(text) && /Red\s+x \d+/.test(text) && /Dark blue\s+x \d+/.test(text) && /in 2 colours/.test(text), 'the PDF text: ' + text.slice(0, 300));
+  expect(/beads in 2 colours on 1 pegboard/.test(await page.textContent('#beadNote')), 'note: ' + await page.textContent('#beadNote'));
+});
+
 test('small fixes: Name Forge splits keywords, Contract Forge keeps one number, Merge and Video Forge keep the file order', 'name-forge.html', async (page) => {
   await page.fill('#keywordInput', 'bakery, cardamom, fresh');
   await page.click('#generateBtn');
@@ -2273,6 +2306,16 @@ test('qr-forge: a list of links downloads as an A4 PDF sheet of labelled codes',
   expect(/14 codes on 2 pages/.test(await page.textContent('#bulkNote')), 'note: ' + await page.textContent('#bulkNote'));
 });
 
+test('qr-forge: price tags with name and price print on an Avery L7160 label sheet', 'qr-forge.html', async (page) => {
+  await page.fill('#bulkList', Array.from({ length: 22 }, (_, i) => 'Blue mug ' + (i + 1) + ' | ' + (i + 10) + '.50 € | https://example.com/p' + (i + 1)).join('\n'));
+  await page.selectOption('#bulkGrid', 'L7160');
+  const pdf = await downloadOf(page, () => page.click('#bulkPdf'));
+  expect(pdf.name === 'qr-codes-sheet.pdf' && ascii(pdf.buf, 0, '%PDF'), 'not a PDF: ' + pdf.name);
+  expect((pdf.buf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length === 2, '22 labels at 21 per sheet should make 2 pages');
+  expect(/\/MediaBox\s*\[0 0 595\.2/.test(pdf.buf.toString('latin1')), 'the page is not A4');
+  expect(/22 labels on 2 sheets/.test(await page.textContent('#bulkNote')), 'note: ' + await page.textContent('#bulkNote'));
+});
+
 test('model-forge: the key ring maker downloads a printable STL with raised letters', 'model-forge.html', async (page) => {
   await page.fill('#tagText', 'SAM');
   const stl = await downloadOf(page, () => page.click('#tagStl'));
@@ -2281,6 +2324,20 @@ test('model-forge: the key ring maker downloads a printable STL with raised lett
   expect(stl.buf.length === 84 + tris * 50 && tris > 500, 'binary STL has ' + tris + ' triangles, ' + stl.buf.length + ' bytes');
   let zmax = 0; for (let i = 0; i < tris; i++) for (let v = 0; v < 3; v++) zmax = Math.max(zmax, stl.buf.readFloatLE(84 + i * 50 + 12 + v * 12 + 8));
   expect(Math.abs(zmax - 3.2) < 0.01, 'letters should top out at 2 + 1.2 mm, got ' + zmax);
+});
+
+test('model-forge: a class list of names becomes one STL plate of tags that fits the print bed', 'model-forge.html', async (page) => {
+  await page.evaluate(() => { document.getElementById('tagClassBox').open = true; });
+  await page.selectOption('#tagKind', 'tag');
+  await page.fill('#tagNames', 'MAYA\nLEO\nSAM\nNOOR\nALEXANDRA\nBEN\nZOE\nKAI');
+  const stl = await downloadOf(page, () => page.click('#tagClassStl'));
+  const tris = stl.buf.readUInt32LE(80);
+  expect(stl.name === 'class-tags.stl' && stl.buf.length === 84 + tris * 50 && tris > 3000, stl.name + ': ' + tris + ' triangles');
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < tris; i++) for (let v = 0; v < 3; v++) { const o = 84 + i * 50 + 12 + v * 12, x = stl.buf.readFloatLE(o), y = stl.buf.readFloatLE(o + 4); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  expect(x0 >= 3.9 && x1 <= 216.1 && y0 >= 3.9 && y1 <= 216.1 && y1 - y0 > 30, 'the plate should sit inside a 220 mm bed with several rows: x ' + x0.toFixed(1) + '–' + x1.toFixed(1) + ', y ' + y0.toFixed(1) + '–' + y1.toFixed(1));
+  expect(/8 name tags on 1 print bed/.test(await page.textContent('#tagClassNote')), 'note: ' + await page.textContent('#tagClassNote'));
+  expect(await page.inputValue('#tagText') === 'MAYA', 'the single name field should be left as it was');
 });
 
 test('image-studio: the privacy tab finds the GPS location and downloads a clean JPG without it', 'image-studio.html', async (page) => {
@@ -2293,6 +2350,17 @@ test('image-studio: the privacy tab finds the GPS location and downloads a clean
   expect(!jpg.buf.includes(Buffer.from('Exif')), 'the clean copy still has EXIF data');
 });
 
+test('image-studio: several photos are cleaned at once into one ZIP with no hidden data', 'image-studio.html', async (page) => {
+  await page.click('.tab[data-mode=privacy]');
+  await page.setInputFiles('#images', [path.join(FIX, 'gps-photo.jpg'), path.join(FIX, 'small-photo.png'), path.join(FIX, 'passport-portrait.png')]);
+  const z = await downloadOf(page, () => page.click('#cleanZip'));
+  expect(z.name === 'clean-photos.zip', 'file name ' + z.name);
+  const files = await page.evaluate(async b64 => { const zip = await JSZip.loadAsync(b64, { base64: true }); const o = {}; for (const n of Object.keys(zip.files)) { const u = await zip.file(n).async('uint8array'); o[n] = [u[0], u[1], new TextDecoder('latin1').decode(u.slice(0, 4000)).includes('Exif')]; } return o; }, z.buf.toString('base64'));
+  expect(Object.keys(files).sort().join(',') === 'gps-photo-clean.jpg,passport-portrait-clean.jpg,small-photo-clean.jpg', 'files: ' + Object.keys(files).join(','));
+  expect(Object.values(files).every(f => f[0] === 0xff && f[1] === 0xd8 && !f[2]), 'every file should be a JPG without EXIF: ' + JSON.stringify(files));
+  expect(/3 clean photos in the ZIP/.test(await page.textContent('#batchNote')), 'note: ' + await page.textContent('#batchNote'));
+});
+
 test('redact-forge: an email in a PDF is burnt into a picture page and a Word file has it replaced', 'redact-forge.html', async (page) => {
   const pdf = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-letter.pdf')), 60000);
   expect(pdf.name === 'redact-letter.redacted.pdf' && pdf.buf.slice(0, 4).toString() === '%PDF', 'not a PDF: ' + pdf.name);
@@ -2303,6 +2371,22 @@ test('redact-forge: an email in a PDF is burnt into a picture page and a Word fi
   expect(docx.name === 'redact-letter.redacted.docx' && docx.buf[0] === 0x50 && docx.buf[1] === 0x4b, 'not a docx: ' + docx.name);
   const xml = await page.evaluate(async b64 => { const z = await JSZip.loadAsync(b64, { base64: true }); return z.file('word/document.xml').async('string'); }, docx.buf.toString('base64'));
   expect(!/anna\.|berg@example/.test(xml) && xml.includes('[EMAIL_1]'), 'the Word file still has the email: ' + xml.slice(0, 300));
+});
+
+test('redact-forge: Word tracked changes are accepted and comments removed, and a scanned PDF is read and blacked out', 'redact-forge.html', async (page) => {
+  const docx = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-tracked.docx')), 60000);
+  const parts = await page.evaluate(async b64 => { const z = await JSZip.loadAsync(b64, { base64: true }); return [await z.file('word/document.xml').async('string'), await z.file('word/comments.xml').async('string')]; }, docx.buf.toString('base64'));
+  expect(!/3 900|delText|w:del\b|w:ins\b|commentReference|commentRange/.test(parts[0]) && /4 500 EUR/.test(parts[0]) && /Delivery in March/.test(parts[0]), 'document.xml: ' + parts[0]);
+  expect(!/lower|Kim Ross/.test(parts[1]), 'comments.xml still has the comment: ' + parts[1]);
+  expect(/2 tracked changes accepted/.test(await page.textContent('#docNote')) && /1 comment removed/.test(await page.textContent('#docNote')), 'note: ' + await page.textContent('#docNote'));
+  const pdf = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-scan.pdf')), 180000);
+  expect(pdf.name === 'redact-scan.redacted.pdf' && ascii(pdf.buf, 0, '%PDF'), 'not a PDF: ' + pdf.name);
+  const note = await page.textContent('#docNote'), found = await page.textContent('#docFound');
+  expect(/1 item hidden on 1 page \(1 scanned/.test(note) && /jonas\.lind@example\.com/.test(found), 'note: ' + note + ' / ' + found);
+  // the black box covers the address: the line with the address is mostly dark in the middle
+  const dark = await page.evaluate(async b64 => { const doc = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)) }).promise, pg = await doc.getPage(1), vp = pg.getViewport({ scale: 1 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    const k = vp.width / 1240, d = c.getContext('2d').getImageData(Math.round(560 * k), Math.round(272 * k), Math.round(300 * k), 4).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 60) n++; return n / (d.length / 4); }, pdf.buf.toString('base64'));
+  expect(dark > 0.9, 'the email in the scan is not covered (' + Math.round(dark * 100) + '% dark)');
 });
 
 test('regex-forge: many example lines are checked as pass or fail and download as CSV', 'regex-forge.html', async (page) => {
@@ -2322,6 +2406,18 @@ test('meet-forge: the attendance list records joins and leaves and downloads as 
   const lines = csv.buf.toString('utf8').replace(/^﻿/, '').split('\r\n');
   expect(/^attendance-/.test(csv.name) && lines[0] === 'name,date,joined,left,minutes' && lines.length === 3, 'csv: ' + lines.join(' | '));
   expect(/^"Ali",\d{4}-\d\d-\d\d,[^,]+,[^,]+,/.test(lines[2]) && /^"Teacher",[^,]+,[^,]+,,/.test(lines[1]), 'rows: ' + lines.join(' | '));
+});
+
+test('meet-forge: a class list shows who never joined and they are in the attendance CSV', 'meet-forge.html', async (page) => {
+  await page.evaluate(() => { const ls = {}; window.dispatchEvent(new CustomEvent('meetforge:api', { detail: { addListener: (k, f) => { ls[k] = f; } } }));
+    ls.videoConferenceJoined({ id: 'me', displayName: 'Teacher' }); ls.participantJoined({ id: 'a', displayName: 'ali' }); ls.participantJoined({ id: 'b', displayName: 'Bea Lund' }); });
+  await page.evaluate(() => { document.getElementById('attBtn').click(); document.getElementById('attClassBox').open = true; });
+  await page.evaluate(() => { const t = document.getElementById('attClass'); t.value = 'Ali Hassan\nBea Lund\nChris Ode\nDana Park'; t.dispatchEvent(new Event('input')); });
+  const txt = await page.textContent('#attMissing');
+  expect(/2 of 4 on the list joined/.test(txt) && /Chris Ode/.test(txt) && /Dana Park/.test(txt) && !/Bea Lund/.test(txt), 'missing list: ' + txt);
+  const csv = await downloadOf(page, () => page.evaluate(() => document.getElementById('attCsv').click()));
+  const body = csv.buf.toString('utf8');
+  expect(/"Chris Ode",[^,]+,never joined/.test(body) && /"Dana Park",[^,]+,never joined/.test(body), 'csv: ' + body);
 });
 
 test('visit-forge: the example summary downloads as a PDF with the reason and the top questions', 'visit-forge.html', async (page) => {
@@ -2408,6 +2504,17 @@ test('typing-test: a timed test scores net WPM, the job tests score KPH and accu
   const rep = await downloadOf(page, () => page.click('#dlReport'));
   const txt = rep.buf.toString('utf8');
   expect(rep.name === 'typing-results.txt' && /Typing test: 38 net WPM/.test(txt) && /10-key: [\d,]+ KPH/.test(txt) && /Proofreading: 100%/.test(txt), 'results report is wrong: ' + txt.slice(0, 300));
+});
+
+test('passport-photo: light glare over the eyes is flagged, a plain face is not', 'passport-photo.html', async (page) => {
+  const checks = async (file) => { await page.setInputFiles('#file', path.join(FIX, file));
+    await page.waitForFunction(() => window.__passport.face && window.__passport.face.ears, null, { timeout: 60000 }); await page.waitForTimeout(500);
+    return (await page.evaluate(() => window.__passport.checks)).map(c => c.join(' ')); };
+  const plain = await checks('passport-portrait.png');
+  expect(plain.some(c => /^ok Mouth closed/.test(c)) && !plain.some(c => /glare/.test(c)) && !plain.some(c => /Eyes look/.test(c)), 'plain face: ' + plain.join(' | '));
+  await page.evaluate(() => { window.__passport.face.ears = null; });
+  const glare = await checks('passport-glare.png');
+  expect(glare.some(c => /^warn Bright glare over the eyes/.test(c)), 'glare not found: ' + glare.join(' | '));
 });
 
 test('passport-photo: a head placed by hand is sized to the US rules, and the 4×6 sheet, photo and digital file download at 300 dpi', 'passport-photo.html', async (page) => {

@@ -318,12 +318,13 @@
   </div>
   <div class="panel" id="bulkPanel">
     <div class="section-title">📄 Many codes on one sheet</div>
-    <p class="hint" style="margin-top:0">For price tags, classroom stations, name badges or table numbers: one code per line. Put a label first and a | before the link to print a name under each code.</p>
+    <p class="hint" style="margin-top:0">For price tags, classroom stations, name badges or table numbers: one code per line. Put a label first and a | before the link to print a name under each code. For price tags write <b>name | price | link</b>.</p>
     <div class="field"><label for="bulkList">Your list</label>
-      <textarea id="bulkList" rows="6" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line,#ccc)" placeholder="Table 1 | https://myshop.com/menu?t=1
+      <textarea id="bulkList" rows="6" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line,#ccc)" placeholder="Blue mug | 12.50 € | https://myshop.com/mug
+Table 1 | https://myshop.com/menu?t=1
 Table 2 | https://myshop.com/menu?t=2
 https://migabuilder.com"></textarea></div>
-    <div class="field row-2"><div><label for="bulkGrid">Codes per A4 page</label><select id="bulkGrid"><option value="2x3">6 — big</option><option value="3x4" selected>12 — medium</option><option value="4x6">24 — small</option><option value="5x8">40 — stickers</option></select></div>
+    <div class="field row-2"><div><label for="bulkGrid">Paper or label sheet</label><select id="bulkGrid"><optgroup label="Plain A4 paper"><option value="2x3">6 — big</option><option value="3x4" selected>12 — medium</option><option value="4x6">24 — small</option><option value="5x8">40 — stickers</option></optgroup><optgroup label="Sticker label sheets"><option value="L7160">Avery L7160 / J8160 — 21 per A4 (63.5×38.1 mm)</option><option value="L7163">Avery L7163 / J8163 — 14 per A4 (99.1×38.1 mm)</option><option value="L7651">Avery L7651 / J8651 — 65 per A4 (38.1×21.2 mm)</option><option value="5160">Avery 5160 — 30 per US Letter (2⅝×1 in)</option><option value="5163">Avery 5163 — 10 per US Letter (4×2 in)</option></optgroup></select></div>
       <div><label for="bulkCut">Cut lines</label><select id="bulkCut"><option value="1" selected>Show dashed cut lines</option><option value="0">No lines</option></select></div></div>
     <div class="dl-row"><button type="button" class="draft-btn" id="bulkPdf">⬇ Download PDF sheet</button></div>
     <p class="hint" id="bulkNote" aria-live="polite">The code colours from above are used. Print at 100 % size.</p>
@@ -1211,23 +1212,40 @@ https://migabuilder.com"></textarea></div>
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
-  function parse(t){return String(t||'').split(/\r?\n/).map(function(l){l=l.trim();if(!l)return null;var i=l.indexOf('|');return i>=0?{label:l.slice(0,i).trim(),text:l.slice(i+1).trim()}:{label:'',text:l}}).filter(function(x){return x&&x.text})}
+  function parse(t){return String(t||'').split(/\r?\n/).map(function(l){l=l.trim();if(!l)return null;var p=l.split('|').map(function(x){return x.trim()});
+    return p.length>=3?{label:p[0],price:p[1],text:p.slice(2).join('|')}:p.length===2?{label:p[0],price:'',text:p[1]}:{label:'',price:'',text:l}}).filter(function(x){return x&&x.text})}
+  /* Label sheets: page size, columns, rows, label size, first label's top-left corner and the step to the next one (all mm). */
+  var SHEETS={L7160:{f:'a4',c:3,r:7,w:63.5,h:38.1,x:7.2,y:15.15,dx:66,dy:38.1},L7163:{f:'a4',c:2,r:7,w:99.1,h:38.1,x:4.65,y:15.15,dx:101.6,dy:38.1},L7651:{f:'a4',c:5,r:13,w:38.1,h:21.2,x:4.65,y:10.7,dx:40.6,dy:21.2},
+    '5160':{f:'letter',c:3,r:10,w:66.675,h:25.4,x:4.7625,y:12.7,dx:69.85,dy:25.4},'5163':{f:'letter',c:2,r:5,w:101.6,h:50.8,x:3.96875,y:12.7,dx:104.775,dy:50.8}};
+  function fitText(g,t,max){var o=t;while(g.measureText(t).width>max&&t.length>1)t=t.slice(0,-1);return t===o?t:t.slice(0,-1)+'…'}
+  /* A wide label: the code on the left, the name and price on the right. */
+  function wide(item,wmm,hmm,dark,light){var k=12,W=Math.round(wmm*k),H=Math.round(hmm*k),c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');g.fillStyle=light;g.fillRect(0,0,W,H);
+    var pad=Math.round(H*.08),q=H-2*pad,box=$('bulkTmp');box.innerHTML='';new QRCode(box,{text:item.text,width:q,height:q,colorDark:dark,colorLight:light,correctLevel:QRCode.CorrectLevel.M});g.drawImage(box.querySelector('canvas'),pad,pad,q,q);
+    var x=q+2*pad,tw=W-x-pad;g.fillStyle=dark;g.textBaseline='middle';
+    if(item.label){var fs=Math.round(H*(item.price?.15:.18));g.font='600 '+fs+'px system-ui,sans-serif';var lw=item.label.split(/\s+/).reduce(function(m,w){return Math.max(m,g.measureText(w).width)},0);if(lw>tw){fs=Math.max(Math.round(H*.09),Math.floor(fs*tw/lw));g.font='600 '+fs+'px system-ui,sans-serif'}var words=item.label.split(/\s+/),lines=[''];words.forEach(function(w){var t=lines[lines.length-1]?lines[lines.length-1]+' '+w:w;if(g.measureText(t).width>tw&&lines[lines.length-1])lines.push(w);else lines[lines.length-1]=t});if(lines.length>2){lines=lines.slice(0,2);lines[1]=fitText(g,lines[1]+'…',tw);if(lines[1].slice(-1)!=='…')lines[1]+='…'}lines=lines.map(function(l){return fitText(g,l,tw)});
+      var top=item.price?H*.3:H/2-(lines.length-1)*fs*.6;lines.forEach(function(l,i){g.fillText(l,x,top+i*fs*1.15-(item.price?(lines.length-1)*fs*.4:0))})}
+    if(item.price){var ps=Math.round(H*.28);g.font='800 '+ps+'px system-ui,sans-serif';var pw=g.measureText(item.price).width;if(pw>tw){ps=Math.max(Math.round(H*.12),Math.floor(ps*tw/pw));g.font='800 '+ps+'px system-ui,sans-serif'}g.fillText(fitText(g,item.price,tw),x,H*.74)}
+    return c}
   function loadPdf(){return window.jspdf?Promise.resolve():new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=function(){no(new Error('Could not load the PDF maker. Check the internet connection.'))};document.head.appendChild(s)})}
   function cell(item,px,dark,light){var box=$('bulkTmp');box.innerHTML='';new QRCode(box,{text:item.text,width:px,height:px,colorDark:dark,colorLight:light,correctLevel:QRCode.CorrectLevel.M});
     var q=box.querySelector('canvas');var m=Math.round(px*.08),lab=item.label?Math.round(px*.2):0;var c=document.createElement('canvas');c.width=px+2*m;c.height=px+2*m+lab;var g=c.getContext('2d');g.fillStyle=light;g.fillRect(0,0,c.width,c.height);g.drawImage(q,m,m);
-    if(lab){g.fillStyle=dark;var fs=Math.round(lab*.62);g.font='600 '+fs+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';var t=item.label;while(g.measureText(t).width>c.width*.94&&t.length>1)t=t.slice(0,-1);if(t!==item.label)t=t.slice(0,-1)+'…';g.fillText(t,c.width/2,px+m*1.4+lab/2)}
+    if(lab){g.fillStyle=dark;var fs=Math.round(lab*.62);g.font='600 '+fs+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(fitText(g,item.label,c.width*.94),c.width/2,px+m*1.4+lab/2)}
+    if(item.price){var pr=Math.round(px*.24),c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height+pr;var g2=c2.getContext('2d');g2.fillStyle=light;g2.fillRect(0,0,c2.width,c2.height);g2.drawImage(c,0,0);g2.fillStyle=dark;g2.font='800 '+Math.round(pr*.75)+'px system-ui,sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillText(fitText(g2,item.price,c2.width*.94),c2.width/2,c.height+pr*.45);c=c2}
     return c}
   async function make(){var items=parse($('bulkList').value);if(!items.length){$('bulkNote').textContent='Type at least one link or text, one per line.';return null}
     if(items.length>400){$('bulkNote').textContent='That is a lot — up to 400 codes at a time, please.';return null}
     $('bulkNote').textContent='Making '+items.length+' codes…';await loadPdf();
-    var g=$('bulkGrid').value.split('x').map(Number),cols=g[0],rows=g[1],per=cols*rows,W=210,H=297,M=10,cw=(W-2*M)/cols,ch=(H-2*M)/rows;
-    var dark=($('qrDark')||{}).value||'#000000',light=($('qrLight')||{}).value||'#ffffff';
-    var doc=new jspdf.jsPDF({unit:'mm',format:'a4'});
-    for(var i=0;i<items.length;i++){if(i&&i%per===0)doc.addPage();var k=i%per,cx=M+(k%cols)*cw,cy=M+Math.floor(k/cols)*ch;
-      var c=cell(items[i],400,dark,light),ratio=c.height/c.width,s=Math.min(cw*.84,ch*.84/ratio),w=s,h=s*ratio;
-      doc.addImage(c.toDataURL('image/png'),'PNG',cx+(cw-w)/2,cy+(ch-h)/2,w,h);
-      if($('bulkCut').value==='1'){doc.setDrawColor(170);doc.setLineDashPattern([1.5,1.5],0);doc.rect(cx,cy,cw,ch)}}
-    $('bulkTmp').innerHTML='';var pages=Math.ceil(items.length/per);
+    var v=$('bulkGrid').value,sh=SHEETS[v],cols,rows,cw,ch,x0,y0,dx,dy,fmt='a4';
+    if(sh){cols=sh.c;rows=sh.r;cw=sh.w;ch=sh.h;x0=sh.x;y0=sh.y;dx=sh.dx;dy=sh.dy;fmt=sh.f}
+    else{var g=v.split('x').map(Number),M=10;cols=g[0];rows=g[1];cw=(210-2*M)/cols;ch=(297-2*M)/rows;x0=y0=M;dx=cw;dy=ch}
+    var per=cols*rows,dark=($('qrDark')||{}).value||'#000000',light=($('qrLight')||{}).value||'#ffffff';
+    var doc=new jspdf.jsPDF({unit:'mm',format:fmt});
+    for(var i=0;i<items.length;i++){if(i&&i%per===0)doc.addPage();var k=i%per,cx=x0+(k%cols)*dx,cy=y0+Math.floor(k/cols)*dy;
+      if(cw/ch>1.3&&(items[i].label||items[i].price)){var wc=wide(items[i],cw-2,ch-2,dark,light);doc.addImage(wc.toDataURL('image/png'),'PNG',cx+1,cy+1,cw-2,ch-2)}
+      else{var c=cell(items[i],400,dark,light),ratio=c.height/c.width,s=Math.min(cw*.84,ch*.84/ratio),w=s,h=s*ratio;
+        doc.addImage(c.toDataURL('image/png'),'PNG',cx+(cw-w)/2,cy+(ch-h)/2,w,h)}
+      if($('bulkCut').value==='1'&&!sh){doc.setDrawColor(170);doc.setLineDashPattern([1.5,1.5],0);doc.rect(cx,cy,cw,ch)}}
+    $('bulkTmp').innerHTML='';var pages=Math.ceil(items.length/per);if(sh){$('bulkNote').textContent='✓ '+items.length+' label'+(items.length>1?'s':'')+' on '+pages+' sheet'+(pages>1?'s':'')+'. Print at 100 % size (“Actual size”, not “Fit to page”) on a test sheet of plain paper first, hold it against the labels, then print on the labels.';return doc}
     $('bulkNote').textContent='✓ '+items.length+' code'+(items.length>1?'s':'')+' on '+pages+' page'+(pages>1?'s':'')+'. Print at 100 % size and scan one to test it.';return doc}
   $('bulkPdf').onclick=function(){make().then(function(d){if(d)d.save('qr-codes-sheet.pdf')}).catch(function(e){$('bulkNote').textContent=e.message})};
   window.QrBulk={parse:parse,make:make};

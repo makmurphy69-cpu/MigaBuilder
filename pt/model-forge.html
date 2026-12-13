@@ -267,6 +267,15 @@
   <canvas id="tagPrev" width="640" height="220" style="width:100%;max-width:640px;display:block;margin:10px 0;background:#fbfaf6;border-radius:8px"></canvas>
   <p class="field hint" id="tagInfo"></p>
   <button type="button" class="draft-btn" id="tagStl">⬇ Download key ring .stl</button>
+  <details id="tagClassBox" style="margin-top:14px"><summary><b>👩‍🏫 A whole class or team at once</b></summary>
+    <p class="field hint">One name per line. Every name gets the shape and settings above, laid out side by side on the print bed. If they do not fit on one bed you get a ZIP with one file per bed.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+      <div class="field"><label for="tagNames">Names</label><textarea id="tagNames" rows="6" style="width:100%;box-sizing:border-box" placeholder="MAYA&#10;LEO&#10;SAM"></textarea></div>
+      <div class="field"><label for="tagBed">Print bed</label><select id="tagBed"><option value="180">180 × 180 mm (small printers)</option><option value="220" selected>220 × 220 mm (most printers)</option><option value="256">256 × 256 mm (large printers)</option></select></div>
+    </div>
+    <button type="button" class="draft-btn secondary" id="tagClassStl">⬇ Download the class plate</button>
+    <p class="field hint" id="tagClassNote" aria-live="polite"></p>
+  </details>
 </section>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Model Forge</h2>
@@ -1365,7 +1374,23 @@
   $('tagKind').addEventListener('change',function(){$('tagStl').textContent='⬇ Download '+{ring:'key ring',tag:'name tag',bag:'bag tag'}[this.value]+' .stl'});
   $('tagStl').onclick=function(){var r=build(),stl=new THREE.STLExporter().parse(r.grp,{binary:true}),name=($('tagText').value.trim().replace(/[^\w-]+/g,'-')||'tag').toLowerCase();
     var a=document.createElement('a'),u=URL.createObjectURL(new Blob([stl],{type:'application/octet-stream'}));a.href=u;a.download=name+'-'+$('tagKind').value+'.stl';a.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)};
-  window.KeyRing={build:build,layout:layout};
+  /* Class plate: every name as its own tag, packed in rows on the print bed (4 mm apart). */
+  function classPlates(){var names=$('tagNames').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,60),bed=+$('tagBed').value||220,gap=4,keep=$('tagText').value,plates=[],cur=null,x=0,y=0,rowH=0,tooBig=[];
+    names.forEach(function(n){$('tagText').value=n;var r=build(),L=r.L;
+      if(L.W>bed-2*gap||L.H>bed-2*gap){tooBig.push(n);return}
+      if(!cur){cur={g:new THREE.Group(),names:[]};plates.push(cur);x=gap;y=gap;rowH=0}
+      if(x+L.W>bed-gap){x=gap;y+=rowH+gap;rowH=0}
+      if(y+L.H>bed-gap){cur={g:new THREE.Group(),names:[]};plates.push(cur);x=gap;y=gap;rowH=0}
+      r.grp.position.set(x,y,0);r.grp.updateMatrixWorld(true);cur.g.add(r.grp);cur.names.push(n);x+=L.W+gap;rowH=Math.max(rowH,L.H)});
+    $('tagText').value=keep;return{plates:plates,count:names.length-tooBig.length,tooBig:tooBig,bed:bed}}
+  function loadZip(){return window.JSZip?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=ok;sc.onerror=function(){no(new Error('Could not load the ZIP maker. Check the internet connection.'))};document.head.appendChild(sc)})}
+  function save(blob,name){var a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)}
+  $('tagClassStl').onclick=function(){var r=classPlates(),ex=new THREE.STLExporter(),kind=$('tagKind').value,note=$('tagClassNote');
+    if(!r.plates.length){note.textContent=r.tooBig.length?'These names are too long for the bed: '+r.tooBig.join(', ')+'. Use smaller letters.':'Type the names first, one per line.';return}
+    var msg='✓ '+r.count+' '+(kind==='ring'?'key rings':kind==='bag'?'bag tags':'name tags')+' on '+r.plates.length+' print bed'+(r.plates.length>1?'s':'')+' of '+r.bed+' mm.'+(r.tooBig.length?' Too long, left out: '+r.tooBig.join(', ')+'.':'');
+    if(r.plates.length===1){save(new Blob([ex.parse(r.plates[0].g,{binary:true})],{type:'application/octet-stream'}),'class-'+kind+'s.stl');note.textContent=msg;return}
+    note.textContent='Packing '+r.plates.length+' files…';loadZip().then(function(){var z=new JSZip();r.plates.forEach(function(p,i){z.file('class-'+kind+'s-bed-'+(i+1)+'.stl',ex.parse(p.g,{binary:true}))});return z.generateAsync({type:'blob'})}).then(function(b){save(b,'class-'+kind+'s.zip');note.textContent=msg}).catch(function(e){note.textContent=e.message})};
+  window.KeyRing={build:build,layout:layout,classPlates:classPlates};
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(preview);preview();
 })();
 </script>

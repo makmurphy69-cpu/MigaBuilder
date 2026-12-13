@@ -71,6 +71,11 @@
 <section class="panel" id="docPanel">
   <h2>📄 Redact a PDF or Word file</h2>
   <p>Uses the same settings as above (what to hide, your words and patterns). In a PDF, every page with something hidden is redrawn as a picture with black boxes, so the text underneath is really gone. In a Word file the words are replaced and the layout is kept.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 8px">
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="docTrack" checked> Word: accept tracked changes and remove deleted text</label>
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="docComments" checked> Word: remove all comments</label>
+    <label style="display:flex;gap:6px;align-items:center">Scanned PDF pages are read in <select id="docOcrLang"><option value="eng">English</option><option value="swe">Swedish</option><option value="deu">German</option><option value="fra">French</option><option value="spa">Spanish</option><option value="por">Portuguese</option><option value="swa">Swahili</option></select></label>
+  </div>
   <div class="actions"><label class="primary" style="display:inline-block;cursor:pointer"><input type="file" id="docFile" hidden accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">📂 Choose a PDF or .docx</label></div>
   <div id="docNote" class="muted" aria-live="polite" style="margin-top:10px"></div>
   <div id="docFound" style="margin-top:8px;max-height:220px;overflow:auto;font-size:13.5px"></div>
@@ -304,10 +309,12 @@ syncStyle();run();
     await load('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',function(){return!!window.pdfjsLib});
     pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     await load('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',function(){return!!window.PDFLib});
-    var pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise,out=await PDFLib.PDFDocument.load(buf,{ignoreEncryption:true}),found=[],changed=0;
+    var pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise,out=await PDFLib.PDFDocument.load(buf,{ignoreEncryption:true}),found=[],changed=0,scanned=0,ocrPages=0;
     for(var pi=1;pi<=pdf.numPages;pi++){note('Checking page '+pi+' of '+pdf.numPages+'…');
       var pg=await pdf.getPage(pi),v1=pg.getViewport({scale:1}),k=Math.min(3,2400/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:k}),tc=await pg.getTextContent(),text='',offs=[];
       tc.items.forEach(function(it){offs.push(text.length);text+=(it.str||'')+(it.hasEOL?'\n':'\n')});
+      if(text.replace(/\s/g,'').length<15){var sc=await scannedPage(pg,vp,pi,pdf.numPages);if(sc.spans.length){sc.spans.forEach(function(sp){found.push({where:'Page '+pi+' (scan)',val:sp.val,what:sp.r.label||'Your words'})});
+          var jpg0=await new Promise(function(r){sc.canvas.toBlob(r,'image/jpeg',.9)}),img0=await out.embedJpg(new Uint8Array(await jpg0.arrayBuffer()));out.removePage(pi-1);var np0=out.insertPage(pi-1,[v1.width,v1.height]);np0.drawImage(img0,{x:0,y:0,width:v1.width,height:v1.height});changed++;scanned++}continue}
       var spans=RedactCore.find(text);if(!spans.length)continue;var boxes=[];
       spans.forEach(function(sp){found.push({where:'Page '+pi,val:sp.val,what:sp.r.label||'Your words'});
         tc.items.forEach(function(it,ii){var a=offs[ii],b=a+(it.str||'').length;if(sp.e<=a||sp.s>=b||!it.str)return;var s0=Math.max(sp.s,a)-a,e0=Math.min(sp.e,b)-a,L=it.str.length,
@@ -320,17 +327,39 @@ syncStyle();run();
       var jpg=await new Promise(function(r){c.toBlob(r,'image/jpeg',.9)}),img=await out.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
       out.removePage(pi-1);var np=out.insertPage(pi-1,[v1.width,v1.height]);np.drawImage(img,{x:0,y:0,width:v1.width,height:v1.height});changed++}
     listFound(found);
-    if(!found.length){note('Nothing to hide was found in this PDF. If it is a scan (a picture of text), open it in OCR Forge first, or use PDF Edit Forge to draw black boxes by hand.');return null}
+    if(!found.length){note('Nothing to hide was found in this PDF.'+(ocrPages?' '+ocrPages+' scanned page'+(ocrPages>1?'s were':' was')+' read with text recognition — check the scan yourself too, and use PDF Edit Forge to draw black boxes by hand if needed.':''));return null}
     // Copy only the pages that are kept into a fresh file: pdf-lib keeps a removed page's text as an unused object otherwise.
     var clean=await PDFLib.PDFDocument.create();(await clean.copyPages(out,out.getPageIndices())).forEach(function(pp){clean.addPage(pp)});out=clean;
     out.setTitle('');out.setAuthor('');out.setSubject('');out.setKeywords([]);out.setCreator('MigaBuilder Redact Forge');out.setProducer('MigaBuilder');
-    var bytes=await out.save();note('✓ '+found.length+' item'+(found.length>1?'s':'')+' hidden on '+changed+' page'+(changed>1?'s':'')+'. The file details (author, title) were cleared too. Check every page before you share it.');
+    var bytes=await out.save();note('✓ '+found.length+' item'+(found.length>1?'s':'')+' hidden on '+changed+' page'+(changed>1?'s':'')+(scanned?' ('+scanned+' scanned, read with text recognition — handwriting and blurry text can be missed)':'')+'. The file details (author, title) were cleared too. Check every page before you share it.');
     var blob=new Blob([bytes],{type:'application/pdf'});dl(blob,name.replace(/\.pdf$/i,'')+'.redacted.pdf');return blob}
+  /* A page that is only a picture (a scan): read it with text recognition, then black out the words found. */
+  var ocrW=null,ocrL='';
+  async function ocrWorker(lang){await load('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',function(){return!!window.Tesseract});
+    if(ocrW&&ocrL===lang)return ocrW;if(ocrW){try{await ocrW.terminate()}catch(e){}}ocrW=await Tesseract.createWorker(lang,1);ocrL=lang;return ocrW}
+  async function scannedPage(pg,vp,pi,n){
+    var c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;
+    note('Page '+pi+' of '+n+' is a scan — reading it with text recognition (first time: downloading the language)…');
+    var w=await ocrWorker(($('docOcrLang')||{}).value||'eng'),r=await w.recognize(c,{},{blocks:true,text:true}),words=[];
+    (r.data.blocks||[]).forEach(function(b){(b.paragraphs||[]).forEach(function(p){(p.lines||[]).forEach(function(l){(l.words||[]).forEach(function(wd,wi){words.push({t:wd.text,b:wd.bbox,eol:wi===l.words.length-1})})})})});
+    var text='',offs=[];words.forEach(function(wd){offs.push(text.length);text+=wd.t+(wd.eol?'\n':' ')});
+    var spans=RedactCore.find(text);g.fillStyle='#000';
+    spans.forEach(function(sp){words.forEach(function(wd,i){var a=offs[i],b=a+wd.t.length;if(sp.e<=a||sp.s>=b)return;var L=wd.t.length||1,s0=(Math.max(sp.s,a)-a)/L,e0=(Math.min(sp.e,b)-a)/L,W=wd.b.x1-wd.b.x0,H=wd.b.y1-wd.b.y0,pad=H*.2;
+      g.fillRect(wd.b.x0+W*s0-pad,wd.b.y0-pad,W*(e0-s0)+2*pad,H+2*pad)})});
+    window.__redactOcr=(window.__redactOcr||0)+1;return{canvas:c,spans:spans,text:text}}
+  /* Word: accept tracked changes (deleted text is removed for good) and take out comments. */
+  function cleanWordXml(doc,stats){var W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',rm=function(tag){Array.from(doc.getElementsByTagNameNS(W,tag)).forEach(function(e){if(e.parentNode){e.parentNode.removeChild(e);stats[tag]=(stats[tag]||0)+1}})},unwrap=function(tag){Array.from(doc.getElementsByTagNameNS(W,tag)).forEach(function(e){var p=e.parentNode;if(!p)return;while(e.firstChild)p.insertBefore(e.firstChild,e);p.removeChild(e);stats[tag]=(stats[tag]||0)+1})};
+    if($('docTrack').checked){rm('del');rm('moveFrom');unwrap('ins');unwrap('moveTo');['rPrChange','pPrChange','sectPrChange','tblPrChange','trPrChange','tcPrChange','numberingChange','moveFromRangeStart','moveFromRangeEnd','moveToRangeStart','moveToRangeEnd'].forEach(rm)}
+    if($('docComments').checked){rm('commentRangeStart');rm('commentRangeEnd');Array.from(doc.getElementsByTagNameNS(W,'commentReference')).forEach(function(e){var r=e.parentNode;if(r&&r.localName==='r'&&r.parentNode)r.parentNode.removeChild(r);else if(r)r.removeChild(e);stats.commentReference=(stats.commentReference||0)+1})}}
   async function redactDocx(buf,name){
     await load('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',function(){return!!window.JSZip});
     var zip=await JSZip.loadAsync(buf),found=[],W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
     var parts=Object.keys(zip.files).filter(function(n){return/^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/.test(n)});
-    for(var pn of parts){var xml=await zip.file(pn).async('string'),doc=new DOMParser().parseFromString(xml,'application/xml'),paras=doc.getElementsByTagNameNS(W,'p'),hit=false;
+    var stats={},nComments=0;
+    if($('docComments').checked){for(var cn of Object.keys(zip.files).filter(function(n){return/^word\/comments(Extended|Ids|Extensible)?\.xml$/.test(n)})){var cx=new DOMParser().parseFromString(await zip.file(cn).async('string'),'application/xml'),root=cx.documentElement;if(cn==='word/comments.xml')nComments=root.getElementsByTagNameNS(W,'comment').length;while(root.firstChild)root.removeChild(root.firstChild);zip.file(cn,new XMLSerializer().serializeToString(cx))}
+      if(zip.file('word/people.xml')){var px=new DOMParser().parseFromString(await zip.file('word/people.xml').async('string'),'application/xml'),pr=px.documentElement;while(pr.firstChild)pr.removeChild(pr.firstChild);zip.file('word/people.xml',new XMLSerializer().serializeToString(px))}
+      parts=parts.filter(function(n){return n!=='word/comments.xml'})}
+    for(var pn of parts){var xml=await zip.file(pn).async('string'),doc=new DOMParser().parseFromString(xml,'application/xml'),before=JSON.stringify(stats);cleanWordXml(doc,stats);var paras=doc.getElementsByTagNameNS(W,'p'),hit=JSON.stringify(stats)!==before;
       for(var i=0;i<paras.length;i++){var ts=Array.from(paras[i].getElementsByTagNameNS(W,'t')),text='',offs=[];ts.forEach(function(t){offs.push(text.length);text+=t.textContent});if(!text)continue;
         var spans=RedactCore.find(text);if(!spans.length)continue;hit=true;var chars=ts.map(function(t){return t.textContent.split('')});
         spans.slice().reverse().forEach(function(sp){var lab=RedactCore.label(sp.r.tag,sp.val),first=true;found.push({where:pn.replace(/^word\/|\.xml$/g,''),val:sp.val,what:sp.r.label||'Your words'});
@@ -338,9 +367,11 @@ syncStyle();run();
         ts.forEach(function(t,ti){t.textContent=chars[ti].join('');t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')})}
       if(hit)zip.file(pn,new XMLSerializer().serializeToString(doc))}
     if(zip.file('docProps/core.xml')){var core=await zip.file('docProps/core.xml').async('string');zip.file('docProps/core.xml',core.replace(/<dc:creator>[^<]*<\/dc:creator>/,'<dc:creator></dc:creator>').replace(/<cp:lastModifiedBy>[^<]*<\/cp:lastModifiedBy>/,'<cp:lastModifiedBy></cp:lastModifiedBy>'))}
-    listFound(found);if(!found.length){note('Nothing to hide was found in this Word file.');return null}
+    var nChanges=(stats.del||0)+(stats.ins||0)+(stats.moveFrom||0)+(stats.moveTo||0),extra=[];
+    if(nChanges)extra.push(nChanges+' tracked change'+(nChanges>1?'s':'')+' accepted (deleted text removed)');if(nComments)extra.push(nComments+' comment'+(nComments>1?'s':'')+' removed');
+    listFound(found);if(!found.length&&!extra.length){note('Nothing to hide was found in this Word file.');return null}
     var blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
-    note('✓ '+found.length+' item'+(found.length>1?'s':'')+' replaced. The author name was cleared too. Tracked changes and pictures are not checked — accept all changes first, and look at any pictures.');dl(blob,name.replace(/\.docx$/i,'')+'.redacted.docx');return blob}
+    note('✓ '+(found.length?found.length+' item'+(found.length>1?'s':'')+' replaced':'Nothing matched what to hide')+(extra.length?', '+extra.join(', '):'')+'. The author name was cleared too. Pictures are not checked — look at any pictures yourself.');dl(blob,name.replace(/\.docx$/i,'')+'.redacted.docx');window.__redactWordStats={changes:nChanges,comments:nComments};return blob}
   $('docFile').onchange=async function(e){var f=e.target.files[0];e.target.value='';if(!f)return;$('docFound').innerHTML='';note('Reading '+f.name+'…');
     try{var buf=await f.arrayBuffer();if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')await redactPdf(buf,f.name);else if(/\.docx$/i.test(f.name))await redactDocx(buf,f.name);else note('Choose a .pdf or .docx file. For an old .doc file, save it as .docx in Word first.')}
     catch(err){note('Could not redact this file: '+(err.message||err)+(/password|encrypt/i.test(String(err))?' — remove the password first.':''))}};

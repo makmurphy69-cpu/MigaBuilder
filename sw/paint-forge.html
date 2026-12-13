@@ -332,6 +332,8 @@
 
   let brushSize = 12, brushOpacity = 1, brushHardness = 0.8;
   let symmetry = 1, symMirror = false, pixelMode = false, pixelCell = 16, showPixelGrid = true;
+  /* Fuse-bead (ironing bead) colours, close to the common brands. */
+  const BEADS = [['White','#f4f4f0'],['Cream','#ece3c0'],['Yellow','#f6d21d'],['Orange','#ef7d22'],['Red','#c8202f'],['Dark red','#7f1d2a'],['Pink','#ef6aa5'],['Light pink','#f6bfd6'],['Purple','#6b3d92'],['Lavender','#b39ad1'],['Dark blue','#233a8b'],['Blue','#2f6fc0'],['Light blue','#7cc1ea'],['Turquoise','#1aa7a0'],['Dark green','#1d6b3a'],['Green','#3aa64a'],['Light green','#a6d86a'],['Brown','#6b4026'],['Tan','#c79a6a'],['Peach','#f3c39d'],['Grey','#8e9298'],['Light grey','#c9ccd0'],['Black','#232323']];
   let shapeFilled = false;
   let fillTolerance = 32;
   let textFontSize = 36, textFontFamily = 'IBM Plex Sans, sans-serif';
@@ -550,13 +552,17 @@
       w.innerHTML = '<label for="symSel">🌸 Symmetry (mandala)</label><select id="symSel"><option value="1">Off</option><option value="2">2 — mirror pairs</option><option value="4">4</option><option value="6">6 — snowflake</option><option value="8">8 — mandala</option><option value="12">12</option></select>' +
         '<label class="check-row" style="margin-top:6px"><input type="checkbox" id="symMir"> Mirror too (kaleidoscope)</label>' +
         '<label class="check-row"><input type="checkbox" id="pixMode"> 👾 Pixel art (square cells)</label>' +
-        '<div id="pixOpts"' + (pixelMode ? '' : ' hidden') + '><label for="pixCell">Cell size ' + pixelCell + ' px</label><input type="range" id="pixCell" min="4" max="60" step="1" value="' + pixelCell + '"></div>';
+        '<div id="pixOpts"' + (pixelMode ? '' : ' hidden') + '><label for="pixCell">Cell size ' + pixelCell + ' px</label><input type="range" id="pixCell" min="4" max="60" step="1" value="' + pixelCell + '">' +
+        '<div class="bead-sw" id="beadSw" title="Bead colours — tap one to paint with it" style="display:flex;flex-wrap:wrap;gap:3px;margin:8px 0">' + BEADS.map(b => '<button type="button" data-bead="' + b[1] + '" title="' + b[0] + '" aria-label="' + b[0] + '" style="width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.3);background:' + b[1] + ';padding:0;min-height:0"></button>').join('') + '</div>' +
+        '<button type="button" class="draft-btn secondary" id="beadPdf" style="width:100%">🟣 Bead pattern (PDF)</button><p class="hint" id="beadNote" aria-live="polite" style="margin:4px 0 0">One bead per cell, matched to the nearest bead colour, with a shopping list.</p></div>';
       toolOptionsEl.appendChild(w);
       const sel = w.querySelector('#symSel'); sel.value = String(symmetry);
       w.querySelector('#symMir').checked = symMirror; w.querySelector('#pixMode').checked = pixelMode;
       sel.onchange = () => { symmetry = +sel.value; renderComposite(); };
       w.querySelector('#symMir').onchange = e => { symMirror = e.target.checked; renderComposite(); };
       w.querySelector('#pixMode').onchange = e => { pixelMode = e.target.checked; w.querySelector('#pixOpts').hidden = !pixelMode; renderComposite(); };
+      w.querySelectorAll('[data-bead]').forEach(b => b.onclick = () => { if (window.PaintColor) window.PaintColor(b.dataset.bead); });
+      w.querySelector('#beadPdf').onclick = () => beadPattern().catch(e => { w.querySelector('#beadNote').textContent = e.message; });
       w.querySelector('#pixCell').oninput = e => { pixelCell = +e.target.value; w.querySelector('label[for=pixCell]').textContent = 'Cell size ' + pixelCell + ' px'; renderComposite(); };
     }
     function sliderField(labelText, min, max, step, val, onInput) {
@@ -657,6 +663,7 @@
   // ================= color =================
   const colorPicker = document.getElementById('colorPicker');
   colorPicker.addEventListener('input', () => { currentColor = colorPicker.value; });
+  window.PaintColor = hex => { currentColor = hex; colorPicker.value = hex; };
   const PRESET_SWATCHES = ['#16202B', '#0E2A47', '#EDEAE0', '#E2A63B', '#D8604A', '#4E9E73', '#6FD1E0', '#9B7FD4', '#FFFFFF', '#000000', '#E288B0', '#C9C24A'];
   const swatchGrid = document.getElementById('swatchGrid');
   function renderSwatches() {
@@ -744,6 +751,51 @@
     }
     ctx.restore();
   }
+  function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function nearestBead(r, g, b) { let best = 0, bd = 1e9; BEADS.forEach((x, i) => { const [R, G, B] = hex2rgb(x[1]), rm = (r + R) / 2, d = (2 + rm / 256) * (r - R) ** 2 + 4 * (g - G) ** 2 + (2 + (255 - rm) / 256) * (b - B) ** 2; if (d < bd) { bd = d; best = i; } }); return best; }
+  /* The picture as a grid of beads: one per pixel-art cell, empty where nothing is painted. */
+  function beadGrid() {
+    const S = pixelCell, cols = Math.floor(canvasWidth / S), rows = Math.floor(canvasHeight / S), flat = flattenToCanvas(null), d = flat.getContext('2d').getImageData(0, 0, canvasWidth, canvasHeight).data, g = [];
+    let x0 = cols, y0 = rows, x1 = -1, y1 = -1;
+    for (let y = 0; y < rows; y++) { const row = []; for (let x = 0; x < cols; x++) {
+      const px = Math.min(canvasWidth - 1, Math.floor(x * S + S / 2)), py = Math.min(canvasHeight - 1, Math.floor(y * S + S / 2)), i = (py * canvasWidth + px) * 4;
+      const empty = d[i + 3] < 128 || (canvasBackground !== 'transparent' && d[i] > 247 && d[i + 1] > 247 && d[i + 2] > 247);
+      const v = empty ? -1 : nearestBead(d[i], d[i + 1], d[i + 2]); row.push(v);
+      if (v >= 0) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } } g.push(row); }
+    if (x1 < 0) return null;
+    return g.slice(y0, y1 + 1).map(r => r.slice(x0, x1 + 1));
+  }
+  function loadPdfLib() { return window.jspdf ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the PDF maker. Check the internet connection.')); document.head.appendChild(sc); }); }
+  async function beadPattern() {
+    const note = document.getElementById('beadNote');
+    if (!pixelMode) throw new Error('Turn on Pixel art first and paint in cells.');
+    const g = beadGrid(); if (!g) throw new Error('Paint something first — every filled cell becomes one bead.');
+    await loadPdfLib();
+    const H = g.length, W = g[0].length, B = 29, counts = {}, used = [];
+    g.forEach(r => r.forEach(v => { if (v >= 0) { if (!counts[v]) { counts[v] = 0; used.push(v); } counts[v]++; } }));
+    used.sort((a, b) => counts[b] - counts[a]);
+    const code = {}; used.forEach((v, k) => { code[v] = k < 26 ? String.fromCharCode(65 + k) : String.fromCharCode(97 + k - 26); });
+    const doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' }), total = used.reduce((a, v) => a + counts[v], 0);
+    const bx = Math.ceil(W / B), by = Math.ceil(H / B), boards = bx * by;
+    doc.setFontSize(18); doc.text('Bead pattern', 14, 18); doc.setFontSize(11);
+    doc.text(W + ' x ' + H + ' beads - ' + total + ' beads in ' + used.length + ' colours' + (boards > 1 ? ' - ' + boards + ' square pegboards (29 x 29)' : ' - fits one square pegboard (29 x 29)'), 14, 26);
+    doc.text('Shopping list', 14, 36);
+    used.forEach((v, k) => { const y = 42 + k * 7.5, [r, gg, b] = hex2rgb(BEADS[v][1]); doc.setFillColor(r, gg, b); doc.setDrawColor(120); doc.circle(17, y - 1.3, 2.6, 'FD'); doc.setTextColor(0); doc.text(code[v] + '   ' + BEADS[v][0] + '   x ' + counts[v], 23, y); });
+    doc.setFontSize(9); doc.setTextColor(90); doc.text('Lay the beads on the pegboard as shown, then iron through baking paper on medium heat. Colours are matched to the nearest common bead colour.', 14, 287, { maxWidth: 182 }); doc.setTextColor(0);
+    for (let j = 0; j < by; j++) for (let i = 0; i < bx; i++) {
+      doc.addPage(); const cw = Math.min(W - i * B, B), ch = Math.min(H - j * B, B), cell = Math.min(182 / cw, 250 / ch, 8), ox = 14, oy = 24;
+      doc.setFontSize(13); doc.text(boards > 1 ? 'Pegboard ' + (j * bx + i + 1) + ' of ' + boards + ' (row ' + (j + 1) + ', column ' + (i + 1) + ')' : 'Pegboard', 14, 16);
+      doc.setFontSize(Math.max(4, cell * 1.9));
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const v = g[j * B + y][i * B + x], cx = ox + x * cell + cell / 2, cy = oy + y * cell + cell / 2;
+        doc.setDrawColor(215); doc.setLineWidth(.1); doc.rect(ox + x * cell, oy + y * cell, cell, cell);
+        if (v < 0) continue; const [r, gg, b] = hex2rgb(BEADS[v][1]); doc.setFillColor(r, gg, b); doc.setDrawColor(110); doc.circle(cx, cy, cell * .42, 'FD');
+        const lum = .299 * r + .587 * gg + .114 * b; doc.setTextColor(lum > 140 ? 0 : 255); doc.text(code[v], cx, cy + cell * .17, { align: 'center' }); }
+      doc.setTextColor(0); }
+    doc.save('bead-pattern.pdf');
+    note.textContent = '✓ ' + total + ' beads in ' + used.length + ' colours on ' + boards + ' pegboard' + (boards > 1 ? 's' : '') + '.';
+    return { w: W, h: H, total, colours: used.length, boards };
+  }
+  window.PaintBeads = { grid: beadGrid, pattern: beadPattern, colours: BEADS };
   window.PaintSymmetry = { set: function (o) { if ('symmetry' in o) symmetry = o.symmetry; if ('mirror' in o) symMirror = o.mirror; if ('pixel' in o) pixelMode = o.pixel; if ('cell' in o) pixelCell = o.cell; renderComposite(); }, points: function (p) { return symPoints(p); } };
   function drawBrushSegment1(ctx, from, to, size, color, opacity, hardness, erase) {
     const dist = Math.hypot(to.x - from.x, to.y - from.y);

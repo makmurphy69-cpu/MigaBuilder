@@ -162,3 +162,8 @@ I18N.phrases({
   "Cut lines": {es: "Líneas de corte", ar: "خطوط القص", zh: "裁剪线", sw: "Mistari ya kukata", sv: "Skärlinjer", de: "Schnittlinien", pt: "Linhas de corte", fr: "Traits de coupe"},
   "⬇ Download PDF sheet": {es: "⬇ Descargar hoja PDF", ar: "⬇ تنزيل ورقة PDF", zh: "⬇ 下载 PDF 页面", sw: "⬇ Pakua karatasi PDF", sv: "⬇ Ladda ner PDF-ark", de: "⬇ PDF-Blatt herunterladen", pt: "⬇ Baixar folha PDF", fr: "⬇ Télécharger la feuille PDF"}
 });
+
+I18N.phrases({
+  "Paper or label sheet": {es: "Papel u hoja de etiquetas", ar: "ورق أو ورقة ملصقات", zh: "纸张或标签纸", sw: "Karatasi au karatasi ya lebo", sv: "Papper eller etikettark", de: "Papier oder Etikettenbogen", pt: "Papel ou folha de etiquetas", fr: "Papier ou planche d’étiquettes"},
+  "The code colours from above are used. Print at 100 % size.": {es: "Se usan los colores del código de arriba. Imprime al 100 %.", ar: "تُستخدم ألوان الرمز من الأعلى. اطبع بحجم 100 %.", zh: "使用上面的二维码颜色。按 100% 尺寸打印。", sw: "Rangi za msimbo kutoka juu zinatumika. Chapisha kwa ukubwa wa 100 %.", sv: "Kodens färger ovan används. Skriv ut i 100 % storlek.", de: "Die Codefarben von oben werden verwendet. In 100 % Größe drucken.", pt: "As cores do código acima são usadas. Imprima em tamanho 100 %.", fr: "Les couleurs du code ci-dessus sont utilisées. Imprimez à 100 %."}
+});

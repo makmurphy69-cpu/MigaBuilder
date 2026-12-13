@@ -261,3 +261,8 @@ I18N.phrases({
   "📋 Attendance": {es: "📋 Asistencia", ar: "📋 الحضور", zh: "📋 出勤", sw: "📋 Mahudhurio", sv: "📋 Närvaro", de: "📋 Anwesenheit", pt: "📋 Presenças", fr: "📋 Présences"},
   "⬇ Download attendance (CSV)": {es: "⬇ Descargar asistencia (CSV)", ar: "⬇ تنزيل الحضور (CSV)", zh: "⬇ 下载出勤（CSV）", sw: "⬇ Pakua mahudhurio (CSV)", sv: "⬇ Ladda ner närvaro (CSV)", de: "⬇ Anwesenheit herunterladen (CSV)", pt: "⬇ Baixar presenças (CSV)", fr: "⬇ Télécharger les présences (CSV)"}
 });
+
+I18N.phrases({
+  "Compare with a class or team list": {es: "Comparar con una lista de clase o equipo", ar: "قارن بقائمة الصف أو الفريق", zh: "与班级或团队名单对比", sw: "Linganisha na orodha ya darasa au timu", sv: "Jämför med en klass- eller laglista", de: "Mit einer Klassen- oder Teamliste vergleichen", pt: "Comparar com uma lista da turma ou equipe", fr: "Comparer avec une liste de classe ou d’équipe"},
+  "One name per line. Names are matched without caring about capitals, and a first name alone also counts.": {es: "Un nombre por línea. No importan las mayúsculas y basta con el nombre de pila.", ar: "اسم واحد في كل سطر. لا يهم حجم الأحرف، ويكفي الاسم الأول وحده.", zh: "每行一个名字。不区分大小写，只写名字也算。", sw: "Jina moja kwa kila mstari. Herufi kubwa hazijalishi, na jina la kwanza pekee pia linahesabika.", sv: "Ett namn per rad. Stora och små bokstäver spelar ingen roll, och bara förnamnet räcker också.", de: "Ein Name pro Zeile. Groß- und Kleinschreibung ist egal, und der Vorname allein zählt auch.", pt: "Um nome por linha. Maiúsculas não importam e só o primeiro nome também conta.", fr: "Un nom par ligne. Les majuscules ne comptent pas, et le prénom seul suffit aussi."}
+});

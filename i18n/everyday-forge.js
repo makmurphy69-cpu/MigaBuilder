@@ -287,3 +287,9 @@ I18N.phrases({
   "People sharing the cost": {es: "Personas que comparten el coste", ar: "الأشخاص المشاركون في التكلفة", zh: "分摊费用的人数", sw: "Watu wanaogawana gharama", sv: "Personer som delar kostnaden", de: "Personen, die sich die Kosten teilen", pt: "Pessoas a dividir o custo", fr: "Personnes qui partagent le coût"},
   " Return trip": {es: " Ida y vuelta", ar: " رحلة ذهاب وعودة", zh: " 往返", sw: " Safari ya kwenda na kurudi", sv: " Tur och retur", de: " Hin und zurück", pt: " Ida e volta", fr: " Aller-retour"}
 });
+
+I18N.phrases({
+  "Skip the public holidays of": {es: "Saltar los festivos de", ar: "تخطي العطلات الرسمية في", zh: "跳过以下国家的公共假日", sw: "Ruka sikukuu za umma za", sv: "Hoppa över helgdagarna i", de: "Feiertage überspringen von", pt: "Pular os feriados de", fr: "Ignorer les jours fériés de"},
+  "No country": {es: "Ningún país", ar: "بلا دولة", zh: "不选国家", sw: "Hakuna nchi", sv: "Inget land", de: "Kein Land", pt: "Nenhum país", fr: "Aucun pays"},
+  "Your own days off to skip in working days": {es: "Tus propios días libres que saltar", ar: "أيام عطلتك الخاصة التي تُستثنى", zh: "要跳过的你自己的休息日", sw: "Siku zako za mapumziko za kuruka", sv: "Dina egna lediga dagar att hoppa över", de: "Eigene freie Tage, die übersprungen werden", pt: "Seus próprios dias de folga a pular", fr: "Vos propres jours de congé à ignorer"}
+});

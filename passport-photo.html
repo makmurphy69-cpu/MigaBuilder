@@ -202,7 +202,14 @@ async function findFace(){note('Finding the face (first time: downloading a smal
     if(!dets.length){face=null;note('No face was found. Press “Place by hand” and click the top of the head, then the chin.');return}
     const d=dets.sort((a,b)=>b.detection.box.area-a.detection.box.area)[0],pts=d.landmarks.positions.map(p=>({x:p.x/k,y:p.y/k})),avg=a=>({x:a.reduce((s,p)=>s+p.x,0)/a.length,y:a.reduce((s,p)=>s+p.y,0)/a.length});
     const eL=avg(pts.slice(36,42)),eR=avg(pts.slice(42,48)),brow=Math.min(...pts.slice(17,27).map(p=>p.y)),chin=pts[8];
-    face={eL,eR,chin,brow,auto:true,count:dets.length};manual=null;note(dets.length>1?'More than one face was found — the biggest one is used. A passport photo must show only you.':'Face found. The photo is sized to the rules — check the list of checks.')}
+    const P0=d.landmarks.positions,dd=(a,b)=>Math.hypot(P0[a].x-P0[b].x,P0[a].y-P0[b].y),ear=o=>(dd(o+1,o+5)+dd(o+2,o+4))/(2*dd(o,o+3)||1);
+    // eye openness (eye aspect ratio), mouth gap and bright glare patches over the eyes
+    const ears=[ear(36),ear(42)],mouth=dd(62,66)/(dd(60,64)||1),g2=c.getContext('2d');let glare=0;
+    [[36,39],[42,45]].forEach(([a,b])=>{const w=dd(a,b),cx=(P0[a].x+P0[b].x)/2,cy=(P0[a].y+P0[b].y)/2,X=Math.max(0,Math.round(cx-w*.9)),Y=Math.max(0,Math.round(cy-w*.7)),W=Math.min(c.width-X,Math.round(w*1.8)),H=Math.min(c.height-Y,Math.round(w*1.4));if(W<3||H<3)return;
+      // the eye itself (white of the eye, catch-lights) is left out: glare on glasses shows around it
+      const poly=P0.slice(a,a+6).map(p=>({x:cx+(p.x-cx)*1.6,y:cy+(p.y-cy)*2.4})),inside=(x,y)=>{let r=false;for(let i=0,j=5;i<6;j=i++){const A=poly[i],B=poly[j];if((A.y>y)!==(B.y>y)&&x<(B.x-A.x)*(y-A.y)/(B.y-A.y)+A.x)r=!r}return r};
+      const px=g2.getImageData(X,Y,W,H).data;let n=0,t=0;for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++){if(inside(X+xx,Y+yy))continue;t++;const i=(yy*W+xx)*4;if(px[i]>248&&px[i+1]>248&&px[i+2]>248)n++}glare=Math.max(glare,t?n/t:0)});
+    face={eL,eR,chin,brow,auto:true,count:dets.length,ears,mouth,glare};manual=null;note(dets.length>1?'More than one face was found — the biggest one is used. A passport photo must show only you.':'Face found. The photo is sized to the rules — check the list of checks.')}
   catch(e){face=null;note((e.message||String(e))+' You can still press “Place by hand”.')}}
 // Head geometry in source pixels: eye midpoint, tilt, crown and chin.
 function geom(){if(manual){const mid={x:(manual.top.x+manual.chin.x)/2,y:manual.top.y+(manual.chin.y-manual.top.y)*.5};return{mid,angle:Math.atan2(manual.chin.x-manual.top.x,manual.chin.y-manual.top.y)*-1,crown:manual.top,chin:manual.chin,head:Math.hypot(manual.chin.x-manual.top.x,manual.chin.y-manual.top.y)}}
@@ -273,6 +280,9 @@ function runChecks(){if(!src){return}const L=[],add=(lvl,txt)=>L.push([lvl,txt])
     if(chin.y>out.height-1.5*PPM)add('bad','The chin is too low — drag the photo up');
     if(P.eye){const m=toOut(geo.mid),e=(out.height-m.y)/PPM,okE=e>=P.eye[0]-.3&&e<=P.eye[1]+.3;add(okE?'ok':manual?'warn':'bad',(manual?'Eyes about ':'Eyes ')+e.toFixed(1)+' mm from the bottom (needs '+Math.round(P.eye[0])+'–'+Math.round(P.eye[1])+' mm)'+(manual?' — estimated, check that your eyes are inside the blue band':''))}
     const m=toOut(geo.mid),off=Math.abs(m.x-out.width/2)/PPM;add(off<1.5?'ok':'warn',off<1.5?'Face centred':'Face is '+off.toFixed(1)+' mm off centre — drag it to the middle line');
+    if(face&&!manual&&face.ears){const e=Math.min(...face.ears);if(e<.2)add('warn','Eyes look half closed or closed — take the photo again with your eyes wide open');
+      add(face.mouth<.15?'ok':'warn',face.mouth<.15?'Mouth closed':'Mouth looks open or smiling — keep a neutral face with the mouth closed');
+      if(face.glare>.1)add('warn','Bright glare over the eyes — usually light on glasses. Most countries want glasses off; otherwise tilt them or move the lamp.')}
     if(face&&!manual){const tilt=Math.abs((geo.angle+T.rot)*180/Math.PI);add(tilt<2?'ok':'warn',tilt<2?'Head straight (eyes level)':'Head tilted '+tilt.toFixed(1)+'° — press Auto-fit or use the Tilt slider')}}
   const cov=[[0,0],[out.width,0],[0,out.height],[out.width,out.height]].every(([x,y])=>{const p=toSrc({x,y});return p.x>=-1&&p.y>=-1&&p.x<=work.width+1&&p.y<=work.height+1});add(cov?'ok':'bad',cov?'Photo fills the whole frame':'The photo does not fill the frame — drag it, or use a photo with more space around the head and shoulders');
   const dpi=Math.round(DPI/Math.max(T.s,.01));add(T.s<=1.15?'ok':T.s<=1.6?'warn':'bad',T.s<=1.15?'Sharp enough to print (about '+Math.min(dpi,600)+' dpi)':'Low resolution (about '+dpi+' dpi) — it may print blurry. Use a sharper or closer photo.');
@@ -285,7 +295,7 @@ function runChecks(){if(!src){return}const L=[],add=(lvl,txt)=>L.push([lvl,txt])
   if(geo){const mm=toOut(geo.mid),ch=toOut(geo.chin),hh=Math.hypot(ch.x-mm.x,ch.y-mm.y),sz=Math.max(4,Math.round(hh*.16)),lum=x=>{const X=Math.round(x-sz/2),Y=Math.round(mm.y+hh*.28);if(X<0||Y<0||X+sz>out.width||Y+sz>out.height)return null;const d=ctx.getImageData(X,Y,sz,sz).data;let t=0;for(let i=0;i<d.length;i+=4)t+=.299*d[i]+.587*d[i+1]+.114*d[i+2];return t/(d.length/4)},L1=lum(mm.x-hh*.42),R1=lum(mm.x+hh*.42);
     if(L1!=null&&R1!=null){const r=Math.min(L1,R1)/Math.max(L1,R1,1);add(r>=.78?'ok':'warn',r>=.78?'Even light on the face':'One side of the face is darker ('+(L1<R1?'left':'right')+') — probably a shadow. Face a window or lamp so the light falls evenly.')}}
   if(work!==src&&P===PRESETS[0][2])add('warn','The US does not accept digitally changed photos — the original background is safer if it is plain');
-  lastChecks=L;$('checks').innerHTML=L.map(([l,t])=>'<li class="'+l+'">'+(l==='ok'?'✅ ':l==='warn'?'⚠️ ':'❌ ')+esc(t)+'</li>').join('')+'<li>ℹ️ You check: neutral face, mouth closed, eyes open, no glasses, even light with no shadows.</li>'}
+  lastChecks=L;$('checks').innerHTML=L.map(([l,t])=>'<li class="'+l+'">'+(l==='ok'?'✅ ':l==='warn'?'⚠️ ':'❌ ')+esc(t)+'</li>').join('')+'<li>ℹ️ Also check yourself: eyes open, neutral face, no glasses, nothing covering the face.</li>'}
 
 // ---------- exports ----------
 function photoCanvas(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;render(c.getContext('2d'),W,H);return c}
