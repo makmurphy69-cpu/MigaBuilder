@@ -777,7 +777,7 @@
     const doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' }), total = used.reduce((a, v) => a + counts[v], 0);
     const bx = Math.ceil(W / B), by = Math.ceil(H / B), boards = bx * by;
     doc.setFontSize(18); doc.text('Bead pattern', 14, 18); doc.setFontSize(11);
-    doc.text(W + ' x ' + H + ' beads - ' + total + ' beads in ' + used.length + ' colours' + (boards > 1 ? ' - ' + boards + ' square pegboards (29 x 29)' : ' - fits one square pegboard (29 x 29)'), 14, 26);
+    doc.text(W + ' x ' + H + ' beads - ' + total + ' beads in ' + used.length + (used.length === 1 ? ' colour' : ' colours') + (boards > 1 ? ' - ' + boards + ' square pegboards (29 x 29)' : ' - fits one square pegboard (29 x 29)'), 14, 26);
     doc.text('Shopping list', 14, 36);
     used.forEach((v, k) => { const y = 42 + k * 7.5, [r, gg, b] = hex2rgb(BEADS[v][1]); doc.setFillColor(r, gg, b); doc.setDrawColor(120); doc.circle(17, y - 1.3, 2.6, 'FD'); doc.setTextColor(0); doc.text(code[v] + '   ' + BEADS[v][0] + '   x ' + counts[v], 23, y); });
     doc.setFontSize(9); doc.setTextColor(90); doc.text('Lay the beads on the pegboard as shown, then iron through baking paper on medium heat. Colours are matched to the nearest common bead colour.', 14, 287, { maxWidth: 182 }); doc.setTextColor(0);
@@ -791,7 +791,7 @@
         const lum = .299 * r + .587 * gg + .114 * b; doc.setTextColor(lum > 140 ? 0 : 255); doc.text(code[v], cx, cy + cell * .17, { align: 'center' }); }
       doc.setTextColor(0); }
     doc.save('bead-pattern.pdf');
-    note.textContent = '✓ ' + total + ' beads in ' + used.length + ' colours on ' + boards + ' pegboard' + (boards > 1 ? 's' : '') + '.';
+    note.textContent = '✓ ' + total + ' bead' + (total === 1 ? '' : 's') + ' in ' + used.length + (used.length === 1 ? ' colour' : ' colours') + ' on ' + boards + ' pegboard' + (boards > 1 ? 's' : '') + '.';
     return { w: W, h: H, total, colours: used.length, boards };
   }
   window.PaintBeads = { grid: beadGrid, pattern: beadPattern, colours: BEADS };
