@@ -137,3 +137,13 @@ I18N.phrases({
   "fr": "L'écran et le chat passent directement entre les deux navigateurs. Rien n'est installé et rien n'est enregistré."
  }
 });
+
+I18N.phrases({
+  "✓ Accept": {es: "✓ Aceptar", ar: "✓ قبول", zh: "✓接受", sw: "✓ Kubali", sv: "✓ Ta emot", de: "✓ Annehmen", pt: "✓ Aceitar", fr: "✓ Accepter"},
+  "✗ No": {es: "✗ No", ar: "✗ لا", zh: "✗ 不要", sw: "✗ Hapana", sv: "✗ Nej", de: "✗ Nein", pt: "✗ Não", fr: "✗ Non"},
+  "✓ they have it": {es: "✓ ya lo tienen", ar: "✓ وصلهم", zh: "✓ 对方已收到", sw: "✓ wameipata", sv: "✓ de har fått den", de: "✓ ist angekommen", pt: "✓ já receberam", fr: "✓ bien reçu"},
+  "✗ they said no": {es: "✗ dijeron que no", ar: "✗ رفضوا", zh: "✗ 对方拒绝了", sw: "✗ wamekataa", sv: "✗ de sa nej", de: "✗ abgelehnt", pt: "✗ recusaram", fr: "✗ refusé"},
+  "✗ you said no": {es: "✗ dijiste que no", ar: "✗ رفضت", zh: "✗ 你拒绝了", sw: "✗ umekataa", sv: "✗ du sa nej", de: "✗ Sie haben abgelehnt", pt: "✗ você recusou", fr: "✗ vous avez refusé"},
+  "✗ no answer — they may need to reload the page": {es: "✗ sin respuesta — quizá tengan que recargar la página", ar: "✗ لا رد — قد يحتاجون إلى إعادة تحميل الصفحة", zh: "✗ 没有回应 — 对方可能需要刷新页面", sw: "✗ hakuna jibu — huenda wanahitaji kupakia ukurasa upya", sv: "✗ inget svar — de kan behöva ladda om sidan", de: "✗ keine Antwort — die Seite muss evtl. neu geladen werden", pt: "✗ sem resposta — talvez precisem recarregar a página", fr: "✗ pas de réponse — il faut peut-être recharger la page"},
+  "waiting for them to accept…": {es: "esperando a que acepten…", ar: "بانتظار قبولهم…", zh: "等待对方接受…", sw: "inasubiri wakubali…", sv: "väntar på att de tar emot…", de: "wartet auf Annahme…", pt: "esperando que aceitem…", fr: "en attente d’acceptation…"}
+});

@@ -262,10 +262,12 @@
     <div class="field"><label for="tagH">Letter height (mm)</label><input id="tagH" type="number" min="5" max="40" value="12"></div>
     <div class="field"><label for="tagBase">Plate thickness (mm)</label><input id="tagBase" type="number" min="1" max="6" step="0.2" value="2"></div>
     <div class="field"><label for="tagRaise">Letters raised (mm)</label><input id="tagRaise" type="number" min="0.4" max="5" step="0.2" value="1.2"></div>
+    <div class="field"><label for="tagBack">On the back</label><select id="tagBack"><option value="">Nothing</option><option value="magnet">Magnet hole (10 × 2 mm magnet)</option><option value="pin">Pin-back slot (25 mm brooch pin)</option></select></div>
     <div class="field"><label for="tagFont">Letters</label><select id="tagFont"><option value="800 100px Arial Black, Arial, sans-serif">Bold</option><option value="700 100px Georgia, serif">Serif</option><option value="700 100px 'Comic Sans MS', 'Comic Neue', cursive">Playful</option><option value="700 100px 'Courier New', monospace">Typewriter</option></select></div>
   </div>
   <canvas id="tagPrev" width="640" height="220" style="width:100%;max-width:640px;display:block;margin:10px 0;background:#fbfaf6;border-radius:8px"></canvas>
   <p class="field hint" id="tagInfo"></p>
+  <label style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="tagSplit" style="width:auto;flex:none;margin:0"> Two colours: the plate and the letters as two files in a ZIP (load both in the slicer as one object with two parts)</label>
   <button type="button" class="draft-btn" id="tagStl">⬇ Download key ring .stl</button>
   <details id="tagClassBox" style="margin-top:14px"><summary><b>👩‍🏫 A whole class or team at once</b></summary>
     <p class="field hint">One name per line. Every name gets the shape and settings above, laid out side by side on the print bed. If they do not fit on one bed you get a ZIP with one file per bed.</p>
@@ -1359,21 +1361,31 @@
     if(L.kind==='ring'){var h=new THREE.Path();h.absarc(L.hole/2+1.2,H/2,2.6,0,Math.PI*2,true);s.holes.push(h)}
     if(L.kind==='bag'){var w=Math.min(14,W*.4),y=H-L.top/2-1.2,sl=new THREE.Path();sl.moveTo(W/2-w/2,y-1.4);sl.lineTo(W/2+w/2,y-1.4);sl.lineTo(W/2+w/2,y+1.4);sl.lineTo(W/2-w/2,y+1.4);sl.lineTo(W/2-w/2,y-1.4);s.holes.push(sl)}
     return s}
-  function build(){var L=layout(),base=+$('tagBase').value||2,raise=+$('tagRaise').value||1.2,grp=new THREE.Group();
-    grp.add(new THREE.Mesh(new THREE.ExtrudeGeometry(plateShape(L),{depth:base,bevelEnabled:false,curveSegments:24})));
+  /* The recess on the back: a magnet hole or a slot for a brooch pin, in the middle of the letters. */
+  function backHole(L){var k=$('tagBack').value,cx=L.tx+L.tw/2,cy=L.ty+L.th/2,h=new THREE.Path();if(!k)return null;
+    if(k==='magnet'){h.absarc(cx,cy,5.15,0,Math.PI*2,true);return{path:h,depth:2.2}}
+    var w=Math.min(26,L.W-4)/2,t=2.6;h.moveTo(cx-w,cy-t);h.lineTo(cx+w,cy-t);h.lineTo(cx+w,cy+t);h.lineTo(cx-w,cy+t);h.lineTo(cx-w,cy-t);return{path:h,depth:1.2}}
+  function build(){var L=layout(),base=+$('tagBase').value||2,raise=+$('tagRaise').value||1.2,grp=new THREE.Group(),plate=new THREE.Group(),letters=new THREE.Group(),bh=backHole(L);
+    if(bh)base=Math.max(base,bh.depth+1.2);
+    if(bh){var lo=plateShape(L);lo.holes.push(bh.path);plate.add(new THREE.Mesh(new THREE.ExtrudeGeometry(lo,{depth:bh.depth,bevelEnabled:false,curveSegments:24})));
+      var up=new THREE.ExtrudeGeometry(plateShape(L),{depth:base-bh.depth,bevelEnabled:false,curveSegments:24});up.translate(0,0,bh.depth);plate.add(new THREE.Mesh(up))}
+    else plate.add(new THREE.Mesh(new THREE.ExtrudeGeometry(plateShape(L),{depth:base,bevelEnabled:false,curveSegments:24})));
+    grp.add(plate);grp.add(letters);grp.userData={plate:plate,letters:letters};
     var t=L.t;if(!t.empty){var geos=[];for(var y=t.y0;y<=t.y1;y++){var x=t.x0;while(x<=t.x1){if(!t.on[y*t.W+x]){x++;continue}var s=x;while(x<=t.x1&&t.on[y*t.W+x])x++;
       var b=new THREE.BoxGeometry((x-s)*RES,RES,raise);b.translate(L.tx+((s+x)/2-t.x0)*RES,L.ty+(t.y1-y+.5)*RES,base+raise/2);geos.push(b)}}
-      geos.forEach(function(gg){grp.add(new THREE.Mesh(gg))})}
-    return{grp:grp,L:L,base:base,raise:raise}}
+      geos.forEach(function(gg){letters.add(new THREE.Mesh(gg))})}
+    return{grp:grp,L:L,base:base,raise:raise,plate:plate,letters:letters}}
   function preview(){var L=layout(),cv=$('tagPrev'),g=cv.getContext('2d'),sc=Math.min((cv.width-20)/L.W,(cv.height-20)/L.H),ox=(cv.width-L.W*sc)/2,oy=(cv.height-L.H*sc)/2;g.clearRect(0,0,cv.width,cv.height);
     g.save();g.translate(ox,oy+L.H*sc);g.scale(sc,-sc);var s=plateShape(L);g.fillStyle='#e2a63b';g.beginPath();s.getPoints(24).forEach(function(p,i){i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)});g.closePath();
     s.holes.forEach(function(h){var pts=h.getPoints(24);pts.forEach(function(p,i){i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)});g.closePath()});g.fill('evenodd');
     var t=L.t;g.fillStyle='#16202b';if(!t.empty)for(var y=t.y0;y<=t.y1;y++)for(var x=t.x0;x<=t.x1;x++)if(t.on[y*t.W+x])g.fillRect(L.tx+(x-t.x0)*RES,L.ty+(t.y1-y)*RES,RES*1.02,RES*1.02);g.restore();
-    $('tagInfo').textContent='About '+L.W.toFixed(0)+' × '+L.H.toFixed(0)+' mm, '+((+$('tagBase').value||2)+(+$('tagRaise').value||1.2)).toFixed(1)+' mm tall. '+(L.W>120?'That is long — use fewer letters or smaller letters for a key ring.':'')}
-  ['tagText','tagKind','tagH','tagBase','tagRaise','tagFont'].forEach(function(i){$(i).addEventListener('input',preview)});
+    var bh=backHole(L),bs=Math.max(+$('tagBase').value||2,bh?bh.depth+1.2:0);
+    $('tagInfo').textContent='About '+L.W.toFixed(0)+' × '+L.H.toFixed(0)+' mm, '+(bs+(+$('tagRaise').value||1.2)).toFixed(1)+' mm tall. '+(bh?(bh.depth>2?'The plate is at least '+bs.toFixed(1)+' mm thick so the magnet fits; glue it in. ':'Glue a 25 mm brooch pin into the slot on the back. '):'')+(L.W>120?'That is long — use fewer letters or smaller letters for a key ring.':'')}
+  ['tagText','tagKind','tagH','tagBase','tagRaise','tagFont','tagBack'].forEach(function(i){$(i).addEventListener('input',preview);$(i).addEventListener('change',preview)});
   $('tagKind').addEventListener('change',function(){$('tagStl').textContent='⬇ Download '+{ring:'key ring',tag:'name tag',bag:'bag tag'}[this.value]+' .stl'});
-  $('tagStl').onclick=function(){var r=build(),stl=new THREE.STLExporter().parse(r.grp,{binary:true}),name=($('tagText').value.trim().replace(/[^\w-]+/g,'-')||'tag').toLowerCase();
-    var a=document.createElement('a'),u=URL.createObjectURL(new Blob([stl],{type:'application/octet-stream'}));a.href=u;a.download=name+'-'+$('tagKind').value+'.stl';a.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)};
+  $('tagStl').onclick=function(){var r=build(),ex=new THREE.STLExporter(),name=($('tagText').value.trim().replace(/[^\w-]+/g,'-')||'tag').toLowerCase()+'-'+$('tagKind').value;
+    if($('tagSplit').checked){loadZip().then(function(){var z=new JSZip();z.file(name+'-plate.stl',ex.parse(r.plate,{binary:true}).buffer);z.file(name+'-letters.stl',ex.parse(r.letters,{binary:true}).buffer);return z.generateAsync({type:'blob'})}).then(function(b){save(b,name+'-two-colours.zip')}).catch(function(e){$('tagInfo').textContent=e.message});return}
+    save(new Blob([ex.parse(r.grp,{binary:true})],{type:'application/octet-stream'}),name+'.stl')};
   /* Class plate: every name as its own tag, packed in rows on the print bed (4 mm apart). */
   function classPlates(){var names=$('tagNames').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,60),bed=+$('tagBed').value||220,gap=4,keep=$('tagText').value,plates=[],cur=null,x=0,y=0,rowH=0,tooBig=[];
     names.forEach(function(n){$('tagText').value=n;var r=build(),L=r.L;
@@ -1381,15 +1393,18 @@
       if(!cur){cur={g:new THREE.Group(),names:[]};plates.push(cur);x=gap;y=gap;rowH=0}
       if(x+L.W>bed-gap){x=gap;y+=rowH+gap;rowH=0}
       if(y+L.H>bed-gap){cur={g:new THREE.Group(),names:[]};plates.push(cur);x=gap;y=gap;rowH=0}
-      r.grp.position.set(x,y,0);r.grp.updateMatrixWorld(true);cur.g.add(r.grp);cur.names.push(n);x+=L.W+gap;rowH=Math.max(rowH,L.H)});
+      r.grp.position.set(x,y,0);r.grp.updateMatrixWorld(true);cur.g.add(r.grp);cur.names.push(n);(cur.parts=cur.parts||[]).push(r);x+=L.W+gap;rowH=Math.max(rowH,L.H)});
     $('tagText').value=keep;return{plates:plates,count:names.length-tooBig.length,tooBig:tooBig,bed:bed}}
   function loadZip(){return window.JSZip?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=ok;sc.onerror=function(){no(new Error('Could not load the ZIP maker. Check the internet connection.'))};document.head.appendChild(sc)})}
   function save(blob,name){var a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)}
   $('tagClassStl').onclick=function(){var r=classPlates(),ex=new THREE.STLExporter(),kind=$('tagKind').value,note=$('tagClassNote');
     if(!r.plates.length){note.textContent=r.tooBig.length?'These names are too long for the bed: '+r.tooBig.join(', ')+'. Use smaller letters.':'Type the names first, one per line.';return}
     var msg='✓ '+r.count+' '+(kind==='ring'?'key rings':kind==='bag'?'bag tags':'name tags')+' on '+r.plates.length+' print bed'+(r.plates.length>1?'s':'')+' of '+r.bed+' mm.'+(r.tooBig.length?' Too long, left out: '+r.tooBig.join(', ')+'.':'');
-    if(r.plates.length===1){save(new Blob([ex.parse(r.plates[0].g,{binary:true})],{type:'application/octet-stream'}),'class-'+kind+'s.stl');note.textContent=msg;return}
-    note.textContent='Packing '+r.plates.length+' files…';loadZip().then(function(){var z=new JSZip();r.plates.forEach(function(p,i){z.file('class-'+kind+'s-bed-'+(i+1)+'.stl',ex.parse(p.g,{binary:true}))});return z.generateAsync({type:'blob'})}).then(function(b){save(b,'class-'+kind+'s.zip');note.textContent=msg}).catch(function(e){note.textContent=e.message})};
+    var split=$('tagSplit').checked;
+    if(r.plates.length===1&&!split){save(new Blob([ex.parse(r.plates[0].g,{binary:true})],{type:'application/octet-stream'}),'class-'+kind+'s.stl');note.textContent=msg;return}
+    /* two colours: one file of plates and one of letters per bed (each tag is moved into place first) */
+    var part=function(p,which){var g=new THREE.Group();p.parts.forEach(function(r){var c=r[which].clone();c.applyMatrix4(r.grp.matrixWorld);g.add(c)});g.updateMatrixWorld(true);return g};
+    note.textContent='Packing the files…';loadZip().then(function(){var z=new JSZip();r.plates.forEach(function(p,i){var nm='class-'+kind+'s'+(r.plates.length>1?'-bed-'+(i+1):'');if(split){z.file(nm+'-plates.stl',ex.parse(part(p,'plate'),{binary:true}).buffer);z.file(nm+'-letters.stl',ex.parse(part(p,'letters'),{binary:true}).buffer)}else z.file(nm+'.stl',ex.parse(p.g,{binary:true}).buffer)});return z.generateAsync({type:'blob'})}).then(function(b){save(b,'class-'+kind+'s.zip');note.textContent=msg}).catch(function(e){note.textContent=e.message})};
   window.KeyRing={build:build,layout:layout,classPlates:classPlates};
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(preview);preview();
 })();

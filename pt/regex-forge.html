@@ -358,9 +358,25 @@ else{const l=LIB[2];load(l[1],l[2],l[3],'')}
     if(!yes.length&&!no.length){$('suiteSum').textContent='';$('suiteTable').innerHTML='';last=[];return}
     try{re=new RegExp($('suiteWhole').checked?'^(?:'+src+')$':src,fl)}catch(e){$('suiteSum').textContent='The pattern has an error: '+e.message;$('suiteTable').innerHTML='';return}
     yes.forEach(function(l){rows.push([l,true,re.test(l)])});no.forEach(function(l){rows.push([l,false,re.test(l)])});last=rows;
+    var whole=$('suiteWhole').checked;rows.forEach(function(r){r[3]=r[2]?'':why(src,fl,r[0],whole)});
     var ok=rows.filter(function(r){return r[1]===r[2]}).length;
     $('suiteSum').innerHTML=(ok===rows.length?'✅ All '+rows.length+' right':'⚠️ '+ok+' of '+rows.length+' right — '+(rows.length-ok)+' wrong')+'';
-    $('suiteTable').innerHTML='<tr><th>Line</th><th>Should</th><th>Does</th><th></th></tr>'+rows.map(function(r){var good=r[1]===r[2];return'<tr style="background:'+(good?'rgba(47,122,82,.08)':'rgba(179,38,30,.1)')+'"><td><code>'+esc(r[0])+'</code></td><td>'+(r[1]?'match':'no match')+'</td><td>'+(r[2]?'match':'no match')+'</td><td>'+(good?'✅':'❌')+'</td></tr>'}).join('')}
+    $('suiteTable').innerHTML='<tr><th>Line</th><th>Should</th><th>Does</th><th></th><th>Why it does not match</th></tr>'+rows.map(function(r){var good=r[1]===r[2];return'<tr style="background:'+(good?'rgba(47,122,82,.08)':'rgba(179,38,30,.1)')+'"><td><code>'+esc(r[0])+'</code></td><td>'+(r[1]?'match':'no match')+'</td><td>'+(r[2]?'match':'no match')+'</td><td>'+(good?'✅':'❌')+'</td><td style="font-size:13px">'+r[3]+'</td></tr>'}).join('')}
+  /* Why a line does not match: split the pattern into its top-level pieces, find how many of them match the start of the line, and name the piece that fails. */
+  function pieces(src){var out=[],i=0;function skipQ(){if(/[*+?]/.test(src[i]||''))i++;else if(src[i]==='{'){var m=/^\{\d+(,\d*)?\}/.exec(src.slice(i));if(m)i+=m[0].length}if(src[i]==='?'||src[i]==='+')i++}
+    while(i<src.length){var st=i,c=src[i];if(c==='|')return null;
+      if(c==='\\')i+=2;else if(c==='['){i++;if(src[i]==='^')i++;if(src[i]===']')i++;while(i<src.length&&src[i]!==']'){if(src[i]==='\\')i++;i++}i++}
+      else if(c==='('){var d=0;while(i<src.length){if(src[i]==='\\'){i+=2;continue}if(src[i]==='['){while(i<src.length&&src[i]!==']'){if(src[i]==='\\')i++;i++}}if(src[i]==='(')d++;if(src[i]===')'){d--;if(!d){i++;break}}i++}}
+      else i++;skipQ();out.push(src.slice(st,i))}return out}
+  function say(t){var q='',m=/(\{(\d+)(,(\d*))?\}|[*+?])\??$/.exec(t),core=m?t.slice(0,-m[0].length):t;
+    if(m){var x=m[0].replace(/\?$/,'');q=x==='+'?'one or more of ':x==='*'?'any number of ':x==='?'?'maybe ':m[3]==null?m[2]+' × ':m[4]?m[2]+' to '+m[4]+' × ':'at least '+m[2]+' × '}
+    var w={'\\d':'a digit','\\D':'a non-digit','\\w':'a letter, digit or _','\\W':'a symbol or space','\\s':'a space','\\S':'a non-space','.':'any character','^':'the start of the line','$':'the end of the line','\\b':'a word edge'}[core];
+    if(!w)w=core[0]==='['?(core[1]==='^'?'a character that is not in ':'one of ')+core:core[0]==='('?'the group '+core:core.length===2&&core[0]==='\\'?'“'+core[1]+'”':'“'+core+'”';return q+w}
+  function why(src,fl,line,whole){var P=pieces(src);if(!P||!P.length)return'';var best=-1,bm='';
+    for(var k=0;k<=P.length;k++){var r;try{r=new RegExp('^(?:'+P.slice(0,k).join('')+')',fl.replace(/[gy]/g,''))}catch(e){return''}var m=r.exec(line);if(!m)break;best=k;bm=m[0]}
+    var rest=line.slice(bm.length),shown=function(t){return t?'“'+esc(t.length>14?t.slice(0,14)+'…':t)+'”':'the end of the line'};
+    if(best===P.length){return whole&&rest?'The pattern is finished after '+(bm?'“'+esc(bm)+'”':'nothing')+', but the line goes on with '+shown(rest)+'.':''}
+    return(bm?'Fine up to “'+esc(bm)+'”, then ':'At the start, ')+'<code>'+esc(P[best])+'</code> ('+esc(say(P[best]))+') expected, found '+shown(rest)+'.'}
   ['pattern','suiteYes','suiteNo','suiteWhole'].forEach(function(i){$(i).addEventListener('input',test);$(i).addEventListener('change',test)});
   document.querySelectorAll('[data-flag]').forEach(function(c){c.addEventListener('change',test)});
   $('suiteCsv').onclick=function(){if(!last.length)return;var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'},csv='line,should,does,right\r\n'+last.map(function(r){return[q(r[0]),r[1]?'match':'no match',r[2]?'match':'no match',r[1]===r[2]?'yes':'no'].join(',')}).join('\r\n');
@@ -415,7 +431,7 @@ else{const l=LIB[2];load(l[1],l[2],l[3],'')}
     $('suiteGenNote').textContent=' Added '+ys.length+' lines that match and '+Object.keys(no).length+' near misses. Read them: a near miss you think should match shows a gap in the pattern.';
     test()}
   $('suiteGen').onclick=generate;
-  window.RegexSuite={test:test,rows:function(){return last},generate:generate,sample:sample};
+  window.RegexSuite={why:why,test:test,rows:function(){return last},generate:generate,sample:sample};
   test();
 })();
 </script>
