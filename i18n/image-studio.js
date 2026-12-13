@@ -298,3 +298,15 @@ I18N.phrases({
   "fr": "Le modèle d’IA est téléchargé la première fois (7 Mo pour les personnes, 115 Mo pour tout objet), puis il fonctionne sur votre appareil : les images suivantes sont bien plus rapides."
  }
 });
+
+I18N.phrases({
+  "🔒 Privacy": {es: "🔒 Privacidad", ar: "🔒 الخصوصية", zh: "🔒 隐私", sw: "🔒 Faragha", sv: "🔒 Integritet", de: "🔒 Datenschutz", pt: "🔒 Privacidade", fr: "🔒 Confidentialité"},
+  "🙂 Blur faces automatically": {es: "🙂 Difuminar caras automáticamente", ar: "🙂 طمس الوجوه تلقائيًا", zh: "🙂 自动模糊人脸", sw: "🙂 Fifisha nyuso kiotomatiki", sv: "🙂 Sudda ansikten automatiskt", de: "🙂 Gesichter automatisch verwischen", pt: "🙂 Desfocar rostos automaticamente", fr: "🙂 Flouter les visages automatiquement"},
+  "👆 Tap to blur (number plates, house numbers)": {es: "👆 Toca para difuminar (matrículas, números de casa)", ar: "👆 اضغط للطمس (لوحات السيارات، أرقام المنازل)", zh: "👆 点按模糊（车牌、门牌号）", sw: "👆 Gusa kufifisha (namba za gari, za nyumba)", sv: "👆 Tryck för att sudda (registreringsskyltar, husnummer)", de: "👆 Tippen zum Verwischen (Kennzeichen, Hausnummern)", pt: "👆 Toque para desfocar (placas, números de casa)", fr: "👆 Touchez pour flouter (plaques, numéros de maison)"},
+  "↩ Undo": {es: "↩ Deshacer", ar: "↩ تراجع", zh: "↩撤销", sw: "↩ Tendua", sv: "↩ Ångra", de: "↩ Rückgängig", pt: "↩ Desfazer", fr: "↩ Annuler"},
+  "⬇ Download clean JPG (no hidden data)": {es: "⬇ Descargar JPG limpio (sin datos ocultos)", ar: "⬇ تنزيل JPG نظيف (بلا بيانات مخفية)", zh: "⬇ 下载干净的 JPG（无隐藏数据）", sw: "⬇ Pakua JPG safi (bila data iliyofichwa)", sv: "⬇ Ladda ner ren JPG (ingen dold data)", de: "⬇ Saubere JPG herunterladen (ohne versteckte Daten)", pt: "⬇ Baixar JPG limpo (sem dados ocultos)", fr: "⬇ Télécharger un JPG propre (sans données cachées)"},
+  "Pixelate": {es: "Pixelar", ar: "تقسيم إلى بكسلات", zh: "像素化", sw: "Pikseli", sv: "Pixla", de: "Verpixeln", pt: "Pixelizar", fr: "Pixeliser"},
+  "Blur": {es: "Difuminar", ar: "طمس", zh: "模糊", sw: "Fifisha", sv: "Sudda", de: "Verwischen", pt: "Desfocar", fr: "Flouter"},
+  "Black box": {es: "Recuadro negro", ar: "مربع أسود", zh: "黑框", sw: "Kisanduku cheusi", sv: "Svart ruta", de: "Schwarzer Balken", pt: "Caixa preta", fr: "Rectangle noir"},
+  "Style": {es: "Estilo", ar: "النمط", zh: "样式", sw: "Mtindo", sv: "Stil", de: "Stil", pt: "Estilo", fr: "Style"}
+});

@@ -252,6 +252,22 @@
     <p class="field hint" data-i18n="exportHint">Exports every visible shape as one file. Open the .stl in any slicer (Cura, PrusaSlicer, Bambu Studio, etc.) to print it.</p>
   </section>
 </main>
+<style>#tagPanel input,#tagPanel select{width:100%;box-sizing:border-box;min-width:0}#tagPanel input{padding:10px;font:inherit;border:1px solid #ccc;border-radius:6px;background:#fff}</style>
+<section class="panel" id="tagPanel" style="max-width:1100px;margin:18px auto;box-sizing:border-box">
+  <div class="section-title">🔑 Name tag and key ring maker</div>
+  <p class="field hint" style="margin-top:0">Type a name and get a ready-to-print plate with raised letters. Print the plate in one colour and change filament at the letter height for two colours.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+    <div class="field"><label for="tagText">Text</label><input id="tagText" value="MAYA" maxlength="24"></div>
+    <div class="field"><label for="tagKind">Shape</label><select id="tagKind"><option value="ring">Key ring</option><option value="tag">Name tag</option><option value="bag">Bag tag</option></select></div>
+    <div class="field"><label for="tagH">Letter height (mm)</label><input id="tagH" type="number" min="5" max="40" value="12"></div>
+    <div class="field"><label for="tagBase">Plate thickness (mm)</label><input id="tagBase" type="number" min="1" max="6" step="0.2" value="2"></div>
+    <div class="field"><label for="tagRaise">Letters raised (mm)</label><input id="tagRaise" type="number" min="0.4" max="5" step="0.2" value="1.2"></div>
+    <div class="field"><label for="tagFont">Letters</label><select id="tagFont"><option value="800 100px Arial Black, Arial, sans-serif">Bold</option><option value="700 100px Georgia, serif">Serif</option><option value="700 100px 'Comic Sans MS', 'Comic Neue', cursive">Playful</option><option value="700 100px 'Courier New', monospace">Typewriter</option></select></div>
+  </div>
+  <canvas id="tagPrev" width="640" height="220" style="width:100%;max-width:640px;display:block;margin:10px 0;background:#fbfaf6;border-radius:8px"></canvas>
+  <p class="field hint" id="tagInfo"></p>
+  <button type="button" class="draft-btn" id="tagStl">⬇ Download key ring .stl</button>
+</section>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Model Forge</h2>
   <p>Model Forge builds 3D shapes, combines them with union, subtract and intersect, and exports a real STL file for any 3D printer&#x27;s slicer.</p>
@@ -1320,5 +1336,38 @@
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},RES=0.25; // mm per text pixel
+  function textMask(){var txt=$('tagText').value.trim()||' ',hmm=Math.max(5,Math.min(40,+$('tagH').value||12)),c=document.createElement('canvas'),g=c.getContext('2d');g.font=$('tagFont').value;
+    var m=g.measureText(txt),px=hmm/RES,k=px/100,w=Math.ceil((m.width+20)*k),h=Math.ceil(px*1.5);c.width=Math.max(4,w);c.height=h;g.font=$('tagFont').value.replace('100px',Math.round(px)+'px');g.textBaseline='middle';g.fillStyle='#000';g.fillText(txt,10*k,h/2);
+    var d=g.getImageData(0,0,c.width,c.height).data,x0=c.width,x1=-1,y0=c.height,y1=-1,on=new Uint8Array(c.width*c.height);
+    for(var y=0;y<c.height;y++)for(var x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>110){on[y*c.width+x]=1;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    return{on:on,W:c.width,H:c.height,x0:x0,x1:x1,y0:y0,y1:y1,empty:x1<0}}
+  function layout(){var t=textMask(),kind=$('tagKind').value,pad=3,tw=t.empty?10:(t.x1-t.x0+1)*RES,th=t.empty?10:(t.y1-t.y0+1)*RES,hole=kind==='ring'?9:0,top=kind==='bag'?8:0;
+    return{t:t,kind:kind,W:tw+2*pad+hole,H:th+2*pad+top,tx:pad+hole,ty:pad,pad:pad,tw:tw,th:th,top:top,hole:hole}}
+  function plateShape(L){var W=L.W,H=L.H,r=Math.min(4,H/3),s=new THREE.Shape();s.moveTo(r,0);s.lineTo(W-r,0);s.quadraticCurveTo(W,0,W,r);s.lineTo(W,H-r);s.quadraticCurveTo(W,H,W-r,H);s.lineTo(r,H);s.quadraticCurveTo(0,H,0,H-r);s.lineTo(0,r);s.quadraticCurveTo(0,0,r,0);
+    if(L.kind==='ring'){var h=new THREE.Path();h.absarc(L.hole/2+1.2,H/2,2.6,0,Math.PI*2,true);s.holes.push(h)}
+    if(L.kind==='bag'){var w=Math.min(14,W*.4),y=H-L.top/2-1.2,sl=new THREE.Path();sl.moveTo(W/2-w/2,y-1.4);sl.lineTo(W/2+w/2,y-1.4);sl.lineTo(W/2+w/2,y+1.4);sl.lineTo(W/2-w/2,y+1.4);sl.lineTo(W/2-w/2,y-1.4);s.holes.push(sl)}
+    return s}
+  function build(){var L=layout(),base=+$('tagBase').value||2,raise=+$('tagRaise').value||1.2,grp=new THREE.Group();
+    grp.add(new THREE.Mesh(new THREE.ExtrudeGeometry(plateShape(L),{depth:base,bevelEnabled:false,curveSegments:24})));
+    var t=L.t;if(!t.empty){var geos=[];for(var y=t.y0;y<=t.y1;y++){var x=t.x0;while(x<=t.x1){if(!t.on[y*t.W+x]){x++;continue}var s=x;while(x<=t.x1&&t.on[y*t.W+x])x++;
+      var b=new THREE.BoxGeometry((x-s)*RES,RES,raise);b.translate(L.tx+((s+x)/2-t.x0)*RES,L.ty+(t.y1-y+.5)*RES,base+raise/2);geos.push(b)}}
+      geos.forEach(function(gg){grp.add(new THREE.Mesh(gg))})}
+    return{grp:grp,L:L,base:base,raise:raise}}
+  function preview(){var L=layout(),cv=$('tagPrev'),g=cv.getContext('2d'),sc=Math.min((cv.width-20)/L.W,(cv.height-20)/L.H),ox=(cv.width-L.W*sc)/2,oy=(cv.height-L.H*sc)/2;g.clearRect(0,0,cv.width,cv.height);
+    g.save();g.translate(ox,oy+L.H*sc);g.scale(sc,-sc);var s=plateShape(L);g.fillStyle='#e2a63b';g.beginPath();s.getPoints(24).forEach(function(p,i){i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)});g.closePath();
+    s.holes.forEach(function(h){var pts=h.getPoints(24);pts.forEach(function(p,i){i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)});g.closePath()});g.fill('evenodd');
+    var t=L.t;g.fillStyle='#16202b';if(!t.empty)for(var y=t.y0;y<=t.y1;y++)for(var x=t.x0;x<=t.x1;x++)if(t.on[y*t.W+x])g.fillRect(L.tx+(x-t.x0)*RES,L.ty+(t.y1-y)*RES,RES*1.02,RES*1.02);g.restore();
+    $('tagInfo').textContent='About '+L.W.toFixed(0)+' × '+L.H.toFixed(0)+' mm, '+((+$('tagBase').value||2)+(+$('tagRaise').value||1.2)).toFixed(1)+' mm tall. '+(L.W>120?'That is long — use fewer letters or smaller letters for a key ring.':'')}
+  ['tagText','tagKind','tagH','tagBase','tagRaise','tagFont'].forEach(function(i){$(i).addEventListener('input',preview)});
+  $('tagKind').addEventListener('change',function(){$('tagStl').textContent='⬇ Download '+{ring:'key ring',tag:'name tag',bag:'bag tag'}[this.value]+' .stl'});
+  $('tagStl').onclick=function(){var r=build(),stl=new THREE.STLExporter().parse(r.grp,{binary:true}),name=($('tagText').value.trim().replace(/[^\w-]+/g,'-')||'tag').toLowerCase();
+    var a=document.createElement('a'),u=URL.createObjectURL(new Blob([stl],{type:'application/octet-stream'}));a.href=u;a.download=name+'-'+$('tagKind').value+'.stl';a.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)};
+  window.KeyRing={build:build,layout:layout};
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(preview);preview();
+})();
+</script>
 </body>
 </html>

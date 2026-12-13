@@ -96,6 +96,8 @@ main{max-width:1320px}
   <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:14px">
     <label><input type="checkbox" id="removeBg"> Remove the background (makes it transparent)</label>
     <label><input type="checkbox" id="straight"> Straight lines only (sharper corners, good for pixel art and geometric logos)</label>
+    <label><input type="checkbox" id="outline"> ✂️ Outline only — thin lines with no fill, for laser engraving, vinyl cutters (Cricut, Silhouette) and CNC</label>
+    <div id="outlineOpts" hidden style="margin-left:24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><label for="outlineColor">Line colour</label><select id="outlineColor"><option value="#FF0000">Red (cut on most lasers)</option><option value="#0000FF">Blue (score)</option><option value="#000000">Black</option><option value="keep">Keep the traced colours</option></select><small class="muted">Tip: the Black and white preset gives the cleanest cut lines.</small></div>
   </div>
   <div class="field" style="margin-top:12px"><label>Colors in the SVG — click a color to change it, or ✕ to leave it out</label><div class="swatches" id="swatches"><span class="muted">Open an image first.</span></div></div>
 </section>
@@ -207,11 +209,12 @@ const hex=c=>'#'+[c.r,c.g,c.b].map(v=>Math.round(v).toString(16).padStart(2,'0')
 function render(){
   if(!trace)return;
   const {td,opts}=trace;
-  const skip=new Set(hidden);if($('removeBg').checked&&bgIndex>=0)skip.add(bgIndex);
+  const skip=new Set(hidden);if(($('removeBg').checked||$('outline').checked)&&bgIndex>=0)skip.add(bgIndex);
   // Fully transparent palette entries are never drawn.
   td.palette.forEach((c,k)=>{if(c.a<8)skip.add(k)});
   const view={layers:td.layers.map((l,k)=>skip.has(k)?[]:l),palette:td.palette,width:td.width,height:td.height};
   svgText=ImageTracer.getsvgstring(view,opts);
+  if($('outline').checked)svgText=toOutline(svgText,$('outlineColor').value);
   $('svgStage').innerHTML=svgText;
   $('code').value=svgText;
   const paths=(svgText.match(/<path /g)||[]).length,kb=new Blob([svgText]).size/1024;
@@ -220,6 +223,9 @@ function render(){
   ['downloadBtn','copyBtn','pngBtn'].forEach(id=>$(id).disabled=false);
   swatches(skip);
 }
+/* Outline-only SVG: every shape becomes a hairline path with no fill (the line stays thin at any size). */
+function toOutline(svg,col){return svg.replace(/<path ([^>]*?)\/>/g,(m,attrs)=>{const d=(attrs.match(/ ?d="[^"]*"/)||[''])[0];const f=(attrs.match(/fill="([^"]*)"/)||[])[1]||'#000';return '<path fill="none" stroke="'+(col==='keep'?f:col)+'" stroke-width="0.5" vector-effect="non-scaling-stroke"'+(d[0]===' '?d:' '+d)+'/>'})}
+window.VectorOutline=toOutline;
 function swatches(skip){
   const {td}=trace;const counts=td.layers.map(l=>l.length);
   const order=td.palette.map((c,k)=>k).filter(k=>td.palette[k].a>=8&&counts[k]).sort((a,b)=>counts[b]-counts[a]);
@@ -263,12 +269,13 @@ $('zoomBtn').onclick=()=>{const z=!$('svgStage').classList.contains('zoom');['sr
 ['srcStage','svgStage'].forEach((id,i,arr)=>$(id).addEventListener('scroll',()=>{const a=$(id),b=$(arr[1-i]);if(a._sync){a._sync=false;return}b._sync=true;b.scrollTop=a.scrollTop;b.scrollLeft=a.scrollLeft}));
 
 const dl=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
-$('downloadBtn').onclick=()=>dl(srcName+'.svg',new Blob([svgText],{type:'image/svg+xml'}));
+$('downloadBtn').onclick=()=>dl(srcName+($('outline').checked?'-outline':'')+'.svg',new Blob([svgText],{type:'image/svg+xml'}));
 $('copyBtn').onclick=()=>{const b=$('copyBtn');(navigator.clipboard?navigator.clipboard.writeText(svgText):Promise.reject()).catch(()=>{$('code').select();document.execCommand('copy')}).finally(()=>{b.textContent='✓ Copied';setTimeout(()=>b.textContent='📋 Copy SVG code',1400)})};
 $('pngBtn').onclick=()=>{const td=trace.td,scale=Math.max(1,Math.ceil(2400/Math.max(td.width,td.height)));const img=new Image();
   img.onload=()=>{const c=document.createElement('canvas');c.width=td.width*scale;c.height=td.height*scale;c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>dl(srcName+'-'+c.width+'px.png',b),'image/png')};
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgText.replace('<svg ','<svg width="'+td.width+'" height="'+td.height+'" '))};
 
+$('outline').onchange=()=>{$('outlineOpts').hidden=!$('outline').checked;render()};$('outlineColor').onchange=render;
 setPreset('logo');
 })();
 </script>

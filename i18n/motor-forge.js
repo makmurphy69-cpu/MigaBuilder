@@ -2731,3 +2731,7 @@ I18N.phrases({
   "fr": "À vous de jouer. Ouvrez Motor Forge sur MigaBuilder et essayez-le. C’est gratuit et sans inscription."
  }
 });
+
+I18N.phrases({
+  "🏁 Race the pinned designs": {es: "🏁 Haz competir los diseños fijados", ar: "🏁 سباق التصاميم المثبتة", zh: "🏁 让固定的设计比赛", sw: "🏁 Shindanisha miundo iliyobandikwa", sv: "🏁 Låt de fästa konstruktionerna tävla", de: "🏁 Angeheftete Entwürfe gegeneinander antreten lassen", pt: "🏁 Corrida dos projetos fixados", fr: "🏁 Faire courir les modèles épinglés"}
+});

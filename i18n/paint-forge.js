@@ -168,3 +168,10 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+I18N.phrases({
+  "🌸 Symmetry (mandala)": {es: "🌸 Simetría (mandala)", ar: "🌸 تناظر (ماندالا)", zh: "🌸 对称（曼陀罗）", sw: "🌸 Ulinganifu (mandala)", sv: "🌸 Symmetri (mandala)", de: "🌸 Symmetrie (Mandala)", pt: "🌸 Simetria (mandala)", fr: "🌸 Symétrie (mandala)"},
+  "Off": {es: "Desactivado", ar: "إيقاف", zh: "关闭", sw: "Zima", sv: "Av", de: "Aus", pt: "Desligado", fr: "Désactivé"},
+  " Mirror too (kaleidoscope)": {es: " También en espejo (caleidoscopio)", ar: " مع انعكاس (مشكال)", zh: " 同时镜像（万花筒）", sw: " Pia kioo (kaleidoskopu)", sv: " Spegla också (kalejdoskop)", de: " Auch spiegeln (Kaleidoskop)", pt: " Espelhar também (caleidoscópio)", fr: " Miroir aussi (kaléidoscope)"},
+  " 👾 Pixel art (square cells)": {es: " 👾 Pixel art (celdas cuadradas)", ar: " 👾 فن البكسل (خلايا مربعة)", zh: " 👾 像素画（方格）", sw: " 👾 Sanaa ya pikseli (visanduku)", sv: " 👾 Pixelkonst (fyrkantiga rutor)", de: " 👾 Pixel-Art (quadratische Zellen)", pt: " 👾 Pixel art (células quadradas)", fr: " 👾 Pixel art (cases carrées)"}
+});

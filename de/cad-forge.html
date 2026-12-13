@@ -710,6 +710,23 @@
       row('Roof', 'Roof covering area', r2(roof.area), 'm²', state.roof.type === 'flat' ? 'Flat roof' : state.roof.pitch + '° ' + state.roof.type + ' roof');
       row('Roof', 'Fascia / edge trim', r1(roof.eavesLen), 'm', 'Full roof perimeter');
     }
+    // Paint and flooring per room: the floor, the ceiling, and the walls around it less its doors and windows.
+    function segDist(px, py, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / L2)) : 0; return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy); }
+    var paintTotal = 0;
+    topo.rooms.forEach(function (r) {
+      var per = 0; r.poly.forEach(function (pt, i) { var q = r.poly[(i + 1) % r.poly.length]; per += Math.hypot(q[0] - pt[0], q[1] - pt[1]); });
+      var cut = 0;
+      state.openings.forEach(function (o) {
+        var w = wallById(o.wallId), sp = w && openingSpan(o, w); if (!sp) return;
+        var L = wlen(w) || 1, m = (sp.a + sp.b) / 2 / L, px = w.x1 + (w.x2 - w.x1) * m, py = w.y1 + (w.y2 - w.y1) * m;
+        if (r.poly.some(function (pt, i) { return segDist(px, py, pt, r.poly[(i + 1) % r.poly.length]) < 20; })) cut += (sp.b - sp.a) * (openingHead(o) - (o.type === 'door' ? 0 : o.sill)) / 1e6;
+      });
+      var floor = r.area / 1e6, walls = Math.max(0, per * H / 1e6 - cut), paint = walls + floor;
+      paintTotal += paint;
+      row('Rooms: paint and flooring', r.name + ' — flooring', r2(floor * 1.1), 'm²', r2(floor) + ' m² floor + 10% for cuts');
+      row('Rooms: paint and flooring', r.name + ' — paint, walls + ceiling', Math.ceil(paint * 2 / 10), 'L', r1(walls) + ' m² walls + ' + r1(floor) + ' m² ceiling, 2 coats at about 10 m² per litre');
+      row('Rooms: paint and flooring', r.name + ' — skirting board', r1(per / 1000 * 1.05), 'm', 'Room edge + 5%');
+    });
     var groups = {};
     state.openings.forEach(function (o) {
       var w = wallById(o.wallId); if (!w || !openingSpan(o, w)) return;
