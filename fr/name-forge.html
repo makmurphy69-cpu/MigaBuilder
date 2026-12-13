@@ -144,6 +144,14 @@
 
   <div class="panel">
     <div class="name-list" id="nameList"></div>
+    <div id="nameCheck" hidden style="margin-top:12px;border:1px solid rgba(22,32,43,.18);border-radius:8px;padding:12px;background:#fff;color:#16202B">
+      <h3 id="ncTitle" style="margin:0 0 6px;font-size:17px"></h3>
+      <p style="margin:0 0 8px;font-size:14px"><b>✍ Can people spell it?</b> Hand the phone to a friend: they press Listen, type what they hear, and press Check.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="secondary" id="ncListen">🔊 Listen</button><input id="ncType" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the name you heard" style="flex:1 1 160px;min-width:0"><button type="button" class="secondary" id="ncCheck">Check</button></div>
+      <p id="ncResult" style="margin:8px 0 0;font-weight:600"></p>
+      <p style="margin:10px 0 4px;font-size:14px"><b>™ Is it taken?</b> Search the official trademark registers before you decide (they open in a new tab):</p>
+      <p id="ncLinks" style="margin:0;font-size:14px;line-height:1.9"></p>
+    </div>
     <p class="name-empty" id="nameEmpty" data-i18n="nameEmptyText">Click "Generate names" above to get started.</p>
     <button type="button" class="draft-btn secondary" id="regenerateBtn" style="margin-top:14px; display:none;" data-i18n="regenerateLabel">🔁 More ideas</button>
   </div>
@@ -242,7 +250,13 @@
       copied.className = 'name-copied';
       copied.setAttribute('data-i18n', 'copiedLabel');
       copied.textContent = I18N.t('copiedLabel');
-      row.appendChild(text); row.appendChild(copied);
+      var say = document.createElement('button'); say.type = 'button'; say.className = 'name-say'; say.textContent = '🔊'; say.title = I18N.t('Hear it said aloud', 'Hear it said aloud');
+      say.style.cssText = 'margin-left:auto;border:0;background:none;cursor:pointer;font-size:16px;padding:2px 6px';
+      say.addEventListener('click', function (e) { e.stopPropagation(); speakName(name); });
+      var chk = document.createElement('button'); chk.type = 'button'; chk.className = 'name-chk'; chk.textContent = '✍ ™'; chk.title = I18N.t('Spelling test and trademark search', 'Spelling test and trademark search');
+      chk.style.cssText = 'border:0;background:none;cursor:pointer;font-size:14px;padding:2px 6px';
+      chk.addEventListener('click', function (e) { e.stopPropagation(); openCheck(name); });
+      row.appendChild(text); row.appendChild(copied); row.appendChild(say); row.appendChild(chk);
       row.addEventListener('click', function () {
         copyText(name);
         copied.classList.add('show');
@@ -251,6 +265,29 @@
       nameList.appendChild(row);
     });
   }
+
+  function speakName(name) {
+    if (!window.speechSynthesis) return; speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(name); u.rate = 0.9; u.lang = (window.I18N && I18N.getLang && I18N.getLang()) || 'en'; speechSynthesis.speak(u);
+  }
+  var checking = '';
+  function openCheck(name) {
+    checking = name; var box = document.getElementById('nameCheck'); box.hidden = false;
+    document.getElementById('ncTitle').textContent = name; document.getElementById('ncType').value = ''; document.getElementById('ncResult').textContent = '';
+    var q = encodeURIComponent(name);
+    document.getElementById('ncLinks').innerHTML = [['USPTO (USA)', 'https://tmsearch.uspto.gov/search/search-results?query=' + q],
+      ['EUIPO (EU)', 'https://euipo.europa.eu/eSearch/#basic/1+1+1+1/100+100+100+100/' + q],
+      ['UK IPO', 'https://trademarks.ipo.gov.uk/ipo-tmtext?searchTerm=' + q],
+      ['WIPO Global Brand Database', 'https://branddb.wipo.int/en/quicksearch?by=brandName&v=' + q + '&rows=30&sort=score%20desc&start=0&_=1']]
+      .map(function (l) { return '<a href="' + l[1] + '" target="_blank" rel="noopener">' + l[0] + ' ↗</a>'; }).join(' · ');
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  document.getElementById('ncListen').addEventListener('click', function () { if (checking) speakName(checking); });
+  document.getElementById('ncCheck').addEventListener('click', function () {
+    var typed = document.getElementById('ncType').value.trim(), norm = function (x) { return x.toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]/g, ''); };
+    if (!typed) return; var ok = norm(typed) === norm(checking);
+    document.getElementById('ncResult').textContent = ok ? '✓ ' + I18N.t('Spelled right — an easy name to pass on by word of mouth.', 'Spelled right — an easy name to pass on by word of mouth.') : '✗ ' + I18N.t('They typed', 'They typed') + ' “' + typed + '”. ' + I18N.t('If several people get it wrong, the name will be hard to find when people only hear it.', 'If several people get it wrong, the name will be hard to find when people only hear it.');
+  });
 
   function generate() {
     var keyword = keywordInput.value.trim();

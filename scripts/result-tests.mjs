@@ -572,6 +572,27 @@ test('file-forge: before/after compare shows the new size, and file names are sh
   expect(await page.evaluate(() => !window.__hacked && document.querySelector('.file-name').textContent.includes('<img')), 'the file name was turned into HTML');
 });
 
+test('invoice-forge: the PDF shows the invoice (not a blank page), a quote turns into an invoice, and a SEPA QR code is added', 'invoice-forge.html', async (page) => {
+  await page.fill('#bizName', 'Kim Design'); await page.fill('#clientName', 'Acme AB');
+  await page.selectOption('#docType', 'Quote'); await page.click('#quoteToInv');
+  expect(await page.inputValue('#docType') === 'Invoice' && /Based on quote Q-/.test(await page.inputValue('#notes')), 'Quote → invoice did not switch or add the note');
+  await page.selectOption('#currency', 'EUR'); await page.selectOption('#qrKind', 'sepa'); await page.fill('#qrId', 'DE89 3704 0044 0532 0130 00');
+  await page.waitForFunction(() => window.InvoiceExtras.qr.length > 1000, null, { timeout: 20000 });
+  expect(/^BCD\n002\n1\nSCT\n\nKim Design\nDE89370400440532013000\nEUR\d+\.\d\d\n\n\nINV-/.test(await page.evaluate(() => window.InvoiceExtras.qrPayload())), 'the SEPA QR text is wrong');
+  const out = await downloadOf(page, () => page.click('#pdfBtn'));
+  expect(ascii(out.buf, 0, '%PDF'), 'not a PDF');
+  // the page picture: a blank white A4 JPEG is a few KB, a real invoice with a QR code is much bigger
+  expect(out.buf.length > 40000, 'the PDF looks blank (' + out.buf.length + ' bytes)');
+});
+
+test('contract-forge: Sign it makes a PDF of the agreement and opens it in Sign Documents', 'contract-forge.html', async (page) => {
+  await page.fill('#otherParty', 'Acme AB'); await page.fill('#scope', 'Design a logo and a website.');
+  await page.click('#signBtn'); await page.waitForURL(/pdf-edit-forge/, { timeout: 60000 });
+  await page.waitForFunction(() => /\.pdf · 1 page/.test(document.getElementById('docInfo').textContent), null, { timeout: 30000 });
+  const size = await page.evaluate(() => document.getElementById('doc').files[0].size);
+  expect(size > 30000, 'the agreement PDF looks blank (' + size + ' bytes)');
+});
+
 test('invoice-forge: download holds the business and client names', 'invoice-forge.html', async (page) => {
   await page.fill('#bizName', 'Sunrise Bakery');
   await page.fill('#clientName', 'Kilimani Cafe');
