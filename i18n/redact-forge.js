@@ -226,3 +226,8 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+I18N.phrases({
+  "📄 Redact a PDF or Word file": {es: "📄 Censurar un PDF o un archivo de Word", ar: "📄 حجب بيانات ملف PDF أو Word", zh: "📄 遮盖 PDF 或 Word 文件", sw: "📄 Ficha taarifa kwenye PDF au faili la Word", sv: "📄 Maskera en PDF eller Word-fil", de: "📄 PDF- oder Word-Datei schwärzen", pt: "📄 Ocultar dados de um PDF ou Word", fr: "📄 Caviarder un PDF ou un fichier Word"},
+  "📂 Choose a PDF or .docx": {es: "📂 Elige un PDF o .docx", ar: "📂 اختر PDF أو ‎.docx", zh: "📂 选择 PDF 或 .docx", sw: "📂 Chagua PDF au .docx", sv: "📂 Välj en PDF eller .docx", de: "📂 PDF oder .docx wählen", pt: "📂 Escolher PDF ou .docx", fr: "📂 Choisir un PDF ou .docx"}
+});

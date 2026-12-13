@@ -274,3 +274,16 @@ I18N.phrases({
   "Not within {0} years": { es: "No en {0} años", ar: "ليس خلال {0} سنة", zh: "{0} 年内无法达到", sw: "Si ndani ya miaka {0}", sv: "Inte inom {0} år", de: "Nicht innerhalb von {0} Jahren", pt: "Não em {0} anos", fr: "Pas en {0} ans" },
   "Time to reach your goal": { es: "Tiempo hasta tu objetivo", ar: "المدة للوصول إلى هدفك", zh: "达到目标所需时间", sw: "Muda wa kufikia lengo lako", sv: "Tid till ditt mål", de: "Zeit bis zu deinem Ziel", pt: "Tempo para atingir sua meta", fr: "Temps pour atteindre votre objectif" }
 });
+
+I18N.phrases({
+  "Dates & trips": {es: "Fechas y viajes", ar: "التواريخ والرحلات", zh: "日期与行程", sw: "Tarehe na safari", sv: "Datum och resor", de: "Daten & Fahrten", pt: "Datas e viagens", fr: "Dates et trajets"},
+  "Date calculator": {es: "Calculadora de fechas", ar: "حاسبة التواريخ", zh: "日期计算器", sw: "Kikokotoo cha tarehe", sv: "Datumräknare", de: "Datumsrechner", pt: "Calculadora de datas", fr: "Calculateur de dates"},
+  "Add or take away days": {es: "Sumar o restar días", ar: "إضافة أو طرح أيام", zh: "加减天数", sw: "Ongeza au punguza siku", sv: "Lägg till eller dra av dagar", de: "Tage addieren oder abziehen", pt: "Somar ou subtrair dias", fr: "Ajouter ou retirer des jours"},
+  "Trip fuel cost": {es: "Coste de combustible del viaje", ar: "تكلفة وقود الرحلة", zh: "行程油费", sw: "Gharama ya mafuta ya safari", sv: "Bränslekostnad för resan", de: "Spritkosten der Fahrt", pt: "Custo de combustível da viagem", fr: "Coût du carburant du trajet"},
+  "From": {es: "Desde", ar: "من", zh: "从", sw: "Kutoka", sv: "Från", de: "Von", pt: "De", fr: "Du"},
+  "To": {es: "Hasta", ar: "إلى", zh: "到", sw: "Hadi", sv: "Till", de: "Bis", pt: "Até", fr: "Au"},
+  "Calendar days": {es: "Días naturales", ar: "أيام تقويمية", zh: "日历日", sw: "Siku za kalenda", sv: "Kalenderdagar", de: "Kalendertage", pt: "Dias corridos", fr: "Jours calendaires"},
+  "Working days (Monday–Friday)": {es: "Días laborables (lunes–viernes)", ar: "أيام العمل (الاثنين–الجمعة)", zh: "工作日（周一至周五）", sw: "Siku za kazi (Jumatatu–Ijumaa)", sv: "Arbetsdagar (måndag–fredag)", de: "Arbeitstage (Montag–Freitag)", pt: "Dias úteis (segunda–sexta)", fr: "Jours ouvrés (lundi–vendredi)"},
+  "People sharing the cost": {es: "Personas que comparten el coste", ar: "الأشخاص المشاركون في التكلفة", zh: "分摊费用的人数", sw: "Watu wanaogawana gharama", sv: "Personer som delar kostnaden", de: "Personen, die sich die Kosten teilen", pt: "Pessoas a dividir o custo", fr: "Personnes qui partagent le coût"},
+  " Return trip": {es: " Ida y vuelta", ar: " رحلة ذهاب وعودة", zh: " 往返", sw: " Safari ya kwenda na kurudi", sv: " Tur och retur", de: " Hin und zurück", pt: " Ida e volta", fr: " Aller-retour"}
+});

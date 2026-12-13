@@ -417,7 +417,7 @@
   chatSection.className = 'chat-box';
   chatSection.innerHTML =
     '<div class="chat-messages" id="chatMessages"></div>' +
-    '<div class="chat-input-row"><input type="text" id="chatInput"><button type="button" id="chatSendBtn"></button></div>';
+    '<div class="chat-input-row"><label class="secondary" id="chatFileBtn" title="Send a file" style="cursor:pointer;display:inline-flex;align-items:center;padding:0 10px">📎<input type="file" id="chatFile" hidden></label><input type="text" id="chatInput"><button type="button" id="chatSendBtn"></button></div>';
   const chatMessages = chatSection.querySelector('#chatMessages');
   const chatInput = chatSection.querySelector('#chatInput');
   const chatSendBtn = chatSection.querySelector('#chatSendBtn');
@@ -441,6 +441,39 @@
     appendChatMessage(I18N.t('chatWhoYou'), text, true);
     chatInput.value = '';
   }
+  /* Files go over the same private connection in small pieces; nothing passes through a server. */
+  const FILE_MAX = 50 * 1048576, CHUNK = 12000, incoming = {};
+  function fileMsg(name, size, mine, blob) {
+    const div = document.createElement('div');
+    div.className = 'chat-msg' + (mine ? ' mine' : '');
+    const nm = String(name).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+    div.innerHTML = '<span class="who">' + (mine ? I18N.t('chatWhoYou') : I18N.t('chatWhoThem')) + '</span>📎 ' + nm + ' (' + (size / 1024 < 1024 ? Math.ceil(size / 1024) + ' KB' : (size / 1048576).toFixed(1) + ' MB') + ')' + (blob ? ' ' : ' <span class="fprog">sending…</span>');
+    if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.textContent = '⬇ Save'; a.style.fontWeight = '700'; div.appendChild(a); }
+    chatMessages.appendChild(div); chatMessages.scrollTop = chatMessages.scrollHeight; return div;
+  }
+  async function sendFile(f) {
+    if (!f || !dataChannel || dataChannel.readyState !== 'open') return alert('Connect first, then send the file.');
+    if (f.size > FILE_MAX) return alert('Files up to 50 MB can be sent this way.');
+    const id = Math.random().toString(36).slice(2), buf = new Uint8Array(await f.arrayBuffer()), n = Math.max(1, Math.ceil(buf.length / CHUNK)), row = fileMsg(f.name, f.size, true), prog = row.querySelector('.fprog');
+    dataChannel.send(JSON.stringify({ type: 'file-start', id, name: f.name, size: f.size, mime: f.type, n }));
+    for (let i = 0; i < n; i++) {
+      while (dataChannel.bufferedAmount > 1 << 20) await new Promise(r => setTimeout(r, 30));
+      let bin = ''; const part = buf.subarray(i * CHUNK, (i + 1) * CHUNK); for (let k = 0; k < part.length; k++) bin += String.fromCharCode(part[k]);
+      dataChannel.send(JSON.stringify({ type: 'file-part', id, i, d: btoa(bin) }));
+      if (i % 20 === 0) prog.textContent = Math.round(i / n * 100) + '%';
+    }
+    prog.textContent = '✓ sent';
+  }
+  function onFileMsg(msg) {
+    if (msg.type === 'file-start') { if (msg.size > FILE_MAX) return; incoming[msg.id] = { meta: msg, parts: new Array(msg.n), got: 0, row: fileMsg(msg.name, msg.size, false) }; return; }
+    const f = incoming[msg.id]; if (!f || f.parts[msg.i]) return;
+    const bin = atob(msg.d), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+    f.parts[msg.i] = u; f.got++;
+    const prog = f.row.querySelector('.fprog'); if (prog) prog.textContent = Math.round(f.got / f.meta.n * 100) + '%';
+    if (f.got === f.meta.n) { f.row.remove(); fileMsg(f.meta.name, f.meta.size, false, new Blob(f.parts, { type: f.meta.mime || 'application/octet-stream' })); delete incoming[msg.id]; }
+  }
+  window.ScreenFiles = { send: f => sendFile(f), receive: onFileMsg, box: chatSection };
+  chatSection.querySelector('#chatFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; sendFile(f); });
   chatSendBtn.addEventListener('click', sendChat);
   chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
 
@@ -450,6 +483,7 @@
       try { msg = JSON.parse(e.data); } catch (err) { return; }
       if (msg.type === 'chat') appendChatMessage(I18N.t('chatWhoThem'), msg.text, false);
       else if (msg.type === 'pointer') showPointer(msg);
+      else if (msg.type === 'file-start' || msg.type === 'file-part') onFileMsg(msg);
     };
   }
   function showPointer(msg) {

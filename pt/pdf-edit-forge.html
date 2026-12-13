@@ -285,7 +285,9 @@ $('download').onclick=async()=>{if(!doc)return say('status','Choose a document f
         const page=out.getPage(it.page),vp=(await doc.pdf.getPage(it.page+1)).getViewport({scale:1});
         // Anchor the image at its on-screen bottom-left corner; pdf.js converts screen space to PDF space, including crop box offsets and page rotation.
         const [x,y]=vp.convertToPdfPoint(it.fx*vp.width,(it.fy+it.fh)*vp.height);page.drawImage(img,{x,y,width:it.fw*vp.width,height:it.fh*vp.height,rotate:PDFLib.degrees(vp.rotation)})}
-      save(new Blob([await out.save({useObjectStreams:true})],{type:'application/pdf'}),fileName('.pdf'))}
+      // Redacted pages: copy the kept pages into a fresh file, because pdf-lib keeps a removed page's text as an unused object.
+      let fin=out;if(flat.size){fin=await PDFLib.PDFDocument.create();(await fin.copyPages(out,out.getPageIndices())).forEach(p=>fin.addPage(p))}
+      save(new Blob([await fin.save({useObjectStreams:true})],{type:'application/pdf'}),fileName('.pdf'))}
     const pages=new Set(items.map(i=>i.page)).size;say('status','Downloaded. '+items.length+' item'+(items.length===1?'':'s')+' placed on '+pages+' page'+(pages===1?'':'s')+'. Open the file to check it.')}
   catch(e){say('status',/encrypt/i.test(e.message)?'This PDF is password-protected. Remove the password first, then sign it.':'Could not create the signed file: '+e.message)}finally{$('download').disabled=false}};
 fitCanvas(pad);renderTyped();
