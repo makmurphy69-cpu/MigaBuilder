@@ -955,6 +955,20 @@ test('app-forge: a broken app is fixed automatically and downloads as an install
   expect(JSON.parse(files['manifest.json']).name === 'Tally', 'manifest has the wrong name');
 }, { expectErrors: /missingFunction/, setup: (() => { let calls = 0; return ctx => { calls = 0; return fakeAi(ctx, () => APP(++calls === 1)); }; })() });
 
+test('app-forge: Try it on my phone sends the app to a phone, which runs it', 'app-forge.html', async (page, ctx) => {
+  await page.fill('#appName', 'Tally'); await page.fill('#appBrief', 'A counter with one big button.');
+  await page.click('#generateBtn');
+  await page.waitForFunction(() => !document.querySelector('#phoneBtn').disabled, null, { timeout: 60000 });
+  await page.click('#phoneBtn'); await page.waitForSelector('#phoneInvite input', { timeout: 20000 });
+  const url = await page.inputValue('#phoneInvite input');
+  const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c);
+  const p = await c.newPage(); await p.goto(url);
+  await p.waitForFunction(() => /Tally/.test((document.getElementById('tryFrame') || {}).srcdoc || ''), null, { timeout: 40000 });
+  const fr = p.frameLocator('#tryFrame'); await fr.locator('#inc').click(); await fr.locator('#inc').click();
+  expect(await fr.locator('#n').textContent() === '2', 'the app should run on the phone');
+  await c.close();
+}, { setup: async ctx => { await fakeLink(ctx); await fakeAi(ctx, () => APP(false)); }, timeout: 120000 });
+
 test('utility-forge: the JSON viewer finds the broken line, formats and downloads; Base64, JWT and lorem ipsum work', 'utility-forge.html', async (page) => {
   await page.fill('#jsonInput', '{"name": "Alex",\n "tags": ["a", "b",]\n}');
   await page.click('#jsonFormat');
@@ -1385,6 +1399,66 @@ test('slide-forge: slides arrive from Markdown Forge and Mind Map, and a live po
   expect(/Pasta\s*1/.test(shown.replace(/\n/g, ' ')) || /Pasta[\s\S]{0,40}1/.test(shown), 'the poll should show 1 vote for Pasta: ' + shown.slice(0, 300));
   await c.close();
 }, { setup: fakeLink, timeout: 150000 });
+
+test('random-forge: teams split everyone, a bracket crowns a champion, and a secret Santa link shows only that person\'s match', 'random-forge.html', async (page, ctx) => {
+  await page.fill('#drawNames', 'Ana\nBen\nChloe\nDavid\nEmil\nFatima');
+  await page.fill('#drawTeamN', '2');
+  await page.click('#drawTeams');
+  const teams = await page.evaluate(() => document.getElementById('drawOut').innerText);
+  expect(['Ana', 'Ben', 'Chloe', 'David', 'Emil', 'Fatima'].every(n => teams.includes(n)), 'every name should be in a team: ' + teams);
+  await page.click('#drawBracket');
+  for (let i = 0; i < 8; i++) { const b = await page.$('#drawOut .br-match:not(:has(.br-win)):not(:has(button[disabled])) button'); if (!b) break; await b.click(); await page.waitForTimeout(80); if (/🏆/.test(await page.textContent('#drawOut'))) break; }
+  expect(/🏆/.test(await page.textContent('#drawOut')), 'clicking winners should end with a champion');
+  await page.click('#drawSanta'); await page.fill('#santaBudget', '20 €'); await page.waitForTimeout(200);
+  const links = await page.$$eval('#santaList [data-copy]', bs => bs.map(b => b.dataset.copy));
+  expect(links.length === 6, 'one secret Santa link per person, got ' + links.length);
+  const p2 = await (await ctx.browser().newContext()).newPage(); await p2.goto(links[0]);
+  await p2.waitForSelector('#santaReveal'); const before = await p2.textContent('body');
+  expect(!/→/.test(await p2.textContent('#santaWho')) && /20 €/.test(before), 'the match should stay hidden until the button, and the budget show');
+  await p2.click('#santaReveal'); const who = (await p2.textContent('#santaWho')).replace('→', '').trim();
+  expect(['Ana', 'Ben', 'Chloe', 'David', 'Emil', 'Fatima'].includes(who) && !before.includes('→ ' + who), 'the reveal should show one name, got ' + who);
+  await p2.context().close();
+});
+
+test('jam-forge: the song sheet scrolls on the leader and on a band member\'s phone together', 'jam-forge.html', async (page, ctx) => {
+  await page.fill('#sheetText', 'Verse\nG       C\nHello there my friend\n[D]We play this [G]song');
+  await page.fill('#sheetDur', '30'); await page.click('#sheetBand'); await page.waitForSelector('#sheetQr input', { timeout: 20000 });
+  const url = await page.inputValue('#sheetQr input');
+  const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c);
+  const p = await c.newPage(); await p.goto(url); await p.waitForSelector('.js-view', { timeout: 40000 });
+  expect(/Hello there my friend/.test(await p.textContent('.js-view')), 'the phone should show the song');
+  await page.click('#sheetPlay'); await page.click('.js-play'); await page.waitForTimeout(3000);
+  const [a, b] = [await page.evaluate(() => window.JamSheet.pos), await p.evaluate(() => window.JamSheet.pos)];
+  expect(a > 0.03 && Math.abs(a - b) < 0.05 && await p.evaluate(() => window.JamSheet.playing), 'leader and phone should scroll together: ' + a + ' / ' + b);
+  await c.close();
+}, { setup: fakeLink, timeout: 120000 });
+
+test('bot-forge: Test my bot lists weak answers first, and the widget still works with quotes and </script> in the facts', 'bot-forge.html', async (page) => {
+  await page.fill('#knowledge', 'We are "open" Mon-Fri 8am-6pm.\nCall-outs $150. </scr' + 'ipt> test');
+  await page.fill('#handoff', 'hello@example.com');
+  await page.evaluate(() => document.getElementById('testBotBtn').click()); await page.waitForSelector('.bot-test');
+  const items = await page.$$eval('.bot-test li', ls => ls.map(l => l.textContent));
+  expect(items.length === 2 && /cards/.test(items[0]) && /Payment methods/.test(items[0]), 'the missing answer should come first with its tip: ' + JSON.stringify(items));
+}, { setup: ctx => fakeAi(ctx, () => JSON.stringify([{ q: 'When are you open?', a: 'Mon-Fri 8-6.', grade: 'good' }, { q: 'Do you take cards?', a: 'Not sure.', grade: 'missing', add: 'Payment methods' }])) });
+
+test('theory-forge: my own song moves up two semitones with the chords kept over the words, and a capo is suggested', 'theory-forge.html', async (page) => {
+  await page.click('#tab-songs');
+  await page.fill('#myTrIn', 'G        C        G\nAmazing grace, how sweet the sound\n[Em]That saved a [D/F#]wretch like me');
+  await page.click('#myTrUp'); await page.click('#myTrUp');
+  const out = await page.textContent('#myTrOut');
+  expect(out.split('\n')[0] === 'A        D        A' && /\[F#m\]That saved a \[E\/G#\]wretch/.test(out), 'transposed wrongly: ' + out);
+  await page.click('#myTrDown'); await page.click('#myTrDown'); await page.click('#myTrDown');
+  expect(/Capo on fret \d/.test(await page.textContent('#myTrCapo')), 'a song in F# should suggest a capo: ' + await page.textContent('#myTrCapo'));
+});
+
+test('noise-forge: wake-up birds start ten minutes before the alarm time and the sound plays', 'noise-forge.html', async (page) => {
+  await page.clock.install(); await page.reload();
+  const t = await page.evaluate(() => { const d = new Date(Date.now() + 11 * 60000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
+  await page.fill('#wakeAt', t); await page.dispatchEvent('#wakeAt', 'change'); await page.clock.runFor(1500);
+  expect(/Birds start in/.test(await page.textContent('#wakeLeft')), 'the alarm should count down');
+  await page.clock.runFor(2 * 60000);
+  expect(await page.evaluate(() => window.NoiseWake.fired) && /Pause/.test(await page.textContent('#playBtn')), 'the birds should be playing');
+});
 
 test('chess-forge: two devices play one game through a game link, with the clock and resign', 'chess-forge.html', async (page, ctx) => {
   await page.click('[data-tab=play]');

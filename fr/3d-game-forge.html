@@ -115,6 +115,7 @@ main.g3-main{max-width:1400px;display:grid;grid-template-columns:360px minmax(0,
       <button class="secondary" id="shareBtn">🔗 Copy share link</button>
       <button class="secondary" id="dlBtn">⬇ Download game (HTML)</button>
       <button class="secondary" id="shotBtn">📸 Screenshot</button>
+      <button class="secondary" id="clipBtn" title="Records 15 seconds of the game, with its music, to show your friends">🎬 Record a 15 s clip</button>
       <style>.music-btn{cursor:pointer;display:inline-flex;gap:4px;align-items:center}.music-make{font-size:12.5px;align-self:center}</style>
       <label class="secondary music-btn" title="Background music that loops while you play; it is also saved in the downloaded game">🎵 <span id="musicName">Game music</span><input type="file" id="musicInput" accept="audio/*" hidden></label>
       <input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.5" aria-label="Music volume" title="Music volume" hidden>
@@ -459,6 +460,14 @@ $('musicInput').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   setStatus('🎵 Music added. It plays when you press Play in the game'+(f.size>8e6?' — it is a big file, so the downloaded game will be big too (an MP3 from Music Forge is much smaller).':', and it is saved in the downloaded game.'))};
 $('musicVol').oninput=()=>{bgm.volume=+$('musicVol').value};
 $('musicOff').onclick=()=>{bgm.pause();bgm.removeAttribute('src');bgm.load();if(bgmUrl)URL.revokeObjectURL(bgmUrl);bgmUrl='';bgmData='';$('musicName').textContent='Game music';$('musicVol').hidden=true;$('musicOff').hidden=true};
+/* Record a 15-second clip of the game canvas (and the music) as a video file. */
+$('clipBtn').onclick=async()=>{const c=$('stage').querySelector('canvas');if(!c||!c.captureStream||!window.MediaRecorder)return alert('This browser cannot record the game. Try Chrome, Edge or Firefox.');
+  const btn=$('clipBtn');if(btn.dataset.rec)return;btn.dataset.rec='1';const stream=c.captureStream(30);
+  try{if(bgmUrl&&!bgm.paused&&bgm.captureStream){bgm.captureStream().getAudioTracks().forEach(t=>stream.addTrack(t))}}catch(e){/* no music track */}
+  const type=['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'video/webm';
+  const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:4e6}),parts=[];rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  rec.onstop=()=>{delete btn.dataset.rec;btn.textContent='🎬 Record a 15 s clip';const blob=new Blob(parts,{type:type.split(';')[0]}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-3d-game.'+(type.startsWith('video/mp4')?'mp4':'webm');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+  rec.start(500);let left=15;btn.textContent='⏺ 15';c.focus&&c.focus();const t=setInterval(()=>{left--;btn.textContent='⏺ '+left;if(left<=0){clearInterval(t);rec.stop()}},1000)};
 $('playBtn').onclick=()=>play();
 
 // ---------- level editor
