@@ -117,6 +117,9 @@ table.mine td button{border:0;background:none;cursor:pointer;font-size:16px}
   </div>
   <div class="status" id="mineStatus" role="status"></div>
 </section>
+<section class="panel" id="readPanel"><h2>📖 Read a text and tap any word</h2><p class="muted">Paste an article, a page of a book or homework. Tap a word to look it up; press ⭐ Save to keep it. Saved words are underlined.</p>
+<div class="field"><label for="readIn">Your text</label><textarea id="readIn" rows="5" style="width:100%" placeholder="Paste a text here…"></textarea></div><div class="actions"><button class="primary" id="readGo" type="button">Show tappable text</button></div>
+<div id="readOut" style="font-size:19px;line-height:1.9;background:#fff;color:#16202b;border-radius:8px;padding:12px 14px;margin-top:10px" hidden></div></section>
 </main>
 <script>
 (function(){
@@ -365,5 +368,13 @@ window.DictionaryForge={lookup,state:()=>cur,mine};
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){const $=id=>document.getElementById(id);
+const saved=()=>{try{return new Set((JSON.parse(localStorage.getItem('dictMine'))||[]).map(m=>String(m.w).toLowerCase()))}catch(e){return new Set()}};
+function render(){const t=$('readIn').value;if(!t.trim()){$('readOut').hidden=true;return}const S=saved();try{localStorage.setItem('dictReadText',t)}catch(e){}
+  $('readOut').hidden=false;$('readOut').innerHTML=t.split(/(\p{L}[\p{L}\p{M}'’-]*)/u).map((part,i)=>i%2?'<span role="button" tabindex="0" class="rw" data-w="'+part.replace(/"/g,'')+'" style="cursor:pointer;border-radius:3px;'+(S.has(part.toLowerCase())?'text-decoration:underline 2px #2e7d32;':'')+'">'+part+'</span>':part.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\n/g,'<br>')).join('')}
+function pick(el){document.querySelectorAll('#readOut .rw').forEach(x=>x.style.background='');el.style.background='#ffe08a';$('q').value=el.dataset.w.replace(/[’']s$/,'');$('go').click();$('q').scrollIntoView({behavior:'smooth',block:'start'})}
+$('readGo').onclick=render;$('readOut').addEventListener('click',e=>{const el=e.target.closest('.rw');if(el)pick(el)});$('readOut').addEventListener('keydown',e=>{const el=e.target.closest('.rw');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(el)}});
+$('saveBtn').addEventListener('click',()=>setTimeout(()=>{if(!$('readOut').hidden)render()},50));
+try{const t=localStorage.getItem('dictReadText');if(t){$('readIn').value=t}}catch(e){}window.DictRead={render}})();</script>
 </body>
 </html>

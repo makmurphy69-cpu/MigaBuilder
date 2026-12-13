@@ -844,3 +844,9 @@ I18N.phrases({
   "fr": "🃏 Créer des cartes"
  }
 });
+
+I18N.phrases({
+  "📖 Read a text and tap any word": {es: "📖 Lee un texto y toca cualquier palabra", ar: "📖 اقرأ نصًا واضغط على أي كلمة", zh: "📖 阅读文章，点击任意单词", sw: "📖 Soma maandishi na uguse neno lolote", sv: "📖 Läs en text och tryck på valfritt ord", de: "📖 Text lesen und auf ein Wort tippen", pt: "📖 Leia um texto e toque em qualquer palavra", fr: "📖 Lisez un texte et touchez n’importe quel mot"},
+  "Show tappable text": {es: "Mostrar texto interactivo", ar: "اعرض النص القابل للضغط", zh: "显示可点击文本", sw: "Onyesha maandishi ya kugusa", sv: "Visa tryckbar text", de: "Antippbaren Text zeigen", pt: "Mostrar texto clicável", fr: "Afficher le texte cliquable"},
+  "Your text": {es: "Tu texto", ar: "نصك", zh: "你的文本", sw: "Maandishi yako", sv: "Din text", de: "Ihr Text", pt: "Seu texto", fr: "Votre texte"}
+});

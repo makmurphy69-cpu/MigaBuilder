@@ -172,7 +172,9 @@ main{max-width:1320px}
   </div>
 </section>
 
-<section class="panel" id="quizPanel" style="margin-top:18px">
+<section class="panel" id="lab" style="margin-top:18px"><h2>🎯 Projectile and pendulum lab</h2>
+<div class="actions"><button class="primary" id="labProj" type="button">Throw a ball</button><button class="secondary" id="labPend" type="button">Pendulum</button></div>
+<div class="grid" id="labCtl"></div><canvas id="labCv" width="800" height="360" style="width:100%;background:#0b1a2a;border-radius:8px;margin-top:10px"></canvas><p id="labOut" role="status"></p></section><section class="panel" id="quizPanel" style="margin-top:18px">
   <h2>🏆 Physics quiz</h2>
   <p>Test yourself on the planets, the history of the universe, black holes, theories and the constants of nature. Challenge mode gives 20 seconds per question with bonus points for speed and streaks.</p>
   <div class="qgrid">
@@ -675,5 +677,18 @@ const h=decodeURIComponent(location.hash.slice(1));const hk=ALL.find(k=>k.split(
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){const $=id=>document.getElementById(id),cv=$('labCv'),g=cv.getContext('2d');let mode='proj',raf=0,t0=0;
+const CTL={proj:[['labV','Speed (m/s)',5,40,20,1],['labA','Angle (°)',5,85,45,1],['labG','Gravity',1.6,24.8,9.81,.01,{'Earth 9.81':9.81,'Moon 1.62':1.62,'Mars 3.71':3.71,'Jupiter 24.8':24.8}]],pend:[['labL','Length (m)',.2,5,1,.1],['labTh','Start angle (°)',5,80,20,1],['labG','Gravity',1.6,24.8,9.81,.01]]};
+function ui(){$('labCtl').innerHTML=CTL[mode].map(([id,l,mi,ma,v,st])=>'<div class="field"><label for="'+id+'">'+l+': <b id="'+id+'v">'+v+'</b></label><input type="range" id="'+id+'" min="'+mi+'" max="'+ma+'" step="'+st+'" value="'+v+'" style="width:100%"></div>').join('')+(mode?'<div class="field"><label for="labPlanet">Planet</label><select id="labPlanet"><option value="9.81">Earth</option><option value="1.62">Moon</option><option value="3.71">Mars</option><option value="24.79">Jupiter</option></select></div>':'');
+  CTL[mode].forEach(([id])=>$(id).oninput=()=>{$(id+'v').textContent=$(id).value;go()});$('labPlanet').onchange=()=>{$('labG').value=$('labPlanet').value;$('labGv').textContent=$('labPlanet').value;go()};go()}
+const v=id=>+$(id).value;
+function go(){cancelAnimationFrame(raf);t0=performance.now();if(mode==='proj'){const V=v('labV'),A=v('labA')*Math.PI/180,G=v('labG'),T=2*V*Math.sin(A)/G,R=V*V*Math.sin(2*A)/G,H=(V*Math.sin(A))**2/(2*G);
+  $('labOut').innerHTML='Flight time <b>'+T.toFixed(2)+' s</b> · distance <b>'+R.toFixed(1)+' m</b> · highest point <b>'+H.toFixed(1)+' m</b>. Tip: 45° goes furthest when there is no air.';
+  const sc=Math.min(740/Math.max(R,1),300/Math.max(H,1));const step=now=>{const t=Math.min(T,(now-t0)/1000);g.fillStyle='#0b1a2a';g.fillRect(0,0,800,360);g.fillStyle='#2c4a2c';g.fillRect(0,330,800,30);
+    g.strokeStyle='rgba(111,209,224,.5)';g.setLineDash([4,4]);g.beginPath();for(let s=0;s<=T;s+=T/80){const x=30+V*Math.cos(A)*s*sc,y=330-(V*Math.sin(A)*s-G*s*s/2)*sc;s?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.setLineDash([]);
+    const x=30+V*Math.cos(A)*t*sc,y=330-(V*Math.sin(A)*t-G*t*t/2)*sc;g.fillStyle='#E2A63B';g.beginPath();g.arc(x,y,8,0,7);g.fill();g.fillStyle='#EDEAE0';g.font='14px system-ui';g.fillText('t = '+t.toFixed(2)+' s',10,20);if(t<T)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+ else{const L=v('labL'),th=v('labTh')*Math.PI/180,G=v('labG'),P=2*Math.PI*Math.sqrt(L/G),w=Math.sqrt(G/L);$('labOut').innerHTML='One full swing takes <b>'+P.toFixed(2)+' s</b> (T = 2π√(L/g)). The weight and, for small angles, the start angle do not change it — only the length and gravity.';
+  const sc=280/Math.max(L,1);const step=now=>{const t=(now-t0)/1000,a=th*Math.cos(w*t),x=400+Math.sin(a)*L*sc,y=30+Math.cos(a)*L*sc;g.fillStyle='#0b1a2a';g.fillRect(0,0,800,360);g.strokeStyle='#EDEAE0';g.lineWidth=2;g.beginPath();g.moveTo(400,30);g.lineTo(x,y);g.stroke();g.fillStyle='#E2A63B';g.beginPath();g.arc(x,y,12,0,7);g.fill();g.fillStyle='#EDEAE0';g.font='14px system-ui';g.fillText('swings: '+Math.floor(t/P),10,20);raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}}
+$('labProj').onclick=()=>{mode='proj';$('labProj').className='primary';$('labPend').className='secondary';ui()};$('labPend').onclick=()=>{mode='pend';$('labPend').className='primary';$('labProj').className='secondary';ui()};ui();window.PhysLab={go}})();</script>
 </body>
 </html>

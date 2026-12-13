@@ -182,3 +182,12 @@ I18N.phrases({
   "Related tools:": { es: "Herramientas relacionadas:", ar: "أدوات ذات صلة:", zh: "相关工具：", sw: "Zana zinazohusiana:", sv: "Relaterade verktyg:", de: "Verwandte Werkzeuge:", pt: "Ferramentas relacionadas:", fr: "Outils associés :" },
   "Art in the style of Marc Chagall – click for more": { es: "Arte al estilo de Marc Chagall: haz clic para saber más", ar: "رسم بأسلوب مارك شاغال – انقر لمعرفة المزيد", zh: "马克·夏加尔风格的插画——点击了解更多", sw: "Sanaa kwa mtindo wa Marc Chagall – bofya kujua zaidi", sv: "Konst i Marc Chagalls stil – klicka för mer", de: "Kunst im Stil von Marc Chagall – klicken für mehr", pt: "Arte no estilo de Marc Chagall – clique para saber mais", fr: "Illustration dans le style de Marc Chagall – cliquez pour en savoir plus" }
 });
+
+I18N.phrases({
+  "👁 I saw it": {es: "👁 Lo he visto", ar: "👁 رأيته", zh: "👁 我见过", sw: "👁 Nimeiona", sv: "👁 Jag har sett den", de: "👁 Gesehen", pt: "👁 Eu vi", fr: "👁 Je l’ai vu"},
+  "👁 My life list": {es: "👁 Mi lista de vida", ar: "👁 قائمة مشاهداتي", zh: "👁 我的观察清单", sw: "👁 Orodha yangu ya maisha", sv: "👁 Min livslista", de: "👁 Meine Beobachtungsliste", pt: "👁 Minha lista de vida", fr: "👁 Ma liste de vie"},
+  "Save sighting": {es: "Guardar avistamiento", ar: "احفظ المشاهدة", zh: "保存观察", sw: "Hifadhi uonaji", sv: "Spara observation", de: "Sichtung speichern", pt: "Salvar avistamento", fr: "Enregistrer l’observation"},
+  "📍 Use where I am": {es: "📍 Usar mi ubicación", ar: "📍 استخدم موقعي", zh: "📍 使用我的位置", sw: "📍 Tumia nilipo", sv: "📍 Använd var jag är", de: "📍 Meinen Standort nehmen", pt: "📍 Usar onde estou", fr: "📍 Utiliser ma position"},
+  "Date": {es: "Fecha", ar: "التاريخ", zh: "日期", sw: "Tarehe", sv: "Datum", de: "Datum", pt: "Data", fr: "Date"},
+  "Place": {es: "Lugar", ar: "المكان", zh: "地点", sw: "Mahali", sv: "Plats", de: "Ort", pt: "Local", fr: "Lieu"}
+});

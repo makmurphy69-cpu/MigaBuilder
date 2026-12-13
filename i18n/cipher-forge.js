@@ -197,3 +197,12 @@ I18N.phrases({
   "Working": { es: "Procesando", ar: "جارٍ العمل", zh: "处理中", sw: "Inafanya kazi", sv: "Arbetar", de: "Arbeitet", pt: "Trabalhando", fr: "En cours" },
   "Saved": { es: "Ahorro", ar: "الموفَّر", zh: "节省", sw: "Iliyookolewa", sv: "Sparat", de: "Gespart", pt: "Economizado", fr: "Gagné" }
 });
+
+I18N.phrases({
+  "📱 QR code": {es: "📱 Código QR", ar: "📱 رمز QR", zh: "📱 二维码", sw: "📱 Msimbo QR", sv: "📱 QR-kod", de: "📱 QR-Code", pt: "📱 Código QR", fr: "📱 Code QR"},
+  "📱 Secret message QR code": {es: "📱 Código QR del mensaje secreto", ar: "📱 رمز QR للرسالة السرية", zh: "📱 秘密信息二维码", sw: "📱 Msimbo QR wa ujumbe wa siri", sv: "📱 QR-kod för hemligt meddelande", de: "📱 QR-Code für die Geheimbotschaft", pt: "📱 Código QR da mensagem secreta", fr: "📱 Code QR du message secret"},
+  "📖 Book cipher": {es: "📖 Cifrado de libro", ar: "📖 شيفرة الكتاب", zh: "📖 书本密码", sw: "📖 Msimbo wa kitabu", sv: "📖 Bokchiffer", de: "📖 Buchchiffre", pt: "📖 Cifra de livro", fr: "📖 Chiffre de livre"},
+  "🔒 Make numbers": {es: "🔒 Crear números", ar: "🔒 اصنع أرقامًا", zh: "🔒 生成数字", sw: "🔒 Tengeneza namba", sv: "🔒 Gör siffror", de: "🔒 Zahlen erstellen", pt: "🔒 Criar números", fr: "🔒 Créer les nombres"},
+  "🔓 Decode numbers": {es: "🔓 Descifrar números", ar: "🔓 فك الأرقام", zh: "🔓 解码数字", sw: "🔓 Fumbua namba", sv: "🔓 Avkoda siffror", de: "🔓 Zahlen entschlüsseln", pt: "🔓 Decifrar números", fr: "🔓 Décoder les nombres"},
+  "Message to hide": {es: "Mensaje a esconder", ar: "الرسالة المراد إخفاؤها", zh: "要隐藏的信息", sw: "Ujumbe wa kuficha", sv: "Meddelande att gömma", de: "Nachricht zum Verstecken", pt: "Mensagem a esconder", fr: "Message à cacher"}
+});
