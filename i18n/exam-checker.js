@@ -402,3 +402,11 @@ I18N.phrases({
   "fr": "Seulement si vous utilisez ses fonctions d'IA : le texte que vous donnez à l'IA est alors envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder ou votre propre clé Gemini. Tout le reste reste dans votre navigateur."
  }
 });
+
+I18N.phrases({
+  "🔀 Make version B": {es: "🔀 Crear versión B", ar: "🔀 أنشئ النسخة B", zh: "🔀 生成 B 卷", sw: "🔀 Tengeneza toleo B", sv: "🔀 Gör version B", de: "🔀 Version B erstellen", pt: "🔀 Criar versão B", fr: "🔀 Créer la version B"},
+  "📚 Question bank — reuse questions across exams": {es: "📚 Banco de preguntas: reutiliza preguntas en varios exámenes", ar: "📚 بنك الأسئلة — أعد استخدام الأسئلة في عدة اختبارات", zh: "📚 题库——在多场考试中重复使用题目", sw: "📚 Benki ya maswali — tumia tena maswali katika mitihani mingi", sv: "📚 Frågebank – återanvänd frågor i flera prov", de: "📚 Fragenpool – Fragen in mehreren Prüfungen wiederverwenden", pt: "📚 Banco de questões — reutilize questões em várias provas", fr: "📚 Banque de questions — réutilisez des questions d’un examen à l’autre"},
+  "Save this exam's questions to the bank": {es: "Guardar las preguntas de este examen en el banco", ar: "احفظ أسئلة هذا الاختبار في البنك", zh: "把本次考试的题目存入题库", sw: "Hifadhi maswali ya mtihani huu kwenye benki", sv: "Spara provets frågor i banken", de: "Fragen dieser Prüfung im Pool speichern", pt: "Salvar as questões desta prova no banco", fr: "Enregistrer les questions de cet examen dans la banque"},
+  "Add the chosen questions": {es: "Añadir las preguntas elegidas", ar: "أضف الأسئلة المختارة", zh: "添加所选题目", sw: "Ongeza maswali yaliyochaguliwa", sv: "Lägg till valda frågor", de: "Gewählte Fragen hinzufügen", pt: "Adicionar as questões escolhidas", fr: "Ajouter les questions choisies"},
+  "Remove chosen from bank": {es: "Quitar las elegidas del banco", ar: "احذف المختارة من البنك", zh: "从题库删除所选", sw: "Ondoa zilizochaguliwa kwenye benki", sv: "Ta bort valda ur banken", de: "Gewählte aus dem Pool entfernen", pt: "Remover as escolhidas do banco", fr: "Retirer les questions choisies de la banque"}
+});

@@ -283,3 +283,7 @@ I18N.phrases({
   "fr": "Utiliser le texte dans :"
  }
 });
+
+I18N.phrases({
+  "📊 Table → spreadsheet (CSV)": {es: "📊 Tabla → hoja de cálculo (CSV)", ar: "📊 جدول ← جدول بيانات (CSV)", zh: "📊 表格 → 电子表格（CSV）", sw: "📊 Jedwali → lahajedwali (CSV)", sv: "📊 Tabell → kalkylblad (CSV)", de: "📊 Tabelle → Tabellenkalkulation (CSV)", pt: "📊 Tabela → planilha (CSV)", fr: "📊 Tableau → tableur (CSV)"}
+});
