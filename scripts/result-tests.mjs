@@ -79,7 +79,7 @@ async function fakeAi(ctx, answer) {
 
 // Letter Forge: what the page sent to the AI, and a canned explanation that uses the labels.
 const letterSent = [];
-const LETTER_ANSWER = { type: 'Council Tax final notice', from: 'Riverside Borough Council, Council Tax Department', summary: '[NAME 1], you missed two Council Tax payments of £142.00. You now owe £284.00 on account [REF 1].', urgency: 'now', urgency_reason: 'You have 7 days, until 27 October 2026.', deadlines: [{ date: '2026-10-27', what: 'Pay £284.00 for account [REF 1] to keep paying in instalments' }], money: [{ amount: '£284.00', what: 'Overdue now' }, { amount: '£1,136.00', what: 'The whole year if you do not pay the £284.00 in time' }], actions: ['Pay £284.00 by 27 October 2026, quoting [REF 1].', 'If you cannot pay, call them and ask about a payment plan and Council Tax Reduction.'], if_ignored: 'They will ask a court for a liability order and up to £95.00 in costs can be added.', terms: [{ term: 'liability order', meaning: 'A court decision that you owe the money, so the council can collect it.' }], scam: { risk: 'low', signs: [], check: 'Call the number on the council website.' }, questions: ['Can I pay the overdue amount over a few weeks?'], help: 'Citizens Advice can help for free.', unclear: [] };
+const LETTER_ANSWER = { type: 'Council Tax final notice', from: 'Riverside Borough Council, Council Tax Department', summary: '[NAME 1], you missed two Council Tax payments of £142.00. You now owe £284.00 on account [REF 1].', urgency: 'now', urgency_reason: 'You have 7 days, until 27 October 2026.', deadlines: [{ date: '2026-10-27', what: 'Pay £284.00 for account [REF 1] to keep paying in instalments' }], money: [{ amount: '£284.00', what: 'Overdue now' }, { amount: '£1,136.00', what: 'The whole year if you do not pay the £284.00 in time' }], actions: ['Pay £284.00 by 27 October 2026, quoting [REF 1].', 'If you cannot pay, call them and ask about a payment plan and Council Tax Reduction.'], if_ignored: 'They will ask a court for a liability order and up to £95.00 in costs can be added.', terms: [{ term: 'liability order', meaning: 'A court decision that you owe the money, so the council can collect it.' }], scam: { risk: 'low', signs: [], check: 'Call the number on the council website.' }, questions: ['Can I pay the overdue amount over a few weeks?'], bring: ['Your Council Tax account number [REF 1]', 'Your last two bank statements'], help: 'Citizens Advice can help for free.', unclear: [] };
 
 const TESTS = [];
 const test = (name, file, run, opts) => TESTS.push(Object.assign({ name, file, run }, opts || {}));
@@ -591,6 +591,55 @@ test('contract-forge: Sign it makes a PDF of the agreement and opens it in Sign 
   await page.waitForFunction(() => /\.pdf · 1 page/.test(document.getElementById('docInfo').textContent), null, { timeout: 30000 });
   const size = await page.evaluate(() => document.getElementById('doc').files[0].size);
   expect(size > 30000, 'the agreement PDF looks blank (' + size + ' bytes)');
+});
+
+test('pdf-forge: "blank" in the page box adds an empty page', 'pdf-forge.html', async (page) => {
+  await page.setInputFiles('#files', path.join(FIX, 'three-pages.pdf'));
+  await page.fill('#pages', '1, blank, 3');
+  const out = await downloadOf(page, () => page.click('#merge'));
+  const n = await page.evaluate(async (b64) => (await PDFLib.PDFDocument.load(Uint8Array.from(atob(b64), c => c.charCodeAt(0)))).getPageCount(), out.buf.toString('base64'));
+  expect(n === 3, 'expected 3 pages (1, blank, 3), got ' + n);
+});
+
+test('pdf-edit-forge: a black-out box really removes the text under it', 'pdf-edit-forge.html', async (page) => {
+  await page.setInputFiles('#doc', path.join(FIX, 'three-pages.pdf'));
+  await page.waitForFunction(() => /3 pages/.test(document.getElementById('docInfo').textContent), null, { timeout: 30000 });
+  await page.click('#addRedact');
+  await page.waitForFunction(() => window.PdfRedact && PdfRedact.items().length === 1);
+  await page.evaluate(() => { const it = PdfRedact.items()[0]; it.fx = 0; it.fy = 0; it.fw = 1; it.fh = 1; });
+  const out = await downloadOf(page, () => page.click('#download'));
+  const text = await page.evaluate(async (b64) => { const pdf = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)) }).promise; const t = []; for (let i = 1; i <= pdf.numPages; i++) t.push((await (await pdf.getPage(i)).getTextContent()).items.map(x => x.str).join(' ')); return { n: pdf.numPages, t }; }, out.buf.toString('base64'));
+  expect(text.n === 3, 'pages lost: ' + text.n);
+  expect(!/PAGE ONE/.test(text.t[0]), 'the hidden text can still be copied: ' + text.t[0]);
+  expect(/PAGE TWO/.test(text.t[1]), 'other pages lost their text');
+});
+
+test('document-forge: mail merge makes one letter per row', 'document-forge.html', async (page) => {
+  await page.fill('#mmTpl', 'Dear {{Name}}, your seat is {{Seat}}.');
+  await page.fill('#mmCsv', 'Name;Seat\n"Ana, Jr";12A\nBen;14C\n');
+  const z = await downloadOf(page, () => page.click('#mmZip'));
+  const names = await page.evaluate(async (b64) => { const zip = await JSZip.loadAsync(b64, { base64: true }); const out = []; for (const n of Object.keys(zip.files)) { const inner = await JSZip.loadAsync(await zip.file(n).async('uint8array')); out.push(n + ':' + (await inner.file('word/document.xml').async('string')).replace(/<[^>]+>/g, '')); } return out; }, z.buf.toString('base64'));
+  expect(names.length === 2, 'expected 2 Word letters, got ' + names.length);
+  expect(names.some(x => /Dear Ana, Jr, your seat is 12A\./.test(x)) && names.some(x => /Dear Ben, your seat is 14C\./.test(x)), 'letters not filled in: ' + names.join(' / '));
+  const pdf = await downloadOf(page, () => page.click('#mmPdf'));
+  expect(pdf.buf.slice(0, 4).toString() === '%PDF' && pdf.buf.length > 1000, 'merged PDF missing');
+});
+
+test('form-forge: rating, tick-boxes and a question that only shows after Yes reach the answer file', 'form-forge.html', async (page) => {
+  await page.fill('#title', 'Feedback');
+  await page.fill('#questions', 'How was it? | rating\nWhat did you like? | multi | Staff, Price\nMay we contact you? | yesno\nYour email | email | if 3 = Yes');
+  await page.click('#preview');
+  const f = page.frameLocator('#frame');
+  expect(await f.locator('#w3').isHidden(), 'the email question shows before Yes');
+  await f.locator('.rate span').nth(3).click(); await f.locator('input[value=Staff]').check(); await f.locator('input[value=Price]').check();
+  await f.locator('input[value=No]').check();
+  let out = await downloadOf(page, () => f.locator('button').click());
+  let a = JSON.parse(out.buf.toString('utf8')).answers;
+  expect(a['How was it?'] === '4' && a['What did you like?'] === 'Staff, Price' && !('Your email' in a), 'answers wrong after No: ' + JSON.stringify(a));
+  await f.locator('input[value=Yes]').check(); await f.locator('input[name=q3]').fill('ana@example.com');
+  out = await downloadOf(page, () => f.locator('button').click());
+  a = JSON.parse(out.buf.toString('utf8')).answers;
+  expect(a['Your email'] === 'ana@example.com', 'email missing after Yes: ' + JSON.stringify(a));
 });
 
 test('invoice-forge: download holds the business and client names', 'invoice-forge.html', async (page) => {
@@ -2195,7 +2244,7 @@ test('letter-forge: personal details never reach the AI, and come back in the do
   const shown = await page.textContent('#out');
   expect(shown.includes('Sam Rivera') && shown.includes('50128847') && !shown.includes('[NAME 1]'), 'the real details were not put back on the page: ' + shown.slice(0, 200));
   const txt = (await downloadOf(page, () => page.click('#dlTxt'))).buf.toString('utf8');
-  expect(/^LETTER EXPLAINED — Council Tax final notice/.test(txt) && txt.includes('Urgency: Act now') && txt.includes('27 October') && txt.includes('Sam Rivera') && txt.includes('50128847'), 'the explanation download is wrong: ' + txt.slice(0, 300));
+  expect(/^LETTER EXPLAINED — Council Tax final notice/.test(txt) && txt.includes('Urgency: Act now') && txt.includes('27 October') && txt.includes('Sam Rivera') && txt.includes('50128847') && /HAVE THESE READY[\s\S]*number 50128847/.test(txt), 'the explanation download is wrong: ' + txt.slice(0, 300));
   const ics = await downloadOf(page, () => page.click('#dlIcs'));
   const cal = ics.buf.toString('utf8');
   expect(ics.name === 'letter-deadlines.ics' && /BEGIN:VCALENDAR/.test(cal) && /DTSTART;VALUE=DATE:20261027/.test(cal) && cal.includes('50128847'), 'the calendar file is wrong: ' + cal.slice(0, 300));
