@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="miga-pdf.js"></script>
 <script src="i18n.js"></script>
 <script src="i18n/contract-forge.js"></script>
 
@@ -209,6 +210,7 @@
     <div class="btn-row" style="margin-top:18px;">
       <button type="button" class="draft-btn secondary" id="printBtn" data-i18n="printBtnLabel">🖨️ Print now</button>
       <button type="button" class="draft-btn" id="downloadBtn" data-i18n="downloadBtnLabel">⬇ Download HTML</button>
+      <button type="button" class="draft-btn secondary" id="signBtn" title="Turns the agreement into a PDF and opens it in the Sign Documents tool">✍️ Sign it in Sign Documents</button>
     </div>
     <p class="hint" data-i18n="instantHint">Instant, no AI call — updates live as you type. A plain-language template with signature lines for both parties; not a substitute for a lawyer on anything high-stakes, but solid for straightforward local business agreements.</p>
   </section>
@@ -411,6 +413,28 @@
     win.focus();
     win.addEventListener('load', function () { win.print(); });
     setTimeout(function () { try { win.print(); } catch (e) {} }, 400);
+  });
+
+  /* Make a PDF and hand it to the signing tool (PDF Edit Forge) through the browser's own storage. */
+  document.getElementById('signBtn').addEventListener('click', async function () {
+    clearError(); if (!validate()) return;
+    const btn = this, label = btn.textContent; btn.disabled = true; btn.textContent = '⏳ ' + I18N.t('Making the PDF…', 'Making the PDF…');
+    const doc = buildDocument(), fr = MigaPdf.host(794);
+    try {
+      await MigaPdf.libs();
+      // Scope the agreement's own styles to a container on this page (html2pdf draws elements of this document only).
+      const css = ((doc.html.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || '').replace(/@media print\{[^{}]*\{[^{}]*\}\}/g, '')
+        .replace(/(^|\})\s*([^{}@]+)\{/g, function (m, br, sel) { return br + sel.split(',').map(function (x) { x = x.trim(); return x === 'body' ? '.cf-doc' : '.cf-doc ' + x; }).join(',') + '{'; });
+      const body = (doc.html.match(/<body[^>]*>([\s\S]*)<\/body>/) || [])[1] || '';
+      fr.innerHTML = '<style>' + css + '.cf-doc{margin:0 auto!important;padding:24px 40px!important;max-width:none!important;background:#fff}</style><div class="cf-doc">' + body + '</div>';
+      document.body.appendChild(fr);
+      const pdf = await MigaPdf.fromElement(fr.querySelector('.cf-doc'), { margin: 12 });
+      const blob = pdf.output('blob');
+      const name = doc.filename.replace(/\.html$/, '.pdf');
+      await new Promise(function (ok, no) { const r = indexedDB.open('miga-handoff', 1); r.onupgradeneeded = function () { r.result.createObjectStore('files', { keyPath: 'id' }); }; r.onerror = function () { no(r.error); }; r.onsuccess = function () { const t = r.result.transaction('files', 'readwrite'); t.objectStore('files').put({ id: 'document', blob: blob, name: name, from: 'contract-forge', at: Date.now() }); t.oncomplete = function () { r.result.close(); ok(); }; t.onerror = function () { no(t.error); }; }; });
+      location.href = 'pdf-edit-forge.html?from=contract-forge';
+    } catch (e) { showError(e.message || String(e)); }
+    finally { fr.remove(); btn.disabled = false; btn.textContent = label; }
   });
 
   downloadBtn.addEventListener('click', function () {

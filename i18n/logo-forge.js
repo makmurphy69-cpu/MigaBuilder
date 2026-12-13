@@ -150,3 +150,15 @@ I18N.phrases({
   "fr": "Seul le texte que vous donnez à l'IA quitte votre appareil : il est envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder, ou via votre propre clé Gemini si vous en ajoutez une. L'édition, les aperçus et les téléchargements se font tous dans votre navigateur."
  }
 });
+
+I18N.phrases({
+  "🖨 Brand sheet (1 page)": { es: "🖨 Hoja de marca (1 página)", ar: "🖨 ورقة الهوية (صفحة واحدة)", zh: "🖨 品牌规范页（1 页）", sw: "🖨 Karatasi ya chapa (ukurasa 1)", sv: "🖨 Varumärkesblad (1 sida)", de: "🖨 Markenblatt (1 Seite)", pt: "🖨 Folha da marca (1 página)", fr: "🖨 Fiche de marque (1 page)" },
+  "Brand sheet": { es: "Hoja de marca", ar: "ورقة الهوية", zh: "品牌规范页", sw: "Karatasi ya chapa", sv: "Varumärkesblad", de: "Markenblatt", pt: "Folha da marca", fr: "Fiche de marque" },
+  "Logo": { es: "Logo", ar: "الشعار", zh: "标志", sw: "Nembo", sv: "Logotyp", de: "Logo", pt: "Logo", fr: "Logo" },
+  "Colours": { es: "Colores", ar: "الألوان", zh: "颜色", sw: "Rangi", sv: "Färger", de: "Farben", pt: "Cores", fr: "Couleurs" },
+  "Fonts": { es: "Fuentes", ar: "الخطوط", zh: "字体", sw: "Fonti", sv: "Typsnitt", de: "Schriften", pt: "Fontes", fr: "Polices" },
+  "Sizes and clear space": { es: "Tamaños y espacio libre", ar: "الأحجام والمساحة الفارغة", zh: "尺寸与留白", sw: "Ukubwa na nafasi tupu", sv: "Storlekar och frizon", de: "Größen und Schutzzone", pt: "Tamanhos e área de respiro", fr: "Tailles et zone de protection" },
+  "Smallest size: 24 px on screen, 15 mm in print.": { es: "Tamaño mínimo: 24 px en pantalla, 15 mm impreso.", ar: "أصغر حجم: 24 بكسل على الشاشة، 15 مم في الطباعة.", zh: "最小尺寸：屏幕上 24 像素，印刷 15 毫米。", sw: "Ukubwa mdogo kabisa: px 24 kwenye skrini, mm 15 kwenye uchapishaji.", sv: "Minsta storlek: 24 px på skärm, 15 mm i tryck.", de: "Kleinste Größe: 24 px am Bildschirm, 15 mm im Druck.", pt: "Tamanho mínimo: 24 px na tela, 15 mm impresso.", fr: "Taille minimale : 24 px à l'écran, 15 mm à l'impression." },
+  "Keep empty space around the logo (the dashed line) and never stretch it.": { es: "Deja espacio libre alrededor del logo (la línea discontinua) y nunca lo estires.", ar: "اترك مساحة فارغة حول الشعار (الخط المتقطع) ولا تمدّه أبدًا.", zh: "在标志周围保留空白（虚线范围），切勿拉伸变形。", sw: "Acha nafasi tupu kuzunguka nembo (mstari wa vitone) na usiivute kamwe.", sv: "Håll tomt utrymme runt logotypen (den streckade linjen) och sträck den aldrig.", de: "Lass Platz um das Logo (gestrichelte Linie) und verzerre es nie.", pt: "Deixe espaço livre ao redor do logo (a linha tracejada) e nunca o estique.", fr: "Laissez de l'espace autour du logo (la ligne pointillée) et ne l'étirez jamais." },
+  "Print": { es: "Imprimir", ar: "طباعة", zh: "打印", sw: "Chapisha", sv: "Skriv ut", de: "Drucken", pt: "Imprimir", fr: "Imprimer" }
+});

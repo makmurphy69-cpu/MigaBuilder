@@ -264,3 +264,9 @@ I18N.phrases({
   "fr": "▶ Lancer le sondage"
  }
 });
+
+I18N.phrases({
+  "🖨 Handouts with note lines": { es: "🖨 Folletos con líneas para notas", ar: "🖨 نشرات مع أسطر للملاحظات", zh: "🖨 带笔记线的讲义", sw: "🖨 Vijitabu vyenye mistari ya maelezo", sv: "🖨 Utdelningsblad med anteckningsrader", de: "🖨 Handouts mit Notizlinien", pt: "🖨 Folhetos com linhas para notas", fr: "🖨 Documents avec lignes pour notes" },
+  "Add or plan some slides first.": { es: "Primero añade o planifica algunas diapositivas.", ar: "أضف بعض الشرائح أو خطّط لها أولًا.", zh: "请先添加或规划一些幻灯片。", sw: "Ongeza au panga slaidi kwanza.", sv: "Lägg till eller planera några bilder först.", de: "Füge zuerst Folien hinzu oder plane sie.", pt: "Adicione ou planeje alguns slides primeiro.", fr: "Ajoutez ou planifiez d'abord des diapositives." },
+  "Allow pop-ups to open the handouts.": { es: "Permite las ventanas emergentes para abrir los folletos.", ar: "اسمح بالنوافذ المنبثقة لفتح النشرات.", zh: "请允许弹出窗口以打开讲义。", sw: "Ruhusu madirisha ibukizi kufungua vijitabu.", sv: "Tillåt popup-fönster för att öppna utdelningsbladen.", de: "Erlaube Pop-ups, um die Handouts zu öffnen.", pt: "Permita pop-ups para abrir os folhetos.", fr: "Autorisez les pop-ups pour ouvrir les documents." }
+});

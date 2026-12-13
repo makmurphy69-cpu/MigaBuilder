@@ -283,6 +283,17 @@ $('download').onclick=async()=>{if(!doc)return say('status','Choose a document f
 fitCanvas(pad);renderTyped();
 })();
 </script>
+<script>
+/* A document sent from Contract Forge ("Sign it"): open it as if it had been chosen. */
+if (/[?&]from=contract-forge\b/.test(location.search) && window.indexedDB) {
+  const rq = indexedDB.open('miga-handoff', 1);
+  rq.onupgradeneeded = () => rq.result.createObjectStore('files', { keyPath: 'id' });
+  rq.onsuccess = () => { const db = rq.result, st = db.transaction('files', 'readwrite').objectStore('files'), g = st.get('document');
+    g.onsuccess = () => { const x = g.result; st.delete('document'); if (!x || Date.now() - x.at > 600000) return;
+      const inp = document.getElementById('doc'), dt = new DataTransfer(); dt.items.add(new File([x.blob], x.name, { type: 'application/pdf' })); inp.files = dt.files; inp.dispatchEvent(new Event('change'));
+      history.replaceState(null, '', location.pathname); }; };
+}
+</script>
 <script src="tutorials.js" defer></script>
 </body>
 </html>

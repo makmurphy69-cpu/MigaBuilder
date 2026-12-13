@@ -102,6 +102,15 @@ table.cmp th{background:rgba(14,42,71,.06)}
     <div class="field wide"><label for="savings">Savings you could use (cash, not pensions)</label><input id="savings" type="number" min="0" step="100" inputmode="decimal" placeholder="e.g. 6000"></div>
   </div>
   <p class="hint" id="nowLine"></p>
+  <p class="hint" id="safetyLine" style="font-weight:600"></p>
+</section>
+
+<section class="panel" id="subsPanel">
+  <h2>💳 Your subscriptions</h2>
+  <p>List what you pay for regularly — streaming, apps, gym, phone extras, boxes. Tick the ones you could cancel to see what that saves in a year.</p>
+  <div id="subsList"></div>
+  <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="secondary" id="subAdd">+ Add a subscription</button></div>
+  <p id="subsSum" style="font-weight:600;margin-top:10px"></p>
 </section>
 
 <section class="panel" id="decisionPanel">
@@ -346,6 +355,35 @@ fillCurrencies();
 if(!load())setPreset('car');else update();
 renderCmp();
 window.__affordForge={state:()=>last&&{level:last.j.level,leftNow:Math.round(last.r.leftNow),leftAfter:Math.round(last.r.leftAfter),lowest:Math.round(last.r.lowest),lowestM:last.r.lowestM,firstNeg:last.r.firstNeg,buffer:last.j.buffer}};
+
+/* ---- subscriptions and the safety net ---- */
+const SUB_KEY='afford-forge-subs';
+let subs=store.get(SUB_KEY)||[{n:'Streaming',a:'',p:'m',c:false},{n:'Music',a:'',p:'m',c:false},{n:'Gym',a:'',p:'m',c:false}];
+const perMonth=x=>{const v=parseFloat(x.a);return isFinite(v)&&v>0?(x.p==='y'?v/12:x.p==='w'?v*52/12:v):0};
+function renderSubs(){
+  $('subsList').innerHTML=subs.map((x,i)=>'<div class="it sub" data-s="'+i+'" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><label style="display:flex;gap:4px;align-items:center;font-size:13px" title="I could cancel this"><input type="checkbox" data-k="c"'+(x.c?' checked':'')+'> ✂</label>'+
+    '<input data-k="n" aria-label="Name" value="'+esc(x.n)+'" placeholder="Name" style="flex:1 1 140px;min-width:0"><input data-k="a" aria-label="Price" type="number" min="0" step="1" inputmode="decimal" value="'+esc(x.a)+'" placeholder="0" style="width:90px">'+
+    '<select data-k="p" aria-label="How often"><option value="m"'+(x.p==='m'?' selected':'')+'>per month</option><option value="y"'+(x.p==='y'?' selected':'')+'>per year</option><option value="w"'+(x.p==='w'?' selected':'')+'>per week</option></select><button class="del" type="button" aria-label="Remove">×</button></div>').join('');
+  subsSum();
+}
+function subsSum(){
+  store.set(SUB_KEY,subs);
+  const tot=subs.reduce((t,x)=>t+perMonth(x),0),cut=subs.filter(x=>x.c).reduce((t,x)=>t+perMonth(x),0);
+  $('subsSum').textContent=!tot?'':'All together: '+fmt(tot)+' a month, '+fmt(tot*12)+' a year.'+(cut?' Cancelling the ticked ones saves '+fmt(cut)+' a month — '+fmt(cut*12)+' a year, '+fmt(cut*36)+' in 3 years.':' Tick ✂ on the ones you could cancel.');
+}
+$('subsList').addEventListener('input',e=>{const row=e.target.closest('[data-s]');if(!row)return;const x=subs[+row.dataset.s],k=e.target.dataset.k;if(!k)return;x[k]=k==='c'?e.target.checked:e.target.value;subsSum()});
+$('subsList').addEventListener('change',e=>{const row=e.target.closest('[data-s]');if(row&&e.target.dataset.k){const x=subs[+row.dataset.s],k=e.target.dataset.k;x[k]=k==='c'?e.target.checked:e.target.value;subsSum()}});
+$('subsList').addEventListener('click',e=>{if(!e.target.classList.contains('del'))return;subs.splice(+e.target.closest('[data-s]').dataset.s,1);renderSubs()});
+$('subAdd').onclick=()=>{subs.push({n:'',a:'',p:'m',c:false});renderSubs();const l=$('subsList').querySelectorAll('[data-k=n]');l[l.length-1].focus()};
+function safety(){
+  const ess=ESSENTIAL.reduce((s,k)=>s+num(k),0),sav=num('savings');
+  if(!ess){$('safetyLine').textContent='';return}
+  const m=sav/ess,goal=ess*3;
+  $('safetyLine').textContent='🛟 Emergency savings: '+(m>=1?m.toFixed(1):m.toFixed(2))+' months of essential costs. '+(m>=6?'✓ A strong safety net.':m>=3?'✓ Enough for most people (3–6 months is the usual guide).':'Aim for 3 months: '+fmt(goal)+' — '+fmt(goal-sav)+' to go.');
+}
+MONEY_FIELDS.forEach(k=>$(k).addEventListener('input',safety));$('currency').addEventListener('change',()=>{safety();subsSum()});
+renderSubs();safety();
+window.AffordSubs={get subs(){return subs},safety};
 })();
 </script>
 <script src="tutorials.js" defer></script>
