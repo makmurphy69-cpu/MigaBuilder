@@ -286,6 +286,8 @@ Sim Forge parking missions, Pattern Lab explanations and the Flashcard class gam
 
 Picturing the people who will use the new features and what they will try next.
 
+**Status:** all built in December 2026 except swapping a shift with a colleague and resuming a dropped file (both need the other person's device to stay connected). Find-a-time answers now come back as a link that adds itself on the organiser's device; the closed-eyes check in Passport Photo only warns when the eye landmarks are clearly narrow, because the small on-device face model is not reliable enough to promise "eyes open".
+
 | Feature | Who → what to add |
 | --- | --- |
 | Calendar Forge find-a-time | ⭐ Club organiser: answers come back automatically to the organiser's page through the device link, instead of pasting codes. Time slots within a day, not only whole days. |
@@ -300,4 +302,21 @@ Picturing the people who will use the new features and what they will try next.
 | Passport Photo | Applicant: a check for glasses glare and closed eyes. |
 | Regex Forge | Developer: generate the test lines automatically from the pattern (examples that match and near-misses). |
 | Everyday Forge dates | ⭐ Office: count working days with the public holidays of a chosen country filled in automatically (Calendar Forge already knows them). |
+
+## Round 4: gaps found while building Round 3 (December 2026)
+
+| Feature | Who → what to add |
+| --- | --- |
+| Calendar Forge find-a-time | ⭐ Club organiser: a deadline ("answer by Friday") with a reminder, and add the chosen time to everyone's calendar with one link. |
+| Calendar Forge shift hours | ⭐ Part-time worker: an hourly wage and night/weekend extra pay, so the month shows the expected pay, not only hours. |
+| Everyday Forge working days | Office: half days (Christmas Eve) and regional holidays (German states, Swiss cantons). More countries. |
+| QR Forge price tags | ⭐ Market stall: a currency and "was/now" sale price, and a CSV import from a shop spreadsheet. |
+| Model Forge class plate | Teacher: a two-colour version (letters as a separate STL) and a magnet hole or pin back. |
+| Meet Forge attendance | ⭐ Teacher: keep several class lists and a term register that adds up attendance over many lessons. |
+| Paint Forge beads | Kids: import a photo and turn it into a bead pattern automatically, with a colour limit and mini/midi/maxi bead sizes. |
+| Image Studio | Parent: remember a "keep" face (your own child) so it is kept in every photo of a batch automatically. |
+| Redact Forge | Office: redact pictures inside a Word file, and a review page that shows every hit before the file is made. |
+| Regex Forge | Developer: explain why a near miss fails (which part of the pattern stopped matching). |
+| Screen Share files | Helper: show a progress bar on both sides and let the receiver accept or refuse a file before it is sent. |
+| Passport Photo | Applicant: a live camera mode that waits until the face is straight, centred and well lit, then takes the photo. |
 

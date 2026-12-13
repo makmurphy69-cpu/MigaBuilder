@@ -105,6 +105,7 @@ pre.code{background:#0f1b27;color:#e8eef3;padding:12px;border-radius:4px;overflo
     <div><label for="suiteYes"><b>Should match</b></label><textarea id="suiteYes" rows="6" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:'IBM Plex Mono',monospace"></textarea></div>
     <div><label for="suiteNo"><b>Should NOT match</b></label><textarea id="suiteNo" rows="6" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:'IBM Plex Mono',monospace"></textarea></div>
   </div>
+  <div class="actions" style="margin-top:8px"><button class="secondary" id="suiteGen" type="button">✨ Make test lines from the pattern</button><span class="muted" id="suiteGenNote" aria-live="polite"></span></div>
   <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="suiteWhole" checked> The whole line must match (like a form field), not just a part of it</label>
   <p id="suiteSum" style="font-weight:700" aria-live="polite"></p>
   <div style="overflow:auto;max-height:380px"><table class="mt" id="suiteTable"></table></div>
@@ -364,7 +365,57 @@ else{const l=LIB[2];load(l[1],l[2],l[3],'')}
   document.querySelectorAll('[data-flag]').forEach(function(c){c.addEventListener('change',test)});
   $('suiteCsv').onclick=function(){if(!last.length)return;var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'},csv='line,should,does,right\r\n'+last.map(function(r){return[q(r[0]),r[1]?'match':'no match',r[2]?'match':'no match',r[1]===r[2]?'yes':'no'].join(',')}).join('\r\n');
     var a=document.createElement('a'),u=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.href=u;a.download='regex-tests.csv';a.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)};
-  window.RegexSuite={test:test,rows:function(){return last}};
+
+  /* Test-line generator: samples strings from the pattern, then near-misses (one change each). Every line is checked against the real pattern before it is kept. */
+  function sample(src,fl){var i=0,ci=/i/.test(fl);
+    var D='0123456789',W='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_',L='abcdefghijklmnopqrstuvwxyz';
+    function pick(s){return s.charAt(Math.floor(Math.random()*s.length))}
+    function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+    function esc1(c){if(/[1-9k]/.test(c))throw 0;return c==='d'?D:c==='w'?W:c==='s'?' ':c==='D'?'abcXYZ-':c==='W'?' -.@':c==='S'?'ab1':c==='n'?'\n':c==='t'?'\t':/[bB]/.test(c)?'':c}
+    function cls(){var neg=false,set='',first=true;if(src[i]==='^'){neg=true;i++}
+      while(i<src.length&&(src[i]!==']'||first)){first=false;var c=src[i++],a;
+        if(c==='\\')a=esc1(src[i++]);else a=c;
+        if(a.length===1&&src[i]==='-'&&src[i+1]&&src[i+1]!==']'){i++;var b=src[i++];if(b==='\\')b=esc1(src[i++]);for(var k=a.charCodeAt(0);k<=b.charCodeAt(0)&&k-a.charCodeAt(0)<300;k++)set+=String.fromCharCode(k)}else set+=a}
+      if(src[i]!==']')throw 0;i++;if(neg){var all=W+' .-@#',o='';for(var k=0;k<all.length;k++)if(set.indexOf(all[k])<0)o+=all[k];set=o}return{t:'set',s:set||'x'}}
+    function alt(){var o=[seq()];while(src[i]==='|'){i++;o.push(seq())}return{t:'alt',o:o}}
+    function seq(){var items=[];while(i<src.length&&src[i]!=='|'&&src[i]!==')'){var at=atom(),mn=1,mx=1;
+        if(src[i]==='?'){mn=0;mx=1;i++}else if(src[i]==='*'){mn=0;mx=3;i++}else if(src[i]==='+'){mn=1;mx=4;i++}
+        else if(src[i]==='{'){var m=/^\{(\d+)(,(\d*))?\}/.exec(src.slice(i));if(m){mn=+m[1];mx=m[2]?(m[3]?+m[3]:mn+3):mn;i+=m[0].length}}
+        if(src[i]==='?')i++;items.push({a:at,mn:mn,mx:Math.min(mx,mn+4)})}return{t:'seq',it:items}}
+    function atom(){var c=src[i++];
+      if(c==='('){if(src[i]==='?'){if(src[i+1]===':')i+=2;else if(src[i+1]==='<'&&!/[=!]/.test(src[i+2]))i=src.indexOf('>',i)+1;else throw 0}
+        var g=alt();if(src[i]!==')')throw 0;i++;return g}
+      if(c==='[')return cls();
+      if(c==='\\'){var e=esc1(src[i++]);return e?{t:'set',s:e}:{t:'lit',s:''}}
+      if(c==='.')return{t:'set',s:L+D};
+      if(c==='^'||c==='$')return{t:'lit',s:''};
+      return{t:'lit',s:c}}
+    function gen(n){if(n.t==='lit')return ci&&Math.random()<.3?n.s.toUpperCase():n.s;if(n.t==='set')return pick(n.s);
+      if(n.t==='alt')return gen(n.o[ri(0,n.o.length-1)]);
+      return n.it.map(function(x){var k=ri(x.mn,x.mx),s='';while(k--)s+=gen(x.a);return s}).join('')}
+    try{var tree=alt();if(i<src.length)return null;return gen(tree)}catch(e){return null}}
+  function nearMiss(s){var out=[],D='0123456789';if(!s)return['x'];
+    var j=Math.floor(Math.random()*s.length);
+    out.push(s.slice(0,j)+s.slice(j+1));
+    out.push(s.slice(0,j)+s[j]+s.slice(j));
+    out.push(s.slice(0,j)+(/\d/.test(s[j])?'x':'7')+s.slice(j+1));
+    out.push(s+' ');out.push(' '+s);out.push(s.slice(0,-1));out.push(s+s.slice(-1));out.push(s.replace(/[@.\-:/]/,''));out.push('');
+    return out}
+  function generate(){var src=$('pattern').value,fl=(typeof flags==='function'?flags():'').replace(/[gy]/g,''),re;
+    if(!src){$('suiteGenNote').textContent='Type a pattern first.';return}
+    try{re=new RegExp('^(?:'+src+')$',fl)}catch(e){$('suiteGenNote').textContent='The pattern has an error: '+e.message;return}
+    var yes={},no={},tries=0;
+    while(Object.keys(yes).length<6&&tries++<400){var s=sample(src,fl);if(s===null)break;if(s.length<=60&&!/\n/.test(s)&&re.test(s))yes[s]=1}
+    var ys=Object.keys(yes);
+    if(!ys.length){$('suiteGenNote').textContent='This pattern uses parts (like look-arounds or back-references) that cannot be turned into examples. Type your own lines instead.';return}
+    ys.forEach(function(y){nearMiss(y).forEach(function(n){if(Object.keys(no).length<8&&!/\n/.test(n)&&!re.test(n)&&n!=='')no[n]=1})});
+    var keepY=$('suiteYes').value.trim(),keepN=$('suiteNo').value.trim();
+    $('suiteYes').value=(keepY?keepY+'\n':'')+ys.join('\n');$('suiteNo').value=(keepN?keepN+'\n':'')+Object.keys(no).join('\n');
+    $('suiteWhole').checked=true;
+    $('suiteGenNote').textContent=' Added '+ys.length+' lines that match and '+Object.keys(no).length+' near misses. Read them: a near miss you think should match shows a gap in the pattern.';
+    test()}
+  $('suiteGen').onclick=generate;
+  window.RegexSuite={test:test,rows:function(){return last},generate:generate,sample:sample};
   test();
 })();
 </script>

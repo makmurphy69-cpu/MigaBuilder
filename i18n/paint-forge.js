@@ -175,3 +175,8 @@ I18N.phrases({
   " Mirror too (kaleidoscope)": {es: " También en espejo (caleidoscopio)", ar: " مع انعكاس (مشكال)", zh: " 同时镜像（万花筒）", sw: " Pia kioo (kaleidoskopu)", sv: " Spegla också (kalejdoskop)", de: " Auch spiegeln (Kaleidoskop)", pt: " Espelhar também (caleidoscópio)", fr: " Miroir aussi (kaléidoscope)"},
   " 👾 Pixel art (square cells)": {es: " 👾 Pixel art (celdas cuadradas)", ar: " 👾 فن البكسل (خلايا مربعة)", zh: " 👾 像素画（方格）", sw: " 👾 Sanaa ya pikseli (visanduku)", sv: " 👾 Pixelkonst (fyrkantiga rutor)", de: " 👾 Pixel-Art (quadratische Zellen)", pt: " 👾 Pixel art (células quadradas)", fr: " 👾 Pixel art (cases carrées)"}
 });
+
+I18N.phrases({
+  "🟣 Bead pattern (PDF)": {es: "🟣 Patrón de cuentas (PDF)", ar: "🟣 نموذج خرز (PDF)", zh: "🟣 拼豆图纸（PDF）", sw: "🟣 Mchoro wa shanga (PDF)", sv: "🟣 Pärlmönster (PDF)", de: "🟣 Bügelperlen-Vorlage (PDF)", pt: "🟣 Padrão de miçangas (PDF)", fr: "🟣 Modèle de perles (PDF)"},
+  "One bead per cell, matched to the nearest bead colour, with a shopping list.": {es: "Una cuenta por celda, con el color de cuenta más cercano y una lista de compra.", ar: "خرزة لكل خلية بأقرب لون خرز، مع قائمة تسوق.", zh: "每格一颗豆，匹配最接近的豆子颜色，并附购物清单。", sw: "Shanga moja kwa kila kisanduku, kwa rangi ya shanga iliyo karibu zaidi, pamoja na orodha ya ununuzi.", sv: "En pärla per ruta, i närmaste pärlfärg, med inköpslista.", de: "Eine Perle pro Feld, in der nächsten Perlenfarbe, mit Einkaufsliste.", pt: "Uma miçanga por célula, na cor mais próxima, com lista de compras.", fr: "Une perle par case, de la couleur la plus proche, avec une liste d’achats."}
+});

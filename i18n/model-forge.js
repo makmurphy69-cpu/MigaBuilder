@@ -166,3 +166,10 @@ I18N.phrases({
   "Letters raised (mm)": {es: "Relieve de letras (mm)", ar: "بروز الحروف (مم)", zh: "字母凸起（毫米）", sw: "Herufi zilizoinuka (mm)", sv: "Upphöjda bokstäver (mm)", de: "Buchstaben erhaben (mm)", pt: "Letras em relevo (mm)", fr: "Relief des lettres (mm)"},
   "Letters": {es: "Letras", ar: "الحروف", zh: "字体", sw: "Herufi", sv: "Bokstäver", de: "Buchstaben", pt: "Letras", fr: "Lettres"}
 });
+
+I18N.phrases({
+  "👩‍🏫 A whole class or team at once": {es: "👩‍🏫 Toda una clase o equipo a la vez", ar: "👩‍🏫 صف أو فريق كامل دفعة واحدة", zh: "👩‍🏫 一次做全班或全队", sw: "👩‍🏫 Darasa au timu nzima kwa pamoja", sv: "👩‍🏫 En hel klass eller ett helt lag på en gång", de: "👩‍🏫 Eine ganze Klasse oder ein Team auf einmal", pt: "👩‍🏫 Uma turma ou equipe inteira de uma vez", fr: "👩‍🏫 Toute une classe ou équipe d’un coup"},
+  "Names": {es: "Nombres", ar: "الأسماء", zh: "名字", sw: "Majina", sv: "Namn", de: "Namen", pt: "Nomes", fr: "Noms"},
+  "Print bed": {es: "Cama de impresión", ar: "سرير الطباعة", zh: "打印平台", sw: "Kitanda cha kuchapisha", sv: "Byggplatta", de: "Druckbett", pt: "Mesa de impressão", fr: "Plateau d’impression"},
+  "⬇ Download the class plate": {es: "⬇ Descargar la placa de la clase", ar: "⬇ تنزيل لوحة الصف", zh: "⬇ 下载全班底板", sw: "⬇ Pakua bamba la darasa", sv: "⬇ Ladda ner klassplattan", de: "⬇ Klassenplatte herunterladen", pt: "⬇ Baixar a placa da turma", fr: "⬇ Télécharger la plaque de la classe"}
+});

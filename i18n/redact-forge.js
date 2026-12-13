@@ -231,3 +231,9 @@ I18N.phrases({
   "📄 Redact a PDF or Word file": {es: "📄 Censurar un PDF o un archivo de Word", ar: "📄 حجب بيانات ملف PDF أو Word", zh: "📄 遮盖 PDF 或 Word 文件", sw: "📄 Ficha taarifa kwenye PDF au faili la Word", sv: "📄 Maskera en PDF eller Word-fil", de: "📄 PDF- oder Word-Datei schwärzen", pt: "📄 Ocultar dados de um PDF ou Word", fr: "📄 Caviarder un PDF ou un fichier Word"},
   "📂 Choose a PDF or .docx": {es: "📂 Elige un PDF o .docx", ar: "📂 اختر PDF أو ‎.docx", zh: "📂 选择 PDF 或 .docx", sw: "📂 Chagua PDF au .docx", sv: "📂 Välj en PDF eller .docx", de: "📂 PDF oder .docx wählen", pt: "📂 Escolher PDF ou .docx", fr: "📂 Choisir un PDF ou .docx"}
 });
+
+I18N.phrases({
+  " Word: accept tracked changes and remove deleted text": {es: " Word: aceptar los cambios controlados y quitar el texto borrado", ar: " Word: اقبل التغييرات المتعقبة واحذف النص المحذوف", zh: " Word：接受修订并删除已删除的文字", sw: " Word: kubali mabadiliko yaliyofuatiliwa na ondoa maandishi yaliyofutwa", sv: " Word: godkänn spårade ändringar och ta bort raderad text", de: " Word: Nachverfolgte Änderungen annehmen und gelöschten Text entfernen", pt: " Word: aceitar alterações controladas e remover o texto excluído", fr: " Word : accepter les modifications suivies et supprimer le texte effacé"},
+  " Word: remove all comments": {es: " Word: quitar todos los comentarios", ar: " Word: احذف كل التعليقات", zh: " Word：删除所有批注", sw: " Word: ondoa maoni yote", sv: " Word: ta bort alla kommentarer", de: " Word: alle Kommentare entfernen", pt: " Word: remover todos os comentários", fr: " Word : supprimer tous les commentaires"},
+  "Scanned PDF pages are read in ": {es: "Las páginas escaneadas del PDF se leen en ", ar: "تُقرأ صفحات PDF الممسوحة باللغة ", zh: "扫描的 PDF 页面识别语言：", sw: "Kurasa za PDF zilizoskaniwa zinasomwa kwa ", sv: "Skannade PDF-sidor läses på ", de: "Gescannte PDF-Seiten werden gelesen auf ", pt: "Páginas de PDF digitalizadas são lidas em ", fr: "Les pages PDF scannées sont lues en "}
+});

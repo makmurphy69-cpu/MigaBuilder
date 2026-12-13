@@ -418,7 +418,7 @@
   chatSection.className = 'chat-box';
   chatSection.innerHTML =
     '<div class="chat-messages" id="chatMessages"></div>' +
-    '<div class="chat-input-row"><label class="secondary" id="chatFileBtn" title="Send a file" style="cursor:pointer;display:inline-flex;align-items:center;padding:0 10px">📎<input type="file" id="chatFile" hidden></label><input type="text" id="chatInput"><button type="button" id="chatSendBtn"></button></div>';
+    '<div class="chat-input-row"><label class="secondary" id="chatFileBtn" title="Send files (several are packed into one ZIP)" style="cursor:pointer;display:inline-flex;align-items:center;padding:0 10px">📎<input type="file" id="chatFile" multiple hidden></label><label class="secondary" id="chatDirBtn" title="Send a whole folder as a ZIP" style="cursor:pointer;display:inline-flex;align-items:center;padding:0 10px">📁<input type="file" id="chatDir" webkitdirectory multiple hidden></label><input type="text" id="chatInput"><button type="button" id="chatSendBtn"></button></div>';
   const chatMessages = chatSection.querySelector('#chatMessages');
   const chatInput = chatSection.querySelector('#chatInput');
   const chatSendBtn = chatSection.querySelector('#chatSendBtn');
@@ -473,8 +473,22 @@
     const prog = f.row.querySelector('.fprog'); if (prog) prog.textContent = Math.round(f.got / f.meta.n * 100) + '%';
     if (f.got === f.meta.n) { f.row.remove(); fileMsg(f.meta.name, f.meta.size, false, new Blob(f.parts, { type: f.meta.mime || 'application/octet-stream' })); delete incoming[msg.id]; }
   }
-  window.ScreenFiles = { send: f => sendFile(f), receive: onFileMsg, box: chatSection };
-  chatSection.querySelector('#chatFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; sendFile(f); });
+  function loadZip() { return window.JSZip ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the ZIP maker. Check the internet connection.')); document.head.appendChild(sc); }); }
+  /* Several files or a folder go as one ZIP, keeping the folder structure. */
+  async function sendMany(files, name) {
+    files = Array.from(files || []); if (!files.length) return;
+    if (files.length === 1 && !files[0].webkitRelativePath) return sendFile(files[0]);
+    if (!dataChannel || dataChannel.readyState !== 'open') return alert('Connect first, then send the files.');
+    const total = files.reduce((a, f) => a + f.size, 0); if (total > FILE_MAX) return alert('Up to 50 MB in total can be sent this way.');
+    try { await loadZip(); } catch (e) { return alert(e.message); }
+    const zip = new JSZip(); files.forEach(f => zip.file(f.webkitRelativePath || f.name, f));
+    const folder = (files[0].webkitRelativePath || '').split('/')[0];
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 4 } });
+    return sendFile(new File([blob], name || (folder ? folder + '.zip' : files.length + '-files.zip'), { type: 'application/zip' }));
+  }
+  window.ScreenFiles = { send: f => sendFile(f), sendMany, receive: onFileMsg, box: chatSection };
+  chatSection.querySelector('#chatFile').addEventListener('change', e => { const fs = Array.from(e.target.files); e.target.value = ''; sendMany(fs); });
+  chatSection.querySelector('#chatDir').addEventListener('change', e => { const fs = Array.from(e.target.files); e.target.value = ''; sendMany(fs); });
   chatSendBtn.addEventListener('click', sendChat);
   chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
 
