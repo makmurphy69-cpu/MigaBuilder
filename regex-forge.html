@@ -97,6 +97,18 @@ pre.code{background:#0f1b27;color:#e8eef3;padding:12px;border-radius:4px;overflo
   <div id="replaceWrap" class="hidden"><h3 style="font:700 14px 'Space Grotesk';margin:8px 0 6px;display:flex;justify-content:space-between">Result after replacing <button class="secondary" id="copyResult" style="padding:5px 11px">📋 Copy result</button></h3><div class="outbox" id="replaced" style="min-height:120px"></div></div>
 </section>
 
+<section class="panel" id="suitePanel">
+  <h2 style="margin-top:0">✅ Test many lines at once</h2>
+  <p class="muted" style="margin-top:0">Put examples it should accept on the left and ones it should refuse on the right, one per line. Every line is checked against the pattern above.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
+    <div><label for="suiteYes"><b>Should match</b></label><textarea id="suiteYes" rows="6" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:'IBM Plex Mono',monospace"></textarea></div>
+    <div><label for="suiteNo"><b>Should NOT match</b></label><textarea id="suiteNo" rows="6" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:'IBM Plex Mono',monospace"></textarea></div>
+  </div>
+  <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="suiteWhole" checked> The whole line must match (like a form field), not just a part of it</label>
+  <p id="suiteSum" style="font-weight:700" aria-live="polite"></p>
+  <div style="overflow:auto;max-height:380px"><table class="mt" id="suiteTable"></table></div>
+  <div class="actions" style="margin-top:8px"><button class="secondary" id="suiteCsv" type="button">⬇ Download results (CSV)</button></div>
+</section>
 <section class="panel" id="detailPanel">
   <div class="io">
     <div><h2 style="margin-top:0">What it means</h2><ul class="explain" id="explain"></ul></div>
@@ -335,5 +347,25 @@ else{const l=LIB[2];load(l[1],l[2],l[3],'')}
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},last=[];
+  function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function test(){var src=$('pattern').value,fl=(typeof flags==='function'?flags():'').replace(/[gy]/g,''),re,rows=[];
+    var yes=$('suiteYes').value.split('\n').filter(function(l){return l!==''}),no=$('suiteNo').value.split('\n').filter(function(l){return l!==''});
+    if(!yes.length&&!no.length){$('suiteSum').textContent='';$('suiteTable').innerHTML='';last=[];return}
+    try{re=new RegExp($('suiteWhole').checked?'^(?:'+src+')$':src,fl)}catch(e){$('suiteSum').textContent='The pattern has an error: '+e.message;$('suiteTable').innerHTML='';return}
+    yes.forEach(function(l){rows.push([l,true,re.test(l)])});no.forEach(function(l){rows.push([l,false,re.test(l)])});last=rows;
+    var ok=rows.filter(function(r){return r[1]===r[2]}).length;
+    $('suiteSum').innerHTML=(ok===rows.length?'✅ All '+rows.length+' right':'⚠️ '+ok+' of '+rows.length+' right — '+(rows.length-ok)+' wrong')+'';
+    $('suiteTable').innerHTML='<tr><th>Line</th><th>Should</th><th>Does</th><th></th></tr>'+rows.map(function(r){var good=r[1]===r[2];return'<tr style="background:'+(good?'rgba(47,122,82,.08)':'rgba(179,38,30,.1)')+'"><td><code>'+esc(r[0])+'</code></td><td>'+(r[1]?'match':'no match')+'</td><td>'+(r[2]?'match':'no match')+'</td><td>'+(good?'✅':'❌')+'</td></tr>'}).join('')}
+  ['pattern','suiteYes','suiteNo','suiteWhole'].forEach(function(i){$(i).addEventListener('input',test);$(i).addEventListener('change',test)});
+  document.querySelectorAll('[data-flag]').forEach(function(c){c.addEventListener('change',test)});
+  $('suiteCsv').onclick=function(){if(!last.length)return;var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'},csv='line,should,does,right\r\n'+last.map(function(r){return[q(r[0]),r[1]?'match':'no match',r[2]?'match':'no match',r[1]===r[2]?'yes':'no'].join(',')}).join('\r\n');
+    var a=document.createElement('a'),u=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.href=u;a.download='regex-tests.csv';a.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)};
+  window.RegexSuite={test:test,rows:function(){return last}};
+  test();
+})();
+</script>
 </body>
 </html>

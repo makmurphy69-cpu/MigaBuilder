@@ -156,6 +156,65 @@ dialog{overflow:auto}
   </aside>
 </div>
 
+<section class="panel" id="planPanel" style="margin-top:16px">
+  <div class="pl-tabs" role="tablist"><button type="button" class="pl-tab on" data-pl="shift">🔁 Shift pattern</button><button type="button" class="pl-tab" data-pl="chores">🧹 Chores rota</button><button type="button" class="pl-tab" data-pl="find">🗳 Find a time</button></div>
+  <div class="pl" id="pl-shift">
+    <p class="muted">Add a whole rota in one go. Each letter is one day: <b>D</b> day shift, <b>E</b> evening, <b>N</b> night, <b>-</b> day off.</p>
+    <div class="pl-grid">
+      <div class="field"><label for="shPreset">Pattern</label><select id="shPreset"><option value="D D D D - - - -">4 on, 4 off</option><option value="D D - - D D D - - D D - - D">2-2-3 (Panama)</option><option value="D D N N - - - -">2 days, 2 nights, 4 off</option><option value="D D D D D - -">Monday to Friday</option><option value="D D D D D - - E E E E E - - N N N N N - -">3-week rota (days, evenings, nights)</option><option value="">My own…</option></select></div>
+      <div class="field"><label for="shPat">Letters</label><input id="shPat" value="D D D D - - - -"></div>
+      <div class="field"><label for="shStart">First day of the pattern</label><input id="shStart" type="date"></div>
+      <div class="field"><label for="shWeeks">For how many weeks</label><input id="shWeeks" type="number" min="1" max="104" value="12"></div>
+      <div class="field"><label for="shD">Day shift</label><input id="shD" value="07:00-15:00"></div>
+      <div class="field"><label for="shE">Evening shift</label><input id="shE" value="15:00-23:00"></div>
+      <div class="field"><label for="shN">Night shift</label><input id="shN" value="23:00-07:00"></div>
+      <div class="field"><label for="shCal">Calendar</label><select id="shCal"></select></div>
+    </div>
+    <div class="actions"><button class="primary" type="button" id="shAdd">Add the shifts</button><button class="secondary" type="button" id="shUndo">Remove the last pattern I added</button></div>
+    <p id="shNote" class="muted" aria-live="polite"></p>
+  </div>
+  <div class="pl" id="pl-chores" hidden>
+    <p class="muted">Everyone takes a turn: each week the jobs move one person along.</p>
+    <div class="pl-grid">
+      <div class="field"><label for="chPeople">People (one per line)</label><textarea id="chPeople" rows="4">Maya
+Leo
+Sam</textarea></div>
+      <div class="field"><label for="chJobs">Jobs (one per line)</label><textarea id="chJobs" rows="4">Dishes
+Bins
+Hoovering</textarea></div>
+      <div class="field"><label for="chStart">First week starts</label><input id="chStart" type="date"></div>
+      <div class="field"><label for="chWeeks">Weeks</label><input id="chWeeks" type="number" min="1" max="52" value="8"></div>
+    </div>
+    <div style="overflow:auto"><table id="chTable" class="pl-table"></table></div>
+    <div class="actions"><button class="primary" type="button" id="chAdd">Add to the Family calendar</button><button class="secondary" type="button" id="chPrint">🖨 Print the rota</button></div>
+    <p id="chNote" class="muted" aria-live="polite"></p>
+  </div>
+  <div class="pl" id="pl-find" hidden>
+    <div id="fdMake">
+      <p class="muted">Pick the days that could work and send the link. Everyone ticks the days that suit them and sends their answer back; paste the answers here to see the best day. Nothing is stored on a server.</p>
+      <div class="pl-grid">
+        <div class="field"><label for="fdTitle">What is it?</label><input id="fdTitle" value="Team dinner" maxlength="60"></div>
+        <div class="field"><label for="fdFrom">From</label><input id="fdFrom" type="date"></div>
+        <div class="field"><label for="fdTo">To</label><input id="fdTo" type="date"></div>
+        <div class="field"><label for="fdDays">Which days</label><select id="fdDays"><option value="all">Every day</option><option value="wk">Monday–Friday</option><option value="we">Weekends</option></select></div>
+      </div>
+      <div class="actions"><button class="primary" type="button" id="fdLink">Make the link</button></div>
+      <textarea id="fdUrl" readonly hidden style="width:100%;min-height:60px;font:12px 'IBM Plex Mono'"></textarea>
+      <div class="field" style="margin-top:12px"><label for="fdReplies">Answers people sent back (paste them all here)</label><textarea id="fdReplies" rows="4" placeholder="Paste the answer links or codes, one per line"></textarea></div>
+      <div id="fdResult"></div>
+    </div>
+    <div id="fdAnswer" hidden>
+      <h3 id="fdQ" style="margin-top:0"></h3>
+      <div class="field"><label for="fdName">Your name</label><input id="fdName" maxlength="40"></div>
+      <p class="muted">Tick every day that suits you.</p>
+      <div id="fdBoxes" class="fd-boxes"></div>
+      <div class="actions"><button class="primary" type="button" id="fdSend">Make my answer</button></div>
+      <textarea id="fdMine" readonly hidden style="width:100%;min-height:60px;font:12px 'IBM Plex Mono'"></textarea>
+      <p class="muted" id="fdMineNote"></p>
+    </div>
+  </div>
+</section>
+<style>.pl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.pl-tab{padding:8px 12px;border-radius:999px;border:1px solid rgba(22,32,43,.25);background:#fff;font:inherit;cursor:pointer}.pl-tab.on{background:#16202b;color:#fff}.pl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.pl-grid input,.pl-grid select,.pl-grid textarea{width:100%;box-sizing:border-box}.pl-table{border-collapse:collapse;font-size:14px;margin:8px 0}.pl-table th,.pl-table td{border:1px solid rgba(0,0,0,.12);padding:5px 8px;text-align:left}.fd-boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.fd-boxes label{display:flex;gap:6px;align-items:center;padding:8px;border:1px solid rgba(0,0,0,.15);border-radius:8px;background:#fff}.fd-bar{height:10px;background:#2f9e6b;border-radius:5px}</style>
 <dialog id="evDlg">
   <form method="dialog" id="evForm" autocomplete="off">
     <h2 id="evHead">New event</h2>
@@ -689,9 +748,62 @@ window.addEventListener('hashchange',readShare);
 window.addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(S.view==='month')render()},200)});
 
 // For automatic tests and the explanation video.
-window.CalendarForge={get state(){return S},parseQuick,occurrences,between,toIcs,parseIcs,holidays,printHtml,isoWeek,packB64,unpackB64,merge,checkReminders,go(d){cur=sel=d;render()},setView(v){S.view=v;render()}};
+window.CalendarForge={get state(){return S},save,render,uid,parseQuick,occurrences,between,toIcs,parseIcs,holidays,printHtml,isoWeek,packB64,unpackB64,merge,checkReminders,go(d){cur=sel=d;render()},setView(v){S.view=v;render()}};
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},C=window.CalendarForge;if(!C)return;
+  function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+  function P(v){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?new Date(+m[1],m[2]-1,+m[3]):null}
+  function addD(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
+  function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  var fmt=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short'});
+  document.querySelectorAll('.pl-tab').forEach(function(b){b.onclick=function(){document.querySelectorAll('.pl-tab').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('.pl').forEach(function(x){x.hidden=x.id!=='pl-'+b.dataset.pl})}});
+  var today=new Date(),mon=addD(today,(8-today.getDay())%7||7);
+  $('shStart').value=iso(mon);$('chStart').value=iso(mon);$('fdFrom').value=iso(addD(today,7));$('fdTo').value=iso(addD(today,20));
+  function fillCals(){$('shCal').innerHTML=C.state.cals.map(function(c){return'<option value="'+esc(c.id)+'"'+(c.id==='work'?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}fillCals();
+  /* ---- shift pattern ---- */
+  $('shPreset').onchange=function(){if(this.value)$('shPat').value=this.value;else $('shPat').focus()};
+  function shifts(){var pat=$('shPat').value.toUpperCase().replace(/[^DENO\-X]/g,'').split(''),st=P($('shStart').value),w=Math.max(1,Math.min(104,+$('shWeeks').value||1)),out=[];if(!pat.length||!st)return out;
+    for(var i=0;i<w*7;i++){var c=pat[i%pat.length];if(c==='-'||c==='O'||c==='X')continue;var tm=($('sh'+c)||{}).value||'',m=/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/.exec(tm);out.push({date:iso(addD(st,i)),kind:c,time:m?m[1].padStart(5,'0'):'',end:m?m[2].padStart(5,'0'):''})}return out}
+  $('shAdd').onclick=function(){var l=shifts();if(!l.length){$('shNote').textContent='Type the letters and pick the first day.';return}var b='sh'+Date.now().toString(36),names={D:'Day shift',E:'Evening shift',N:'Night shift'};
+    l.forEach(function(x){C.state.events.push({id:C.uid(),u:Date.now(),cal:$('shCal').value,title:names[x.kind],date:x.date,allDay:!x.time,time:x.time,endTime:x.end,rep:{f:'none'},batch:b})});
+    C.state.lastBatch=b;C.save();C.render();$('shNote').textContent='✓ Added '+l.length+' shifts from '+fmt.format(P(l[0].date))+' to '+fmt.format(P(l[l.length-1].date))+'.'};
+  $('shUndo').onclick=function(){var b=C.state.lastBatch;if(!b){$('shNote').textContent='Nothing to remove.';return}var n=C.state.events.length;C.state.events=C.state.events.filter(function(e){return e.batch!==b});delete C.state.lastBatch;C.save();C.render();$('shNote').textContent='Removed '+(n-C.state.events.length)+' events.'};
+  /* ---- chores rota ---- */
+  function lines(id){return $(id).value.split('\n').map(function(s){return s.trim()}).filter(Boolean)}
+  function rota(){var pe=lines('chPeople'),jb=lines('chJobs'),st=P($('chStart').value),w=Math.max(1,Math.min(52,+$('chWeeks').value||1)),out=[];if(!pe.length||!jb.length||!st)return out;
+    for(var k=0;k<w;k++){var row={date:iso(addD(st,7*k)),who:{}};jb.forEach(function(j,ji){var p=pe[(ji+k)%pe.length];(row.who[p]=row.who[p]||[]).push(j)});out.push(row)}return out}
+  function chTable(){var r=rota(),pe=lines('chPeople');$('chTable').innerHTML=r.length?'<tr><th>Week of</th>'+pe.map(function(p){return'<th>'+esc(p)+'</th>'}).join('')+'</tr>'+r.map(function(x){return'<tr><td>'+fmt.format(P(x.date))+'</td>'+pe.map(function(p){return'<td>'+esc((x.who[p]||['—']).join(', '))+'</td>'}).join('')+'</tr>'}).join(''):''}
+  ['chPeople','chJobs','chStart','chWeeks'].forEach(function(i){$(i).addEventListener('input',chTable)});chTable();
+  $('chAdd').onclick=function(){var r=rota();if(!r.length)return;var b='ch'+Date.now().toString(36),cal=C.state.cals.some(function(c){return c.id==='family'})?'family':C.state.cals[0].id;
+    r.forEach(function(x){C.state.events.push({id:C.uid(),u:Date.now(),cal:cal,title:'Chores: '+Object.keys(x.who).map(function(p){return p+' — '+x.who[p].join(', ')}).join(' · '),date:x.date,allDay:true,time:'',endTime:'',rep:{f:'none'},batch:b})});
+    C.state.lastBatch=b;C.save();C.render();$('chNote').textContent='✓ Added '+r.length+' weeks to the calendar. “Remove the last pattern I added” under Shift pattern takes them out again.'};
+  $('chPrint').onclick=function(){var w=window.open('','_blank');if(!w)return;w.document.write('<!doctype html><meta charset="utf-8"><title>Chores rota</title><style>body{font:16px system-ui;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:8px;text-align:left}h1{font-size:26px}</style><h1>🧹 Chores rota</h1><table>'+$('chTable').innerHTML+'</table>');w.document.close();setTimeout(function(){w.print()},300)};
+  /* ---- find a time (all data inside the link) ---- */
+  function b64(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  function unb64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(s+'==='.slice((s.length+3)%4)))))}
+  function cands(){var a=P($('fdFrom').value),z=P($('fdTo').value),k=$('fdDays').value,out=[];if(!a||!z)return out;for(var d=new Date(a);d<=z&&out.length<62;d=addD(d,1)){var w=d.getDay();if(k==='wk'&&(w===0||w===6))continue;if(k==='we'&&w>0&&w<6)continue;out.push(iso(d))}return out}
+  $('fdLink').onclick=function(){var c=cands();if(!c.length){$('fdResult').textContent='Pick a date range first.';return}var poll={t:$('fdTitle').value.trim()||'Meeting',d:c};localStorage.setItem('calFindPoll',JSON.stringify(poll));
+    var u=location.origin+location.pathname+'?find='+b64(poll);$('fdUrl').hidden=false;$('fdUrl').value=u;$('fdUrl').select();if(navigator.clipboard)navigator.clipboard.writeText(u).catch(function(){});tally()};
+  function tally(){var poll;try{poll=JSON.parse(localStorage.getItem('calFindPoll'))}catch(e){}if(!poll)return;var ans=[];$('fdReplies').value.split(/\s+/).forEach(function(x){var m=/(?:answer=|^)([A-Za-z0-9_-]{10,})$/.exec(x.trim());if(!m)return;try{var a=unb64(m[1]);if(a&&a.n&&Array.isArray(a.y))ans.push(a)}catch(e){}});
+    var by={};ans.forEach(function(a){by[a.n.toLowerCase()]=a});ans=Object.keys(by).map(function(k){return by[k]});
+    if(!ans.length){$('fdResult').innerHTML='<p class="muted">No answers yet. Paste them above as they come in.</p>';return}
+    var rows=poll.d.map(function(d){var who=ans.filter(function(a){return a.y.indexOf(d)>=0}).map(function(a){return a.n});return{d:d,who:who}}).sort(function(a,b){return b.who.length-a.who.length||(a.d<b.d?-1:1)});
+    var best=rows[0];$('fdResult').innerHTML='<p><b>'+ans.length+' answer'+(ans.length>1?'s':'')+'.</b> Best day: <b>'+fmt.format(P(best.d))+'</b> — '+best.who.length+' of '+ans.length+' can come.</p><button class="secondary" type="button" id="fdAddBest">Add “'+esc(poll.t)+'” on that day</button><table class="pl-table">'+rows.slice(0,12).map(function(r){return'<tr><td>'+fmt.format(P(r.d))+'</td><td style="min-width:90px"><div class="fd-bar" style="width:'+(r.who.length/ans.length*100)+'%"></div></td><td>'+r.who.length+'</td><td>'+esc(r.who.join(', '))+'</td></tr>'}).join('')+'</table>';
+    $('fdAddBest').onclick=function(){C.state.events.push({id:C.uid(),u:Date.now(),cal:C.state.cals[0].id,title:poll.t,date:best.d,allDay:true,time:'',endTime:'',rep:{f:'none'}});C.save();C.go&&C.go(best.d);this.textContent='✓ Added'}}
+  $('fdReplies').addEventListener('input',tally);tally();
+  var q=new URLSearchParams(location.search).get('find');
+  if(q){try{var poll=unb64(q);document.querySelector('.pl-tab[data-pl=find]').click();$('fdMake').hidden=true;$('fdAnswer').hidden=false;$('fdQ').textContent='🗳 '+poll.t+' — which days suit you?';
+    $('fdBoxes').innerHTML=poll.d.map(function(d){return'<label><input type="checkbox" value="'+d+'"> '+fmt.format(P(d))+'</label>'}).join('');
+    $('fdSend').onclick=function(){var n=$('fdName').value.trim();if(!n){$('fdName').focus();return}var y=Array.from($('fdBoxes').querySelectorAll('input:checked')).map(function(c){return c.value});
+      var code=b64({n:n,y:y});$('fdMine').hidden=false;$('fdMine').value=code;$('fdMine').select();if(navigator.clipboard)navigator.clipboard.writeText(code).catch(function(){});
+      $('fdMineNote').textContent='Copied. Send this code back to the person who asked (by message or email). You ticked '+y.length+' day'+(y.length===1?'':'s')+'.';if(navigator.share)navigator.share({text:code}).catch(function(){})};
+    setTimeout(function(){$('planPanel').scrollIntoView({block:'start'})},300)}catch(e){}}
+  window.CalPlan={shifts:shifts,rota:rota,b64:b64,unb64:unb64,tally:tally};
+})();
+</script>
 </body>
 </html>

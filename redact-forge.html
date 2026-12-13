@@ -67,6 +67,14 @@
   <div class="warn">Automatic detection catches most secrets and personal data, but not everything — for example names in free text. Read the result before you share it, and add any words it missed under <b>Also hide these words</b>. If a real key was ever pasted somewhere public, <b>revoke it</b>; hiding it later does not make it safe.</div>
 </section>
 
+<section class="panel" id="docPanel">
+  <h2>📄 Redact a PDF or Word file</h2>
+  <p>Uses the same settings as above (what to hide, your words and patterns). In a PDF, every page with something hidden is redrawn as a picture with black boxes, so the text underneath is really gone. In a Word file the words are replaced and the layout is kept.</p>
+  <div class="actions"><label class="primary" style="display:inline-block;cursor:pointer"><input type="file" id="docFile" hidden accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">📂 Choose a PDF or .docx</label></div>
+  <div id="docNote" class="muted" aria-live="polite" style="margin-top:10px"></div>
+  <div id="docFound" style="margin-top:8px;max-height:220px;overflow:auto;font-size:13.5px"></div>
+</section>
+
 <section class="panel" id="optionsPanel">
   <h2>What to hide</h2>
   <div class="field"><label>Replace with</label>
@@ -217,6 +225,7 @@ function findSpans(text){
   for(const sp of spans){if(!taken.some(t=>sp.s<t.e&&t.s<sp.e))taken.push(sp)}
   return taken.sort((a,b)=>a.s-b.s);
 }
+window.RedactCore={find:findSpans,label:(t,o)=>label(t,o)};
 let lastOut='',lastIn=null,lastStyle=null;
 function run(){
   const text=$('input').value;
@@ -282,5 +291,60 @@ syncStyle();run();
 </script>
 <script>(function(){const h=window.MigaSend&&MigaSend.take('text');if(!h)return;const t=document.getElementById('input');t.value=h.data;t.dispatchEvent(new Event('input',{bubbles:true}));t.scrollIntoView({block:'center'});MigaSend.note('The text has arrived. Check it, then carry on.')})();</script>
 <script src="tutorials.js" defer></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  function load(src,ready){return ready()?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=function(){no(new Error('A helper could not load. Check the internet connection.'))};document.head.appendChild(sc)})}
+  function note(t){$('docNote').textContent=t}
+  function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function dl(blob,name){var a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(u)},2000)}
+  function listFound(found){$('docFound').innerHTML=found.length?'<b>Hidden ('+found.length+'):</b><ul style="margin:4px 0;padding-left:20px">'+found.slice(0,200).map(function(f){return'<li>'+esc(f.where)+': <code>'+esc(f.val.length>60?f.val.slice(0,60)+'…':f.val)+'</code> ('+esc(f.what)+')</li>'}).join('')+'</ul>':''}
+  async function redactPdf(buf,name){
+    await load('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',function(){return!!window.pdfjsLib});
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    await load('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',function(){return!!window.PDFLib});
+    var pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise,out=await PDFLib.PDFDocument.load(buf,{ignoreEncryption:true}),found=[],changed=0;
+    for(var pi=1;pi<=pdf.numPages;pi++){note('Checking page '+pi+' of '+pdf.numPages+'…');
+      var pg=await pdf.getPage(pi),v1=pg.getViewport({scale:1}),k=Math.min(3,2400/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:k}),tc=await pg.getTextContent(),text='',offs=[];
+      tc.items.forEach(function(it){offs.push(text.length);text+=(it.str||'')+(it.hasEOL?'\n':'\n')});
+      var spans=RedactCore.find(text);if(!spans.length)continue;var boxes=[];
+      spans.forEach(function(sp){found.push({where:'Page '+pi,val:sp.val,what:sp.r.label||'Your words'});
+        tc.items.forEach(function(it,ii){var a=offs[ii],b=a+(it.str||'').length;if(sp.e<=a||sp.s>=b||!it.str)return;var s0=Math.max(sp.s,a)-a,e0=Math.min(sp.e,b)-a,L=it.str.length,
+          t=pdfjsLib.Util.transform(vp.transform,it.transform),fh=Math.hypot(t[2],t[3]),w=(it.width||0)*k,ang=Math.atan2(t[1],t[0]);
+          var mc=(window.__rdm=window.__rdm||document.createElement('canvas').getContext('2d'));mc.font='100px '+((tc.styles[it.fontName]||{}).fontFamily||'sans-serif');var full=mc.measureText(it.str).width||1;
+          boxes.push({x:t[4],y:t[5],a:ang,x0:w*mc.measureText(it.str.slice(0,s0)).width/full,x1:w*mc.measureText(it.str.slice(0,e0)).width/full,h:fh})})});
+      var c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+      await pg.render({canvasContext:g,viewport:vp}).promise;g.fillStyle='#000';
+      boxes.forEach(function(bx){g.save();g.translate(bx.x,bx.y);g.rotate(bx.a);var pad=bx.h*.18;g.fillRect(bx.x0-pad,-bx.h*1.02-pad,bx.x1-bx.x0+2*pad,bx.h*1.32+2*pad);g.restore()});
+      var jpg=await new Promise(function(r){c.toBlob(r,'image/jpeg',.9)}),img=await out.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
+      out.removePage(pi-1);var np=out.insertPage(pi-1,[v1.width,v1.height]);np.drawImage(img,{x:0,y:0,width:v1.width,height:v1.height});changed++}
+    listFound(found);
+    if(!found.length){note('Nothing to hide was found in this PDF. If it is a scan (a picture of text), open it in OCR Forge first, or use PDF Edit Forge to draw black boxes by hand.');return null}
+    // Copy only the pages that are kept into a fresh file: pdf-lib keeps a removed page's text as an unused object otherwise.
+    var clean=await PDFLib.PDFDocument.create();(await clean.copyPages(out,out.getPageIndices())).forEach(function(pp){clean.addPage(pp)});out=clean;
+    out.setTitle('');out.setAuthor('');out.setSubject('');out.setKeywords([]);out.setCreator('MigaBuilder Redact Forge');out.setProducer('MigaBuilder');
+    var bytes=await out.save();note('✓ '+found.length+' item'+(found.length>1?'s':'')+' hidden on '+changed+' page'+(changed>1?'s':'')+'. The file details (author, title) were cleared too. Check every page before you share it.');
+    var blob=new Blob([bytes],{type:'application/pdf'});dl(blob,name.replace(/\.pdf$/i,'')+'.redacted.pdf');return blob}
+  async function redactDocx(buf,name){
+    await load('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',function(){return!!window.JSZip});
+    var zip=await JSZip.loadAsync(buf),found=[],W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    var parts=Object.keys(zip.files).filter(function(n){return/^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/.test(n)});
+    for(var pn of parts){var xml=await zip.file(pn).async('string'),doc=new DOMParser().parseFromString(xml,'application/xml'),paras=doc.getElementsByTagNameNS(W,'p'),hit=false;
+      for(var i=0;i<paras.length;i++){var ts=Array.from(paras[i].getElementsByTagNameNS(W,'t')),text='',offs=[];ts.forEach(function(t){offs.push(text.length);text+=t.textContent});if(!text)continue;
+        var spans=RedactCore.find(text);if(!spans.length)continue;hit=true;var chars=ts.map(function(t){return t.textContent.split('')});
+        spans.slice().reverse().forEach(function(sp){var lab=RedactCore.label(sp.r.tag,sp.val),first=true;found.push({where:pn.replace(/^word\/|\.xml$/g,''),val:sp.val,what:sp.r.label||'Your words'});
+          ts.forEach(function(t,ti){var a=offs[ti],b=a+chars[ti].length;if(sp.e<=a||sp.s>=b)return;for(var x=Math.max(sp.s,a);x<Math.min(sp.e,b);x++)chars[ti][x-a]='';if(first){chars[ti][Math.max(sp.s,a)-a]=lab;first=false}})});
+        ts.forEach(function(t,ti){t.textContent=chars[ti].join('');t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve')})}
+      if(hit)zip.file(pn,new XMLSerializer().serializeToString(doc))}
+    if(zip.file('docProps/core.xml')){var core=await zip.file('docProps/core.xml').async('string');zip.file('docProps/core.xml',core.replace(/<dc:creator>[^<]*<\/dc:creator>/,'<dc:creator></dc:creator>').replace(/<cp:lastModifiedBy>[^<]*<\/cp:lastModifiedBy>/,'<cp:lastModifiedBy></cp:lastModifiedBy>'))}
+    listFound(found);if(!found.length){note('Nothing to hide was found in this Word file.');return null}
+    var blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    note('✓ '+found.length+' item'+(found.length>1?'s':'')+' replaced. The author name was cleared too. Tracked changes and pictures are not checked — accept all changes first, and look at any pictures.');dl(blob,name.replace(/\.docx$/i,'')+'.redacted.docx');return blob}
+  $('docFile').onchange=async function(e){var f=e.target.files[0];e.target.value='';if(!f)return;$('docFound').innerHTML='';note('Reading '+f.name+'…');
+    try{var buf=await f.arrayBuffer();if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')await redactPdf(buf,f.name);else if(/\.docx$/i.test(f.name))await redactDocx(buf,f.name);else note('Choose a .pdf or .docx file. For an old .doc file, save it as .docx in Word first.')}
+    catch(err){note('Could not redact this file: '+(err.message||err)+(/password|encrypt/i.test(String(err))?' — remove the password first.':''))}};
+  window.RedactFiles={pdf:redactPdf,docx:redactDocx};
+})();
+</script>
 </body>
 </html>

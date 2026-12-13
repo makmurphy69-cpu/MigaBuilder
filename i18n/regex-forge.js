@@ -231,3 +231,10 @@ I18N.phrases({
   "fr": "Seulement si vous utilisez ses fonctions d'IA : le texte que vous donnez à l'IA est alors envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder ou votre propre clé Gemini. Tout le reste reste dans votre navigateur."
  }
 });
+
+I18N.phrases({
+  "✅ Test many lines at once": {es: "✅ Prueba muchas líneas a la vez", ar: "✅ اختبر عدة أسطر دفعة واحدة", zh: "✅ 一次测试多行", sw: "✅ Jaribu mistari mingi kwa pamoja", sv: "✅ Testa många rader på en gång", de: "✅ Viele Zeilen auf einmal testen", pt: "✅ Testar muitas linhas de uma vez", fr: "✅ Tester plusieurs lignes à la fois"},
+  "Should match": {es: "Debe coincidir", ar: "يجب أن يطابق", zh: "应匹配", sw: "Inapaswa kulingana", sv: "Ska matcha", de: "Soll passen", pt: "Deve corresponder", fr: "Doit correspondre"},
+  "Should NOT match": {es: "NO debe coincidir", ar: "يجب ألا يطابق", zh: "不应匹配", sw: "HAIPASWI kulingana", sv: "Ska INTE matcha", de: "Soll NICHT passen", pt: "NÃO deve corresponder", fr: "Ne doit PAS correspondre"},
+  "⬇ Download results (CSV)": {es: "⬇ Descargar resultados (CSV)", ar: "⬇ تنزيل النتائج (CSV)", zh: "⬇ 下载结果（CSV）", sw: "⬇ Pakua matokeo (CSV)", sv: "⬇ Ladda ner resultat (CSV)", de: "⬇ Ergebnisse herunterladen (CSV)", pt: "⬇ Baixar resultados (CSV)", fr: "⬇ Télécharger les résultats (CSV)"}
+});

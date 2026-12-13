@@ -142,6 +142,13 @@ settings and help were listed, so these ideas start from what each tool can
 already do. They are new ideas, not repeats of the tables above, and they are
 not only about timing. ⭐ marks the most useful one for each tool.
 
+**Status (December 2026):** every Round 2 idea below has been built (pull requests #250–#256),
+except these: booking slots that people pick by link in Calendar Forge (it needs a small server so two
+people cannot take the same slot), a shared calendar that updates for everyone (same reason), Boat Forge
+racing (Boat Forge has no saved designs to compare yet), and killer sudoku in Puzzle Forge. A few ideas
+already existed and were only checked: Markdown → Slide Forge, Project Hub moving work by device link,
+Sim Forge parking missions, Pattern Lab explanations and the Flashcard class game.
+
 ### Across all tools
 
 | Idea | Why |
@@ -274,3 +281,23 @@ not only about timing. ⭐ marks the most useful one for each tool.
 | Screen Share Forge | ⭐ Helper: send a file to the other person over the same connection. |
 | Meet Forge | ⭐ Organiser: an attendance list with join and leave times to download. |
 | Calendar Forge (new) | ⭐ Shift worker: add a shift pattern (for example 4 days on, 4 off, or a 3-week rota) in one go. Family: a chores rota that rotates who does what each week. Teacher or club: booking slots (parent meetings, try-out times) that people pick by link. Group: “find a time” — everyone ticks the days that suit them. A shared calendar that updates for everyone (would need a small server). |
+
+## Round 3: gaps found while building Round 2 (December 2026)
+
+Picturing the people who will use the new features and what they will try next.
+
+| Feature | Who → what to add |
+| --- | --- |
+| Calendar Forge find-a-time | ⭐ Club organiser: answers come back automatically to the organiser's page through the device link, instead of pasting codes. Time slots within a day, not only whole days. |
+| Calendar Forge shifts | ⭐ Nurse or factory worker: show the hours worked per week and month, and swap a shift with a colleague. |
+| Redact Forge files | ⭐ Office: redact scanned PDFs too (OCR first, then black boxes). Redact tracked changes and comments in Word. |
+| Image Studio privacy | ⭐ Parent sharing school photos: blur every face except the ones you tap to keep. Clean many photos at once into a ZIP. |
+| QR Forge sheet | ⭐ Shop owner: price tags with name and price under each code, on Avery label sizes. |
+| Model Forge key rings | ⭐ Teacher: a whole class's name tags from a list in one STL plate. |
+| Meet Forge attendance | ⭐ Teacher: compare with the class list to show who never joined. |
+| Screen Share files | Helper: send a whole folder as a ZIP; resume a file if the connection drops. |
+| Paint Forge | ⭐ Kids: a pixel-art palette with limited colours and export to a bead (Hama/Perler) pattern. |
+| Passport Photo | Applicant: a check for glasses glare and closed eyes. |
+| Regex Forge | Developer: generate the test lines automatically from the pattern (examples that match and near-misses). |
+| Everyday Forge dates | ⭐ Office: count working days with the public holidays of a chosen country filled in automatically (Calendar Forge already knows them). |
+

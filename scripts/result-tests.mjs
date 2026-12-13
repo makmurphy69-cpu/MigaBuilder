@@ -601,6 +601,10 @@ test('pdf-forge: "blank" in the page box adds an empty page', 'pdf-forge.html', 
   expect(n === 3, 'expected 3 pages (1, blank, 3), got ' + n);
 });
 
+// Page objects stored in a PDF, used or not: a removed page that is still stored keeps its text in the file.
+const storedPageObjects = (page, buf) => page.evaluate(async (b64) => { const d = await PDFLib.PDFDocument.load(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); let n = 0;
+  for (const [, o] of d.context.enumerateIndirectObjects()) { const t = o && o.get && o.get(PDFLib.PDFName.of('Type')); if (t && t.toString() === '/Page') n++; } return [n, d.getPageCount()]; }, buf.toString('base64'));
+
 test('pdf-edit-forge: a black-out box really removes the text under it', 'pdf-edit-forge.html', async (page) => {
   await page.setInputFiles('#doc', path.join(FIX, 'three-pages.pdf'));
   await page.waitForFunction(() => /3 pages/.test(document.getElementById('docInfo').textContent), null, { timeout: 30000 });
@@ -612,6 +616,8 @@ test('pdf-edit-forge: a black-out box really removes the text under it', 'pdf-ed
   expect(text.n === 3, 'pages lost: ' + text.n);
   expect(!/PAGE ONE/.test(text.t[0]), 'the hidden text can still be copied: ' + text.t[0]);
   expect(/PAGE TWO/.test(text.t[1]), 'other pages lost their text');
+  const [stored, pages] = await storedPageObjects(page, out.buf);
+  expect(stored === pages, 'the removed page is still stored in the file (' + stored + ' page objects for ' + pages + ' pages)');
 });
 
 test('document-forge: mail merge makes one letter per row', 'document-forge.html', async (page) => {
@@ -2121,8 +2127,8 @@ test('site-checkup: skipped heading levels are found even with text between them
   await page.fill('#htmlInput', '<!doctype html><html><head></head><body><h1>Shop</h1><p>Hi</p><h3>Cakes</h3><h2>About</h2><h4>Team</h4><form><label for="n">Name</label><input id="n"><input type="email"><label>City <input></label><input aria-label="Phone"></form></body></html>');
   await page.click('#audit'); await page.waitForTimeout(300);
   const r = (await page.textContent('#results')).replace(/\s+/g, ' ');
-  expect(/Fix: Heading order2 heading\(s\) skip a level/.test(r), 'skipped headings not found: ' + r.slice(0, 300));
-  expect(/Fix: Form labels1 form field/.test(r), 'the unlabelled field was not found: ' + r.slice(0, 400));
+  expect(/\d\. Heading order Medium[^]*?2 heading\(s\) skip a level/.test(r), 'skipped headings not found: ' + r.slice(0, 300));
+  expect(/\d\. Form labels Medium[^]*?1 form field/.test(r) && r.indexOf('Mobile viewport') < r.indexOf('Form labels'), 'the unlabelled field was not found: ' + r.slice(0, 400));
   await page.click('#fix'); await page.waitForTimeout(500);
   expect((await page.inputValue('#htmlInput')).match(/<h\d/g).join(' ') === '<h1 <h2 <h2 <h3', 'the headings were not renumbered: ' + (await page.inputValue('#htmlInput')).match(/<h\d/g).join(' '));
 });
@@ -2285,6 +2291,37 @@ test('image-studio: the privacy tab finds the GPS location and downloads a clean
   const jpg = await downloadOf(page, () => page.click('#cleanJpg'));
   expect(jpg.name === 'gps-photo-clean.jpg' && jpg.buf[0] === 0xff && jpg.buf[1] === 0xd8, 'not a JPG: ' + jpg.name);
   expect(!jpg.buf.includes(Buffer.from('Exif')), 'the clean copy still has EXIF data');
+});
+
+test('redact-forge: an email in a PDF is burnt into a picture page and a Word file has it replaced', 'redact-forge.html', async (page) => {
+  const pdf = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-letter.pdf')), 60000);
+  expect(pdf.name === 'redact-letter.redacted.pdf' && pdf.buf.slice(0, 4).toString() === '%PDF', 'not a PDF: ' + pdf.name);
+  expect(/1 item hidden on 1 page/.test(await page.textContent('#docNote')), 'note: ' + await page.textContent('#docNote'));
+  const [stored, pages] = await storedPageObjects(page, pdf.buf);
+  expect(stored === pages && pages === 2, 'the removed page is still stored in the file (' + stored + ' page objects for ' + pages + ' pages)');
+  const docx = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-letter.docx')), 60000);
+  expect(docx.name === 'redact-letter.redacted.docx' && docx.buf[0] === 0x50 && docx.buf[1] === 0x4b, 'not a docx: ' + docx.name);
+  const xml = await page.evaluate(async b64 => { const z = await JSZip.loadAsync(b64, { base64: true }); return z.file('word/document.xml').async('string'); }, docx.buf.toString('base64'));
+  expect(!/anna\.|berg@example/.test(xml) && xml.includes('[EMAIL_1]'), 'the Word file still has the email: ' + xml.slice(0, 300));
+});
+
+test('regex-forge: many example lines are checked as pass or fail and download as CSV', 'regex-forge.html', async (page) => {
+  await page.fill('#pattern', '\\d{4}-\\d{2}-\\d{2}');
+  await page.fill('#suiteYes', '2026-12-13\n1999-01-31');
+  await page.fill('#suiteNo', '13/12/2026\n2026-12-13x');
+  expect(/All 4 right/.test(await page.textContent('#suiteSum')), 'summary: ' + await page.textContent('#suiteSum'));
+  const csv = await downloadOf(page, () => page.click('#suiteCsv'));
+  const txt = csv.buf.toString('utf8');
+  expect(csv.name === 'regex-tests.csv' && txt.includes('"2026-12-13x",no match,no match,yes'), 'csv: ' + txt);
+});
+
+test('meet-forge: the attendance list records joins and leaves and downloads as CSV', 'meet-forge.html', async (page) => {
+  await page.evaluate(() => { const ls = {}; window.dispatchEvent(new CustomEvent('meetforge:api', { detail: { addListener: (k, f) => { ls[k] = f; } } }));
+    ls.videoConferenceJoined({ id: 'me', displayName: 'Teacher' }); ls.participantJoined({ id: 'a', displayName: 'Ali' }); ls.participantLeft({ id: 'a' }); });
+  const csv = await downloadOf(page, () => page.evaluate(() => document.getElementById('attCsv').click()));
+  const lines = csv.buf.toString('utf8').replace(/^﻿/, '').split('\r\n');
+  expect(/^attendance-/.test(csv.name) && lines[0] === 'name,date,joined,left,minutes' && lines.length === 3, 'csv: ' + lines.join(' | '));
+  expect(/^"Ali",\d{4}-\d\d-\d\d,[^,]+,[^,]+,/.test(lines[2]) && /^"Teacher",[^,]+,[^,]+,,/.test(lines[1]), 'rows: ' + lines.join(' | '));
 });
 
 test('visit-forge: the example summary downloads as a PDF with the reason and the top questions', 'visit-forge.html', async (page) => {
