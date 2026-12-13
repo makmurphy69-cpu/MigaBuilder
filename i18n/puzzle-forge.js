@@ -1231,3 +1231,9 @@ I18N.phrases({
   "fr": "À vous de jouer. Ouvrez Puzzle Forge sur MigaBuilder et essayez-le. C’est gratuit et sans inscription."
  }
 });
+
+I18N.phrases({
+  "🔎 Make a word search": {es: "🔎 Crear una sopa de letras", ar: "🔎 اصنع لعبة البحث عن الكلمات", zh: "🔎 生成找词游戏", sw: "🔎 Tengeneza mchezo wa kutafuta maneno", sv: "🔎 Gör ett ordsök", de: "🔎 Suchsel erstellen", pt: "🔎 Criar caça-palavras", fr: "🔎 Créer des mots mêlés"},
+  "New grid": {es: "Nueva cuadrícula", ar: "شبكة جديدة", zh: "新网格", sw: "Gridi mpya", sv: "Nytt rutnät", de: "Neues Gitter", pt: "Nova grade", fr: "Nouvelle grille"},
+  "Words can go backwards": {es: "Las palabras pueden ir al revés", ar: "يمكن أن تكون الكلمات معكوسة", zh: "单词可以倒着排", sw: "Maneno yanaweza kwenda kinyume", sv: "Ord kan gå baklänges", de: "Wörter können rückwärts stehen", pt: "As palavras podem ir de trás para frente", fr: "Les mots peuvent être à l’envers"}
+});

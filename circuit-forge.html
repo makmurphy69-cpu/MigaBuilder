@@ -88,6 +88,12 @@ svg.board{width:100%;height:auto;display:block;touch-action:manipulation;user-se
     <div class="card"><h3>🧭 Reading the board</h3><p>Moving dots show the current (they move from + to −, the “conventional” direction). Faster dots mean more current. Tap a part to see the voltage across it and the current through it.</p></div>
   </div>
 </section>
+<section class="panel" id="gatesPanel"><h2>🔌 Logic gates and capacitors</h2>
+<div class="actions"><button class="primary" id="tabGates" type="button">Logic gates</button><button class="secondary" id="tabCap" type="button">Capacitor charging</button></div>
+<div id="gatesBox"><div class="grid"><div class="field"><label for="gateK">Gate</label><select id="gateK"><option>AND</option><option>OR</option><option>NOT</option><option>NAND</option><option>NOR</option><option>XOR</option></select></div><div class="field"><span class="muted">Tap the switches</span><div class="actions"><button type="button" class="secondary" id="gA">A = 0</button><button type="button" class="secondary" id="gB">B = 0</button></div></div></div>
+<svg id="gateSvg" viewBox="0 0 360 140" style="width:100%;max-width:480px;display:block"></svg><p id="gateSay" role="status"></p><table id="gateTt" style="border-collapse:collapse;text-align:center"></table></div>
+<div id="capBox" hidden><div class="grid"><div class="field"><label for="capR">Resistor: <b id="capRv">10</b> kΩ</label><input type="range" id="capR" min="1" max="100" value="10" style="width:100%"></div><div class="field"><label for="capC">Capacitor: <b id="capCv">100</b> µF</label><input type="range" id="capC" min="10" max="1000" step="10" value="100" style="width:100%"></div><div class="field"><label for="capV">Battery: <b id="capVv">9</b> V</label><input type="range" id="capV" min="1" max="12" value="9" style="width:100%"></div></div>
+<canvas id="capCv2" width="700" height="260" style="width:100%;background:#fff;border:1px solid #ccd;border-radius:6px"></canvas><p id="capSay" role="status"></p></div></section>
 </main>
 
 <script>
@@ -439,5 +445,20 @@ window.CircuitForge = { get parts() { return parts; }, get sim() { return sim; }
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){const $=id=>document.getElementById(id);let A=0,B=0;
+const F={AND:(a,b)=>a&b,OR:(a,b)=>a|b,NOT:a=>1-a,NAND:(a,b)=>1-(a&b),NOR:(a,b)=>1-(a|b),XOR:(a,b)=>a^b},SAY={AND:'AND is on only when both inputs are on — like two switches in a row.',OR:'OR is on when at least one input is on — like two switches side by side.',NOT:'NOT flips the input: on becomes off.',NAND:'NAND is NOT-AND: off only when both are on. Every other gate can be built from NANDs.',NOR:'NOR is on only when both inputs are off.',XOR:'XOR (exclusive or) is on when the inputs differ — used to add binary numbers.'};
+function draw(){const k=$('gateK').value,one=k==='NOT',out=one?F[k](A):F[k](A,B),on='#E2A63B',off='#8a96a3';$('gB').hidden=one;$('gA').textContent='A = '+A;$('gB').textContent='B = '+B;$('gA').className=A?'primary':'secondary';$('gB').className=B?'primary':'secondary';
+  $('gateSvg').innerHTML='<line x1="20" y1="'+(one?70:45)+'" x2="130" y2="'+(one?70:45)+'" stroke="'+(A?on:off)+'" stroke-width="5"/>'+(one?'':'<line x1="20" y1="95" x2="130" y2="95" stroke="'+(B?on:off)+'" stroke-width="5"/>')+'<rect x="130" y="25" width="100" height="90" rx="'+(k.includes('OR')?40:12)+'" fill="#0E2A47"/><text x="180" y="77" fill="#fff" font-size="22" font-weight="700" text-anchor="middle" font-family="system-ui">'+k+'</text><line x1="230" y1="70" x2="300" y2="70" stroke="'+(out?on:off)+'" stroke-width="5"/><circle cx="320" cy="70" r="18" fill="'+(out?'#ffd54a':'#33404d')+'" stroke="#16202b" stroke-width="2"/><text x="10" y="'+(one?64:39)+'" font-size="13" font-family="system-ui">A</text>'+(one?'':'<text x="10" y="89" font-size="13" font-family="system-ui">B</text>');
+  $('gateSay').innerHTML='Output: <b>'+out+'</b> — '+SAY[k];
+  const rows=one?[[0],[1]]:[[0,0],[0,1],[1,0],[1,1]];$('gateTt').innerHTML='<tr>'+(one?'<th style="padding:4px 12px">A</th>':'<th style="padding:4px 12px">A</th><th style="padding:4px 12px">B</th>')+'<th style="padding:4px 12px">Out</th></tr>'+rows.map(r=>{const o=one?F[k](r[0]):F[k](r[0],r[1]),cur=r[0]===A&&(one||r[1]===B);return '<tr style="'+(cur?'background:#ffe9b0;font-weight:700':'')+'">'+r.map(x=>'<td style="padding:4px 12px;border:1px solid #ccd">'+x+'</td>').join('')+'<td style="padding:4px 12px;border:1px solid #ccd">'+o+'</td></tr>'}).join('')}
+$('gA').onclick=()=>{A=1-A;draw()};$('gB').onclick=()=>{B=1-B;draw()};$('gateK').onchange=draw;
+function cap(){const R=+$('capR').value*1e3,C=+$('capC').value*1e-6,V=+$('capV').value,tau=R*C,T=5*tau,g=$('capCv2').getContext('2d');['capR','capC','capV'].forEach(id=>$(id+'v').textContent=$(id).value);
+  g.clearRect(0,0,700,260);g.strokeStyle='#999';g.beginPath();g.moveTo(40,10);g.lineTo(40,230);g.lineTo(690,230);g.stroke();g.fillStyle='#555';g.font='12px system-ui';g.fillText(V+' V',4,22);g.fillText('0',28,232);g.fillText(T.toFixed(2)+' s',650,248);
+  g.setLineDash([4,4]);g.strokeStyle='#bbb';g.beginPath();g.moveTo(40,20);g.lineTo(690,20);g.stroke();const xt=40+650/5;g.beginPath();g.moveTo(xt,10);g.lineTo(xt,230);g.stroke();g.setLineDash([]);g.fillText('τ',xt+4,40);
+  g.strokeStyle='#1f6fa0';g.lineWidth=2.5;g.beginPath();for(let i=0;i<=200;i++){const t=T*i/200,v=V*(1-Math.exp(-t/tau));const x=40+650*i/200,y=230-210*v/V;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.lineWidth=1;
+  $('capSay').innerHTML='Time constant τ = R × C = <b>'+(tau<1?(tau*1000).toFixed(0)+' ms':tau.toFixed(2)+' s')+'</b>. After one τ the capacitor holds 63% of the battery voltage ('+(V*.632).toFixed(1)+' V); after 5τ ('+(T<1?(T*1000).toFixed(0)+' ms':T.toFixed(1)+' s')+') it is practically full. A bigger resistor or capacitor makes it slower — that is how blinking lights and timers keep time.'}
+['capR','capC','capV'].forEach(id=>$(id).oninput=cap);
+$('tabGates').onclick=()=>{$('gatesBox').hidden=false;$('capBox').hidden=true;$('tabGates').className='primary';$('tabCap').className='secondary'};$('tabCap').onclick=()=>{$('gatesBox').hidden=true;$('capBox').hidden=false;$('tabCap').className='primary';$('tabGates').className='secondary';cap()};
+draw();window.Gates={F}})();</script>
 </body>
 </html>

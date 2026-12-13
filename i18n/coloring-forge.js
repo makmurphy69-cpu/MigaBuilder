@@ -370,3 +370,7 @@ I18N.phrases({
   "fr": "Votre image de Picture Forge est utilisée."
  }
 });
+
+I18N.phrases({
+  "🔢 Make it connect-the-dots": {es: "🔢 Convertir en unir los puntos", ar: "🔢 حوّلها إلى توصيل النقاط", zh: "🔢 变成连点画", sw: "🔢 Ifanye unganisha nukta", sv: "🔢 Gör det till prick-till-prick", de: "🔢 Malen nach Zahlen-Punkten", pt: "🔢 Transformar em ligue os pontos", fr: "🔢 En faire un relier les points"}
+});

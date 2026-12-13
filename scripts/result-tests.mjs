@@ -2250,6 +2250,15 @@ test('letter-forge: personal details never reach the AI, and come back in the do
   expect(ics.name === 'letter-deadlines.ics' && /BEGIN:VCALENDAR/.test(cal) && /DTSTART;VALUE=DATE:20261027/.test(cal) && cal.includes('50128847'), 'the calendar file is wrong: ' + cal.slice(0, 300));
 }, { setup: ctx => fakeAi(ctx, body => { letterSent.push(body.userPrompt); return JSON.stringify(LETTER_ANSWER); }) });
 
+test('species-atlas: the life list of sightings downloads as a CSV', 'species-atlas.html', async (page) => {
+  await page.evaluate(() => { localStorage.setItem('speciesLifeList', JSON.stringify([{ id: 1, common: 'Robin, European', name: 'Erithacus rubecula', date: '2026-05-01', place: 'Park "north"' }])); location.reload(); });
+  await page.waitForSelector('#lifeCsv', { state: 'attached' });
+  const csv = await downloadOf(page, () => page.evaluate(() => document.getElementById('lifeCsv').click()));
+  const txt = csv.buf.toString('utf8');
+  expect(csv.name === 'my-life-list.csv', 'file name ' + csv.name);
+  expect(txt.includes('"Robin, European","Erithacus rubecula",2026-05-01,"Park ""north"""'), 'row: ' + txt);
+});
+
 test('visit-forge: the example summary downloads as a PDF with the reason and the top questions', 'visit-forge.html', async (page) => {
   await page.click('#exampleBtn');
   const opening = await page.evaluate(() => window.__visitForge.opening());

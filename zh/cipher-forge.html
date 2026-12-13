@@ -74,7 +74,7 @@ main{max-width:1180px}
   <div class="field"><label id="outputLabel">Secret message</label><div class="cf-out" id="output" aria-live="polite" data-no-i18n></div></div>
 </div>
 <div class="actions">
-  <button class="primary" id="copyBtn">Copy</button><button class="secondary" id="swapBtn" title="Use the result as the new message and switch direction">⇅ Swap</button><button class="secondary" id="shareBtn" title="A link that opens Cipher Forge ready to decode">🔗 Share link</button><button class="secondary" id="pictureBtn">🖼 Save as picture</button><button class="secondary" id="playBtn" hidden>🔊 Play Morse</button><button class="secondary" id="crackBtn" hidden title="Don't know the code? Try every simple code and shift">🕵️ Crack it</button>
+  <button class="primary" id="copyBtn">Copy</button><button class="secondary" id="swapBtn" title="Use the result as the new message and switch direction">⇅ Swap</button><button class="secondary" id="shareBtn" title="A link that opens Cipher Forge ready to decode">🔗 Share link</button><button class="secondary" id="qrBtn" title="A QR code that opens the secret message on a phone">📱 QR code</button><button class="secondary" id="pictureBtn">🖼 Save as picture</button><button class="secondary" id="playBtn" hidden>🔊 Play Morse</button><button class="secondary" id="crackBtn" hidden title="Don't know the code? Try every simple code and shift">🕵️ Crack it</button>
   <label style="font-size:13px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="shareKey"> Put the key in the link</label>
 </div>
 <div class="status" id="status" role="status"></div>
@@ -102,6 +102,11 @@ main{max-width:1180px}
 </div>
 <div class="status" id="stegoStatus" role="status"></div>
 </section>
+<section class="panel" id="qrPanel" hidden><h2>📱 Secret message QR code</h2><p class="muted">Scan it with a phone camera: it opens Cipher Forge with the coded message, ready to decode. Print it and hide it for a treasure hunt!</p><div id="qrImg" style="background:#fff;display:inline-block;padding:12px;border-radius:8px"></div><div class="actions"><button class="secondary" id="qrDl" type="button">⬇ Download the QR code</button></div></section>
+<section class="panel" id="bookPanel"><h2>📖 Book cipher</h2><p class="muted">You and your friend pick the same book or text. Each letter of the message becomes a number: the position of a word that starts with that letter. Without the same text, the numbers mean nothing.</p>
+<div class="field"><label for="bkText">The shared text (paste a page of a book, a song or a poem)</label><textarea id="bkText" rows="5" style="width:100%">Once upon a time there was a small dragon who lived in a cave by the sea. Every morning he flew over the hills to visit his friend, a quiet girl named Kim, who kept bees and grew yellow pumpkins near the old windmill. Jolly foxes and zebras watched them from the valley under the bright sky.</textarea></div>
+<div class="grid"><div class="field"><label for="bkMsg">Message to hide</label><input id="bkMsg" value="meet at noon"></div><div class="field"><label for="bkNums">…or numbers to decode</label><input id="bkNums" placeholder="12 4 31 …"></div></div>
+<div class="actions"><button class="primary" id="bkEnc" type="button">🔒 Make numbers</button><button class="secondary" id="bkDec" type="button">🔓 Decode numbers</button></div><p id="bkOut" role="status" style="font:600 18px ui-monospace,monospace;word-break:break-word"></p></section>
 </main>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Cipher Forge</h2>
@@ -252,7 +257,7 @@ $('crackBtn').onclick=()=>{const t=$('input').value;if(!t.trim())return status('
   $('crack').classList.add('show');status('Tried '+crack(t).length+' ways to decode it. The top answer is usually right; keyword codes need their keyword.')};
 
 /* ---------------- share link ---------------- */
-function shareUrl(){const c=cipher(),coded=mode==='encode'?result:$('input').value;const p=new URLSearchParams({c,m:coded});if($('shareKey').checked){if(c==='caesar')p.set('k',opts().shift);if(c==='vigenere')p.set('k',$('keyword').value);if(c==='railfence')p.set('k',opts().rails)}return location.origin+location.pathname+'#'+p.toString()}
+window.CipherQrLink=()=>{const c=cipher();if(c==='pigpen'||!(mode==='encode'?result:$('input').value).trim())return null;return shareUrl()};function shareUrl(){const c=cipher(),coded=mode==='encode'?result:$('input').value;const p=new URLSearchParams({c,m:coded});if($('shareKey').checked){if(c==='caesar')p.set('k',opts().shift);if(c==='vigenere')p.set('k',$('keyword').value);if(c==='railfence')p.set('k',opts().rails)}return location.origin+location.pathname+'#'+p.toString()}
 $('shareBtn').onclick=async()=>{const c=cipher();if(c==='pigpen')return status('Pigpen is drawn as symbols — use “Save as picture” to send it.');if(!(mode==='encode'?result:$('input').value).trim())return status('Type a message first.');const u=shareUrl();
   try{if(navigator.share&&/Mobi|Android/i.test(navigator.userAgent)){await navigator.share({title:'A secret message for you',text:'Can you decode this?',url:u});return}await navigator.clipboard.writeText(u);status('Link copied. It opens Cipher Forge ready to decode'+($('shareKey').checked?' with the key filled in.':'. Your friend still needs to know the key.'))}catch(e){prompt('Copy this link:',u)}};
 function fromHash(){if(!location.hash)return;const p=new URLSearchParams(location.hash.slice(1));const c=p.get('c'),m=p.get('m');if(!c||!CODES[c]||m==null)return;$('cipher').value=c;$('input').value=m;const k=p.get('k');if(k){if(c==='caesar')$('shift').value=k;if(c==='vigenere')$('keyword').value=k;if(c==='railfence')$('rails').value=k}else if(c==='vigenere')$('keyword').value='';setMode('decode');status('Someone sent you a secret message in '+CODES[c].name+'.'+(k||!['caesar','vigenere','railfence'].includes(c)?'':' Fill in the key they told you.'))}
@@ -326,4 +331,14 @@ $('revealPhoto').onchange=()=>$('revealOut').classList.remove('show');
 window.CipherForge={encode,decode,crack,englishScore,hide,reveal,pack,embed,unpack,shareUrl};
 render();fromHash();window.addEventListener('hashchange',fromHash);
 })();
-</script><script src="tutorials.js" defer></script></body></html>
+</script><script src="tutorials.js" defer></script><script>(function(){const $=id=>document.getElementById(id);
+function loadQr(){return window.QRCode?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.onload=ok;sc.onerror=()=>no(Error('Could not load the QR code maker.'));document.head.appendChild(sc)})}
+$('qrBtn').onclick=async()=>{try{await loadQr()}catch(e){alert(e.message);return}
+  const link=window.CipherQrLink?window.CipherQrLink():null;if(!link){alert('Type a message first.');return}$('qrImg').innerHTML='';new QRCode($('qrImg'),{text:link,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});$('qrPanel').hidden=false;$('qrPanel').scrollIntoView({behavior:'smooth',block:'center'})};
+$('qrDl').onclick=()=>{const c=$('qrImg').querySelector('canvas'),src=c?c.toDataURL():($('qrImg').querySelector('img')||{}).src;if(!src)return;const a=document.createElement('a');a.href=src;a.download='secret-message-qr.png';a.click()};
+const words=()=>($('bkText').value.match(/[\p{L}']+/gu)||[]),norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+$('bkEnc').onclick=()=>{const W=words().map(w=>norm(w)[0]),msg=norm($('bkMsg').value),out=[],miss=new Set();for(const ch of msg){if(ch===' '){out.push('/');continue}if(!/\p{L}/u.test(ch))continue;const idx=W.map((f,i)=>f===ch?i+1:0).filter(Boolean);if(!idx.length){miss.add(ch);continue}out.push(idx[Math.floor(Math.random()*idx.length)])}
+  $('bkOut').textContent=out.join(' ')+(miss.size?'   ⚠ No word in the text starts with: '+[...miss].join(', '):'');$('bkNums').value=out.join(' ')};
+$('bkDec').onclick=()=>{const W=words();$('bkOut').textContent=$('bkNums').value.trim().split(/[\s,]+/).map(t=>t==='/'?' ':W[+t-1]?norm(W[+t-1])[0]:'?').join('')};
+window.BookCipher={enc:()=>$('bkEnc').click()}})();</script>
+</body></html>

@@ -502,3 +502,10 @@ I18N.phrases({
   "fr": "Seulement si vous utilisez ses fonctions d'IA : le texte que vous donnez à l'IA est alors envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder ou votre propre clé Gemini. Tout le reste reste dans votre navigateur."
  }
 });
+
+I18N.phrases({
+  "🏋️ Which muscles does an exercise work?": {es: "🏋️ ¿Qué músculos trabaja un ejercicio?", ar: "🏋️ ما العضلات التي يشغّلها التمرين؟", zh: "🏋️ 一个动作锻炼哪些肌肉？", sw: "🏋️ Zoezi linafanyisha misuli gani?", sv: "🏋️ Vilka muskler tränar en övning?", de: "🏋️ Welche Muskeln trainiert eine Übung?", pt: "🏋️ Quais músculos um exercício trabalha?", fr: "🏋️ Quels muscles un exercice fait-il travailler ?"},
+  "Exercise": {es: "Ejercicio", ar: "التمرين", zh: "动作", sw: "Zoezi", sv: "Övning", de: "Übung", pt: "Exercício", fr: "Exercice"},
+  "Front": {es: "Delante", ar: "الأمام", zh: "正面", sw: "Mbele", sv: "Fram", de: "Vorne", pt: "Frente", fr: "Devant"},
+  "Back": {es: "Detrás", ar: "الخلف", zh: "背面", sw: "Nyuma", sv: "Bak", de: "Hinten", pt: "Costas", fr: "Dos"}
+});
