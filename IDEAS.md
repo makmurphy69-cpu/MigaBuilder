@@ -320,3 +320,22 @@ Picturing the people who will use the new features and what they will try next.
 | Screen Share files | Helper: show a progress bar on both sides and let the receiver accept or refuse a file before it is sent. |
 | Passport Photo | Applicant: a live camera mode that waits until the face is straight, centred and well lit, then takes the photo. |
 
+
+**Round 4 status:** all 12 are built. Calendar Forge: answer deadline with an "Answers due" event and a one-link invite for the chosen time, and pay before tax with night and weekend extras. Everyday Forge: half days, regions for the UK and the 16 German states, substitute days, and Netherlands, Belgium, Austria, Switzerland, Italy, Ireland, Norway, Denmark and Finland. QR Forge: currency, now/was sale prices and CSV import. Model Forge: magnet hole or pin-back slot, and two-colour ZIP (plate + letters), also for class plates. Meet Forge: several saved class lists and a term register with a CSV. Paint Forge: photo to beads with a colour limit, and bead sizes printed at real size. Image Studio: remembered "keep" faces. Redact Forge: text in Word pictures is read and blacked out, and a review list before the file is made. Regex Forge: "Why it does not match". Screen Share: accept/refuse and progress bars on both sides. Passport Photo: "Take it for me" camera mode.
+
+## Round 5: gaps found while building Round 4 (December 2026)
+
+| Feature | Who → what to add |
+| --- | --- |
+| Calendar Forge shift pay | ⭐ Part-time worker: tax and pension estimate per country, and a payslip check (paste the payslip numbers, see what is missing). |
+| Calendar Forge find-a-time | Club organiser: a "maybe" answer and a cap per slot (for example parent–teacher talks, one family per time). |
+| Everyday Forge working days | HR: Spain, Poland, Australia and US states, and a yearly "bridge days" planner (take 4 days off, get 9 in a row). |
+| QR Forge price tags | ⭐ Market stall: a shelf-edge strip format and unit price ("per kg") worked out from the price and weight. |
+| Model Forge name tags | Teacher: a QR code or Braille line on the tag, and a hole for a lanyard in the class plate. |
+| Meet Forge term register | ⭐ Teacher: mark "excused" absences and send a parent a polite email for pupils under 75 %. |
+| Paint Forge beads | Kids: an "ironing guide" page and a step-by-step mode that shows one row at a time on a tablet. |
+| Image Studio faces | Parent: also blur school logos and name tags on clothes, not just faces and number plates. |
+| Redact Forge review | Lawyer: save the review choices as a list to reuse on the next file of the same case. |
+| Regex Forge | Learner: a "fix it for me" button that suggests the smallest change so all test lines pass. |
+| Screen Share files | Helper: send a whole folder kept as folders (not one ZIP), and resume a file if the connection drops. |
+| Passport Photo camera | Applicant: spoken hints ("a little left", "lift your chin") so they do not have to look at the screen. |

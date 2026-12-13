@@ -448,30 +448,50 @@
     const div = document.createElement('div');
     div.className = 'chat-msg' + (mine ? ' mine' : '');
     const nm = String(name).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-    div.innerHTML = '<span class="who">' + (mine ? I18N.t('chatWhoYou') : I18N.t('chatWhoThem')) + '</span>📎 ' + nm + ' (' + (size / 1024 < 1024 ? Math.ceil(size / 1024) + ' KB' : (size / 1048576).toFixed(1) + ' MB') + ')' + (blob ? ' ' : ' <span class="fprog">sending…</span>');
+    div.innerHTML = '<span class="who">' + (mine ? I18N.t('chatWhoYou') : I18N.t('chatWhoThem')) + '</span>📎 ' + nm + ' (' + (size / 1024 < 1024 ? Math.ceil(size / 1024) + ' KB' : (size / 1048576).toFixed(1) + ' MB') + ')' + (blob ? ' ' : ' <progress class="fbar" max="100" value="0" style="width:90px;vertical-align:middle"></progress> <span class="fprog">' + (mine ? 'waiting for them to accept…' : '') + '</span>');
     if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.textContent = '⬇ Save'; a.style.fontWeight = '700'; div.appendChild(a); }
     chatMessages.appendChild(div); chatMessages.scrollTop = chatMessages.scrollHeight; return div;
   }
+  /* The other person is asked first; nothing is sent until they press Accept. */
+  const answers = {}, sent = {};
+  function setBar(row, pct, text) { const b = row.querySelector('.fbar'), t = row.querySelector('.fprog'); if (b) { if (pct == null) b.remove(); else b.value = pct; } if (t && text != null) t.textContent = text; }
   async function sendFile(f) {
     if (!f || !dataChannel || dataChannel.readyState !== 'open') return alert('Connect first, then send the file.');
     if (f.size > FILE_MAX) return alert('Files up to 50 MB can be sent this way.');
-    const id = Math.random().toString(36).slice(2), buf = new Uint8Array(await f.arrayBuffer()), n = Math.max(1, Math.ceil(buf.length / CHUNK)), row = fileMsg(f.name, f.size, true), prog = row.querySelector('.fprog');
+    const id = Math.random().toString(36).slice(2), row = fileMsg(f.name, f.size, true), prog = row.querySelector('.fprog');
+    dataChannel.send(JSON.stringify({ type: 'file-offer', id, name: f.name, size: f.size }));
+    const ok = await new Promise(res => { answers[id] = res; setTimeout(() => { if (answers[id]) { delete answers[id]; res('timeout'); } }, 120000); });
+    if (ok !== 'yes') { setBar(row, null, ok === 'no' ? '✗ they said no' : '✗ no answer — they may need to reload the page'); return; }
+    sent[id] = row;
+    const buf = new Uint8Array(await f.arrayBuffer()), n = Math.max(1, Math.ceil(buf.length / CHUNK));
     dataChannel.send(JSON.stringify({ type: 'file-start', id, name: f.name, size: f.size, mime: f.type, n }));
     for (let i = 0; i < n; i++) {
       while (dataChannel.bufferedAmount > 1 << 20) await new Promise(r => setTimeout(r, 30));
       let bin = ''; const part = buf.subarray(i * CHUNK, (i + 1) * CHUNK); for (let k = 0; k < part.length; k++) bin += String.fromCharCode(part[k]);
       dataChannel.send(JSON.stringify({ type: 'file-part', id, i, d: btoa(bin) }));
-      if (i % 20 === 0) prog.textContent = Math.round(i / n * 100) + '%';
+      if (i % 20 === 0) setBar(row, Math.round(i / n * 100), 'sending ' + Math.round(i / n * 100) + '%');
     }
-    prog.textContent = '✓ sent';
+    if (row.querySelector('.fbar')) setBar(row, 100, 'sent — waiting for them to save it…');
   }
+  const offered = {};
+  function reply(o) { if (dataChannel && dataChannel.readyState === 'open') dataChannel.send(JSON.stringify(o)); }
   function onFileMsg(msg) {
-    if (msg.type === 'file-start') { if (msg.size > FILE_MAX) return; incoming[msg.id] = { meta: msg, parts: new Array(msg.n), got: 0, row: fileMsg(msg.name, msg.size, false) }; return; }
+    if (msg.type === 'file-accept' || msg.type === 'file-refuse') { const r = answers[msg.id]; if (r) { delete answers[msg.id]; r(msg.type === 'file-accept' ? 'yes' : 'no'); } return; }
+    if (msg.type === 'file-ack') { const row = sent[msg.id]; if (row) { if (msg.p >= 100) { setBar(row, null, '✓ they have it'); delete sent[msg.id]; } else setBar(row, Math.max(row.querySelector('.fbar') ? row.querySelector('.fbar').value : 0, msg.p), 'they have ' + msg.p + '%'); } return; }
+    if (msg.type === 'file-offer') {
+      if (msg.size > FILE_MAX) { reply({ type: 'file-refuse', id: msg.id }); return; }
+      const row = fileMsg(msg.name, msg.size, false); setBar(row, 0, '');
+      const box = document.createElement('span'); box.className = 'foffer'; box.innerHTML = ' <button type="button" class="fyes">✓ Accept</button> <button type="button" class="fno">✗ No</button>'; row.appendChild(box);
+      box.querySelector('.fyes').onclick = () => { box.remove(); offered[msg.id] = row; setBar(row, 0, 'waiting…'); reply({ type: 'file-accept', id: msg.id }); };
+      box.querySelector('.fno').onclick = () => { box.remove(); setBar(row, null, '✗ you said no'); reply({ type: 'file-refuse', id: msg.id }); };
+      return; }
+    if (msg.type === 'file-start') { if (msg.size > FILE_MAX) return; const row = offered[msg.id] || fileMsg(msg.name, msg.size, false); delete offered[msg.id]; incoming[msg.id] = { meta: msg, parts: new Array(msg.n), got: 0, row, sentP: 0 }; return; }
     const f = incoming[msg.id]; if (!f || f.parts[msg.i]) return;
     const bin = atob(msg.d), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
     f.parts[msg.i] = u; f.got++;
-    const prog = f.row.querySelector('.fprog'); if (prog) prog.textContent = Math.round(f.got / f.meta.n * 100) + '%';
-    if (f.got === f.meta.n) { f.row.remove(); fileMsg(f.meta.name, f.meta.size, false, new Blob(f.parts, { type: f.meta.mime || 'application/octet-stream' })); delete incoming[msg.id]; }
+    const pct = Math.round(f.got / f.meta.n * 100); setBar(f.row, pct, 'receiving ' + pct + '%');
+    if (pct >= f.sentP + 10 && pct < 100) { f.sentP = pct; reply({ type: 'file-ack', id: msg.id, p: pct }); }
+    if (f.got === f.meta.n) { f.row.remove(); fileMsg(f.meta.name, f.meta.size, false, new Blob(f.parts, { type: f.meta.mime || 'application/octet-stream' })); delete incoming[msg.id]; reply({ type: 'file-ack', id: msg.id, p: 100 }); }
   }
   function loadZip() { return window.JSZip ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the ZIP maker. Check the internet connection.')); document.head.appendChild(sc); }); }
   /* Several files or a folder go as one ZIP, keeping the folder structure. */
@@ -498,7 +518,7 @@
       try { msg = JSON.parse(e.data); } catch (err) { return; }
       if (msg.type === 'chat') appendChatMessage(I18N.t('chatWhoThem'), msg.text, false);
       else if (msg.type === 'pointer') showPointer(msg);
-      else if (msg.type === 'file-start' || msg.type === 'file-part') onFileMsg(msg);
+      else if (/^file-/.test(msg.type)) onFileMsg(msg);
     };
   }
   function showPointer(msg) {

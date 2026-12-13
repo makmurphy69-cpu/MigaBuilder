@@ -50,8 +50,8 @@ details.fin-more{margin-top:10px}details.fin-more summary{cursor:pointer;font-we
 <div class="grid2"><div class="field"><label for="dtStart">Start date</label><input id="dtStart" type="date"></div><div class="field"><label for="dtN">Days (use − to go back)</label><input id="dtN" type="number" step="1" value="30"></div></div>
 <div class="field"><label for="dtKind">Count</label><select id="dtKind"><option value="cal">Calendar days</option><option value="work">Working days (Monday–Friday)</option></select></div>
 <p id="dtAddOut" style="font-size:18px;font-weight:700" aria-live="polite"></p>
-<div class="field"><label for="dtCountry">Skip the public holidays of</label><select id="dtCountry"><option value="">No country</option></select></div><p class="muted" id="dtHolNote" aria-live="polite"></p>
-<details><summary>Your own days off to skip in working days</summary><div class="field" style="margin-top:8px"><label for="dtHol">One date per line (YYYY-MM-DD)</label><textarea id="dtHol" rows="4" placeholder="2026-12-25&#10;2026-12-26"></textarea></div></details>
+<div class="field"><label for="dtCountry">Skip the public holidays of</label><select id="dtCountry"><option value="">No country</option></select></div><div class="field" id="dtRegionBox" hidden><label for="dtRegion">Region</label><select id="dtRegion"></select></div><p class="muted" id="dtHolNote" aria-live="polite"></p>
+<details><summary>Your own days off to skip in working days</summary><div class="field" style="margin-top:8px"><label for="dtHol">One date per line (YYYY-MM-DD). Add “half” after a date for a half day, for example 2026-12-24 half</label><textarea id="dtHol" rows="4" placeholder="2026-12-27&#10;2026-12-24 half"></textarea></div></details>
 <h2 style="margin-top:26px">Trip fuel cost</h2>
 <div class="grid2"><div class="field"><label for="trDist">Distance one way</label><input id="trDist" type="number" min="0" step="any" value="250"></div><div class="field"><label for="trUnit">Units</label><select id="trUnit"><option value="metric">km and litres per 100 km</option><option value="uk">miles and miles per gallon (UK)</option><option value="us">miles and miles per gallon (US)</option></select></div>
 <div class="field"><label for="trUse" id="trUseL">Car uses (litres per 100 km)</label><input id="trUse" type="number" min="0" step="any" value="6.5"></div><div class="field"><label for="trPrice" id="trPriceL">Fuel price per litre</label><input id="trPrice" type="number" min="0" step="any" value="1.80"></div>
@@ -144,26 +144,33 @@ const h=location.hash.slice(1),tabs={loan:'loan',mortgage:'loan',savings:'save',
   var $=function(i){return document.getElementById(i)},DAY=864e5;
   function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
   function parse(v){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?new Date(+m[1],m[2]-1,+m[3]):null}
-  function hol(){var o={};($('dtHol').value||'').split(/\s+/).forEach(function(x){if(parse(x))o[x]=1});return o}
-  function natHol(d){var c=$('dtCountry').value;if(!c||!window.MigaHolidays)return null;var n=MigaHolidays.get(c,d.getFullYear())[iso(d)];return n&&n[0]}
-  function isWork(d,h){var w=d.getDay();return w&&w<6&&!h[iso(d)]&&!natHol(d)}
+  /* Your own days: 1 = a whole day off, 0.5 = a half day ("2026-12-24 half"). */
+  function hol(){var o={};($('dtHol').value||'').split(/\n/).forEach(function(l){var m=/(\d{4}-\d{2}-\d{2})\s*(half|½|0[.,]5)?/i.exec(l);if(m&&parse(m[1]))o[m[1]]=m[2]?0.5:1});return o}
+  function code(){var c=$('dtCountry').value,r=!$('dtRegionBox').hidden&&$('dtRegion').value;return r||c}
+  function natHol(d){var c=code();if(!c||!window.MigaHolidays)return null;var n=MigaHolidays.get(c,d.getFullYear())[iso(d)];return n&&n[0]}
+  /* How much of a working day this date is: 0, 0.5 or 1. */
+  function workPart(d,h){var w=d.getDay();if(!w||w>5||natHol(d))return 0;var x=h[iso(d)]||0;return 1-x}
+  function isWork(d,h){return workPart(d,h)>0}
   function between(a,b,incl){var sign=b<a?-1:1,lo=sign>0?a:b,hi=sign>0?b:a,days=Math.round((Date.UTC(hi.getFullYear(),hi.getMonth(),hi.getDate())-Date.UTC(lo.getFullYear(),lo.getMonth(),lo.getDate()))/DAY)+(incl?1:0),h=hol(),work=0,d=new Date(lo);
-    var skipped=[];for(var i=0;i<days;i++){if(isWork(d,h))work++;else{var w0=d.getDay(),nh=natHol(d);if(w0&&w0<6&&nh)skipped.push(iso(d)+' '+nh)}d.setDate(d.getDate()+1)}
+    var skipped=[],halves=0;for(var i=0;i<days;i++){var wp=workPart(d,h);if(wp>0){work+=wp;if(wp<1)halves++}else{var w0=d.getDay(),nh=natHol(d);if(w0&&w0<6&&nh)skipped.push(iso(d)+' '+nh)}d.setDate(d.getDate()+1)}
     var y=hi.getFullYear()-lo.getFullYear(),m=hi.getMonth()-lo.getMonth(),dd=hi.getDate()-lo.getDate();if(dd<0){m--;dd+=new Date(hi.getFullYear(),hi.getMonth(),0).getDate()}if(m<0){y--;m+=12}
-    return{skipped:skipped,days:days,work:work,weeks:Math.floor(days/7),rest:days%7,y:y,m:m,d:dd,sign:sign}}
-  function add(start,n,kind){var d=new Date(start),h=hol();if(kind==='cal'){d.setDate(d.getDate()+n);return d}var step=n<0?-1:1,left=Math.abs(n);while(left>0){d.setDate(d.getDate()+step);if(isWork(d,h))left--}return d}
+    return{halves:halves,skipped:skipped,days:days,work:work,weeks:Math.floor(days/7),rest:days%7,y:y,m:m,d:dd,sign:sign}}
+  function add(start,n,kind){var d=new Date(start),h=hol();if(kind==='cal'){d.setDate(d.getDate()+n);return d}var step=n<0?-1:1,left=Math.abs(n);while(left>0){d.setDate(d.getDate()+step);left-=workPart(d,h)}return d}
   function k(v,l){return'<div class="kpi"><b>'+v+'</b><span>'+l+'</span></div>'}
   var fmt=new Intl.DateTimeFormat(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   function run(){var a=parse($('dtA').value),b=parse($('dtB').value);if(a&&b){var r=between(a,b,$('dtIncl').checked);
-      $('dtOut').innerHTML=k(r.days.toLocaleString(),'days')+k(r.work.toLocaleString(),'working days')+k(r.weeks+' w '+r.rest+' d','weeks and days')+k((r.y?r.y+' y ':'')+r.m+' m '+r.d+' d','years, months, days')+(r.sign<0?'<p class="muted">The “To” date is before the “From” date.</p>':'');$('dtHolNote').textContent=$('dtCountry').value?(r.skipped.length?r.skipped.length+' public holiday'+(r.skipped.length>1?'s':'')+' on weekdays skipped: '+r.skipped.slice(0,8).join(', ')+(r.skipped.length>8?' …':''):'No public holidays on weekdays in this period.'):''}
+      $('dtOut').innerHTML=k(r.days.toLocaleString(),'days')+k(r.work.toLocaleString(),'working days'+(r.halves?' ('+r.halves+' half day'+(r.halves>1?'s':'')+')':''))+k(r.weeks+' w '+r.rest+' d','weeks and days')+k((r.y?r.y+' y ':'')+r.m+' m '+r.d+' d','years, months, days')+(r.sign<0?'<p class="muted">The “To” date is before the “From” date.</p>':'');$('dtHolNote').textContent=$('dtCountry').value?(r.skipped.length?r.skipped.length+' public holiday'+(r.skipped.length>1?'s':'')+' on weekdays skipped: '+r.skipped.slice(0,8).join(', ')+(r.skipped.length>8?' …':''):'No public holidays on weekdays in this period.'):''}
     var st=parse($('dtStart').value),n=parseInt($('dtN').value,10);if(st&&!isNaN(n)){var d=add(st,n,$('dtKind').value);$('dtAddOut').textContent='→ '+fmt.format(d)+' ('+iso(d)+')'}
     var u=$('trUnit').value,dist=+$('trDist').value*($('trBack').checked?2:1),use=+$('trUse').value,price=+$('trPrice').value,ppl=Math.max(1,+$('trPeople').value||1),fuel;
     if(u==='metric')fuel=dist*use/100;else fuel=use>0?dist/use:0;var cost=fuel*price,unitF=u==='metric'?'litres':'gallons',du=u==='metric'?'km':'miles';
     $('trOut').innerHTML=k(cost.toFixed(2),'total fuel cost')+(ppl>1?k((cost/ppl).toFixed(2),'each, for '+ppl+' people'):'')+k(fuel.toFixed(1),unitF+' of fuel')+k((dist?cost/dist:0).toFixed(3),'per '+(u==='metric'?'km':'mile'))+'<p class="muted" style="grid-column:1/-1">'+dist.toLocaleString()+' '+du+' in total.</p>'}
   $('trUnit').onchange=function(){var u=this.value;$('trUseL').textContent=u==='metric'?'Car uses (litres per 100 km)':'Car does (miles per gallon)';$('trPriceL').textContent=u==='metric'?'Fuel price per litre':'Fuel price per gallon';$('trUse').value=u==='metric'?6.5:u==='uk'?45:36;$('trPrice').value=u==='metric'?1.8:u==='uk'?6.6:3.4;run()};
   var t=new Date();$('dtA').value=iso(t);var x=new Date(t);x.setMonth(11,25);if(x<t)x.setFullYear(x.getFullYear()+1);$('dtB').value=iso(x);$('dtStart').value=iso(t);
+  function regions(){var R=window.MigaHolidays&&MigaHolidays.regions[$('dtCountry').value];$('dtRegionBox').hidden=!R;if(R)$('dtRegion').innerHTML='<option value="">'+($('dtCountry').value==='GB'?'England & Wales'.replace('&','&amp;'):'Only the national holidays')+'</option>'+R.map(function(r){return'<option value="'+r[0]+'">'+r[1]+'</option>'}).join('')}
+  $('dtCountry').addEventListener('change',regions);
   if(window.MigaHolidays)$('dtCountry').innerHTML+=MigaHolidays.countries.map(function(c){return'<option value="'+c[0]+'">'+c[1].replace(/&/g,'&amp;')+'</option>'}).join('');try{var lc=(navigator.language||'').split('-')[1];if(lc&&$('dtCountry').querySelector('option[value='+lc+']'))$('dtCountry').value=lc}catch(e){}
-  ['dtCountry','dtA','dtB','dtIncl','dtStart','dtN','dtKind','dtHol','trDist','trUse','trPrice','trPeople','trBack'].forEach(function(i){$(i).addEventListener('input',run);$(i).addEventListener('change',run)});run();
+  regions();
+  ['dtCountry','dtRegion','dtA','dtB','dtIncl','dtStart','dtN','dtKind','dtHol','trDist','trUse','trPrice','trPeople','trBack'].forEach(function(i){$(i).addEventListener('input',run);$(i).addEventListener('change',run)});run();
   window.DateCalc={between:between,add:add,parse:parse};
 })();
 </script>

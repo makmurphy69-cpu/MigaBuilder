@@ -553,6 +553,12 @@
         '<label class="check-row"><input type="checkbox" id="pixMode"> 👾 Pixel art (square cells)</label>' +
         '<div id="pixOpts"' + (pixelMode ? '' : ' hidden') + '><label for="pixCell">Cell size ' + pixelCell + ' px</label><input type="range" id="pixCell" min="4" max="60" step="1" value="' + pixelCell + '">' +
         '<div class="bead-sw" id="beadSw" title="Bead colours — tap one to paint with it" style="display:flex;flex-wrap:wrap;gap:3px;margin:8px 0">' + BEADS.map(b => '<button type="button" data-bead="' + b[1] + '" title="' + b[0] + '" aria-label="' + b[0] + '" style="width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.3);background:' + b[1] + ';padding:0;min-height:0"></button>').join('') + '</div>' +
+        '<details id="beadPhotoBox" style="margin:6px 0"><summary>📷 Turn a photo into beads</summary>' +
+        '<label for="beadWidth">Width in beads</label><input type="number" id="beadWidth" min="8" max="116" value="29">' +
+        '<label for="beadLimit">Colours at most</label><select id="beadLimit"><option value="4">4</option><option value="6">6</option><option value="8" selected>8</option><option value="12">12</option><option value="99">All bead colours</option></select>' +
+        '<label class="draft-btn secondary" style="display:block;text-align:center;cursor:pointer;margin-top:6px">Choose a photo<input type="file" id="beadPhoto" accept="image/*" hidden></label></details>' +
+        '<label for="beadSize">Bead size</label><select id="beadSize"><option value="2.5">Mini (2.5 mm)</option><option value="5" selected>Midi (5 mm)</option><option value="10">Maxi (10 mm)</option></select>' +
+        '<label class="check-row"><input type="checkbox" id="beadReal"> Print at real size (to lay under a see-through pegboard)</label>' +
         '<button type="button" class="draft-btn secondary" id="beadPdf" style="width:100%">🟣 Bead pattern (PDF)</button><p class="hint" id="beadNote" aria-live="polite" style="margin:4px 0 0">One bead per cell, matched to the nearest bead colour, with a shopping list.</p></div>';
       toolOptionsEl.appendChild(w);
       const sel = w.querySelector('#symSel'); sel.value = String(symmetry);
@@ -561,6 +567,7 @@
       w.querySelector('#symMir').onchange = e => { symMirror = e.target.checked; renderComposite(); };
       w.querySelector('#pixMode').onchange = e => { pixelMode = e.target.checked; w.querySelector('#pixOpts').hidden = !pixelMode; renderComposite(); };
       w.querySelectorAll('[data-bead]').forEach(b => b.onclick = () => { if (window.PaintColor) window.PaintColor(b.dataset.bead); });
+      w.querySelector('#beadPhoto').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) photoToBeads(f).catch(err => { w.querySelector('#beadNote').textContent = err.message; }); };
       w.querySelector('#beadPdf').onclick = () => beadPattern().catch(e => { w.querySelector('#beadNote').textContent = e.message; });
       w.querySelector('#pixCell').oninput = e => { pixelCell = +e.target.value; w.querySelector('label[for=pixCell]').textContent = 'Cell size ' + pixelCell + ' px'; renderComposite(); };
     }
@@ -765,36 +772,57 @@
     return g.slice(y0, y1 + 1).map(r => r.slice(x0, x1 + 1));
   }
   function loadPdfLib() { return window.jspdf ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the PDF maker. Check the internet connection.')); document.head.appendChild(sc); }); }
+  /* A photo becomes bead cells on the active layer: shrunk to the bead width, each pixel matched to the nearest bead colour, keeping only the most used colours. */
+  async function photoToBeads(file) {
+    const note = document.getElementById('beadNote'), img = await createImageBitmap(file);
+    const W = Math.max(8, Math.min(116, +document.getElementById('beadWidth').value || 29)), H = Math.max(1, Math.round(W * img.height / img.width));
+    const S = Math.max(2, Math.floor(Math.min(canvasWidth / W, canvasHeight / H)));
+    if (H > 160) throw new Error('That photo is very tall — use a smaller width.');
+    const sm = document.createElement('canvas'); sm.width = W; sm.height = H; const sg = sm.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.drawImage(img, 0, 0, W, H);
+    const d = sg.getImageData(0, 0, W, H).data, first = [], count = {};
+    for (let i = 0; i < W * H; i++) { const a = d[i * 4 + 3]; const v = a < 128 ? -1 : nearestBead(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); first.push(v); if (v >= 0) count[v] = (count[v] || 0) + 1; }
+    const limit = +document.getElementById('beadLimit').value || 8, keep = Object.keys(count).map(Number).sort((a, b) => count[b] - count[a]).slice(0, limit);
+    const near = (r, g, b) => { let best = keep[0], bd = 1e9; keep.forEach(i => { const [R, G, B] = hex2rgb(BEADS[i][1]), rm = (r + R) / 2, dd = (2 + rm / 256) * (r - R) ** 2 + 4 * (g - G) ** 2 + (2 + (255 - rm) / 256) * (b - B) ** 2; if (dd < bd) { bd = dd; best = i; } }); return best; };
+    pushHistory();
+    const ctx = activeLayer().canvas.getContext('2d'); ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (first[i] < 0) continue; ctx.fillStyle = BEADS[near(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])][1]; ctx.fillRect(x * S, y * S, S, S); }
+    pixelMode = true; pixelCell = S; const pm = document.getElementById('pixMode'); if (pm) pm.checked = true; const pc = document.getElementById('pixCell'); if (pc) { pc.value = Math.min(60, S); const lab = document.querySelector('label[for=pixCell]'); if (lab) lab.textContent = 'Cell size ' + S + ' px'; }
+    renderComposite(); scheduleAutosave();
+    note.textContent = '✓ The photo is now ' + W + ' × ' + H + ' beads in ' + Math.min(limit, keep.length) + ' colours on the active layer. Touch up any cell, then download the pattern.';
+    return { w: W, h: H, colours: keep.length };
+  }
   async function beadPattern() {
     const note = document.getElementById('beadNote');
     if (!pixelMode) throw new Error('Turn on Pixel art first and paint in cells.');
     const g = beadGrid(); if (!g) throw new Error('Paint something first — every filled cell becomes one bead.');
     await loadPdfLib();
-    const H = g.length, W = g[0].length, B = 29, counts = {}, used = [];
+    const pitch = +(document.getElementById('beadSize') || {}).value || 5, real = !!(document.getElementById('beadReal') || {}).checked, sizeName = { 2.5: 'mini', 5: 'midi', 10: 'maxi' }[pitch] || 'midi';
+    const H = g.length, W = g[0].length, B = real ? Math.min(29, Math.floor(182 / pitch), Math.floor(250 / pitch)) : 29, counts = {}, used = [];
     g.forEach(r => r.forEach(v => { if (v >= 0) { if (!counts[v]) { counts[v] = 0; used.push(v); } counts[v]++; } }));
     used.sort((a, b) => counts[b] - counts[a]);
     const code = {}; used.forEach((v, k) => { code[v] = k < 26 ? String.fromCharCode(65 + k) : String.fromCharCode(97 + k - 26); });
     const doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' }), total = used.reduce((a, v) => a + counts[v], 0);
     const bx = Math.ceil(W / B), by = Math.ceil(H / B), boards = bx * by;
     doc.setFontSize(18); doc.text('Bead pattern', 14, 18); doc.setFontSize(11);
-    doc.text(W + ' x ' + H + ' beads - ' + total + ' beads in ' + used.length + (used.length === 1 ? ' colour' : ' colours') + (boards > 1 ? ' - ' + boards + ' square pegboards (29 x 29)' : ' - fits one square pegboard (29 x 29)'), 14, 26);
+    doc.text(W + ' x ' + H + ' beads - ' + total + ' beads in ' + used.length + (used.length === 1 ? ' colour' : ' colours') + (real ? ' - ' + sizeName + ' beads, printed at real size on ' + boards + ' page' + (boards > 1 ? 's' : '') : boards > 1 ? ' - ' + boards + ' square pegboards (29 x 29)' : ' - fits one square pegboard (29 x 29)'), 14, 26);
+    doc.text('Bead size: ' + sizeName + ' (' + String(pitch).replace('.', ',') + ' mm)' + (real ? ' - print at 100 %, not "fit to page"' : ''), 14, 31);
     doc.text('Shopping list', 14, 36);
     used.forEach((v, k) => { const y = 42 + k * 7.5, [r, gg, b] = hex2rgb(BEADS[v][1]); doc.setFillColor(r, gg, b); doc.setDrawColor(120); doc.circle(17, y - 1.3, 2.6, 'FD'); doc.setTextColor(0); doc.text(code[v] + '   ' + BEADS[v][0] + '   x ' + counts[v], 23, y); });
     doc.setFontSize(9); doc.setTextColor(90); doc.text('Lay the beads on the pegboard as shown, then iron through baking paper on medium heat. Colours are matched to the nearest common bead colour.', 14, 287, { maxWidth: 182 }); doc.setTextColor(0);
     for (let j = 0; j < by; j++) for (let i = 0; i < bx; i++) {
-      doc.addPage(); const cw = Math.min(W - i * B, B), ch = Math.min(H - j * B, B), cell = Math.min(182 / cw, 250 / ch, 8), ox = 14, oy = 24;
-      doc.setFontSize(13); doc.text(boards > 1 ? 'Pegboard ' + (j * bx + i + 1) + ' of ' + boards + ' (row ' + (j + 1) + ', column ' + (i + 1) + ')' : 'Pegboard', 14, 16);
-      doc.setFontSize(Math.max(4, cell * 1.9));
+      doc.addPage(); const cw = Math.min(W - i * B, B), ch = Math.min(H - j * B, B), cell = real ? pitch : Math.min(182 / cw, 250 / ch, 8), ox = 14, oy = 24;
+      doc.setFontSize(13); doc.text(boards > 1 ? (real ? 'Part ' : 'Pegboard ') + (j * bx + i + 1) + ' of ' + boards + ' (row ' + (j + 1) + ', column ' + (i + 1) + ')' : 'Pegboard', 14, 16);
+      doc.setFontSize(Math.max(3, cell * 1.9));
       for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const v = g[j * B + y][i * B + x], cx = ox + x * cell + cell / 2, cy = oy + y * cell + cell / 2;
         doc.setDrawColor(215); doc.setLineWidth(.1); doc.rect(ox + x * cell, oy + y * cell, cell, cell);
         if (v < 0) continue; const [r, gg, b] = hex2rgb(BEADS[v][1]); doc.setFillColor(r, gg, b); doc.setDrawColor(110); doc.circle(cx, cy, cell * .42, 'FD');
         const lum = .299 * r + .587 * gg + .114 * b; doc.setTextColor(lum > 140 ? 0 : 255); doc.text(code[v], cx, cy + cell * .17, { align: 'center' }); }
       doc.setTextColor(0); }
     doc.save('bead-pattern.pdf');
-    note.textContent = '✓ ' + total + ' bead' + (total === 1 ? '' : 's') + ' in ' + used.length + (used.length === 1 ? ' colour' : ' colours') + ' on ' + boards + ' pegboard' + (boards > 1 ? 's' : '') + '.';
-    return { w: W, h: H, total, colours: used.length, boards };
+    note.textContent = '✓ ' + total + ' bead' + (total === 1 ? '' : 's') + ' in ' + used.length + (used.length === 1 ? ' colour' : ' colours') + ' on ' + boards + (real ? ' page' : ' pegboard') + (boards > 1 ? 's' : '') + (real ? ' at real ' + sizeName + ' size' : '') + '.';
+    return { w: W, h: H, total, colours: used.length, boards, pitch, real };
   }
-  window.PaintBeads = { grid: beadGrid, pattern: beadPattern, colours: BEADS };
+  window.PaintBeads = { grid: beadGrid, pattern: beadPattern, colours: BEADS, fromPhoto: photoToBeads };
   window.PaintSymmetry = { set: function (o) { if ('symmetry' in o) symmetry = o.symmetry; if ('mirror' in o) symMirror = o.mirror; if ('pixel' in o) pixelMode = o.pixel; if ('cell' in o) pixelCell = o.cell; renderComposite(); }, points: function (p) { return symPoints(p); } };
   function drawBrushSegment1(ctx, from, to, size, color, opacity, hardness, erase) {
     const dist = Math.hypot(to.x - from.x, to.y - from.y);
