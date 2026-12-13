@@ -2675,6 +2675,19 @@ test('regex-forge: a line that does not match says where it stops matching', 're
   expect(/capital|A–Z|A-Z/i.test(w), 'why: ' + w);
 });
 
+test('image-studio: a face marked Keep is remembered and kept when a batch of photos is cleaned with faces hidden', 'image-studio.html', async (page) => {
+  await page.click('.tab[data-mode=privacy]');
+  await page.setInputFiles('#images', path.join(FIX, 'passport-portrait.png')); await page.waitForTimeout(500);
+  await page.click('#pickFaces'); await page.waitForSelector('#faceList button', { timeout: 90000 });
+  await page.click('#faceList button >> nth=0'); await page.click('#applyFaces');
+  await page.click('#rememberFaces');
+  await page.waitForFunction(() => /Remembered|Could not/.test(document.getElementById('status').textContent), null, { timeout: 120000 });
+  expect(/Remembered/.test(await page.textContent('#status')), 'status: ' + await page.textContent('#status'));
+  await page.setInputFiles('#images', [path.join(FIX, 'passport-portrait.png'), path.join(FIX, 'gps-photo.jpg')]); await page.check('#batchFaces');
+  const z = await downloadOf(page, () => page.click('#cleanZip'));
+  expect(z.name === 'clean-photos.zip' && /1 remembered face kept/.test(await page.textContent('#batchNote')), 'note: ' + await page.textContent('#batchNote'));
+}, { timeout: 240000 });
+
 // ---------- runner ----------
 const words = process.argv.slice(2).map(w => w.toLowerCase());
 const chosen = TESTS.filter(t => !words.length || words.every(w => t.name.toLowerCase().includes(w)));

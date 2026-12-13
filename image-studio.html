@@ -176,10 +176,10 @@ $('download').onclick=()=>canvas.toBlob(b=>{if(!b)return note('Create an image f
       var lab=document.createElement('span');lab.style.cssText='display:block;font:600 12px system-ui;line-height:1.4;padding:2px 0 0';lab.textContent='Hide';b.appendChild(lab);if(!f.hide){b.setAttribute('aria-pressed','false');b.style.borderColor='#2f7a52';lab.textContent='Keep ⭐'}
       b.onclick=function(){f.hide=!f.hide;b.setAttribute('aria-pressed',String(f.hide));b.style.borderColor=f.hide?'#b3261e':'#2f7a52';lab.textContent=f.hide?'Hide':'Keep'};$('faceList').appendChild(b)});
     var auto=found.filter(function(f){return!f.hide}).length;$('faceChoice').hidden=false;st(found.length+' face'+(found.length>1?'s':'')+' found'+(auto?', '+auto+' remembered face'+(auto>1?'s':'')+' already kept':'')+'. Tap the ones to keep, then press “Hide the marked faces”.')};
-  $('applyFaces').onclick=function(){var h=found.filter(function(f){return f.hide}),keep=found.filter(function(f){return!f.hide});if(!h.length)return st('Every face is marked “Keep” — nothing to hide.');
+  $('applyFaces').onclick=function(){var h=found.filter(function(f){return f.hide}),keep=found.filter(function(f){return!f.hide});
     // the kept faces can be remembered before the picture changes
     var snap=document.createElement('canvas');snap.width=cv.width;snap.height=cv.height;snap.getContext('2d').drawImage(cv,0,0);
-    save();h.forEach(function(f){hide(f.x,f.y,f.w,f.h)});$('faceChoice').hidden=true;st('✓ '+h.length+' face'+(h.length>1?'s':'')+' hidden, '+keep.length+' kept.');
+    if(h.length){save();h.forEach(function(f){hide(f.x,f.y,f.w,f.h)});$('faceChoice').hidden=true;st('✓ '+h.length+' face'+(h.length>1?'s':'')+' hidden, '+keep.length+' kept.')}else st('Every face is marked “Keep” — nothing to hide.');
     var fresh=keep.filter(function(f){return!isKept(f.desc)});if(!fresh.length){drawRemember();return}
     $('rememberBox').innerHTML='<button type="button" class="secondary" id="rememberFaces">⭐ Always keep '+(fresh.length>1?'these '+fresh.length+' faces':'this face')+' (in other photos and batches too)</button> <span>Stored on this device only.</span>';
     $('rememberFaces').onclick=async function(){this.disabled=true;st('Learning the face (first time: downloading a small model)…');try{var all=await findFaces(snap,true),K=kept(),n=0;
