@@ -141,7 +141,7 @@
   }
   .canvas-toolbar button { background: transparent; border: 1px solid var(--line-cyan-dim); color: var(--paper); border-radius: 2px; width: 24px; height: 24px; cursor: pointer; }
   .canvas-scroll { flex: 1; overflow: auto; display: flex; align-items: flex-start; justify-content: flex-start; background: repeating-conic-gradient(#2a3a4d 0% 25%, #1c2836 0% 50%) 0 / 20px 20px; border-radius: 2px; }
-  #viewCanvas { display: block; cursor: crosshair; background: transparent; margin: 0 auto; flex: none; }
+  #viewCanvas { display: block; cursor: crosshair; touch-action: none; background: transparent; margin: 0 auto; flex: none; }
 
   /* ---------- layers ---------- */
   .layer-row {
@@ -330,6 +330,7 @@
   const recentColors = [];
 
   let brushSize = 12, brushOpacity = 1, brushHardness = 0.8;
+  let symmetry = 1, symMirror = false, pixelMode = false, pixelCell = 16, showPixelGrid = true;
   let shapeFilled = false;
   let fillTolerance = 32;
   let textFontSize = 36, textFontFamily = 'IBM Plex Sans, sans-serif';
@@ -477,6 +478,7 @@
       vctx.drawImage(layer.canvas, 0, 0);
       vctx.restore();
     });
+    if ((currentTool === 'brush' || currentTool === 'eraser') && typeof drawSymGuides === 'function') drawSymGuides(vctx);
     if (overlayDraw) overlayDraw(vctx);
     if (selection) drawSelectionMarquee(vctx, selection);
   }
@@ -542,6 +544,20 @@
   const toolOptionsEl = document.getElementById('toolOptions');
   function renderToolOptions() {
     toolOptionsEl.innerHTML = '';
+    function symmetryOptions() {
+      const w = document.createElement('div'); w.className = 'field'; w.id = 'symOpts';
+      w.innerHTML = '<label for="symSel">🌸 Symmetry (mandala)</label><select id="symSel"><option value="1">Off</option><option value="2">2 — mirror pairs</option><option value="4">4</option><option value="6">6 — snowflake</option><option value="8">8 — mandala</option><option value="12">12</option></select>' +
+        '<label class="check-row" style="margin-top:6px"><input type="checkbox" id="symMir"> Mirror too (kaleidoscope)</label>' +
+        '<label class="check-row"><input type="checkbox" id="pixMode"> 👾 Pixel art (square cells)</label>' +
+        '<div id="pixOpts"' + (pixelMode ? '' : ' hidden') + '><label for="pixCell">Cell size ' + pixelCell + ' px</label><input type="range" id="pixCell" min="4" max="60" step="1" value="' + pixelCell + '"></div>';
+      toolOptionsEl.appendChild(w);
+      const sel = w.querySelector('#symSel'); sel.value = String(symmetry);
+      w.querySelector('#symMir').checked = symMirror; w.querySelector('#pixMode').checked = pixelMode;
+      sel.onchange = () => { symmetry = +sel.value; renderComposite(); };
+      w.querySelector('#symMir').onchange = e => { symMirror = e.target.checked; renderComposite(); };
+      w.querySelector('#pixMode').onchange = e => { pixelMode = e.target.checked; w.querySelector('#pixOpts').hidden = !pixelMode; renderComposite(); };
+      w.querySelector('#pixCell').oninput = e => { pixelCell = +e.target.value; w.querySelector('label[for=pixCell]').textContent = 'Cell size ' + pixelCell + ' px'; renderComposite(); };
+    }
     function sliderField(labelText, min, max, step, val, onInput) {
       const wrap = document.createElement('div');
       wrap.className = 'field';
@@ -558,8 +574,10 @@
       sliderField(I18N.t('sizeLabel') + ' ' + brushSize + 'px', 1, 100, 1, brushSize, v => { brushSize = v; renderToolOptions(); });
       sliderField(I18N.t('opacityLabel') + ' ' + Math.round(brushOpacity * 100) + '%', 0.05, 1, 0.05, brushOpacity, v => { brushOpacity = v; renderToolOptions(); });
       sliderField(I18N.t('hardnessLabel') + ' ' + Math.round(brushHardness * 100) + '%', 0, 1, 0.05, brushHardness, v => { brushHardness = v; renderToolOptions(); });
+      symmetryOptions();
     } else if (currentTool === 'eraser') {
       sliderField(I18N.t('sizeLabel') + ' ' + brushSize + 'px', 1, 150, 1, brushSize, v => { brushSize = v; renderToolOptions(); });
+      symmetryOptions();
     } else if (currentTool === 'line') {
       sliderField(I18N.t('thicknessLabel') + ' ' + brushSize + 'px', 1, 60, 1, brushSize, v => { brushSize = v; renderToolOptions(); });
     } else if (currentTool === 'rect' || currentTool === 'ellipse') {
@@ -680,7 +698,53 @@
     return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
   }
 
+  /* Symmetry (mandala) brush and pixel-art mode: every brush stroke is repeated around the centre, or snapped to square cells. */
+  function symPoints(p) {
+    if (symmetry <= 1 && !symMirror) return [p];
+    const cx = canvasWidth / 2, cy = canvasHeight / 2, dx = p.x - cx, dy = p.y - cy, out = [], n = Math.max(1, symmetry);
+    for (let k = 0; k < n; k++) {
+      const a = 2 * Math.PI * k / n, c = Math.cos(a), s = Math.sin(a);
+      out.push({ x: cx + dx * c - dy * s, y: cy + dx * s + dy * c });
+      if (symMirror) out.push({ x: cx - (dx * c - dy * s), y: cy + dx * s + dy * c });
+    }
+    return out;
+  }
+  function pixelSegment(ctx, from, to, color, opacity, erase) {
+    const S = pixelCell, x0 = Math.floor(from.x / S), y0 = Math.floor(from.y / S), x1 = Math.floor(to.x / S), y1 = Math.floor(to.y / S);
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    ctx.save();
+    for (let i = 0; i <= n; i++) {
+      const x = Math.round(x0 + (x1 - x0) * i / n) * S, y = Math.round(y0 + (y1 - y0) * i / n) * S;
+      ctx.clearRect(x, y, S, S);
+      if (!erase) { ctx.fillStyle = hexToRgba(color, opacity); ctx.fillRect(x, y, S, S); }
+    }
+    ctx.restore();
+  }
   function drawBrushSegment(ctx, from, to, size, color, opacity, hardness, erase) {
+    const A = symPoints(from), B = symPoints(to);
+    for (let i = 0; i < A.length; i++) {
+      if (pixelMode) pixelSegment(ctx, A[i], B[i], color, opacity, erase);
+      else drawBrushSegment1(ctx, A[i], B[i], size, color, opacity, hardness, erase);
+    }
+  }
+  function drawSymGuides(ctx) {
+    ctx.save();
+    if (pixelMode && showPixelGrid && pixelCell >= 4) {
+      ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let x = 0; x <= canvasWidth; x += pixelCell) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, canvasHeight); }
+      for (let y = 0; y <= canvasHeight; y += pixelCell) { ctx.moveTo(0, y + .5); ctx.lineTo(canvasWidth, y + .5); }
+      ctx.stroke();
+    }
+    if (symmetry > 1 || symMirror) {
+      const cx = canvasWidth / 2, cy = canvasHeight / 2, R = Math.hypot(cx, cy), n = Math.max(1, symmetry) * (symMirror ? 2 : 1);
+      ctx.strokeStyle = 'rgba(43,123,189,.35)'; ctx.setLineDash([6, 6]); ctx.beginPath();
+      for (let k = 0; k < n; k++) { const a = Math.PI * 2 * k / n - Math.PI / 2; ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a), cy + R * Math.sin(a)); }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  window.PaintSymmetry = { set: function (o) { if ('symmetry' in o) symmetry = o.symmetry; if ('mirror' in o) symMirror = o.mirror; if ('pixel' in o) pixelMode = o.pixel; if ('cell' in o) pixelCell = o.cell; renderComposite(); }, points: function (p) { return symPoints(p); } };
+  function drawBrushSegment1(ctx, from, to, size, color, opacity, hardness, erase) {
     const dist = Math.hypot(to.x - from.x, to.y - from.y);
     const steps = Math.max(1, Math.ceil(dist / (size * 0.2)));
     ctx.save();
@@ -695,7 +759,8 @@
 
   function updateLayerThumbnail(idx) { /* thumbnails regenerated in renderLayersList */ }
 
-  viewCanvas.addEventListener('mousedown', function (evt) {
+  viewCanvas.addEventListener('pointerdown', function (evt) {
+    if (evt.pointerType !== 'mouse') { try { viewCanvas.setPointerCapture(evt.pointerId); } catch (e) {} }
     if (evt.button !== 0) return;
     const pos = getCanvasPos(evt);
     const layer = activeLayer();
@@ -752,7 +817,7 @@
     }
   });
 
-  viewCanvas.addEventListener('mousemove', function (evt) {
+  viewCanvas.addEventListener('pointermove', function (evt) {
     if (!isDrawing) return;
     const pos = getCanvasPos(evt);
     const layer = activeLayer();
@@ -797,7 +862,7 @@
     }
   });
 
-  window.addEventListener('mouseup', function (evt) {
+  window.addEventListener('pointerup', function (evt) {
     if (!isDrawing) return;
     isDrawing = false;
     const layer = activeLayer();
@@ -838,7 +903,8 @@
 
   // track last mouse pos on canvas for mouseup shape commit (mouseup may be outside canvas)
   let lastEventPos = null;
-  viewCanvas.addEventListener('mousemove', function (evt) { lastEventPos = getCanvasPos(evt); });
+  viewCanvas.addEventListener('pointermove', function (evt) { lastEventPos = getCanvasPos(evt); });
+  window.addEventListener('pointercancel', function () { window.dispatchEvent(new PointerEvent('pointerup')); });
 
   // ================= flood fill =================
   function floodFill(ctx, startX, startY, fillColorHex, tolerance) {

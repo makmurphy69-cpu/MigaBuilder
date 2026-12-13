@@ -153,3 +153,16 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+I18N.phrases({
+  "🔑 Name tag and key ring maker": {es: "🔑 Creador de etiquetas y llaveros", ar: "🔑 صانع بطاقات الأسماء وحلقات المفاتيح", zh: "🔑 名牌和钥匙扣制作", sw: "🔑 Kitengeneza vibandiko vya majina na pete za funguo", sv: "🔑 Namnbrickor och nyckelringar", de: "🔑 Namensschild- und Schlüsselanhänger-Macher", pt: "🔑 Criador de etiquetas e chaveiros", fr: "🔑 Créateur de porte-noms et porte-clés"},
+  "Text": {es: "Texto", ar: "النص", zh: "文字", sw: "Maandishi", sv: "Text", de: "Text", pt: "Texto", fr: "Texte"},
+  "Shape": {es: "Forma", ar: "الشكل", zh: "形状", sw: "Umbo", sv: "Form", de: "Form", pt: "Forma", fr: "Forme"},
+  "Key ring": {es: "Llavero", ar: "حلقة مفاتيح", zh: "钥匙扣", sw: "Pete ya funguo", sv: "Nyckelring", de: "Schlüsselanhänger", pt: "Chaveiro", fr: "Porte-clés"},
+  "Name tag": {es: "Etiqueta con nombre", ar: "بطاقة اسم", zh: "名牌", sw: "Kibandiko cha jina", sv: "Namnbricka", de: "Namensschild", pt: "Etiqueta de nome", fr: "Porte-nom"},
+  "Bag tag": {es: "Etiqueta de equipaje", ar: "بطاقة حقيبة", zh: "行李牌", sw: "Kibandiko cha mfuko", sv: "Väskbricka", de: "Taschenanhänger", pt: "Etiqueta de mala", fr: "Étiquette de sac"},
+  "Letter height (mm)": {es: "Altura de letra (mm)", ar: "ارتفاع الحرف (مم)", zh: "字母高度（毫米）", sw: "Urefu wa herufi (mm)", sv: "Bokstavshöjd (mm)", de: "Buchstabenhöhe (mm)", pt: "Altura da letra (mm)", fr: "Hauteur des lettres (mm)"},
+  "Plate thickness (mm)": {es: "Grosor de la placa (mm)", ar: "سماكة اللوح (مم)", zh: "底板厚度（毫米）", sw: "Unene wa bamba (mm)", sv: "Plattans tjocklek (mm)", de: "Plattendicke (mm)", pt: "Espessura da placa (mm)", fr: "Épaisseur de la plaque (mm)"},
+  "Letters raised (mm)": {es: "Relieve de letras (mm)", ar: "بروز الحروف (مم)", zh: "字母凸起（毫米）", sw: "Herufi zilizoinuka (mm)", sv: "Upphöjda bokstäver (mm)", de: "Buchstaben erhaben (mm)", pt: "Letras em relevo (mm)", fr: "Relief des lettres (mm)"},
+  "Letters": {es: "Letras", ar: "الحروف", zh: "字体", sw: "Herufi", sv: "Bokstäver", de: "Buchstaben", pt: "Letras", fr: "Lettres"}
+});

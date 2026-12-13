@@ -1987,7 +1987,7 @@ test('plane-forge: a trainer flies like a real one, a heavier load and a tail-he
   const heavy = await read();
   expect(heavy.to > tr.to * 1.3 && heavy.roc < tr.roc - 150, 'a heavier plane did not take off longer and climb slower: ' + JSON.stringify([tr, heavy]));
   await page.$eval('#p_cg', e => { e.value = 58; e.dispatchEvent(new Event('input')); });
-  await page.waitForFunction(() => window.PlaneForge.P.cg === 58);
+  await page.waitForFunction(() => window.PlaneForge.P.cg === 58 && window.PlaneForge.G.sm < 0);
   expect(/neutral point/.test(await page.textContent('#checks')) && (await read()).sm < 0, 'a tail-heavy plane was not called unstable');
   // A glider glides far and a business jet flies high and fast.
   await page.click('#preset-glider');
@@ -2257,6 +2257,34 @@ test('species-atlas: the life list of sightings downloads as a CSV', 'species-at
   const txt = csv.buf.toString('utf8');
   expect(csv.name === 'my-life-list.csv', 'file name ' + csv.name);
   expect(txt.includes('"Robin, European","Erithacus rubecula",2026-05-01,"Park ""north"""'), 'row: ' + txt);
+});
+
+test('qr-forge: a list of links downloads as an A4 PDF sheet of labelled codes', 'qr-forge.html', async (page) => {
+  await page.fill('#bulkList', Array.from({ length: 14 }, (_, i) => 'Table ' + (i + 1) + ' | https://example.com/menu?t=' + (i + 1)).join('\n'));
+  const pdf = await downloadOf(page, () => page.click('#bulkPdf'));
+  expect(pdf.name === 'qr-codes-sheet.pdf' && pdf.buf.slice(0, 4).toString() === '%PDF', 'not a PDF: ' + pdf.name);
+  expect((pdf.buf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length === 2, '14 codes at 12 per page should make 2 pages');
+  expect(/14 codes on 2 pages/.test(await page.textContent('#bulkNote')), 'note: ' + await page.textContent('#bulkNote'));
+});
+
+test('model-forge: the key ring maker downloads a printable STL with raised letters', 'model-forge.html', async (page) => {
+  await page.fill('#tagText', 'SAM');
+  const stl = await downloadOf(page, () => page.click('#tagStl'));
+  const tris = stl.buf.readUInt32LE(80);
+  expect(stl.name === 'sam-ring.stl', 'file name ' + stl.name);
+  expect(stl.buf.length === 84 + tris * 50 && tris > 500, 'binary STL has ' + tris + ' triangles, ' + stl.buf.length + ' bytes');
+  let zmax = 0; for (let i = 0; i < tris; i++) for (let v = 0; v < 3; v++) zmax = Math.max(zmax, stl.buf.readFloatLE(84 + i * 50 + 12 + v * 12 + 8));
+  expect(Math.abs(zmax - 3.2) < 0.01, 'letters should top out at 2 + 1.2 mm, got ' + zmax);
+});
+
+test('image-studio: the privacy tab finds the GPS location and downloads a clean JPG without it', 'image-studio.html', async (page) => {
+  await page.click('.tab[data-mode=privacy]');
+  await page.setInputFiles('#images', path.join(FIX, 'gps-photo.jpg'));
+  await page.waitForFunction(() => /Location/.test(document.getElementById('exifBox').textContent));
+  expect(/59\.33000, 18\.06867/.test(await page.textContent('#exifBox')), 'GPS not read: ' + await page.textContent('#exifBox'));
+  const jpg = await downloadOf(page, () => page.click('#cleanJpg'));
+  expect(jpg.name === 'gps-photo-clean.jpg' && jpg.buf[0] === 0xff && jpg.buf[1] === 0xd8, 'not a JPG: ' + jpg.name);
+  expect(!jpg.buf.includes(Buffer.from('Exif')), 'the clean copy still has EXIF data');
 });
 
 test('visit-forge: the example summary downloads as a PDF with the reason and the top questions', 'visit-forge.html', async (page) => {

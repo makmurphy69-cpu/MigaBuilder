@@ -247,3 +247,8 @@ I18N.phrases({
   "fr": "🌐 Utiliser dans Website Builder"
  }
 });
+
+I18N.phrases({
+  "👁 How people with colour blindness see it": {es: "👁 Cómo lo ven las personas daltónicas", ar: "👁 كيف يراها المصابون بعمى الألوان", zh: "👁 色盲人士看到的样子", sw: "👁 Jinsi watu wenye upofu wa rangi wanavyoiona", sv: "👁 Så ser färgblinda det", de: "👁 So sehen es Menschen mit Farbenblindheit", pt: "👁 Como pessoas daltônicas veem", fr: "👁 Comment les daltoniens le voient"},
+  "Normal vision": {es: "Visión normal", ar: "رؤية طبيعية", zh: "正常视力", sw: "Uoni wa kawaida", sv: "Normal syn", de: "Normales Sehen", pt: "Visão normal", fr: "Vision normale"}
+});

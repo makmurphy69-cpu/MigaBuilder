@@ -458,3 +458,8 @@ I18N.phrases({
   "fr": "Impossible de transmettre l’image. Téléchargez-la puis ouvrez-la dans Coloring Forge."
  }
 });
+
+I18N.phrases({
+  "🧑‍🎨 Keep this character": {es: "🧑‍🎨 Guardar este personaje", ar: "🧑‍🎨 احتفظ بهذه الشخصية", zh: "🧑‍🎨 保留这个角色", sw: "🧑‍🎨 Hifadhi mhusika huyu", sv: "🧑‍🎨 Behåll den här figuren", de: "🧑‍🎨 Diese Figur behalten", pt: "🧑‍🎨 Guardar este personagem", fr: "🧑‍🎨 Garder ce personnage"},
+  "🧑‍🎨 Your characters — tap to put them in the picture": {es: "🧑‍🎨 Tus personajes: tócalos para ponerlos en la imagen", ar: "🧑‍🎨 شخصياتك — اضغط لإضافتها إلى الصورة", zh: "🧑‍🎨 你的角色——点按放进图片", sw: "🧑‍🎨 Wahusika wako — gusa kuwaweka kwenye picha", sv: "🧑‍🎨 Dina figurer — tryck för att sätta in dem i bilden", de: "🧑‍🎨 Ihre Figuren – tippen, um sie ins Bild zu setzen", pt: "🧑‍🎨 Seus personagens — toque para colocá-los na imagem", fr: "🧑‍🎨 Vos personnages — touchez pour les mettre dans l’image"}
+});

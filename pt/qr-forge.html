@@ -317,6 +317,19 @@
   <div class="preview-card">
     <div id="qrTarget"></div>
   </div>
+  <div class="panel" id="bulkPanel">
+    <div class="section-title">📄 Many codes on one sheet</div>
+    <p class="hint" style="margin-top:0">For price tags, classroom stations, name badges or table numbers: one code per line. Put a label first and a | before the link to print a name under each code.</p>
+    <div class="field"><label for="bulkList">Your list</label>
+      <textarea id="bulkList" rows="6" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line,#ccc)" placeholder="Table 1 | https://myshop.com/menu?t=1
+Table 2 | https://myshop.com/menu?t=2
+https://migabuilder.com"></textarea></div>
+    <div class="field row-2"><div><label for="bulkGrid">Codes per A4 page</label><select id="bulkGrid"><option value="2x3">6 — big</option><option value="3x4" selected>12 — medium</option><option value="4x6">24 — small</option><option value="5x8">40 — stickers</option></select></div>
+      <div><label for="bulkCut">Cut lines</label><select id="bulkCut"><option value="1" selected>Show dashed cut lines</option><option value="0">No lines</option></select></div></div>
+    <div class="dl-row"><button type="button" class="draft-btn" id="bulkPdf">⬇ Download PDF sheet</button></div>
+    <p class="hint" id="bulkNote" aria-live="polite">The code colours from above are used. Print at 100 % size.</p>
+    <div id="bulkTmp" style="position:absolute;left:-9999px;top:0" aria-hidden="true"></div>
+  </div>
 </div>
 
 
@@ -1196,5 +1209,30 @@
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  function parse(t){return String(t||'').split(/\r?\n/).map(function(l){l=l.trim();if(!l)return null;var i=l.indexOf('|');return i>=0?{label:l.slice(0,i).trim(),text:l.slice(i+1).trim()}:{label:'',text:l}}).filter(function(x){return x&&x.text})}
+  function loadPdf(){return window.jspdf?Promise.resolve():new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=function(){no(new Error('Could not load the PDF maker. Check the internet connection.'))};document.head.appendChild(s)})}
+  function cell(item,px,dark,light){var box=$('bulkTmp');box.innerHTML='';new QRCode(box,{text:item.text,width:px,height:px,colorDark:dark,colorLight:light,correctLevel:QRCode.CorrectLevel.M});
+    var q=box.querySelector('canvas');var m=Math.round(px*.08),lab=item.label?Math.round(px*.2):0;var c=document.createElement('canvas');c.width=px+2*m;c.height=px+2*m+lab;var g=c.getContext('2d');g.fillStyle=light;g.fillRect(0,0,c.width,c.height);g.drawImage(q,m,m);
+    if(lab){g.fillStyle=dark;var fs=Math.round(lab*.62);g.font='600 '+fs+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';var t=item.label;while(g.measureText(t).width>c.width*.94&&t.length>1)t=t.slice(0,-1);if(t!==item.label)t=t.slice(0,-1)+'…';g.fillText(t,c.width/2,px+m*1.4+lab/2)}
+    return c}
+  async function make(){var items=parse($('bulkList').value);if(!items.length){$('bulkNote').textContent='Type at least one link or text, one per line.';return null}
+    if(items.length>400){$('bulkNote').textContent='That is a lot — up to 400 codes at a time, please.';return null}
+    $('bulkNote').textContent='Making '+items.length+' codes…';await loadPdf();
+    var g=$('bulkGrid').value.split('x').map(Number),cols=g[0],rows=g[1],per=cols*rows,W=210,H=297,M=10,cw=(W-2*M)/cols,ch=(H-2*M)/rows;
+    var dark=($('qrDark')||{}).value||'#000000',light=($('qrLight')||{}).value||'#ffffff';
+    var doc=new jspdf.jsPDF({unit:'mm',format:'a4'});
+    for(var i=0;i<items.length;i++){if(i&&i%per===0)doc.addPage();var k=i%per,cx=M+(k%cols)*cw,cy=M+Math.floor(k/cols)*ch;
+      var c=cell(items[i],400,dark,light),ratio=c.height/c.width,s=Math.min(cw*.84,ch*.84/ratio),w=s,h=s*ratio;
+      doc.addImage(c.toDataURL('image/png'),'PNG',cx+(cw-w)/2,cy+(ch-h)/2,w,h);
+      if($('bulkCut').value==='1'){doc.setDrawColor(170);doc.setLineDashPattern([1.5,1.5],0);doc.rect(cx,cy,cw,ch)}}
+    $('bulkTmp').innerHTML='';var pages=Math.ceil(items.length/per);
+    $('bulkNote').textContent='✓ '+items.length+' code'+(items.length>1?'s':'')+' on '+pages+' page'+(pages>1?'s':'')+'. Print at 100 % size and scan one to test it.';return doc}
+  $('bulkPdf').onclick=function(){make().then(function(d){if(d)d.save('qr-codes-sheet.pdf')}).catch(function(e){$('bulkNote').textContent=e.message})};
+  window.QrBulk={parse:parse,make:make};
+})();
+</script>
 </body>
 </html>
