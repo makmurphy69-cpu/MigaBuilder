@@ -2813,6 +2813,7 @@ test('everyday-forge: school holidays from a calendar file line up with long wee
   await page.click('.tab[data-mode="dates"]'); await page.selectOption('#dtCountry', 'SE'); await page.selectOption('#brYear', '2027'); await page.selectOption('#brMax', '5');
   await page.evaluate(() => { document.getElementById('brSchoolBox').open = true; });
   await page.setInputFiles('#brSchoolIcs', { name: 'school.ics', mimeType: 'text/calendar', buffer: Buffer.from('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20270222\r\nDTEND;VALUE=DATE:20270227\r\nSUMMARY:Sportlov\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20270310\r\nDTEND;VALUE=DATE:20270311\r\nSUMMARY:Parents evening\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n') });
+  await page.waitForFunction(() => /added|No holidays/.test(document.getElementById('brSchoolNote').textContent));
   expect(/1 school holiday added/.test(await page.textContent('#brSchoolNote')), await page.textContent('#brSchoolNote'));
   await page.check('#brSchoolOnly');
   expect(/9 days off in a row[\s\S]*Sportlov/.test(await page.textContent('#brOut')), await page.textContent('#brOut'));
@@ -2867,6 +2868,7 @@ test('redact-forge: a keep list shared as a file is added on another device', 'r
   const d = await downloadOf(page, () => page.click('#docCaseExport'));
   await page.evaluate(() => localStorage.removeItem('redactKeep')); await page.reload();
   await page.setInputFiles('#docCaseImport', { name: d.name, mimeType: 'application/json', buffer: d.buf });
+  await page.waitForFunction(() => document.getElementById('docCaseIo').textContent.length > 0);
   expect(/1 case added/.test(await page.textContent('#docCaseIo')) && await page.inputValue('#docCase') === 'Berg v. Lund' && /\+46 70/.test(await page.textContent('#docCaseNote')), await page.textContent('#docCaseNote'));
 });
 
