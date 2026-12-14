@@ -69,7 +69,7 @@ main{max-width:1180px}
       <input id="file" type="file" accept="image/*" class="hidden">
       <button class="secondary" id="camBtn">🎥 Use the camera</button>
     </div>
-    <div class="cam hidden" id="cam"><video id="video" playsinline muted></video><div class="row" style="margin-top:6px"><button class="primary" id="snap">Take photo (in 3 s)</button><button class="secondary" id="camAuto" aria-pressed="false">✨ Take it for me when everything is right</button><button class="secondary" id="camStop">Close camera</button><span id="camCount" style="font:700 22px 'Space Grotesk'"></span></div><p id="camHint" aria-live="polite" style="font:700 18px 'Space Grotesk';margin:6px 0" hidden></p><p class="muted">Stand about 1 m from the camera, facing a window or lamp, in front of a plain light wall. Look straight at the lens.</p></div>
+    <div class="cam hidden" id="cam"><video id="video" playsinline muted></video><div class="row" style="margin-top:6px"><button class="primary" id="snap">Take photo (in 3 s)</button><button class="secondary" id="camAuto" aria-pressed="false">✨ Take it for me when everything is right</button><button class="secondary" id="camStop">Close camera</button><span id="camCount" style="font:700 22px 'Space Grotesk'"></span></div><label class="muted" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="camSpeak" style="width:auto;flex:none;margin:0"> 🔊 Say the hints out loud (handy with the back camera, when you cannot see the screen)</label><p id="camHint" aria-live="polite" style="font:700 18px 'Space Grotesk';margin:6px 0" hidden></p><p class="muted">Stand about 1 m from the camera, facing a window or lamp, in front of a plain light wall. Look straight at the lens.</p></div>
     <p class="muted">Use a sharp photo taken straight on, with your whole head, neck and the top of your shoulders. A phone photo is fine — ask someone else to take it.</p>
 
     <h3>3. Background</h3>
@@ -203,13 +203,19 @@ function camCheck(d,c){const P0=d.landmarks.positions,b=d.detection.box,W=c.widt
   if(tilt>3)return'Keep your head straight';if(!bright)return'More light on your face, please';if(!even)return'Turn towards the light — one side of your face is in shadow';
   if(ear<.2)return'Open your eyes wide and look at the lens';return''}
 function stopAuto(){clearTimeout(autoT);autoT=0;autoGood=0;$('camAuto').setAttribute('aria-pressed','false');$('camAuto').textContent='✨ Take it for me when everything is right';$('camHint').hidden=true}
+/* Spoken hints: each new hint is said once, at most every 2.5 s, so it does not chatter. */
+let saidText='',saidAt=0;
+function say(t,force){if(!$('camSpeak').checked||!window.speechSynthesis)return;t=String(t).replace(/[^\p{L}\p{N}\s,.'’—-]/gu,'').trim();const now=Date.now();
+  if(!force&&(t===saidText||now-saidAt<2500||speechSynthesis.speaking))return;saidText=t;saidAt=now;try{if(force)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=document.documentElement.lang||'en';u.rate=1.05;speechSynthesis.speak(u);window.__passportSaid=(window.__passportSaid||[]).concat(t)}catch(e){}}
+try{$('camSpeak').checked=localStorage.getItem('passportSpeak')==='1'}catch(e){}
+$('camSpeak').addEventListener('change',()=>{try{localStorage.setItem('passportSpeak',$('camSpeak').checked?'1':'0')}catch(e){}if($('camSpeak').checked)say('Hints will be spoken',1)});
 async function autoTick(){if(!autoT||!stream)return;const c=camGrab();let msg='';
   try{const k=Math.min(1,640/c.width),s=document.createElement('canvas');s.width=Math.round(c.width*k);s.height=Math.round(c.height*k);s.getContext('2d').drawImage(c,0,0,s.width,s.height);
     const ds=await faceapi.detectAllFaces(s,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.4})).withFaceLandmarks();
     msg=!ds.length?'Look straight at the camera — no face seen yet':ds.length>1?'Only you in the picture, please':camCheck(ds[0],s)}catch(e){msg='The face finder could not run: '+(e.message||e)}
   if(!autoT)return;
-  if(msg){autoGood=0;$('camHint').textContent=msg;$('camHint').style.color='#9a5b00'}else{autoGood++;$('camHint').style.color='#2f7a52';$('camHint').textContent=autoGood>=3?'📸 Hold still…':'✓ Good — hold still'}
-  if(autoGood>=4){const shot=camGrab();stopAuto();stopCam();note('Photo taken automatically.');shot.toBlob(b=>loadBlob(b),'image/jpeg',.95);window.__passportAutoShot=(window.__passportAutoShot||0)+1;return}
+  if(msg){autoGood=0;say(msg);$('camHint').textContent=msg;$('camHint').style.color='#9a5b00'}else{autoGood++;say(autoGood>=3?'Hold still':'Good, hold still');$('camHint').style.color='#2f7a52';$('camHint').textContent=autoGood>=3?'📸 Hold still…':'✓ Good — hold still'}
+  if(autoGood>=4){const shot=camGrab();stopAuto();stopCam();say('Photo taken',1);note('Photo taken automatically.');shot.toBlob(b=>loadBlob(b),'image/jpeg',.95);window.__passportAutoShot=(window.__passportAutoShot||0)+1;return}
   autoT=setTimeout(autoTick,350)}
 $('camAuto').addEventListener('click',async()=>{if(autoT){stopAuto();return}$('camHint').hidden=false;$('camHint').style.color='';$('camHint').textContent='Getting the face finder ready…';$('camAuto').setAttribute('aria-pressed','true');$('camAuto').textContent='■ Stop';
   try{await loadFaceLib()}catch(e){$('camHint').textContent=e.message;return}autoT=setTimeout(autoTick,50)});

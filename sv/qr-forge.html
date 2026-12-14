@@ -319,13 +319,13 @@
   </div>
   <div class="panel" id="bulkPanel">
     <div class="section-title">📄 Many codes on one sheet</div>
-    <p class="hint" style="margin-top:0">For price tags, classroom stations, name badges or table numbers: one code per line. Put a label first and a | before the link to print a name under each code. For price tags write <b>name | price | link</b>; for a sale write the price as <b>now / was</b>, for example <b>9.99 / 12.50</b>.</p>
+    <p class="hint" style="margin-top:0">For price tags, classroom stations, name badges or table numbers: one code per line. Put a label first and a | before the link to print a name under each code. For price tags write <b>name | price | link</b>; for a sale write the price as <b>now / was</b>, for example <b>9.99 / 12.50</b>.</p><p class="hint" style="margin-top:0">Add the size before the link to print the price per kg, litre or piece: <b>Coffee | 4.99 | 500 g | link</b>.</p>
     <div class="field"><label for="bulkList">Your list</label>
       <textarea id="bulkList" rows="6" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line,#ccc)" placeholder="Blue mug | 12.50 € | https://myshop.com/mug
 Table 1 | https://myshop.com/menu?t=1
 Table 2 | https://myshop.com/menu?t=2
 https://migabuilder.com"></textarea></div>
-    <div class="field row-2"><div><label for="bulkGrid">Paper or label sheet</label><select id="bulkGrid"><optgroup label="Plain A4 paper"><option value="2x3">6 — big</option><option value="3x4" selected>12 — medium</option><option value="4x6">24 — small</option><option value="5x8">40 — stickers</option></optgroup><optgroup label="Sticker label sheets"><option value="L7160">Avery L7160 / J8160 — 21 per A4 (63.5×38.1 mm)</option><option value="L7163">Avery L7163 / J8163 — 14 per A4 (99.1×38.1 mm)</option><option value="L7651">Avery L7651 / J8651 — 65 per A4 (38.1×21.2 mm)</option><option value="5160">Avery 5160 — 30 per US Letter (2⅝×1 in)</option><option value="5163">Avery 5163 — 10 per US Letter (4×2 in)</option></optgroup></select></div>
+    <div class="field row-2"><div><label for="bulkGrid">Paper or label sheet</label><select id="bulkGrid"><optgroup label="Plain A4 paper"><option value="2x3">6 — big</option><option value="3x4" selected>12 — medium</option><option value="4x6">24 — small</option><option value="5x8">40 — stickers</option></optgroup><optgroup label="Shop shelves"><option value="strip">Shelf-edge strips — 18 per A4 (95 × 30 mm, cut along the lines)</option></optgroup><optgroup label="Sticker label sheets"><option value="L7160">Avery L7160 / J8160 — 21 per A4 (63.5×38.1 mm)</option><option value="L7163">Avery L7163 / J8163 — 14 per A4 (99.1×38.1 mm)</option><option value="L7651">Avery L7651 / J8651 — 65 per A4 (38.1×21.2 mm)</option><option value="5160">Avery 5160 — 30 per US Letter (2⅝×1 in)</option><option value="5163">Avery 5163 — 10 per US Letter (4×2 in)</option></optgroup></select></div>
       <div><label for="bulkCur">Currency for plain numbers</label><select id="bulkCur"><option value="">None — print as typed</option><option value="€|after">€ (12,50 €)</option><option value="$|before">$ ($12.50)</option><option value="£|before">£ (£12.50)</option><option value="kr|after">kr (12,50 kr)</option><option value="KSh|before">KSh (KSh 12.50)</option><option value="CHF|before">CHF (CHF 12.50)</option></select></div>
       <div><label for="bulkCut">Cut lines</label><select id="bulkCut"><option value="1" selected>Show dashed cut lines</option><option value="0">No lines</option></select></div></div>
     <div class="dl-row"><button type="button" class="draft-btn" id="bulkPdf">⬇ Download PDF sheet</button><label class="draft-btn secondary" style="cursor:pointer">📥 Import a spreadsheet (CSV)<input type="file" id="bulkCsv" accept=".csv,text/csv,.txt" hidden></label></div>
@@ -1217,17 +1217,22 @@ https://migabuilder.com"></textarea></div>
   /* A plain number gets the chosen currency; "9.99 / 12.50" or "9.99 was 12.50" is a sale price. */
   function money(v){v=String(v||'').trim();var cur=($('bulkCur')||{}).value;if(!cur||!/^\d+([.,]\d{1,2})?$/.test(v))return v;var c=cur.split('|'),dec=c[1]==='after'?',':'.',n=v.replace(/[.,](\d{1,2})$/,function(m,d){return dec+(d.length<2?d+'0':d)});if(!/[.,]\d/.test(n))n+=dec+'00';return c[1]==='after'?n+' '+c[0]:c[0]+(c[0].length>1?' ':'')+n}
   function parse(t){return String(t||'').split(/\r?\n/).map(function(l){l=l.trim();if(!l)return null;var p=l.split('|').map(function(x){return x.trim()});
+    var size='';if(p.length>=4&&SIZE.test(p[2])){size=p[2];p.splice(2,1)}
     var it=p.length>=3?{label:p[0],price:p[1],text:p.slice(2).join('|')}:p.length===2?{label:p[0],price:'',text:p[1]}:{label:'',price:'',text:l};
     var m=/^(.+?)\s*(?:\/|\bwas\b|\bvar\b|\bantes\b|\bstatt\b)\s*(.+)$/i.exec(it.price);it.was='';if(m&&!/^https?:/i.test(it.price)){it.price=m[1];it.was=m[2]}
-    it.price=money(it.price);it.was=money(it.was);return it}).filter(function(x){return x&&x.text})}
+    it.unit=unitPrice(it.price,size);it.size=size;it.price=money(it.price);it.was=money(it.was);return it}).filter(function(x){return x&&x.text})}
+  /* "500 g", "1,5 l", "6 pcs": the price per kg, litre or piece, as shops must show next to the price in many countries. */
+  var SIZE=/^(\d+(?:[.,]\d+)?)\s*(mg|g|kg|ml|cl|dl|l|ltr|litre|liter|pcs|pc|st|stk|pack|x)\.?$/i;
+  function unitPrice(price,size){var m=SIZE.exec(String(size||'').trim()),pv=/^\d+([.,]\d{1,2})?$/.exec(String(price||'').trim());if(!m||!pv)return'';var q=parseFloat(m[1].replace(',','.')),u=m[2].toLowerCase(),f={mg:1e-6,g:.001,kg:1,ml:.001,cl:.01,dl:.1,l:1,ltr:1,litre:1,liter:1}[u],per=f?(/g$/.test(u)?'kg':'l'):'piece';if(!f)f=1;
+    var qty=q*f;if(!qty)return'';var v=parseFloat(pv[0].replace(',','.'))/qty;return size.trim()+' · '+money(v.toFixed(2))+' per '+per}
   /* CSV from a shop spreadsheet: finds the name, price, old price and link columns by their headings. */
   function csvRows(t){var rows=[],row=[],f='',q=false,sep=(t.split('\n')[0].match(/;/g)||[]).length>(t.split('\n')[0].match(/,/g)||[]).length?';':',';
     for(var i=0;i<t.length;i++){var ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===sep){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(function(x){return x.trim()}))rows.push(row);row=[]}else f+=ch}
     row.push(f);if(row.some(function(x){return x.trim()}))rows.push(row);return rows}
   function fromCsv(t){var rows=csvRows(t.replace(/^\uFEFF/,''));if(rows.length<2)return null;var h=rows[0].map(function(x){return x.trim().toLowerCase()}),find=function(re){for(var i=0;i<h.length;i++)if(re.test(h[i]))return i;return-1};
-    var ni=find(/^(name|product|title|item|namn|nombre|produkt|produit|nome|jina)/),wi=find(/(was|old|compare|before|regular|ordinarie|antes|vorher|ancien)/),pi=-1,li=find(/(url|link|länk|enlace|lien|web)/);
+    var ni=find(/^(name|product|title|item|namn|nombre|produkt|produit|nome|jina)/),wi=find(/(was|old|compare|before|regular|ordinarie|antes|vorher|ancien)/),pi=-1,li=find(/(url|link|länk|enlace|lien|web)/),si=find(/(size|weight|volume|contents|vikt|volym|innehåll|peso|gewicht|inhalt|poids|contenu|tamaño|tamanho)/);
     for(var i=0;i<h.length;i++)if(i!==wi&&/(price|pris|precio|preis|prix|preço|bei)/.test(h[i])){pi=i;break}
-    if(li<0||ni<0)return null;return rows.slice(1).filter(function(r){return(r[li]||'').trim()}).map(function(r){var pr=pi>=0?(r[pi]||'').trim():'',w=wi>=0?(r[wi]||'').trim():'';return[(r[ni]||'').trim().replace(/\|/g,'/'),pr+(w&&w!==pr?' / '+w:''),(r[li]||'').trim()].join(' | ')})}
+    if(li<0||ni<0)return null;return rows.slice(1).filter(function(r){return(r[li]||'').trim()}).map(function(r){var pr=pi>=0?(r[pi]||'').trim():'',w=wi>=0?(r[wi]||'').trim():'';var sz=si>=0?(r[si]||'').trim():'';return[(r[ni]||'').trim().replace(/\|/g,'/'),pr+(w&&w!==pr?' / '+w:'')].concat(sz&&SIZE.test(sz)?[sz]:[],[(r[li]||'').trim()]).join(' | ')})}
   /* Label sheets: page size, columns, rows, label size, first label's top-left corner and the step to the next one (all mm). */
   var SHEETS={L7160:{f:'a4',c:3,r:7,w:63.5,h:38.1,x:7.2,y:15.15,dx:66,dy:38.1},L7163:{f:'a4',c:2,r:7,w:99.1,h:38.1,x:4.65,y:15.15,dx:101.6,dy:38.1},L7651:{f:'a4',c:5,r:13,w:38.1,h:21.2,x:4.65,y:10.7,dx:40.6,dy:21.2},
     '5160':{f:'letter',c:3,r:10,w:66.675,h:25.4,x:4.7625,y:12.7,dx:69.85,dy:25.4},'5163':{f:'letter',c:2,r:5,w:101.6,h:50.8,x:3.96875,y:12.7,dx:104.775,dy:50.8}};
@@ -1241,34 +1246,38 @@ https://migabuilder.com"></textarea></div>
       var top=item.was?H*.2:item.price?H*.3:H/2-(lines.length-1)*fs*.6;lines.forEach(function(l,i){g.fillText(l,x,top+i*fs*1.15-(item.price?(lines.length-1)*fs*.4:0))})}
     if(item.price){var ps=Math.round(H*(item.was?.24:.28));g.font='800 '+ps+'px system-ui,sans-serif';var pw=g.measureText(item.price).width;if(pw>tw){ps=Math.max(Math.round(H*.12),Math.floor(ps*tw/pw));g.font='800 '+ps+'px system-ui,sans-serif'}
       if(item.was){var wsz=Math.round(H*.13);g.save();g.globalAlpha=.65;g.font='600 '+wsz+'px system-ui,sans-serif';var wt=fitText(g,item.was,tw),ww=g.measureText(wt).width,wy=H*.5;g.fillText(wt,x,wy);g.fillRect(x,wy-1,ww,Math.max(2,wsz*.09));g.restore();g.font='800 '+ps+'px system-ui,sans-serif'}
-      g.fillText(fitText(g,item.price,tw),x,item.was?H*.8:H*.74)}
+      g.fillText(fitText(g,item.price,tw),x,item.unit?(item.was?H*.72:H*.66):(item.was?H*.8:H*.74));
+      if(item.unit){var us=Math.round(H*.1);g.font='500 '+us+'px system-ui,sans-serif';g.fillText(fitText(g,item.unit,tw),x,H*.91)}}
     return c}
   function loadPdf(){return window.jspdf?Promise.resolve():new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=function(){no(new Error('Could not load the PDF maker. Check the internet connection.'))};document.head.appendChild(s)})}
   function cell(item,px,dark,light){var box=$('bulkTmp');box.innerHTML='';new QRCode(box,{text:item.text,width:px,height:px,colorDark:dark,colorLight:light,correctLevel:QRCode.CorrectLevel.M});
     var q=box.querySelector('canvas');var m=Math.round(px*.08),lab=item.label?Math.round(px*.2):0;var c=document.createElement('canvas');c.width=px+2*m;c.height=px+2*m+lab;var g=c.getContext('2d');g.fillStyle=light;g.fillRect(0,0,c.width,c.height);g.drawImage(q,m,m);
     if(lab){g.fillStyle=dark;var fs=Math.round(lab*.62);g.font='600 '+fs+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(fitText(g,item.label,c.width*.94),c.width/2,px+m*1.4+lab/2)}
     if(item.price){var pr=Math.round(px*.24),wr=item.was?Math.round(px*.13):0,c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height+pr+wr;var g2=c2.getContext('2d');g2.fillStyle=light;g2.fillRect(0,0,c2.width,c2.height);g2.drawImage(c,0,0);g2.fillStyle=dark;g2.font='800 '+Math.round(pr*.75)+'px system-ui,sans-serif';g2.textAlign='center';g2.textBaseline='middle';g2.fillText(fitText(g2,item.price,c2.width*.94),c2.width/2,c.height+wr+pr*.45);
-      if(wr){g2.save();g2.globalAlpha=.65;g2.font='600 '+Math.round(wr*.8)+'px system-ui,sans-serif';var wt=fitText(g2,item.was,c2.width*.9),ww=g2.measureText(wt).width,wy=c.height+wr*.45;g2.fillText(wt,c2.width/2,wy);g2.fillRect(c2.width/2-ww/2,wy-1,ww,Math.max(2,wr*.08));g2.restore()}c=c2}
+      if(wr){g2.save();g2.globalAlpha=.65;g2.font='600 '+Math.round(wr*.8)+'px system-ui,sans-serif';var wt=fitText(g2,item.was,c2.width*.9),ww=g2.measureText(wt).width,wy=c.height+wr*.45;g2.fillText(wt,c2.width/2,wy);g2.fillRect(c2.width/2-ww/2,wy-1,ww,Math.max(2,wr*.08));g2.restore()}c=c2;
+      if(item.unit){var ur=Math.round(px*.11),c3=document.createElement('canvas');c3.width=c.width;c3.height=c.height+ur;var g3=c3.getContext('2d');g3.fillStyle=light;g3.fillRect(0,0,c3.width,c3.height);g3.drawImage(c,0,0);g3.fillStyle=dark;g3.font='500 '+Math.round(ur*.72)+'px system-ui,sans-serif';g3.textAlign='center';g3.textBaseline='middle';g3.fillText(fitText(g3,item.unit,c3.width*.94),c3.width/2,c.height+ur*.4);c=c3}}
     return c}
   async function make(){var items=parse($('bulkList').value);if(!items.length){$('bulkNote').textContent='Type at least one link or text, one per line.';return null}
     if(items.length>400){$('bulkNote').textContent='That is a lot — up to 400 codes at a time, please.';return null}
     $('bulkNote').textContent='Making '+items.length+' codes…';await loadPdf();
     var v=$('bulkGrid').value,sh=SHEETS[v],cols,rows,cw,ch,x0,y0,dx,dy,fmt='a4';
     if(sh){cols=sh.c;rows=sh.r;cw=sh.w;ch=sh.h;x0=sh.x;y0=sh.y;dx=sh.dx;dy=sh.dy;fmt=sh.f}
+    else if(v==='strip'){fmt='a4-l';cols=3;rows=6;cw=95;ch=30;x0=(297-3*95)/2;y0=(210-6*30)/2;dx=cw;dy=ch}
     else{var g=v.split('x').map(Number),M=10;cols=g[0];rows=g[1];cw=(210-2*M)/cols;ch=(297-2*M)/rows;x0=y0=M;dx=cw;dy=ch}
     var per=cols*rows,dark=($('qrDark')||{}).value||'#000000',light=($('qrLight')||{}).value||'#ffffff';
-    var doc=new jspdf.jsPDF({unit:'mm',format:fmt});
+    var doc=fmt==='a4-l'?new jspdf.jsPDF({unit:'mm',format:'a4',orientation:'landscape'}):new jspdf.jsPDF({unit:'mm',format:fmt});
     for(var i=0;i<items.length;i++){if(i&&i%per===0)doc.addPage();var k=i%per,cx=x0+(k%cols)*dx,cy=y0+Math.floor(k/cols)*dy;
       if(cw/ch>1.3&&(items[i].label||items[i].price)){var wc=wide(items[i],cw-2,ch-2,dark,light);doc.addImage(wc.toDataURL('image/png'),'PNG',cx+1,cy+1,cw-2,ch-2)}
       else{var c=cell(items[i],400,dark,light),ratio=c.height/c.width,s=Math.min(cw*.84,ch*.84/ratio),w=s,h=s*ratio;
         doc.addImage(c.toDataURL('image/png'),'PNG',cx+(cw-w)/2,cy+(ch-h)/2,w,h)}
-      if($('bulkCut').value==='1'&&!sh){doc.setDrawColor(170);doc.setLineDashPattern([1.5,1.5],0);doc.rect(cx,cy,cw,ch)}}
+      if(($('bulkCut').value==='1'||v==='strip')&&!sh){doc.setDrawColor(170);doc.setLineDashPattern([1.5,1.5],0);doc.rect(cx,cy,cw,ch)}}
     $('bulkTmp').innerHTML='';var pages=Math.ceil(items.length/per);if(sh){$('bulkNote').textContent='✓ '+items.length+' label'+(items.length>1?'s':'')+' on '+pages+' sheet'+(pages>1?'s':'')+'. Print at 100 % size (“Actual size”, not “Fit to page”) on a test sheet of plain paper first, hold it against the labels, then print on the labels.';return doc}
+    if(v==='strip'){$('bulkNote').textContent='✓ '+items.length+' shelf label'+(items.length>1?'s':'')+' on '+pages+' page'+(pages>1?'s':'')+'. Print at 100 % size, cut along the dashed lines and slide them into the shelf strips.';return doc}
     $('bulkNote').textContent='✓ '+items.length+' code'+(items.length>1?'s':'')+' on '+pages+' page'+(pages>1?'s':'')+'. Print at 100 % size and scan one to test it.';return doc}
   $('bulkCsv').onchange=function(e){var f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(function(t){var l=fromCsv(t);if(!l||!l.length){$('bulkNote').textContent='Could not find a name column and a link column in that file. The first row should have headings such as Name, Price, Old price, Link.';return}
     $('bulkList').value=l.join('\n');$('bulkNote').textContent='✓ '+l.length+' product'+(l.length>1?'s':'')+' imported. Check the list, choose the label sheet, then download.'})};
   $('bulkPdf').onclick=function(){make().then(function(d){if(d)d.save('qr-codes-sheet.pdf')}).catch(function(e){$('bulkNote').textContent=e.message})};
-  window.QrSheet={parse:parse,fromCsv:fromCsv,money:money};
+  window.QrSheet={parse:parse,fromCsv:fromCsv,money:money,unitPrice:unitPrice};
   window.QrBulk={parse:parse,make:make};
 })();
 </script>

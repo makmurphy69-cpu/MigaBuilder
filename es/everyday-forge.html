@@ -53,6 +53,10 @@ details.fin-more{margin-top:10px}details.fin-more summary{cursor:pointer;font-we
 <p id="dtAddOut" style="font-size:18px;font-weight:700" aria-live="polite"></p>
 <div class="field"><label for="dtCountry">Skip the public holidays of</label><select id="dtCountry"><option value="">No country</option></select></div><div class="field" id="dtRegionBox" hidden><label for="dtRegion">Region</label><select id="dtRegion"></select></div><p class="muted" id="dtHolNote" aria-live="polite"></p>
 <details><summary>Your own days off to skip in working days</summary><div class="field" style="margin-top:8px"><label for="dtHol">One date per line (YYYY-MM-DD). Add “half” after a date for a half day, for example 2026-12-24 half</label><textarea id="dtHol" rows="4" placeholder="2026-12-27&#10;2026-12-24 half"></textarea></div></details>
+<h3 style="margin-top:22px">🌉 Long weekends: the best days to take off</h3>
+<p class="muted" style="margin-top:0">Uses the country and region above. Finds where a few days of leave join public holidays and weekends into a long break.</p>
+<div class="grid2"><div class="field"><label for="brYear">Year</label><select id="brYear"></select></div><div class="field"><label for="brMax">Leave days per break, at most</label><select id="brMax"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div></div>
+<div id="brOut" aria-live="polite"></div>
 <h2 style="margin-top:26px">Trip fuel cost</h2>
 <div class="grid2"><div class="field"><label for="trDist">Distance one way</label><input id="trDist" type="number" min="0" step="any" value="250"></div><div class="field"><label for="trUnit">Units</label><select id="trUnit"><option value="metric">km and litres per 100 km</option><option value="uk">miles and miles per gallon (UK)</option><option value="us">miles and miles per gallon (US)</option></select></div>
 <div class="field"><label for="trUse" id="trUseL">Car uses (litres per 100 km)</label><input id="trUse" type="number" min="0" step="any" value="6.5"></div><div class="field"><label for="trPrice" id="trPriceL">Fuel price per litre</label><input id="trPrice" type="number" min="0" step="any" value="1.80"></div>
@@ -172,7 +176,22 @@ const h=location.hash.slice(1),tabs={loan:'loan',mortgage:'loan',savings:'save',
   if(window.MigaHolidays)$('dtCountry').innerHTML+=MigaHolidays.countries.map(function(c){return'<option value="'+c[0]+'">'+c[1].replace(/&/g,'&amp;')+'</option>'}).join('');try{var lc=(navigator.language||'').split('-')[1];if(lc&&$('dtCountry').querySelector('option[value='+lc+']'))$('dtCountry').value=lc}catch(e){}
   regions();
   ['dtCountry','dtRegion','dtA','dtB','dtIncl','dtStart','dtN','dtKind','dtHol','trDist','trUse','trPrice','trPeople','trBack'].forEach(function(i){$(i).addEventListener('input',run);$(i).addEventListener('change',run)});run();
-  window.DateCalc={between:between,add:add,parse:parse};
+  /* Bridge days: every run of up to N working days that sits between days off, where the break includes a public holiday. */
+  function bridges(year,max){var c=code();if(!c||!window.MigaHolidays)return null;var h=hol(),days=[],d=new Date(year,0,1);d.setDate(d.getDate()-10);var end=new Date(year,11,31);end.setDate(end.getDate()+10);
+    for(;d<=end;d.setDate(d.getDate()+1))days.push({d:new Date(d),off:!isWork(d,h),hol:!!natHol(d)});
+    var work=[];days.forEach(function(x,i){if(!x.off)work.push(i)});var out=[];
+    for(var i=0;i<work.length;i++)for(var j=i;j<work.length&&j-i<max;j++){if(work[j]-work[i]!==j-i)break;// only consecutive working days
+      var lo=work[i]-1,hi=work[j]+1;if(lo<0||hi>=days.length||!days[lo].off||!days[hi].off)continue;while(lo>0&&days[lo-1].off)lo--;while(hi<days.length-1&&days[hi+1].off)hi++;
+      var cost=j-i+1,len=hi-lo+1,hasHol=false;for(var k=lo;k<=hi;k++)if(days[k].hol)hasHol=true;if(!hasHol||days[work[i]].d.getFullYear()!==year)continue;
+      out.push({from:days[lo].d,to:days[hi].d,take:[days[work[i]].d,days[work[j]].d],cost:cost,len:len,gain:len/cost})}
+    out.sort(function(a,b){return b.gain-a.gain||b.len-a.len});var pick=[];out.forEach(function(o){if(pick.length<10&&!pick.some(function(p){return o.from<=p.to&&o.to>=p.from}))pick.push(o)});
+    return pick.sort(function(a,b){return a.from-b.from})}
+  var sf=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short'});
+  function drawBridges(){var o=$('brOut'),l=bridges(+$('brYear').value,+$('brMax').value);if(!l){o.innerHTML='<p class="muted">Choose a country above first.</p>';return}if(!l.length){o.innerHTML='<p class="muted">No public holidays next to a weekend that leave can stretch — try more leave days.</p>';return}
+    o.innerHTML='<table class="tbl" style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left">Take off</th><th>Leave days</th><th style="text-align:left">You get</th></tr>'+l.map(function(b){return'<tr style="border-top:1px solid rgba(0,0,0,.1)"><td>'+sf.format(b.take[0])+(b.cost>1?' – '+sf.format(b.take[1]):'')+'</td><td style="text-align:center">'+b.cost+'</td><td><b>'+b.len+' days off in a row</b> <span class="muted">('+sf.format(b.from)+' – '+sf.format(b.to)+')</span></td></tr>'}).join('')+'</table>'}
+  (function(){var y=new Date().getFullYear();$('brYear').innerHTML=[y,y+1,y+2].map(function(v){return'<option>'+v+'</option>'}).join('');if(new Date().getMonth()>=10)$('brYear').value=y+1})();
+  ['dtCountry','dtRegion','dtHol','brYear','brMax'].forEach(function(i){$(i).addEventListener('change',drawBridges);$(i).addEventListener('input',drawBridges)});drawBridges();
+  window.DateCalc={between:between,add:add,parse:parse,bridges:bridges};
 })();
 </script>
 </body></html>

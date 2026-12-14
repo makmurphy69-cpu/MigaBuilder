@@ -2688,6 +2688,102 @@ test('image-studio: a face marked Keep is remembered and kept when a batch of ph
   expect(z.name === 'clean-photos.zip' && /1 remembered face kept/.test(await page.textContent('#batchNote')), 'note: ' + await page.textContent('#batchNote'));
 }, { timeout: 240000 });
 
+// ---------- Round 5 ----------
+test('meet-forge: an excused absence is not counted and the register CSV and parent emails show it', 'meet-forge.html', async (page) => {
+  page.on('dialog', d => d.accept('Class 4B'));
+  const lesson = who => page.evaluate(who => { const ls = {}; window.dispatchEvent(new CustomEvent('meetforge:api', { detail: { addListener: (k, f) => { ls[k] = f; } } })); ls.videoConferenceJoined({ id: 'me', displayName: 'Teacher' }); who.forEach((n, i) => ls.participantJoined({ id: 'p' + i, displayName: n })); }, who);
+  await page.evaluate(() => { document.getElementById('attPanel').hidden = false; document.getElementById('meeting').classList.add('show'); document.getElementById('attClassBox').open = true; });
+  await page.click('#attListNew'); await page.fill('#attClass', 'Ali Hassan\nBea Lund, bea.parent@example.com\nChris Ode');
+  await lesson(['Ali', 'Bea Lund']); await page.click('#regAdd'); await lesson(['Ali']); await page.click('#regAdd'); await lesson(['Ali']); await page.click('#regAdd');
+  await page.click('.regCell[data-n="Bea Lund"][data-i="1"]');
+  const st = await page.evaluate(() => MeetRegister.stats('Bea Lund'));
+  expect(st.c === 1 && st.due === 2 && st.pc === 50, 'stats ' + JSON.stringify(st));
+  const mail = await page.$$eval('#regMail a', a => a.map(x => x.href));
+  expect(mail.some(h => decodeURIComponent(h).startsWith('mailto:bea.parent@example.com')), 'mail ' + mail);
+  const csv = (await downloadOf(page, () => page.click('#regCsv'))).buf.toString();
+  expect(/excused/.test(csv) && /Bea Lund[^\n]*excused[^\n]*50/.test(csv), csv);
+});
+
+test('qr-forge: a size column gives the price per kg/litre and shelf-edge strips download', 'qr-forge.html', async (page) => {
+  await page.selectOption('#bulkCur', '€|after');
+  await page.fill('#bulkList', 'Coffee beans | 4.99 | 500 g | https://example.com/coffee\nOlive oil | 7.50 | 750 ml | https://example.com/oil');
+  const units = await page.evaluate(() => QrSheet.parse(document.getElementById('bulkList').value).map(i => i.unit));
+  expect(/9,98 € per kg/.test(units[0]) && /10 € per l|10,00 € per l/.test(units[1]), 'units ' + units);
+  await page.selectOption('#bulkGrid', 'strip');
+  const d = await downloadOf(page, () => page.click('#bulkPdf'));
+  expect(d.buf.slice(0, 4).toString() === '%PDF' && /shelf/i.test(await page.textContent('#bulkNote')), await page.textContent('#bulkNote'));
+});
+
+test('calendar-forge: take-home pay is estimated and a payslip with missing hours is caught', 'calendar-forge.html', async (page) => {
+  await page.evaluate(() => { document.getElementById('shHoursBox').open = true; document.getElementById('shSlipBox').open = true; });
+  await page.selectOption('#shPreset', { index: 2 }); await page.dispatchEvent('#shPreset', 'change'); await page.fill('#shStart', '2027-01-04'); await page.fill('#shWeeks', '8');
+  await page.fill('#shWage', '20'); await page.fill('#shTax', '30'); await page.fill('#shPension', '5');
+  expect(/take-home/.test(await page.textContent('#shHoursSum')), await page.textContent('#shHoursSum'));
+  await page.selectOption('#shSlipMonth', '2027-01'); await page.fill('#shSlipHours', '100'); await page.fill('#shSlipGross', '2000');
+  expect(/hours? (fewer|less|missing)|missing/i.test(await page.textContent('#shSlipNote')), await page.textContent('#shSlipNote'));
+});
+
+test('calendar-forge: find-a-time with one family per time shares the times out', 'calendar-forge.html', async (page) => {
+  const r = await page.evaluate(() => { const A = 'a', B = 'b', C = 'c'; return CalPlan.assign({ d: [A, B, C], cap: 1 }, [{ n: 'Ali', y: [A, B, C], m: [] }, { n: 'Bea', y: [A], m: [] }, { n: 'Cy', y: [A, B], m: [] }, { n: 'Dan', y: [A], m: [] }]); });
+  expect(r.plan.a.length === 1 && r.plan.b[0] === 'Cy' && r.plan.c[0] === 'Ali' && r.none.length === 1, JSON.stringify(r));
+});
+
+test('everyday-forge: long weekends are found from Swedish, Australian and US state holidays', 'everyday-forge.html', async (page) => {
+  await page.click('.tab[data-mode="dates"]');
+  await page.selectOption('#dtCountry', 'SE'); await page.selectOption('#brYear', '2027'); await page.selectOption('#brMax', '3');
+  expect(/days? off|in a row/i.test(await page.textContent('#brOut')), await page.textContent('#brOut'));
+  const h = await page.evaluate(() => [Object.keys(MigaHolidays.get('AU', 2027, 'AU-VIC')).length, Object.keys(MigaHolidays.get('US', 2027, 'US-CA')).length, Object.keys(MigaHolidays.get('PL', 2027)).length]);
+  expect(h.every(n => n >= 9), 'holidays ' + h);
+});
+
+test('model-forge: a Braille name tag and a lanyard badge with a scannable QR download as STL', 'model-forge.html', async (page) => {
+  await page.selectOption('#tagExtra', 'braille'); await page.fill('#tagText', 'LEO');
+  expect(/Braille/.test(await page.textContent('#tagInfo')), await page.textContent('#tagInfo'));
+  let d = await downloadOf(page, () => page.click('#tagStl'));
+  const tris = d.buf.readUInt32LE(80); expect(/\.stl$/.test(d.name) && tris > 500, d.name + ' ' + tris);
+  await page.selectOption('#tagExtra', 'qr'); await page.fill('#tagQr', 'https://migabuilder.com/x'); await page.selectOption('#tagKind', 'lan'); await page.waitForTimeout(2000);
+  d = await downloadOf(page, () => page.click('#tagStl'));
+  expect(d.buf.readUInt32LE(80) > tris && /QR/.test(await page.textContent('#tagInfo')), await page.textContent('#tagInfo'));
+});
+
+test('paint-forge: bead pattern steps through rows and the PDF ends with ironing instructions', 'paint-forge.html', async (page) => {
+  await page.check('#pixMode'); await page.evaluate(() => { document.getElementById('beadPhotoBox').open = true; }); await page.fill('#beadWidth', '30'); await page.selectOption('#beadLimit', '6');
+  await page.setInputFiles('#beadPhoto', path.join(FIX, 'passport-portrait.png')); await page.waitForTimeout(1500);
+  await page.click('#beadSteps'); await page.click('#bsNext');
+  expect(/2/.test(await page.textContent('#bsTitle')) && /\d/.test(await page.textContent('#bsSay')), await page.textContent('#bsTitle'));
+  await page.click('#bsClose');
+  const d = await downloadOf(page, () => page.click('#beadPdf'));
+  expect(d.buf.slice(0, 4).toString() === '%PDF' && d.buf.length > 5000, 'pdf ' + d.buf.length);
+});
+
+test('image-studio: Hide text finds the name tag and school name and blurs them', 'image-studio.html', async (page) => {
+  await page.click('.tab[data-mode=privacy]'); await page.setInputFiles('#images', path.join(FIX, 'name-tag-photo.jpg')); await page.waitForTimeout(600);
+  await page.click('#hideText');
+  await page.waitForFunction(() => /hidden|No readable|could not/i.test(document.getElementById('status').textContent), null, { timeout: 150000 });
+  const w = await page.evaluate(() => (window.__hiddenWords || []).join(' '));
+  expect(/LUCAS/i.test(w) && /SCHOO|MARY/i.test(w), 'hid: ' + w);
+}, { timeout: 200000 });
+
+test('redact-forge: a value kept for one case stays visible in its next file but not in another case', 'redact-forge.html', async (page) => {
+  await page.fill('#docCase', 'Berg v. Lund'); await page.check('#docReview'); await page.setInputFiles('#docFile', path.join(FIX, 'redact-letter.docx')); await page.waitForSelector('#docReviewBox:not([hidden])');
+  await page.locator('#docReviewList label', { hasText: '+46' }).locator('input').uncheck();
+  await downloadOf(page, () => page.click('#docReviewGo'));
+  await page.uncheck('#docReview');
+  const keep = await page.evaluate(() => JSON.parse(localStorage.getItem('redactKeep') || '{}'));
+  expect(Object.values(keep).flat().some(v => /\+46/.test(v)), JSON.stringify(keep));
+  const a = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-letter.docx')));
+  await page.fill('#docCase', 'Other');
+  const b = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-letter.docx')));
+  expect(a.buf.length !== b.buf.length || !a.buf.equals(b.buf), 'the two cases gave the same file');
+});
+
+test('regex-forge: Fix it for me suggests a change that makes every test line right, and the i flag is used', 'regex-forge.html', async (page) => {
+  await page.fill('#pattern', 'colou?r'); await page.fill('#suiteYes', 'color\ncolour\nColour'); await page.fill('#suiteNo', 'colr'); await page.waitForTimeout(200);
+  await page.click('#suiteFix'); await page.waitForSelector('[data-fix="0"]');
+  await page.click('[data-fix="0"]'); await page.waitForTimeout(300);
+  expect(/All 4 right/.test(await page.textContent('#suiteSum')), await page.textContent('#suiteSum'));
+});
+
 // ---------- runner ----------
 const words = process.argv.slice(2).map(w => w.toLowerCase());
 const chosen = TESTS.filter(t => !words.length || words.every(w => t.name.toLowerCase().includes(w)));

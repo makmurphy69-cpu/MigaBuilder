@@ -105,9 +105,9 @@ pre.code{background:#0f1b27;color:#e8eef3;padding:12px;border-radius:4px;overflo
     <div><label for="suiteYes"><b>Should match</b></label><textarea id="suiteYes" rows="6" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:'IBM Plex Mono',monospace"></textarea></div>
     <div><label for="suiteNo"><b>Should NOT match</b></label><textarea id="suiteNo" rows="6" spellcheck="false" style="width:100%;box-sizing:border-box;font-family:'IBM Plex Mono',monospace"></textarea></div>
   </div>
-  <div class="actions" style="margin-top:8px"><button class="secondary" id="suiteGen" type="button">✨ Make test lines from the pattern</button><span class="muted" id="suiteGenNote" aria-live="polite"></span></div>
+  <div class="actions" style="margin-top:8px"><button class="secondary" id="suiteGen" type="button">✨ Make test lines from the pattern</button><button class="secondary" id="suiteFix" type="button">🔧 Fix it for me</button><span class="muted" id="suiteGenNote" aria-live="polite"></span></div>
   <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="suiteWhole" checked> The whole line must match (like a form field), not just a part of it</label>
-  <p id="suiteSum" style="font-weight:700" aria-live="polite"></p>
+  <p id="suiteSum" style="font-weight:700" aria-live="polite"></p><div id="suiteFixOut" aria-live="polite"></div>
   <div style="overflow:auto;max-height:380px"><table class="mt" id="suiteTable"></table></div>
   <div class="actions" style="margin-top:8px"><button class="secondary" id="suiteCsv" type="button">⬇ Download results (CSV)</button></div>
 </section>
@@ -352,8 +352,10 @@ else{const l=LIB[2];load(l[1],l[2],l[3],'')}
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)},last=[];
+  function pflags(){return Array.prototype.filter.call(document.querySelectorAll('[data-flag]'),function(c){return c.checked}).map(function(c){return c.dataset.flag}).join('')}
+  document.querySelectorAll('[data-flag]').forEach(function(c){c.addEventListener('change',function(){test()})});
   function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-  function test(){var src=$('pattern').value,fl=(typeof flags==='function'?flags():'').replace(/[gy]/g,''),re,rows=[];
+  function test(){var src=$('pattern').value,fl=pflags().replace(/[gy]/g,''),re,rows=[];
     var yes=$('suiteYes').value.split('\n').filter(function(l){return l!==''}),no=$('suiteNo').value.split('\n').filter(function(l){return l!==''});
     if(!yes.length&&!no.length){$('suiteSum').textContent='';$('suiteTable').innerHTML='';last=[];return}
     try{re=new RegExp($('suiteWhole').checked?'^(?:'+src+')$':src,fl)}catch(e){$('suiteSum').textContent='The pattern has an error: '+e.message;$('suiteTable').innerHTML='';return}
@@ -417,7 +419,7 @@ else{const l=LIB[2];load(l[1],l[2],l[3],'')}
     out.push(s.slice(0,j)+(/\d/.test(s[j])?'x':'7')+s.slice(j+1));
     out.push(s+' ');out.push(' '+s);out.push(s.slice(0,-1));out.push(s+s.slice(-1));out.push(s.replace(/[@.\-:/]/,''));out.push('');
     return out}
-  function generate(){var src=$('pattern').value,fl=(typeof flags==='function'?flags():'').replace(/[gy]/g,''),re;
+  function generate(){var src=$('pattern').value,fl=pflags().replace(/[gy]/g,''),re;
     if(!src){$('suiteGenNote').textContent='Type a pattern first.';return}
     try{re=new RegExp('^(?:'+src+')$',fl)}catch(e){$('suiteGenNote').textContent='The pattern has an error: '+e.message;return}
     var yes={},no={},tries=0;
@@ -431,7 +433,40 @@ else{const l=LIB[2];load(l[1],l[2],l[3],'')}
     $('suiteGenNote').textContent=' Added '+ys.length+' lines that match and '+Object.keys(no).length+' near misses. Read them: a near miss you think should match shows a gap in the pattern.';
     test()}
   $('suiteGen').onclick=generate;
-  window.RegexSuite={why:why,test:test,rows:function(){return last},generate:generate,sample:sample};
+  /* Fix it for me: try small changes to the pattern (one or two at a time) and keep the ones that get the most test lines right. */
+  function lines(){return{yes:$('suiteYes').value.split('\n').filter(function(l){return l!==''}),no:$('suiteNo').value.split('\n').filter(function(l){return l!==''})}}
+  function score(c,L){var re;try{re=new RegExp(c.whole?'^(?:'+c.src+')$':c.src,c.fl)}catch(e){return-1}var n=0;L.yes.forEach(function(l){if(re.test(l))n++});L.no.forEach(function(l){if(!re.test(l))n++});return n}
+  function rx(ch){return ch.replace(/[.*+?^${}()|[\]\\\/-]/g,'\\$&')}
+  function edits(src,fl,whole,L){var P=pieces(src),out=[],seen={};function add(s2,f2,w2,d){var k=s2+'/'+f2+'/'+w2;if(seen[k]||(s2===src&&f2===fl&&w2===whole))return;seen[k]=1;out.push({src:s2,fl:f2,whole:w2,d:d})}
+    add(src,fl.indexOf('i')>=0?fl.replace('i',''):fl+'i',whole,fl.indexOf('i')>=0?'make capitals matter (turn off the i flag)':'ignore capitals (turn on the i flag)');
+    add(src,fl,!whole,whole?'allow other text around the match (untick “The whole line must match”)':'make the whole line match (tick “The whole line must match”)');
+    add('\\b'+src+'\\b',fl,whole,'only match whole words (add \\b at both ends)');
+    if(!P)return out;
+    var J=function(arr){return arr.join('')};
+    P.forEach(function(t,k){var m=/(\{(\d+)(,(\d*))?\}|[*+?])\??$/.exec(t),core=m?t.slice(0,-m[0].length):t,q=m?m[0]:'',set=function(nq,d){var a=P.slice();a[k]=core+nq;add(J(a),fl,whole,'<code>'+esc(t)+'</code> → <code>'+esc(core+nq)+'</code> ('+d+')')};
+      if(!q){set('?','make it optional');set('+','allow it more than once')}
+      else if(q==='+'){set('*','allow none of it too')}else if(q==='*'){set('+','need at least one')}else if(q==='?'){set('','make it required')}
+      else if(m[2]!=null){var a1=+m[2],b1=m[3]==null?a1:(m[4]===''?null:+m[4]);
+        if(m[3]==null){if(a1>1)set('{'+(a1-1)+'}','one fewer');set('{'+(a1+1)+'}','one more');if(a1>1)set('{'+(a1-1)+','+(a1+1)+'}','one fewer or one more');set('+','any number')}
+        else{if(a1>0)set('{'+(a1-1)+','+(b1==null?'':b1)+'}','allow one fewer');if(b1!=null)set('{'+a1+','+(b1+1)+'}','allow one more')}}
+      var del=P.slice();del.splice(k,1);if(del.length)add(J(del),fl,whole,'remove <code>'+esc(t)+'</code>')});
+    // a line that should match stops at a character: allow that character there
+    L.yes.forEach(function(l){var best=-1,bm='';for(var k=0;k<=P.length;k++){var r;try{r=new RegExp('^(?:'+J(P.slice(0,k))+')',fl)}catch(e){break}var mm=r.exec(l);if(!mm)break;best=k;bm=mm[0]}
+      var ch=l.charAt(bm.length);if(!ch||best<0||best>=P.length)return;var a=P.slice();a.splice(best,0,rx(ch)+'?');add(J(a),fl,whole,'allow an optional <code>'+esc(ch)+'</code> before <code>'+esc(P[best])+'</code>');
+      var t=P[best];if(t[0]==='['&&t.indexOf(']')>0){var b2=P.slice(),e=t.indexOf(']',1);b2[best]=t.slice(0,e)+rx(ch)+t.slice(e);add(J(b2),fl,whole,'add <code>'+esc(ch)+'</code> to <code>'+esc(t)+'</code>')}});
+    return out}
+  function fixIt(){var src=$('pattern').value,fl=pflags().replace(/[gy]/g,''),whole=$('suiteWhole').checked,L=lines(),o=$('suiteFixOut'),total=L.yes.length+L.no.length;
+    if(!total){o.innerHTML='<p class="muted">Add lines that should and should not match first.</p>';return null}
+    var now=score({src:src,fl:fl,whole:whole},L);if(now===total){o.innerHTML='<p>✅ Every line is already right — nothing to fix.</p>';return[]}
+    var one=edits(src,fl,whole,L).map(function(c){c.n=score(c,L);c.steps=[c.d];return c}).filter(function(c){return c.n>now}),all=one.slice();
+    if(!one.some(function(c){return c.n===total})){edits(src,fl,whole,L).slice(0,40).forEach(function(c1){edits(c1.src,c1.fl,c1.whole,L).forEach(function(c2){c2.n=score(c2,L);if(c2.n>now&&c2.n>=Math.max.apply(null,[now+1].concat(one.map(function(x){return x.n})))){c2.steps=[c1.d,c2.d];all.push(c2)}})})}
+    var uniq={};all=all.filter(function(c){var k=c.src+'/'+c.fl+'/'+c.whole;if(uniq[k])return false;uniq[k]=1;return true}).sort(function(a,b){return b.n-a.n||a.steps.length-b.steps.length||Math.abs(a.src.length-src.length)-Math.abs(b.src.length-src.length)}).slice(0,3);
+    if(!all.length){o.innerHTML='<p class="muted">No small change makes more lines right. Look at the “Why it does not match” column, or ask the AI to explain the pattern.</p>';return[]}
+    o.innerHTML='<p style="margin:6px 0"><b>Suggested fixes</b> (now '+now+' of '+total+' right):</p>'+all.map(function(c,i){return'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px solid rgba(0,0,0,.08)"><code style="font-size:15px">/'+esc(c.src)+'/'+esc(c.fl)+'</code><span>'+(c.n===total?'✅ all '+total+' right':c.n+' of '+total+' right')+' — '+c.steps.join(', then ')+'</span><button type="button" class="secondary" data-fix="'+i+'" style="padding:3px 10px">Use this</button></div>'}).join('');
+    o.querySelectorAll('[data-fix]').forEach(function(b){b.onclick=function(){var c=all[+b.dataset.fix];document.querySelectorAll('[data-flag]').forEach(function(x){if(x.dataset.flag==='i')x.checked=c.fl.indexOf('i')>=0});$('suiteWhole').checked=c.whole;$('pattern').value=c.src;$('pattern').dispatchEvent(new Event('input'));document.querySelectorAll('[data-flag]')[0].dispatchEvent(new Event('change'));test();o.innerHTML='<p>✓ Pattern changed to <code>/'+esc(c.src)+'/'+esc(c.fl)+'</code>.</p>'}});
+    return all}
+  $('suiteFix').onclick=fixIt;
+  window.RegexSuite={why:why,test:test,rows:function(){return last},generate:generate,sample:sample,fix:fixIt};
   test();
 })();
 </script>
