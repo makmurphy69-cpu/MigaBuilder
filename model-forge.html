@@ -279,6 +279,13 @@
     <button type="button" class="draft-btn secondary" id="tagClassStl">⬇ Download the class plate</button>
     <p class="field hint" id="tagClassNote" aria-live="polite"></p>
   </details>
+  <details id="tagBrBox" style="margin-top:14px"><summary><b>⠃ Braille flash cards for a class</b></summary>
+    <p class="field hint">Each card has the print letter and its Braille cell in raised dots, so children can feel and see them together. Uses the plate thickness, height and letters above; cards are packed on the print bed chosen in the class section.</p>
+    <div class="field"><label for="tagBrSet">Cards</label><select id="tagBrSet"><option value="az">The alphabet A–Z (26 cards)</option><option value="num">Numbers 0–9 (with the number sign)</option><option value="names">Each name in the class list above</option><option value="own">My own letters or words…</option></select></div>
+    <div class="field" id="tagBrOwnBox" hidden><label for="tagBrOwn">Letters or words, separated by spaces</label><input id="tagBrOwn" maxlength="200" placeholder="for example Å Ä Ö or cat dog sun"></div>
+    <button type="button" class="draft-btn secondary" id="tagBrStl">⬇ Download the Braille cards</button>
+    <p class="field hint" id="tagBrNote" aria-live="polite"></p>
+  </details>
 </section>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Model Forge</h2>
@@ -1424,7 +1431,16 @@
     /* two colours: one file of plates and one of letters per bed (each tag is moved into place first) */
     var part=function(p,which){var g=new THREE.Group();p.parts.forEach(function(r){var c=r[which].clone();c.applyMatrix4(r.grp.matrixWorld);g.add(c)});g.updateMatrixWorld(true);return g};
     note.textContent='Packing the files…';loadZip().then(function(){var z=new JSZip();r.plates.forEach(function(p,i){var nm='class-'+kind+'s'+(r.plates.length>1?'-bed-'+(i+1):'');if(split){z.file(nm+'-plates.stl',ex.parse(part(p,'plate'),{binary:true}).buffer);z.file(nm+'-letters.stl',ex.parse(part(p,'letters'),{binary:true}).buffer)}else z.file(nm+'.stl',ex.parse(p.g,{binary:true}).buffer)});return z.generateAsync({type:'blob'})}).then(function(b){save(b,'class-'+kind+'s.zip');note.textContent=msg}).catch(function(e){note.textContent=e.message})};
-  window.KeyRing={build:build,layout:layout,classPlates:classPlates,brailleCells:brailleCells,loadQr:loadQr};
+  /* Braille flash cards: the class-plate packer with one card per letter, number or word. */
+  function brSet(){var v=$('tagBrSet').value;if(v==='az')return'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');if(v==='num')return'0123456789'.split('');if(v==='names')return $('tagNames').value.split('\n').map(function(x){return x.trim()}).filter(Boolean);return $('tagBrOwn').value.split(/\s+/).filter(Boolean).slice(0,60)}
+  function brailleCards(){var keep={names:$('tagNames').value,kind:$('tagKind').value,extra:$('tagExtra').value,ring:null},set=brSet();if(!set.length)return null;
+    $('tagNames').value=set.join('\n');$('tagKind').value='tag';$('tagExtra').value='braille';var r;try{r=classPlates()}finally{$('tagNames').value=keep.names;$('tagKind').value=keep.kind;$('tagExtra').value=keep.extra;preview()}r.set=set;return r}
+  $('tagBrSet').addEventListener('change',function(){$('tagBrOwnBox').hidden=this.value!=='own'});
+  $('tagBrStl').onclick=function(){var r=brailleCards(),note=$('tagBrNote'),ex=new THREE.STLExporter();if(!r||!r.plates.length){note.textContent=$('tagBrSet').value==='names'?'Type the names in the class section first.':'Type some letters or words first.';return}
+    var msg='✓ '+r.count+' Braille card'+(r.count>1?'s':'')+' on '+r.plates.length+' print bed'+(r.plates.length>1?'s':'')+'.'+(r.tooBig.length?' Too long, left out: '+r.tooBig.join(', ')+'.':'')+' Print the dots with a 0.1–0.12 mm layer height so they come out round.';
+    if(r.plates.length===1){save(new Blob([ex.parse(r.plates[0].g,{binary:true})],{type:'application/octet-stream'}),'braille-cards.stl');note.textContent=msg;return}
+    note.textContent='Packing the files…';loadZip().then(function(){var z=new JSZip();r.plates.forEach(function(p,i){z.file('braille-cards-bed-'+(i+1)+'.stl',ex.parse(p.g,{binary:true}).buffer)});return z.generateAsync({type:'blob'})}).then(function(b){save(b,'braille-cards.zip');note.textContent=msg}).catch(function(e){note.textContent=e.message})};
+  window.KeyRing={build:build,layout:layout,classPlates:classPlates,brailleCells:brailleCells,loadQr:loadQr,brailleCards:brailleCards};
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(preview);preview();
 })();
 </script>
