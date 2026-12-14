@@ -76,6 +76,8 @@
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="docComments" checked> Word: remove all comments</label>
     <label style="display:flex;gap:6px;align-items:center">Pictures in a Word file <select id="docPics"><option value="ocr">Read them and black out what is found</option><option value="remove">Remove them all</option><option value="keep">Leave them as they are</option></select></label>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="docReview"> Let me review every hit before the file is made</label>
+    <label style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Case or client (optional) <input id="docCase" list="docCases" maxlength="40" placeholder="for example Berg v. Lund" style="flex:1;min-width:140px"><datalist id="docCases"></datalist></label>
+    <p class="muted" id="docCaseNote" style="margin:0;font-size:13px">With a case name, what you untick in the review is remembered for that case (on this device only) and kept visible in its next files too.</p>
     <label style="display:flex;gap:6px;align-items:center">Scanned PDF pages and pictures are read in <select id="docOcrLang"><option value="eng">English</option><option value="swe">Swedish</option><option value="deu">German</option><option value="fra">French</option><option value="spa">Spanish</option><option value="por">Portuguese</option><option value="swa">Swahili</option></select></label>
   </div>
   <div class="actions"><label class="primary" style="display:inline-block;cursor:pointer"><input type="file" id="docFile" hidden accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">📂 Choose a PDF or .docx</label></div>
@@ -390,16 +392,25 @@ syncStyle();run();
     note('✓ '+(found.length?found.length+' item'+(found.length>1?'s':'')+' replaced':'Nothing matched what to hide')+(extra.length?', '+extra.join(', '):'')+'. The author name was cleared too.'+(picMode==='keep'&&media.length?' The '+media.length+' picture'+(media.length>1?'s were':' was')+' not checked — look at them yourself.':media.length?' Pictures were read with text recognition, which can miss handwriting and faint text — look at them too.':'')+'');dl(blob,name.replace(/\.docx$/i,'')+'.redacted.docx');window.__redactWordStats={changes:nChanges,comments:nComments};return blob}
   async function runFile(buf,name){if(/\.pdf$/i.test(name))return redactPdf(buf,name);if(/\.docx$/i.test(name))return redactDocx(buf,name);note('Choose a .pdf or .docx file. For an old .doc file, save it as .docx in Word first.');return null}
   /* Review: a first pass only collects the hits; the file is made after the person has looked at them. */
+  /* Keep lists per case: values the user chose not to hide, reused for the next file of the same case. */
+  function keepAll(){try{return JSON.parse(localStorage.getItem('redactKeep'))||{}}catch(e){return{}}}
+  function caseName(){return($('docCase').value||'').trim()}
+  function keepList(){var c=caseName();return c?(keepAll()[c]||[]):[]}
+  function saveKeep(list){var c=caseName();if(!c)return;var A=keepAll();if(list.length)A[c]=list.slice(0,500);else delete A[c];try{localStorage.setItem('redactKeep',JSON.stringify(A))}catch(e){}drawCases()}
+  function drawCases(){var A=keepAll(),c=caseName(),n=keepList().length;$('docCases').innerHTML=Object.keys(A).map(function(k){return'<option value="'+esc(k)+'">'}).join('');
+    $('docCaseNote').innerHTML=c&&n?'🗂 “'+esc(c)+'”: '+n+' thing'+(n>1?'s are':' is')+' kept visible in every file of this case: '+keepList().slice(0,4).map(function(v){return'<code>'+esc(v.slice(0,30))+'</code>'}).join(', ')+(n>4?'…':'')+' <button type="button" class="secondary" id="docCaseForget" style="padding:1px 8px">Forget</button>':'With a case name, what you untick in the review is remembered for that case (on this device only) and kept visible in its next files too.';
+    var f=$('docCaseForget');if(f)f.onclick=function(){saveKeep([])}}
+  $('docCase').addEventListener('input',drawCases);drawCases();
   async function review(buf,name){DRY=true;SKIP=new Set();var hits=[];var orig=listFound;try{listFound=function(f){hits=f};await runFile(buf.slice(0),name)}finally{DRY=false;listFound=orig}
     if(!hits.length){note('Nothing to hide was found.');return}
     var by={};hits.forEach(function(h){var k=h.val;(by[k]=by[k]||{val:h.val,what:h.what,where:{},n:0}).n++;by[k].where[h.where]=1});var items=Object.keys(by).map(function(k){return by[k]});
-    $('docReviewList').innerHTML=items.map(function(it,i){return'<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid rgba(0,0,0,.06)"><input type="checkbox" checked data-i="'+i+'"><span><code>'+esc(it.val.length>70?it.val.slice(0,70)+'…':it.val)+'</code> <span class="muted">('+esc(it.what)+(it.n>1?', '+it.n+' times':'')+' — '+esc(Object.keys(it.where).slice(0,3).join(', '))+')</span></span></label>'}).join('');
+    $('docReviewList').innerHTML=items.map(function(it,i){return'<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid rgba(0,0,0,.06)"><input type="checkbox"'+(keepList().indexOf(it.val)>=0?'':' checked')+' data-i="'+i+'"><span><code>'+esc(it.val.length>70?it.val.slice(0,70)+'…':it.val)+'</code> <span class="muted">('+esc(it.what)+(it.n>1?', '+it.n+' times':'')+' — '+esc(Object.keys(it.where).slice(0,3).join(', '))+')</span></span></label>'}).join('');
     $('docReviewBox').hidden=false;note(items.length+' different thing'+(items.length>1?'s':'')+' found. Check the list, then make the file.');$('docReviewBox').scrollIntoView({block:'nearest'});
     $('docReviewNo').onclick=function(){$('docReviewBox').hidden=true;note('Cancelled — no file was made.')};
-    $('docReviewGo').onclick=async function(){SKIP=new Set();$('docReviewList').querySelectorAll('input').forEach(function(c){if(!c.checked)SKIP.add(items[+c.dataset.i].val)});$('docReviewBox').hidden=true;note('Making the file…');
+    $('docReviewGo').onclick=async function(){SKIP=new Set();var kl=keepList().slice();$('docReviewList').querySelectorAll('input').forEach(function(c){var v=items[+c.dataset.i].val,at=kl.indexOf(v);if(!c.checked){SKIP.add(v);if(at<0)kl.push(v)}else if(at>=0)kl.splice(at,1)});saveKeep(kl);$('docReviewBox').hidden=true;note('Making the file…');
       try{await runFile(buf.slice(0),name)}catch(err){note('Could not redact this file: '+(err.message||err))}finally{SKIP=new Set()}}}
   $('docFile').onchange=async function(e){var f=e.target.files[0];e.target.value='';if(!f)return;$('docFound').innerHTML='';$('docReviewBox').hidden=true;ocrCache=new Map();note('Reading '+f.name+'…');
-    try{var buf=await f.arrayBuffer(),nm=f.type==='application/pdf'&&!/\.pdf$/i.test(f.name)?f.name+'.pdf':f.name;if($('docReview').checked)await review(buf,nm);else await runFile(buf,nm)}
+    try{var buf=await f.arrayBuffer(),nm=f.type==='application/pdf'&&!/\.pdf$/i.test(f.name)?f.name+'.pdf':f.name;if($('docReview').checked)await review(buf,nm);else{SKIP=new Set(keepList());try{await runFile(buf,nm)}finally{SKIP=new Set()}}}
     catch(err){note('Could not redact this file: '+(err.message||err)+(/password|encrypt/i.test(String(err))?' — remove the password first.':''))}};
   window.RedactFiles={pdf:redactPdf,docx:redactDocx};
 })();

@@ -194,3 +194,10 @@ I18N.phrases({
   " Print at real size (to lay under a see-through pegboard)": {es: " Imprimir a tamaño real (para ponerlo bajo una placa transparente)", ar: " اطبع بالحجم الحقيقي (لوضعه تحت لوح شفاف)", zh: " 按实际尺寸打印（垫在透明拼板下）", sw: " Chapisha kwa ukubwa halisi (kuweka chini ya ubao unaoonyesha)", sv: " Skriv ut i verklig storlek (att lägga under en genomskinlig pärlplatta)", de: " In echter Größe drucken (unter eine durchsichtige Steckplatte legen)", pt: " Imprimir em tamanho real (para pôr sob uma placa transparente)", fr: " Imprimer à taille réelle (à glisser sous une plaque transparente)"},
   "That photo is very tall — use a smaller width.": {es: "Esa foto es muy alta — usa un ancho menor.", ar: "هذه الصورة طويلة جدًا — استخدم عرضًا أصغر.", zh: "这张照片太高了 — 请用更小的宽度。", sw: "Picha hiyo ni ndefu sana — tumia upana mdogo.", sv: "Fotot är väldigt högt — välj en mindre bredd.", de: "Das Foto ist sehr hoch — wählen Sie eine kleinere Breite.", pt: "Essa foto é muito alta — use uma largura menor.", fr: "Cette photo est très haute — choisissez une largeur plus petite."}
 });
+
+I18N.phrases({
+  "🧒 Step by step, one row at a time": {es: "🧒 Paso a paso, una fila cada vez", ar: "🧒 خطوة بخطوة، صفًا بعد صف", zh: "🧒 一步一步，一次一行", sw: "🧒 Hatua kwa hatua, mstari mmoja kwa wakati", sv: "🧒 Steg för steg, en rad i taget", de: "🧒 Schritt für Schritt, eine Reihe nach der anderen", pt: "🧒 Passo a passo, uma fileira de cada vez", fr: "🧒 Pas à pas, une rangée à la fois"},
+  "◀ Back": {es: "◀ Atrás", ar: "◀ رجوع", zh: "◀ 上一行", sw: "◀ Nyuma", sv: "◀ Tillbaka", de: "◀ Zurück", pt: "◀ Voltar", fr: "◀ Retour"},
+  "Next row ▶": {es: "Fila siguiente ▶", ar: "الصف التالي ▶", zh: "下一行 ▶", sw: "Mstari unaofuata ▶", sv: "Nästa rad ▶", de: "Nächste Reihe ▶", pt: "Próxima fileira ▶", fr: "Rangée suivante ▶"},
+  "✕ Close": {es: "✕ Cerrar", ar: "✕ إغلاق", zh: "✕ 关闭", sw: "✕ Funga", sv: "✕ Stäng", de: "✕ Schließen", pt: "✕ Fechar", fr: "✕ Fermer"}
+});
