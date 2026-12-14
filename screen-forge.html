@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="miga-link.js"></script>
 <script src="i18n.js"></script>
 <script src="i18n/screen-forge.js"></script>
 
@@ -185,6 +186,18 @@
         <input type="text" id="manualCodeInput" placeholder="e.g. 7K2P9Q" autocapitalize="characters" autocomplete="off">
         <button type="button" class="draft-btn" id="manualCodeSubmitBtn" data-i18n="continueLabel" style="margin-top:8px;">Continue</button>
       </div>
+      <button type="button" class="draft-btn secondary" id="startFilesBtn" style="margin-top:18px;">📲 Send files to my other device</button>
+      <p class="hint">Phone to computer (or the other way), with no screen sharing: scan the code with the other device and drop photos or files in. They go straight across, not through a server.</p>
+    </div>
+  </div>
+
+  <div class="view" id="view-files">
+    <div class="panel">
+      <h2>📲 Files between my devices</h2>
+      <div id="filesInvite"></div>
+      <p id="filesStatus" class="hint" aria-live="polite" style="font-weight:700"></p>
+      <div id="filesChatSlot"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="draft-btn secondary" id="filesAgainBtn" hidden>🔄 Connect again</button><button type="button" class="draft-btn secondary" id="filesEndBtn">✕ Finish</button></div>
     </div>
   </div>
 
@@ -293,7 +306,8 @@
   const views = {
     choose: document.getElementById('view-choose'),
     helper: document.getElementById('view-helper'),
-    client: document.getElementById('view-client')
+    client: document.getElementById('view-client'),
+    files: document.getElementById('view-files')
   };
   const errorBox = document.getElementById('errorBox');
 
@@ -1581,6 +1595,27 @@
   applyChatTranslations();
   I18N.onChange(applyChatTranslations);
 
+  /* ---- Files between my own devices: a direct link (miga-link.js), the same file sending as the chat, no screen. ---- */
+  let filesLink = null;
+  function filesConnect(code) {
+    showView('files'); clearError(); const st = document.getElementById('filesStatus'), again = document.getElementById('filesAgainBtn'); again.hidden = true;
+    if (filesLink) { try { filesLink.close(); } catch (e) {} }
+    const h = {
+      onStatus: (t, kind) => { st.textContent = t; st.style.color = kind === 'bad' ? '#D8604A' : kind === 'ok' ? '#4E9E73' : ''; if (inv) inv.status(t, kind); },
+      onOpen: () => { dataChannel = filesLink.dc; wireDataChannel(); const slot = document.getElementById('filesChatSlot'); if (chatSection.parentNode !== slot) slot.appendChild(chatSection);
+        document.getElementById('filesInvite').innerHTML = ''; inv = null; st.textContent = '✓ Connected — press 📎 to send photos or files, or 📁 for a folder.'; st.style.color = '#4E9E73'; if (window.ScreenFiles) ScreenFiles.resume(); },
+      onClose: () => { st.textContent = 'The connection was lost. Press “Connect again” on one device and open the new link on the other — a half-sent file continues.'; st.style.color = '#D8604A'; again.hidden = false; }
+    };
+    let inv = null;
+    if (code) filesLink = MigaLink.join(code, h);
+    else { filesLink = MigaLink.host(h); const url = location.origin + location.pathname + '?files=' + filesLink.code; inv = MigaLink.invite(document.getElementById('filesInvite'), url, filesLink.code, 'Open this on your other device — scan the code with its camera, or send yourself the link:'); }
+    window.__filesLink = filesLink;
+  }
+  document.getElementById('startFilesBtn').addEventListener('click', () => filesConnect());
+  // either device can make the new link; the other one opens it
+  document.getElementById('filesAgainBtn').addEventListener('click', () => { history.replaceState(null, '', location.pathname); filesConnect(); });
+  document.getElementById('filesEndBtn').addEventListener('click', () => { if (filesLink) filesLink.close(); filesLink = null; dataChannel = null; history.replaceState(null, '', location.pathname); showView('choose'); });
+
   (function init() {
     if (!('RTCPeerConnection' in window) || !navigator.mediaDevices) {
       showError(I18N.t('errorNoWebRTC'));
@@ -1589,6 +1624,7 @@
     const params = new URLSearchParams(location.search);
     const code = (params.get('code') || '').trim().toUpperCase();
     if (code) prepareClientConnection(code);
+    else if (params.get('files')) filesConnect(params.get('files'));
   })();
 })();
 </script>

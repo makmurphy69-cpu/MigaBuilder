@@ -185,7 +185,10 @@ dialog{overflow:auto}
         <div class="pl-grid"><div class="field"><label for="shSlipMonth">Month</label><select id="shSlipMonth"></select></div>
           <div class="field"><label for="shSlipHours">Hours on the payslip</label><input id="shSlipHours" type="number" min="0" step="0.25"></div>
           <div class="field"><label for="shSlipGross">Gross pay on the payslip</label><input id="shSlipGross" type="number" min="0" step="0.01"></div></div>
-        <p id="shSlipNote" aria-live="polite" style="font-weight:600"></p></details></details>
+        <p id="shSlipNote" aria-live="polite" style="font-weight:600"></p>
+        <div class="pl-actions"><button class="secondary" type="button" id="shSlipSave">💾 Keep this month</button><button class="secondary" type="button" id="shSlipCsv">⬇ Year (CSV)</button></div>
+        <p class="muted" style="margin:4px 0">Kept months stay on this device. The year view shows what was paid against what was planned — handy for a holiday-pay or tax claim.</p>
+        <div style="overflow:auto"><table id="shSlipYear" class="pl-table"></table></div></details></details>
   </div>
   <div class="pl" id="pl-chores" hidden>
     <p class="muted">Everyone takes a turn: each week the jobs move one person along.</p>
@@ -224,6 +227,7 @@ Hoovering</textarea></div>
     <div id="fdAnswer" hidden>
       <h3 id="fdQ" style="margin-top:0"></h3><p id="fdByNote" class="muted" style="font-weight:700" hidden></p>
       <div class="field"><label for="fdName">Your name</label><input id="fdName" maxlength="40"></div>
+      <div class="field" id="fdEmailBox" hidden><label for="fdEmail">Your email, for a reminder the day before (optional)</label><input id="fdEmail" type="email" maxlength="80" placeholder="name@example.com"></div>
       <p class="muted" id="fdTick">Tick every day that suits you.</p>
       <div id="fdBoxes" class="fd-boxes"></div>
       <div class="actions"><button class="primary" type="button" id="fdSend">Make my answer link</button></div>
@@ -794,6 +798,20 @@ window.CalendarForge={get state(){return S},save,render,uid,parseQuick,occurrenc
     else if(sg)out.push('Type your pay per hour above to compare the gross pay.');
     o.textContent=out.join(' ')}
   ['shSlipMonth','shSlipHours','shSlipGross'].forEach(function(i){$(i).addEventListener('input',slip);$(i).addEventListener('change',slip)});
+  /* Kept payslip checks: one row per month, so a whole year can be added up. */
+  function slips(){try{return JSON.parse(localStorage.getItem('calPayslips')||'{}')}catch(e){return{}}}
+  function yearRows(){var k=slips(),ms=Object.keys(k).sort(),t={ph:0,sh:0,pp:0,sg:0};ms.forEach(function(m){var x=k[m];t.ph+=x.ph||0;t.sh+=x.sh||0;t.pp+=x.pp||0;t.sg+=x.sg||0});return{k:k,ms:ms,t:t}}
+  function drawYear(){var y=yearRows(),money=function(v){return(+v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})},r=function(x){return Math.round((+x||0)*100)/100},mf=new Intl.DateTimeFormat(undefined,{month:'short',year:'numeric'});
+    if(!y.ms.length){$('shSlipYear').innerHTML='';return}
+    var row=function(lab,x,b){var dh=r(x.ph-x.sh),dp=r(x.pp-x.sg);return'<tr'+(b?' style="font-weight:700"':'')+'><td>'+lab+'</td><td>'+r(x.ph)+'</td><td>'+r(x.sh)+'</td><td>'+money(x.pp)+'</td><td>'+money(x.sg)+'</td><td style="color:'+(dp>0.5||dh>0.01?'#b3261e':'inherit')+'">'+(dp>0.5?money(dp)+' less':dp<-0.5?money(-dp)+' more':'✓')+'</td>'+(b?'<td></td>':'<td><button type="button" class="secondary" data-slipdel="'+lab.m+'" aria-label="Remove">✕</button></td>')+'</tr>'};
+    $('shSlipYear').innerHTML='<tr><th>Month</th><th>Hours planned</th><th>Hours paid</th><th>Pay planned</th><th>Pay on payslip</th><th>Difference</th><th></th></tr>'+y.ms.map(function(m){var l=new String(mf.format(P(m+'-01')));l.m=m;return row(l,y.k[m])}).join('')+row('Total ('+y.ms.length+' month'+(y.ms.length>1?'s':'')+')',y.t,1);
+    $('shSlipYear').querySelectorAll('[data-slipdel]').forEach(function(b){b.onclick=function(){var k=slips();delete k[b.dataset.slipdel];localStorage.setItem('calPayslips',JSON.stringify(k));drawYear()}})}
+  $('shSlipSave').onclick=function(){var h=hours(),m=$('shSlipMonth').value,sh=+$('shSlipHours').value,sg=+$('shSlipGross').value;if(!m||(!sh&&!sg)){$('shSlipNote').textContent='Type the hours or the gross pay from the payslip first.';return}
+    var k=slips();k[m]={ph:h.months[m]||0,pp:h.monthPay[m]||0,sh:sh,sg:sg};try{localStorage.setItem('calPayslips',JSON.stringify(k))}catch(e){}drawYear();this.textContent='✓ Kept';var b=this;setTimeout(function(){b.textContent='💾 Keep this month'},1500)};
+  $('shSlipCsv').onclick=function(){var y=yearRows();if(!y.ms.length){$('shSlipNote').textContent='Keep at least one month first.';return}var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'},f=function(x){return(Math.round((+x||0)*100)/100).toFixed(2)};
+    var csv=['month,hours planned,hours paid,pay planned,pay on payslip,difference (planned - paid)'].concat(y.ms.map(function(m){var x=y.k[m];return[m,f(x.ph),f(x.sh),f(x.pp),f(x.sg),f(x.pp-x.sg)].join(',')}),[[q('total'),f(y.t.ph),f(y.t.sh),f(y.t.pp),f(y.t.sg),f(y.t.pp-y.t.sg)].join(',')]).join('\n');
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='payslips-'+y.ms[0].slice(0,4)+'.csv';document.body.appendChild(a);a.click();a.remove()};
+  drawYear();
   try{var sp=JSON.parse(localStorage.getItem('calShiftPay')||'{}');['shWage','shNightX','shWkndX','shTax','shPension'].forEach(function(i){if(sp[i]!=null)$(i).value=sp[i]})}catch(e){}
   ['shWage','shNightX','shWkndX','shTax','shPension'].forEach(function(i){$(i).addEventListener('input',function(){var o={};['shWage','shNightX','shWkndX','shTax','shPension'].forEach(function(k){o[k]=$(k).value});try{localStorage.setItem('calShiftPay',JSON.stringify(o))}catch(e){}drawHours()})});
   ['shPreset','shPat','shStart','shWeeks','shD','shE','shN'].forEach(function(i){$(i).addEventListener('input',drawHours);$(i).addEventListener('change',drawHours)});drawHours();
@@ -818,7 +836,7 @@ window.CalendarForge={get state(){return S},save,render,uid,parseQuick,occurrenc
   function cands(){var a=P($('fdFrom').value),z=P($('fdTo').value),k=$('fdDays').value,ts=times(),out=[];if(!a||!z)return out;for(var d=new Date(a);d<=z&&out.length<62;d=addD(d,1)){var w=d.getDay();if(k==='wk'&&(w===0||w===6))continue;if(k==='we'&&w>0&&w<6)continue;if(ts.length)ts.forEach(function(t){out.push(iso(d)+' '+t)});else out.push(iso(d))}return out.slice(0,90)}
   function slot(d){return fmt.format(P(d.slice(0,10)))+(d.length>10?' '+d.slice(11):'')}
   function storedAns(){try{return JSON.parse(localStorage.getItem('calFindAnswers'))||[]}catch(e){return[]}}
-  $('fdLink').onclick=function(){var c=cands();if(!c.length){$('fdResult').textContent='Pick a date range first.';return}var poll={t:$('fdTitle').value.trim()||'Meeting',d:c};if($('fdBy').value)poll.by=$('fdBy').value;var cap=Math.floor(+$('fdCap').value||0);if(cap>0)poll.cap=Math.min(50,cap);var old;try{old=localStorage.getItem('calFindPoll')}catch(e){}if(old!==JSON.stringify(poll)){localStorage.removeItem('calFindAnswers');$('fdReplies').value=''}localStorage.setItem('calFindPoll',JSON.stringify(poll));
+  $('fdLink').onclick=function(){var c=cands();if(!c.length){$('fdResult').textContent='Pick a date range first.';return}try{localStorage.removeItem('calFindFix')}catch(e){}var poll={t:$('fdTitle').value.trim()||'Meeting',d:c};if($('fdBy').value)poll.by=$('fdBy').value;var cap=Math.floor(+$('fdCap').value||0);if(cap>0)poll.cap=Math.min(50,cap);var old;try{old=localStorage.getItem('calFindPoll')}catch(e){}if(old!==JSON.stringify(poll)){localStorage.removeItem('calFindAnswers');$('fdReplies').value=''}localStorage.setItem('calFindPoll',JSON.stringify(poll));
     var u=location.origin+location.pathname+'?find='+b64(poll);
     if(poll.by&&!C.state.events.some(function(e){return e.pollBy===u})){C.state.events.push({id:C.uid(),u:Date.now(),cal:C.state.cals[0].id,title:'Answers due: '+poll.t,date:poll.by,allDay:true,time:'',endTime:'',rep:{f:'none'},remind:0,pollBy:u});C.save();C.render()}
     $('fdUrl').hidden=false;$('fdUrl').value=u;$('fdUrl').select();if(navigator.clipboard)navigator.clipboard.writeText(u).catch(function(){});tally()};
@@ -836,11 +854,31 @@ window.CalendarForge={get state(){return S},save,render,uid,parseQuick,occurrenc
       box.querySelector('textarea').value=link;var bs=box.querySelectorAll('button');bs[0].onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(link).catch(function(){});bs[0].textContent='✓ Copied'};if(bs[1])bs[1].onclick=function(){navigator.share({title:poll.t,url:link}).catch(function(){})};
       var old=$('fdInvite');if(old)old.remove();this.insertAdjacentElement('afterend',box)}}
   /* Sign-up mode: each time takes at most poll.cap people. People with the fewest choices are placed first; a "yes" beats a "maybe". */
-  function assign(poll,ans){var left={},plan={};poll.d.forEach(function(d){left[d]=poll.cap;plan[d]=[]});var order=ans.slice().sort(function(a,b){return(a.y.length+a.m.length)-(b.y.length+b.m.length)||(a.n<b.n?-1:1)}),none=[];
+  function fixes(){try{return JSON.parse(localStorage.getItem('calFindFix'))||{}}catch(e){return{}}}
+  function assign(poll,ans,fix){fix=fix||{};var left={},plan={};poll.d.forEach(function(d){left[d]=poll.cap;plan[d]=[]});
+    /* times the organiser moved by hand are placed first */
+    ans=ans.filter(function(a){var f=fix[a.n.toLowerCase()];if(f&&left[f]>0&&a.y.concat(a.m).indexOf(f)>=0){plan[f].push(a.n);left[f]--;return false}return true});
+    var order=ans.slice().sort(function(a,b){return(a.y.length+a.m.length)-(b.y.length+b.m.length)||(a.n<b.n?-1:1)}),none=[];
     order.forEach(function(a){var pick=a.y.concat(a.m).filter(function(d){return left[d]>0}).sort(function(x,y){var ix=a.y.indexOf(x)<0,iy=a.y.indexOf(y)<0;return ix-iy||left[x]-left[y]||(x<y?-1:1)})[0];if(pick){plan[pick].push(a.n);left[pick]--}else none.push(a.n)});return{plan:plan,none:none}}
-  function shareOut(poll,ans){var r=assign(poll,ans),used=poll.d.filter(function(d){return r.plan[d].length}),today=iso(new Date());
-    $('fdResult').innerHTML='<p><b>'+ans.length+' answer'+(ans.length>1?'s':'')+'.</b> '+(poll.by&&poll.by<today?'<span style="color:#b3261e">The answer deadline has passed.</span> ':'')+'Up to '+poll.cap+' per time: '+(ans.length-r.none.length)+' of '+ans.length+' have a time'+(r.none.length?' · <span style="color:#b3261e">no free time for '+esc(r.none.join(', '))+'</span>':' ✅')+'</p>'+
-      '<button class="secondary" type="button" id="fdAddAll">Add the '+used.length+' booked time'+(used.length===1?'':'s')+' to my calendar</button><table class="pl-table">'+used.map(function(d){return'<tr><td>'+slot(d)+'</td><td>'+esc(r.plan[d].join(', '))+'</td></tr>'}).join('')+'</table>';
+  /* Move someone to another time they ticked; if it is full, swap with a person there who can take their time. */
+  function moveTo(poll,ans,name,to){var r=assign(poll,ans,fixes()),from=null,fx=fixes(),by={};ans.forEach(function(a){by[a.n]=a});
+    poll.d.forEach(function(d){if(r.plan[d].indexOf(name)>=0)from=d});if(!from||from===to)return'';
+    poll.d.forEach(function(d){r.plan[d].forEach(function(n){fx[n.toLowerCase()]=d})});
+    if(r.plan[to].length<poll.cap){fx[name.toLowerCase()]=to;localStorage.setItem('calFindFix',JSON.stringify(fx));return'✓ '+name+' moved to '+slot(to)+'.'}
+    var other=r.plan[to].filter(function(n){var a=by[n];return a&&a.y.concat(a.m).indexOf(from)>=0})[0];
+    if(!other)return'⚠️ '+slot(to)+' is full and nobody there can take '+slot(from)+'.';
+    fx[name.toLowerCase()]=to;fx[other.toLowerCase()]=from;localStorage.setItem('calFindFix',JSON.stringify(fx));return'✓ '+name+' and '+other+' swapped times.'}
+  function shareOut(poll,ans,msg){var r=assign(poll,ans,fixes()),by={};ans.forEach(function(a){by[a.n]=a});var used=poll.d.filter(function(d){return r.plan[d].length}),today=iso(new Date());
+    $('fdResult').innerHTML='<p><b>'+ans.length+' answer'+(ans.length>1?'s':'')+'.</b> '+(poll.by&&poll.by<today?'<span style="color:#b3261e">The answer deadline has passed.</span> ':'')+'Up to '+poll.cap+' per time: '+(ans.length-r.none.length)+' of '+ans.length+' have a time'+(r.none.length?' · <span style="color:#b3261e">no free time for '+esc(r.none.join(', '))+'</span>':' ✅')+'</p>'+(msg?'<p style="font-weight:700">'+esc(msg)+'</p>':'')+
+      '<div class="actions"><button class="secondary" type="button" id="fdAddAll">Add the '+used.length+' booked time'+(used.length===1?'':'s')+' to my calendar</button><button class="secondary" type="button" id="fdMails">✉ Reminder emails</button>'+(Object.keys(fixes()).length?'<button class="secondary" type="button" id="fdUnfix">Undo my moves</button>':'')+'</div><div id="fdMailList"></div>'+
+      '<p class="muted" style="margin:4px 0">Someone needs another time? Pick it next to their name — if that time is full, they swap with someone there who can take theirs.</p><table class="pl-table">'+used.map(function(d){return'<tr><td>'+slot(d)+'</td><td>'+r.plan[d].map(function(n){var a=by[n],opts=a?a.y.concat(a.m).filter(function(x,i,l){return l.indexOf(x)===i}).sort():[];return'<span class="fd-person">'+esc(n)+(opts.length>1?' <select class="fd-move" data-n="'+esc(n)+'" aria-label="Move '+esc(n)+'">'+opts.map(function(o){return'<option value="'+o+'"'+(o===d?' selected':'')+'>'+slot(o)+'</option>'}).join('')+'</select>':'')+'</span>'}).join(' ')+'</td></tr>'}).join('')+'</table>';
+    $('fdResult').querySelectorAll('.fd-move').forEach(function(sel){sel.onchange=function(){shareOut(poll,ans,moveTo(poll,ans,sel.dataset.n,sel.value))}});
+    if($('fdUnfix'))$('fdUnfix').onclick=function(){localStorage.removeItem('calFindFix');shareOut(poll,ans,'Back to the automatic plan.')};
+    $('fdMails').onclick=async function(){var rows=[];for(var i=0;i<used.length;i++){var d=used[i],tm=d.slice(11),ev={t:poll.t,d:d.slice(0,10),m:1440};if(tm)ev.s=tm;else ev.a=1;
+        var link=location.origin+location.pathname+'#cal='+await C.packB64({v:1,name:poll.t,color:'#1f9fb0',ev:[ev]});
+        r.plan[d].forEach(function(n){var a=by[n]||{},body='Hello '+n+',\n\nYour time for “'+poll.t+'” is '+slot(d)+'.\n\nThis link puts it in your calendar with a reminder the day before (on a phone, choose “Download for my phone”):\n'+link+'\n\nIf the time no longer suits you, just reply and say which other time works.\n';
+          rows.push('<a class="secondary" style="display:inline-block;margin:3px;padding:6px 10px;border-radius:8px;border:1px solid rgba(22,32,43,.25);text-decoration:none;color:inherit" href="mailto:'+encodeURIComponent(a.e||'').replace('%40','@')+'?subject='+encodeURIComponent(poll.t+': '+slot(d))+'&body='+encodeURIComponent(body)+'">✉ '+esc(n)+' — '+esc(slot(d))+(a.e?'':' <span class="muted">(no email given)</span>')+'</a>')})}
+      $('fdMailList').innerHTML='<p class="muted" style="margin:6px 0">Each opens your email app with their time and a calendar link that reminds them the day before.</p>'+rows.join('')};
     $('fdAddAll').onclick=function(){used.forEach(function(d){var tm=d.slice(11);C.state.events.push({id:C.uid(),u:Date.now(),cal:C.state.cals[0].id,title:poll.t+': '+r.plan[d].join(', '),date:d.slice(0,10),allDay:!tm,time:tm,endTime:'',rep:{f:'none'}})});C.save();C.render();if(used[0]&&C.go)C.go(used[0].slice(0,10));this.textContent='✓ Added '+used.length}}
   $('fdReplies').addEventListener('input',tally);tally();
   var qa=new URLSearchParams(location.search).get('findans');
@@ -850,15 +888,15 @@ window.CalendarForge={get state(){return S},save,render,uid,parseQuick,occurrenc
     setTimeout(function(){$('planPanel').scrollIntoView({block:'start'})},300)}}catch(e){}}
   var q=new URLSearchParams(location.search).get('find');
   if(q){try{var poll=unb64(q);var hasT=poll.d.some(function(d){return d.length>10});document.querySelector('.pl-tab[data-pl=find]').click();$('fdMake').hidden=true;$('fdAnswer').hidden=false;$('fdQ').textContent='🗳 '+poll.t+' — which '+(hasT?'times':'days')+' suit you?';if(hasT)$('fdTick').textContent='Tick every time that suits you.';if(poll.by){var late=poll.by<iso(new Date());$('fdByNote').hidden=false;$('fdByNote').textContent=late?'The answer deadline ('+fmt.format(P(poll.by))+') has passed, but you can still answer.':'Please answer by '+fmt.format(P(poll.by))+'.'}
-    if(poll.cap){$('fdByNote').hidden=false;$('fdByNote').textContent=($('fdByNote').textContent?$('fdByNote').textContent+' ':'')+'Each time is for '+(poll.cap===1?'one person':'up to '+poll.cap+' people')+': tick every time you could do, and you will be given one of them.'}
+    if(poll.cap){$('fdEmailBox').hidden=false;$('fdByNote').hidden=false;$('fdByNote').textContent=($('fdByNote').textContent?$('fdByNote').textContent+' ':'')+'Each time is for '+(poll.cap===1?'one person':'up to '+poll.cap+' people')+': tick every time you could do, and you will be given one of them.'}
     $('fdBoxes').innerHTML=poll.d.map(function(d){return'<label><input type="checkbox" value="'+d+'"> '+slot(d)+' <button type="button" class="fd-may" data-d="'+d+'" aria-pressed="false" title="Maybe">maybe</button></label>'}).join('');
     $('fdBoxes').querySelectorAll('.fd-may').forEach(function(b){b.onclick=function(e){e.preventDefault();var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));if(on)b.parentNode.querySelector('input').checked=false}});
     $('fdBoxes').querySelectorAll('input').forEach(function(c){c.addEventListener('change',function(){if(c.checked)c.parentNode.querySelector('.fd-may').setAttribute('aria-pressed','false')})});
     $('fdSend').onclick=function(){var n=$('fdName').value.trim();if(!n){$('fdName').focus();return}var y=Array.from($('fdBoxes').querySelectorAll('input:checked')).map(function(c){return c.value});
-      var m=Array.from($('fdBoxes').querySelectorAll('.fd-may[aria-pressed=true]')).map(function(b){return b.dataset.d}),o={n:n,y:y};if(m.length)o.m=m;var code=b64(o),link=location.origin+location.pathname+'?findans='+code;$('fdMine').hidden=false;$('fdMine').value=link;$('fdMine').select();if(navigator.clipboard)navigator.clipboard.writeText(link).catch(function(){});
+      var m=Array.from($('fdBoxes').querySelectorAll('.fd-may[aria-pressed=true]')).map(function(b){return b.dataset.d}),o={n:n,y:y};if(m.length)o.m=m;var em=$('fdEmail').value.trim();if(poll.cap&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))o.e=em;var code=b64(o),link=location.origin+location.pathname+'?findans='+code;$('fdMine').hidden=false;$('fdMine').value=link;$('fdMine').select();if(navigator.clipboard)navigator.clipboard.writeText(link).catch(function(){});
       $('fdMineNote').textContent='Copied. Send this link back to the person who asked (by message or email) — when they open it, your answer is added for them. You ticked '+y.length+' '+(hasT?'time':'day')+(y.length===1?'':'s')+(m.length?' and '+m.length+' maybe':'')+'.';if(navigator.share)navigator.share({title:poll.t,text:'My answer for “'+poll.t+'”',url:link}).catch(function(){})};
     setTimeout(function(){$('planPanel').scrollIntoView({block:'start'})},300)}catch(e){}}
-  window.CalPlan={shifts:shifts,rota:rota,b64:b64,unb64:unb64,tally:tally,hours:hours,cands:cands,assign:assign};
+  window.CalPlan={shifts:shifts,rota:rota,b64:b64,unb64:unb64,tally:tally,hours:hours,cands:cands,assign:assign,moveTo:moveTo,fixes:fixes};
 })();
 </script>
 </body>

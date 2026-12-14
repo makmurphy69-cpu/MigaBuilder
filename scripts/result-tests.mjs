@@ -2784,6 +2784,101 @@ test('regex-forge: Fix it for me suggests a change that makes every test line ri
   expect(/All 4 right/.test(await page.textContent('#suiteSum')), await page.textContent('#suiteSum'));
 });
 
+// ---------- Round 6 ----------
+test('calendar-forge: kept payslip checks add up to a year view and download as CSV', 'calendar-forge.html', async (page) => {
+  await page.evaluate(() => { document.getElementById('shHoursBox').open = true; document.getElementById('shSlipBox').open = true; });
+  await page.selectOption('#shPreset', { index: 2 }); await page.dispatchEvent('#shPreset', 'change'); await page.fill('#shStart', '2027-01-04'); await page.fill('#shWeeks', '8'); await page.fill('#shWage', '20');
+  await page.selectOption('#shSlipMonth', '2027-01'); await page.fill('#shSlipHours', '120'); await page.fill('#shSlipGross', '2400'); await page.click('#shSlipSave');
+  await page.selectOption('#shSlipMonth', '2027-02'); await page.fill('#shSlipHours', '96'); await page.fill('#shSlipGross', '1920'); await page.click('#shSlipSave');
+  expect(/Total \(2 months\)/.test(await page.textContent('#shSlipYear')), await page.textContent('#shSlipYear'));
+  const csv = (await downloadOf(page, () => page.click('#shSlipCsv'))).buf.toString();
+  expect(/^"total",224\.00,216\.00,4480\.00,4320\.00,160\.00$/m.test(csv), csv);
+});
+
+test('calendar-forge: people per time can be swapped and each person gets a reminder email with a calendar link', 'calendar-forge.html', async (page, ctx) => {
+  await page.click('.pl-tab[data-pl=find]'); await page.fill('#fdFrom', '2027-01-11'); await page.fill('#fdTo', '2027-01-11'); await page.fill('#fdTimes', '16:00, 16:15, 16:30'); await page.fill('#fdCap', '1'); await page.click('#fdLink');
+  const link = await page.inputValue('#fdUrl');
+  const ans = async (n, yes, em) => { const q = await ctx.newPage(); await q.goto(link); await q.fill('#fdName', n); if (em) await q.fill('#fdEmail', em); for (const i of yes) await q.locator('#fdBoxes input').nth(i).check(); await q.click('#fdSend'); const v = await q.inputValue('#fdMine'); await q.close(); return v; };
+  for (const l of [await ans('Ali', [0, 1, 2], 'ali@example.com'), await ans('Bea', [0, 1]), await ans('Cy', [1, 2])]) await page.goto(l);
+  const before = await page.evaluate(() => { const o = {}; document.querySelectorAll('.fd-move').forEach(s => { o[s.dataset.n] = s.value; }); return o; });
+  await page.selectOption('.fd-move[data-n="Cy"]', before.Ali);
+  const after = await page.evaluate(() => { const o = {}; document.querySelectorAll('.fd-move').forEach(s => { o[s.dataset.n] = s.value; }); return o; });
+  expect(after.Cy === before.Ali && after.Ali === before.Cy, JSON.stringify([before, after]));
+  await page.click('#fdMails'); await page.waitForSelector('#fdMailList a');
+  const hrefs = await page.$$eval('#fdMailList a', a => a.map(x => decodeURIComponent(x.href)));
+  expect(hrefs.some(h => h.startsWith('mailto:ali@example.com') && /#cal=/.test(h)), hrefs[0]);
+});
+
+test('everyday-forge: school holidays from a calendar file line up with long weekends', 'everyday-forge.html', async (page) => {
+  await page.click('.tab[data-mode="dates"]'); await page.selectOption('#dtCountry', 'SE'); await page.selectOption('#brYear', '2027'); await page.selectOption('#brMax', '5');
+  await page.evaluate(() => { document.getElementById('brSchoolBox').open = true; });
+  await page.setInputFiles('#brSchoolIcs', { name: 'school.ics', mimeType: 'text/calendar', buffer: Buffer.from('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20270222\r\nDTEND;VALUE=DATE:20270227\r\nSUMMARY:Sportlov\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20270310\r\nDTEND;VALUE=DATE:20270311\r\nSUMMARY:Parents evening\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n') });
+  await page.waitForFunction(() => /added|No holidays/.test(document.getElementById('brSchoolNote').textContent));
+  expect(/1 school holiday added/.test(await page.textContent('#brSchoolNote')), await page.textContent('#brSchoolNote'));
+  await page.check('#brSchoolOnly');
+  expect(/9 days off in a row[\s\S]*Sportlov/.test(await page.textContent('#brOut')), await page.textContent('#brOut'));
+});
+
+test('qr-forge: only the labels whose price changed since the last sheet are printed', 'qr-forge.html', async (page) => {
+  await page.fill('#bulkList', 'Coffee | 4.99 | https://e.com/c\nTea | 2.50 | https://e.com/t\nMilk | 1.20 | https://e.com/m');
+  await downloadOf(page, () => page.click('#bulkPdf'));
+  await page.fill('#bulkList', 'Coffee | 5.49 | https://e.com/c\nTea | 2.50 | https://e.com/t\nMilk | 1.20 | https://e.com/m');
+  await page.check('#bulkChanged');
+  const d = await downloadOf(page, () => page.click('#bulkPdf'));
+  expect(d.name === 'qr-codes-changed-prices.pdf' && /✓ 1 code/.test(await page.textContent('#bulkNote')), d.name + ' ' + await page.textContent('#bulkNote'));
+});
+
+test('model-forge: Braille flash cards for the alphabet download as one STL', 'model-forge.html', async (page) => {
+  await page.evaluate(() => { document.getElementById('tagBrBox').open = true; }); await page.fill('#tagH', '8');
+  const d = await downloadOf(page, () => page.click('#tagBrStl'));
+  expect(d.name === 'braille-cards.stl' && d.buf.readUInt32LE(80) > 5000 && /26 Braille cards/.test(await page.textContent('#tagBrNote')), d.name + ' ' + await page.textContent('#tagBrNote'));
+});
+
+test('meet-forge: a pupil who missed the last two lessons is flagged before falling under 75 %', 'meet-forge.html', async (page) => {
+  page.on('dialog', d => d.accept('Class 4B'));
+  const lesson = who => page.evaluate(who => { const ls = {}; window.dispatchEvent(new CustomEvent('meetforge:api', { detail: { addListener: (k, f) => { ls[k] = f; } } })); ls.videoConferenceJoined({ id: 'me', displayName: 'T' }); who.forEach((n, i) => ls.participantJoined({ id: 'p' + i, displayName: n })); }, who);
+  await page.evaluate(() => { document.getElementById('attPanel').hidden = false; document.getElementById('meeting').classList.add('show'); document.getElementById('attClassBox').open = true; });
+  await page.click('#attListNew'); await page.fill('#attClass', 'Ali Hassan\nBea Lund, bea.parent@example.com');
+  for (const w of [...Array(8).fill(['Ali', 'Bea Lund']), ['Ali'], ['Ali']]) { await lesson(w); await page.click('#regAdd'); }
+  const t = await page.textContent('#regMail');
+  expect(/Missed the last lessons in a row/.test(t) && /Bea Lund \(2 in a row\)/.test(t), t);
+});
+
+test('paint-forge: rows ticked off in step mode count down the beads left per colour', 'paint-forge.html', async (page) => {
+  await page.check('#pixMode'); await page.evaluate(() => { document.getElementById('beadPhotoBox').open = true; }); await page.fill('#beadWidth', '20'); await page.selectOption('#beadLimit', '6');
+  await page.setInputFiles('#beadPhoto', path.join(FIX, 'passport-portrait.png')); await page.waitForTimeout(1500);
+  await page.click('#beadSteps'); const n0 = +(/Beads left: (\d+)/.exec(await page.textContent('#bsLeft b')) || [])[1];
+  await page.click('#bsNext'); await page.click('#bsTick');
+  const n1 = +(/Beads left: (\d+)/.exec(await page.textContent('#bsLeft b')) || [])[1];
+  expect(n0 === 480 && n1 === 440 && /2 done/.test(await page.textContent('#bsTitle')), n0 + ' → ' + n1 + ' ' + await page.textContent('#bsTitle'));
+});
+
+test('image-studio: a badge marked once is found and hidden in other photos of a batch', 'image-studio.html', async (page) => {
+  await page.click('.tab[data-mode=privacy]'); await page.setInputFiles('#images', path.join(FIX, 'badge-photo-1.jpg')); await page.waitForTimeout(700);
+  await page.evaluate(() => ImageLogos.mark(396, 196, 68, 80));
+  await page.setInputFiles('#images', [path.join(FIX, 'badge-photo-1.jpg'), path.join(FIX, 'badge-photo-2.jpg'), path.join(FIX, 'gps-photo.jpg')]);
+  expect(await page.isChecked('#batchLogos'), 'the logo box should be ticked');
+  await downloadOf(page, () => page.click('#cleanZip'));
+  expect(/2 marked logos hidden/.test(await page.textContent('#batchNote')), await page.textContent('#batchNote'));
+});
+
+test('redact-forge: a keep list shared as a file is added on another device', 'redact-forge.html', async (page, ctx, base) => {
+  await page.evaluate(() => localStorage.setItem('redactKeep', JSON.stringify({ 'Berg v. Lund': ['+46 70 123 45 67'] }))); await page.reload();
+  await page.fill('#docCase', 'Berg v. Lund');
+  const d = await downloadOf(page, () => page.click('#docCaseExport'));
+  await page.evaluate(() => localStorage.removeItem('redactKeep')); await page.reload();
+  await page.setInputFiles('#docCaseImport', { name: d.name, mimeType: 'application/json', buffer: d.buf });
+  await page.waitForFunction(() => document.getElementById('docCaseIo').textContent.length > 0);
+  expect(/1 case added/.test(await page.textContent('#docCaseIo')) && await page.inputValue('#docCase') === 'Berg v. Lund' && /\+46 70/.test(await page.textContent('#docCaseNote')), await page.textContent('#docCaseNote'));
+});
+
+test('regex-forge: a suggested fix shows before and after and says which lines it puts right', 'regex-forge.html', async (page) => {
+  await page.fill('#pattern', '\\d{3}-\\d{4}'); await page.fill('#suiteYes', '555-1234\n555 1234'); await page.fill('#suiteNo', '5551234x\nabc'); await page.waitForTimeout(200);
+  await page.click('#suiteFix'); await page.waitForSelector('.fix-why');
+  const t = await page.textContent('#suiteFixOut');
+  expect(/before/.test(t) && /after/.test(t) && /“555 1234” now matches/.test(t) && await page.locator('#suiteFixOut ins').count() > 0, t);
+});
+
 // ---------- runner ----------
 const words = process.argv.slice(2).map(w => w.toLowerCase());
 const chosen = TESTS.filter(t => !words.length || words.every(w => t.name.toLowerCase().includes(w)));
