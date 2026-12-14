@@ -5281,3 +5281,7 @@ I18N.phrases({
   "fr": "Terminé — résolu !"
  }
 });
+
+I18N.phrases({
+  "✨ Pretty patterns (3×3)": {es: "✨ Patrones bonitos (3×3)", ar: "✨ أنماط جميلة (3×3)", zh: "✨ 漂亮图案（3×3）", sw: "✨ Mifumo mizuri (3×3)", sv: "✨ Snygga mönster (3×3)", de: "✨ Schöne Muster (3×3)", pt: "✨ Padrões bonitos (3×3)", fr: "✨ Jolis motifs (3×3)"}
+});

@@ -202,3 +202,9 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+I18N.phrases({
+  "📱 Make a ringtone": { es: "📱 Crear un tono de llamada", ar: "📱 اصنع نغمة رنين", zh: "📱 制作铃声", sw: "📱 Tengeneza mlio wa simu", sv: "📱 Gör en ringsignal", de: "📱 Klingelton machen", pt: "📱 Fazer um toque", fr: "📱 Créer une sonnerie" },
+  "30 s from the selection (or start), faded, loud": { es: "30 s de la selección (o del inicio), con fundido y volumen alto", ar: "30 ثانية من التحديد (أو البداية)، مع تلاشٍ وصوت عالٍ", zh: "从选区（或开头）取 30 秒，淡入淡出，音量响亮", sw: "Sekunde 30 kutoka sehemu uliyochagua (au mwanzo), kwa kufifia, kwa sauti kubwa", sv: "30 s från markeringen (eller början), tonad, hög", de: "30 s ab der Auswahl (oder dem Anfang), mit Blende, laut", pt: "30 s da seleção (ou do início), com fade e volume alto", fr: "30 s depuis la sélection (ou le début), en fondu, fort" },
+  "Select at least one second.": { es: "Selecciona al menos un segundo.", ar: "حدّد ثانية واحدة على الأقل.", zh: "请至少选择一秒。", sw: "Chagua angalau sekunde moja.", sv: "Markera minst en sekund.", de: "Wähle mindestens eine Sekunde aus.", pt: "Selecione pelo menos um segundo.", fr: "Sélectionnez au moins une seconde." }
+});

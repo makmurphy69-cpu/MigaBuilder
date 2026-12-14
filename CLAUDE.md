@@ -49,7 +49,14 @@ A tool is not finished until **all** of these are done, in the same pull request
    Cancel, what to try when it fails).
 7. Rebuild the language pages (see below): `node scripts/build-language-pages.mjs --meta <tool>`,
    then `node scripts/build-language-pages.mjs`.
-8. After the merge, check the live tool on a computer and a phone (see
+8. **Suggest what is still missing — always, for every new tool.** Picture
+   the real people who will use it (a coach at a finish line, a teacher with
+   a class, a parent at bedtime, a small shop owner) and what they will try
+   to do next that the tool cannot do yet. Add 3–5 concrete ideas for the
+   tool to `IDEAS.md` (who it is for → what to add, ⭐ for the most useful),
+   and list them at the end of your message to the owner so they can pick
+   which to build. Do the same when a tool gets a big new feature.
+9. After the merge, check the live tool on a computer and a phone (see
    *After merging* below).
 
 When a tool changes in a way that makes its video wrong, update the scenario

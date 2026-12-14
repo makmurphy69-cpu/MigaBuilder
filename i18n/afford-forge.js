@@ -2081,3 +2081,11 @@ I18N.phrases({
   "fr": "À vous de jouer. Ouvrez Afford Forge sur MigaBuilder et essayez-le. C’est gratuit et sans inscription."
  }
 });
+
+I18N.phrases({
+  "💳 Your subscriptions": { es: "💳 Tus suscripciones", ar: "💳 اشتراكاتك", zh: "💳 你的订阅", sw: "💳 Usajili wako", sv: "💳 Dina prenumerationer", de: "💳 Deine Abos", pt: "💳 Suas assinaturas", fr: "💳 Vos abonnements" },
+  "+ Add a subscription": { es: "+ Añadir una suscripción", ar: "+ أضف اشتراكًا", zh: "+ 添加订阅", sw: "+ Ongeza usajili", sv: "+ Lägg till en prenumeration", de: "+ Abo hinzufügen", pt: "+ Adicionar uma assinatura", fr: "+ Ajouter un abonnement" },
+  "per month": { es: "al mes", ar: "شهريًا", zh: "每月", sw: "kwa mwezi", sv: "per månad", de: "pro Monat", pt: "por mês", fr: "par mois" },
+  "per year": { es: "al año", ar: "سنويًا", zh: "每年", sw: "kwa mwaka", sv: "per år", de: "pro Jahr", pt: "por ano", fr: "par an" },
+  "per week": { es: "a la semana", ar: "أسبوعيًا", zh: "每周", sw: "kwa wiki", sv: "per vecka", de: "pro Woche", pt: "por semana", fr: "par semaine" }
+});

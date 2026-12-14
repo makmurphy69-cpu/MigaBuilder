@@ -61,6 +61,9 @@
     <div class="card2" id="detail" style="position:sticky;top:10px"></div>
   </div>
 </section>
+<section class="panel" id="readPanel"><h2>👀 Reading practice: what word is it?</h2><p class="muted">A hand spells a word letter by letter. Watch, then type the word. Reading fingerspelling fast is the hard part — start slow.</p>
+<div class="actions"><label>Words <select id="rdLen"><option value="3">3 letters</option><option value="4" selected>4 letters</option><option value="5">5–6 letters</option><option value="name">Names</option></select></label><label>Speed <select id="rdSpeed"><option value="1400">Slow</option><option value="900" selected>Medium</option><option value="550">Fast</option></select></label><button class="primary" type="button" id="rdGo">▶ Spell a word</button><button class="secondary" type="button" id="rdAgain" disabled>↻ Again</button></div>
+<div id="rdHand" style="min-height:220px;display:flex;align-items:center;justify-content:center"></div><div class="actions" style="justify-content:center"><input id="rdIn" placeholder="Type the word" autocomplete="off" style="max-width:220px" disabled><button class="primary" type="button" id="rdCheck" disabled>Check</button></div><p id="rdOut" role="status" style="text-align:center"></p></section>
 <section class="panel hidden" id="camPanel">
   <div class="sg">
     <div>
@@ -385,14 +388,23 @@ function drawSkeleton(g, lm, c) {
 /* ================================================================ tabs + start */
 function setTab(t) {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  $('alphaPanel').classList.toggle('hidden', t !== 'alpha'); $('camPanel').classList.toggle('hidden', t !== 'cam');
+  $('alphaPanel').classList.toggle('hidden', t !== 'alpha'); $('readPanel').classList.toggle('hidden', t !== 'alpha'); $('camPanel').classList.toggle('hidden', t !== 'cam');
   if (t !== 'cam' && stream) { running = false; stream.getTracks().forEach(x => x.stop()); stream = null; $('camMsg').classList.remove('hidden'); $('camMsg').innerHTML = '<div><p>Camera off.</p><button class="primary" type="button" id="camStart3">📷 Start the camera</button></div>'; $('camStart3').onclick = startCam; $('see').classList.add('hidden'); }
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 renderAlpha(); renderDetail(); setTarget('A'); showQuiz();
-window.SignForge = { makeHand, features, checklist, classify, LETTERS, onHand, setTab };
+window.SignForge = { handSVG, makeHand, features, checklist, classify, LETTERS, onHand, setTab };
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){const $=id=>document.getElementById(id);
+const W={3:'CAT DOG SUN HAT BUS CUP BED PEN RED BOX MAP EGG FUN JAM ZOO KEY OWL FOX ICE TOY'.split(' '),4:'BOOK FISH TREE MILK BLUE FROG STAR CAKE HOME RAIN DUCK BIRD SHOE KING LAMP JUMP NEST WOLF PINK GIFT'.split(' '),5:'APPLE HOUSE WATER MOUSE GREEN SMILE TIGER PIZZA HAPPY SCHOOL FRIEND ORANGE YELLOW GARDEN PLANET'.split(' '),name:'ANNA LIAM EMMA NOAH MAYA LUCA SARA OMAR ZOE JACK AMINA HUGO'.split(' ')};
+let word='',busy=0,score=0,tries=0;
+function play(){clearTimeout(busy);const sp=+$('rdSpeed').value,L=Array.from(word);let i=0;$('rdIn').disabled=true;$('rdCheck').disabled=true;
+  const step=()=>{if(i<L.length){$('rdHand').innerHTML='<div style="text-align:center">'+SignForge.handSVG(L[i],200)+'</div>';$('rdHand').firstChild.style.opacity='1';i++;busy=setTimeout(()=>{$('rdHand').firstChild.style.opacity='.15';busy=setTimeout(step,Math.min(250,sp*.25))},sp)}else{$('rdHand').innerHTML='<p class="muted">What did it spell?</p>';$('rdIn').disabled=false;$('rdCheck').disabled=false;$('rdIn').focus()}};step()}
+$('rdGo').onclick=()=>{const list=W[$('rdLen').value];let w;do{w=list[Math.floor(Math.random()*list.length)]}while(w===word&&list.length>1);word=w;$('rdIn').value='';$('rdOut').textContent='';$('rdAgain').disabled=false;play()};
+$('rdAgain').onclick=()=>{if(word)play()};
+$('rdCheck').onclick=()=>{const v=$('rdIn').value.trim().toUpperCase();if(!v)return;tries++;if(v===word){score++;$('rdOut').innerHTML='✅ Yes — <b>'+word+'</b>! Score '+score+' / '+tries}else $('rdOut').innerHTML='❌ It was <b>'+word+'</b>. Score '+score+' / '+tries+'. Press ↻ Again to watch it once more.';$('rdIn').disabled=true;$('rdCheck').disabled=true};
+$('rdIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('rdCheck').click()}});window.SignRead={get word(){return word}}})();</script>
 </body>
 </html>

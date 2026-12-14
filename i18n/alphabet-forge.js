@@ -245,3 +245,8 @@ I18N.phrases({
   "fr": "Seulement si vous utilisez ses fonctions d'IA : le texte que vous donnez à l'IA est alors envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder ou votre propre clé Gemini. Tout le reste reste dans votre navigateur."
  }
 });
+
+I18N.phrases({
+  "✍️ Write my name in this script": {es: "✍️ Escribir mi nombre en esta escritura", ar: "✍️ اكتب اسمي بهذه الكتابة", zh: "✍️ 用这种文字写我的名字", sw: "✍️ Andika jina langu kwa hati hii", sv: "✍️ Skriv mitt namn med denna skrift", de: "✍️ Meinen Namen in dieser Schrift schreiben", pt: "✍️ Escrever meu nome nesta escrita", fr: "✍️ Écrire mon nom dans cette écriture"},
+  "Write it": {es: "Escribirlo", ar: "اكتبه", zh: "写出来", sw: "Liandike", sv: "Skriv det", de: "Schreiben", pt: "Escrever", fr: "L’écrire"}
+});

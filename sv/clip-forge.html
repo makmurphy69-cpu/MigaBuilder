@@ -627,6 +627,12 @@
     </div>
     <div id="captionsList"></div>
     <p class="frames-empty" id="captionsEmpty" data-i18n="captionsEmptyText">No text overlays added.</p>
+    <div class="section-title">YouTube chapters (optional)</div>
+    <p class="hint">Play or scrub the video to where a new part starts, type its name and press Add. The list is ready to paste into a YouTube description.</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><input type="text" id="chapName" placeholder="e.g. Unboxing" style="flex:1;min-width:140px"><button type="button" class="draft-btn secondary" id="chapAdd">+ Add chapter here</button></div>
+    <ol id="chapList" style="margin:8px 0;padding-left:22px"></ol>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="draft-btn secondary" id="chapCopy">📋 Copy chapters</button><button type="button" class="draft-btn secondary" id="chapToDesc">➕ Put them in the YouTube description</button></div>
+    <p class="hint" id="chapNote"></p>
 
     <button type="button" class="draft-btn" id="renderBtn" style="margin-top:6px;" data-i18n="renderBtnLabel">🎬 Render video</button>
     <p class="hint" id="renderTimeHint" hidden></p>
@@ -4334,6 +4340,34 @@
       ytPrivacyNotePrivate: "privée — vous seul pouvez la voir"
     }
   });
+})();
+</script>
+<script>
+/* YouTube chapters: "0:00 Intro" lines for the video description. YouTube needs the first at 0:00, at least three, each at least 10 seconds long. */
+(function () {
+  const $ = id => document.getElementById(id), T = s => (window.I18N && I18N.t ? I18N.t(s, s) : s);
+  let chaps = [];
+  const stamp = t => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+  const text = () => { const c = chaps.slice().sort((a, b) => a.t - b.t); if (!c.length || c[0].t > 0) c.unshift({ t: 0, n: 'Intro' }); return c.map(x => stamp(x.t) + ' ' + x.n).join('\n'); };
+  function check() {
+    const c = chaps.slice().sort((a, b) => a.t - b.t); if (!c.length || c[0].t > 0) c.unshift({ t: 0, n: 'Intro' });
+    const short = c.some((x, i) => i && x.t - c[i - 1].t < 10);
+    $('chapNote').textContent = c.length < 3 ? T('YouTube shows chapters only when there are at least three.') : short ? T('Each chapter must be at least 10 seconds long for YouTube.') : '✓ ' + T('Ready for YouTube.');
+  }
+  function draw() {
+    $('chapList').innerHTML = '';
+    chaps.slice().sort((a, b) => a.t - b.t).forEach(c => { const li = document.createElement('li'); li.textContent = stamp(c.t) + ' ' + c.n + ' '; const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.className = 'draft-btn secondary'; x.style.padding = '0 8px'; x.onclick = () => { chaps = chaps.filter(y => y !== c); draw(); }; li.appendChild(x); $('chapList').appendChild(li); });
+    check();
+  }
+  $('chapAdd').onclick = () => {
+    const v = $('sourceVideo'), n = $('chapName').value.trim(); if (!n) return $('chapName').focus();
+    const t = v && !isNaN(v.currentTime) ? v.currentTime : 0;
+    chaps = chaps.filter(c => Math.floor(c.t) !== Math.floor(t)); chaps.push({ t, n }); $('chapName').value = ''; draw();
+  };
+  $('chapName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('chapAdd').click(); } });
+  $('chapCopy').onclick = async () => { if (!chaps.length) return $('chapName').focus(); try { await navigator.clipboard.writeText(text()); $('chapNote').textContent = '✓ ' + T('Copied'); } catch (e) { prompt('', text()); } };
+  $('chapToDesc').onclick = () => { if (!chaps.length) return $('chapName').focus(); const d = $('ytDesc'); d.value = (d.value.replace(/\n*(?:^\d+:\d\d(?::\d\d)? .*$\n?)+/m, '').trim() + '\n\n' + text()).trim(); d.dispatchEvent(new Event('input')); $('chapNote').textContent = '✓ ' + T('Added to the YouTube description below.'); };
+  window.ClipChapters = { text, add: (t, n) => { chaps.push({ t, n }); draw(); } };
 })();
 </script>
 <script src="tutorials.js" defer></script>

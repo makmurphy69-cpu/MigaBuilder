@@ -83,6 +83,8 @@
     <label for="masterVol">🔊 Volume <input type="range" id="masterVol" min="0" max="1" step="0.01" value="0.6"></label>
     <label for="timer">⏲ Sleep timer <select id="timer"><option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option><option value="480">8 hours</option></select></label>
     <span class="timer-left" id="timerLeft"></span>
+    <label for="wakeAt" title="Birdsong that starts softly and grows louder over 10 minutes, ending at this time">⏰ Wake me with birds at <input type="time" id="wakeAt" style="width:auto"></label>
+    <span class="timer-left" id="wakeLeft"></span>
   </div>
   <div class="mixes" id="mixes" aria-label="Ready-made mixes"></div>
   <div class="group-h"><span>🎨 Colours of noise</span><small>Each colour spreads its sound differently over low and high notes. <a href="#explain">What each one does ↓</a></small></div>
@@ -446,6 +448,24 @@ if(saved){$('masterVol').value=saved.vol!=null?saved.vol:.6;$('timer').value=sav
 const hm=/#mix=([\w:,.-]+)/.exec(location.hash);if(hm){ORDER.forEach(k=>mix[k].on=false);applyMix(decode(hm[1]),true)}
 renderSaved();markMix();drawUI();
 window.__noiseForge={mix,render,encode};
+
+/* ---- wake up with birds: starts quietly 10 minutes before the time and grows to the set volume ---- */
+const RISE=10*60000;let wakeT=null,wakeTimer=0,wakeLock=null;
+function nextWake(){const v=$('wakeAt').value;if(!v)return null;const [h,m]=v.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);if(d.getTime()-RISE<=Date.now()-1000)d.setDate(d.getDate()+1);return d.getTime()}
+async function armWake(){clearInterval(wakeTimer);wakeT=nextWake();store.set('noiseForgeWake',$('wakeAt').value);
+  if(!wakeT){$('wakeLeft').textContent='';if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}return}
+  ensureCtx();if(actx.state==='suspended')await actx.resume().catch(()=>{});
+  try{if(navigator.wakeLock&&!wakeLock)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
+  wakeTimer=setInterval(wakeTick,1000);wakeTick()}
+function wakeTick(){if(!wakeT)return;const left=wakeT-RISE-Date.now();
+  if(left>0){const m=Math.ceil(left/60000);$('wakeLeft').textContent=I18N.t('Birds start in','Birds start in')+' '+(m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min')+' — '+I18N.t('keep this page open and the phone charging','keep this page open and the phone charging');return}
+  clearInterval(wakeTimer);$('timer').value='0';endAt=0;tick.fading=false;stopTimerClock();
+  applyMix({birds:.7,stream:.25});const vol=+$('masterVol').value||.6,rise=Math.max(5,(wakeT-Date.now())/1000);
+  const go=()=>{const t=actx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(.0001,t);master.gain.linearRampToValueAtTime(vol,t+rise)};
+  if(playing)go();else play().then(go);
+  $('wakeLeft').textContent='☀️ '+I18N.t('Good morning','Good morning');wakeT=null;window.NoiseWake.fired=true}
+$('wakeAt').value=store.get('noiseForgeWake','')||'';$('wakeAt').onchange=armWake;
+window.NoiseWake={arm:armWake,get at(){return wakeT},fired:false};
 })();
 </script>
 <script src="tutorials.js" defer></script>

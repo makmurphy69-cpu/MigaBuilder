@@ -1281,3 +1281,7 @@ I18N.phrases({
   "fr": "{0} information sera masquée. Décochez-la pour l’envoyer telle quelle (par exemple le nom de l’entreprise expéditrice)."
  }
 });
+
+I18N.phrases({
+  "📎 Have these ready": {es: "📎 Ten esto preparado", ar: "📎 جهّز هذه الأشياء", zh: "📎 请准备好这些", sw: "📎 Kuwa na hivi tayari", sv: "📎 Ha detta redo", de: "📎 Halten Sie das bereit", pt: "📎 Tenha isto em mãos", fr: "📎 Préparez ceci"}
+});

@@ -1711,3 +1711,7 @@ I18N.phrases({
   "fr": "Tendance"
  }
 });
+
+I18N.phrases({
+  "💳 Wallet card": {es: "💳 Tarjeta de bolsillo", ar: "💳 بطاقة المحفظة", zh: "💳 钱包卡", sw: "💳 Kadi ya pochi", sv: "💳 Plånbokskort", de: "💳 Brieftaschenkarte", pt: "💳 Cartão de carteira", fr: "💳 Carte de portefeuille"}
+});

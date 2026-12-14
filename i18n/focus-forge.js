@@ -240,3 +240,10 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+I18N.phrases({
+  "✍️ What did you do in that session?": {es: "✍️ ¿Qué hiciste en esa sesión?", ar: "✍️ ماذا فعلت في تلك الجلسة؟", zh: "✍️ 这一轮你做了什么？", sw: "✍️ Ulifanya nini katika kipindi hicho?", sv: "✍️ Vad gjorde du under passet?", de: "✍️ Was haben Sie in dieser Einheit gemacht?", pt: "✍️ O que você fez nessa sessão?", fr: "✍️ Qu’avez-vous fait pendant cette séance ?"},
+  "Save note": {es: "Guardar nota", ar: "احفظ الملاحظة", zh: "保存笔记", sw: "Hifadhi kumbukumbu", sv: "Spara anteckning", de: "Notiz speichern", pt: "Salvar nota", fr: "Enregistrer la note"},
+  "Skip": {es: "Omitir", ar: "تخطَّ", zh: "跳过", sw: "Ruka", sv: "Hoppa över", de: "Überspringen", pt: "Pular", fr: "Passer"},
+  "📓 This week's journal": {es: "📓 Diario de esta semana", ar: "📓 يوميات هذا الأسبوع", zh: "📓 本周日志", sw: "📓 Shajara ya wiki hii", sv: "📓 Veckans dagbok", de: "📓 Tagebuch dieser Woche", pt: "📓 Diário desta semana", fr: "📓 Journal de la semaine"}
+});

@@ -155,3 +155,8 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+I18N.phrases({
+  "✍️ Sign it in Sign Documents": { es: "✍️ Firmarlo en Firmar documentos", ar: "✍️ وقّعه في أداة توقيع المستندات", zh: "✍️ 在“签署文件”中签名", sw: "✍️ Isaini katika Saini Nyaraka", sv: "✍️ Signera i Signera dokument", de: "✍️ In „Dokumente signieren“ unterschreiben", pt: "✍️ Assinar em Assinar documentos", fr: "✍️ Le signer dans Signer des documents" },
+  "Making the PDF…": { es: "Creando el PDF…", ar: "جارٍ إنشاء ملف PDF…", zh: "正在生成 PDF…", sw: "Inatengeneza PDF…", sv: "Skapar PDF…", de: "PDF wird erstellt…", pt: "Criando o PDF…", fr: "Création du PDF…" }
+});

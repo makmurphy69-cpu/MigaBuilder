@@ -116,10 +116,11 @@ body.focusing .panel.side{opacity:.55;transition:opacity .3s}body.focusing .pane
 
 <section class="panel side" id="statsPanel">
   <h2>Your focus</h2>
+  <div id="noteBox" hidden style="background:#fff7e0;border:1px solid #e2c27a;border-radius:8px;padding:10px;margin-bottom:12px;color:#16202b"><label for="noteIn" style="font-weight:700">✍️ What did you do in that session?</label><textarea id="noteIn" rows="2" style="width:100%;margin-top:6px" placeholder="e.g. Read chapter 3, made 20 flashcards"></textarea><div class="actions" style="margin-top:6px"><button class="primary" id="noteSave" type="button">Save note</button><button class="secondary" id="noteSkip" type="button">Skip</button></div></div>
   <div class="stat-grid" id="stats"></div>
   <h3 style="font:700 15px 'Space Grotesk';margin:16px 0 6px">Last 7 days (focus minutes)</h3>
   <div id="chart"></div>
-  <div class="actions" style="margin-top:10px"><button class="secondary" id="exportBtn">⬇ Download my sessions (CSV)</button><button class="danger" id="resetStatsBtn">Reset stats</button></div>
+  <div class="actions" style="margin-top:10px"><button class="secondary" id="journalBtn" type="button">📓 This week's journal</button><button class="secondary" id="exportBtn">⬇ Download my sessions (CSV)</button><button class="danger" id="resetStatsBtn">Reset stats</button></div>
   <p class="privacy" style="margin-top:12px">🔒 Your tasks, settings and stats are saved only in this browser. Nothing is uploaded.</p>
 </section>
 
@@ -193,7 +194,7 @@ function complete(){
   clearInterval(tick);const was=phase,mins=S[PHASE[was].key];
   if(was==='focus'){
     const task=store.tasks.find(t=>t.id===store.current&&!t.done);if(task)task.count=(task.count||0)+1;
-    store.log.push({t:Date.now(),min:mins,task:task?task.name:''});if(store.log.length>3000)store.log=store.log.slice(-3000);
+    store.log.push({t:Date.now(),min:mins,task:task?task.name:''});if(store.log.length>3000)store.log=store.log.slice(-3000);setTimeout(()=>window.FocusNote&&FocusNote.ask(),0);
     round++;
   }
   const next=was==='focus'?(round>=S.every?'long':'short'):'focus';
@@ -287,8 +288,14 @@ function renderStats(){
   const max=Math.max(60,...week.map(x=>x[1]));
   $('chart').innerHTML='<svg viewBox="0 0 700 130" width="100%" height="130" role="img" aria-label="Focus minutes in the last 7 days">'+week.map(([d,m],i)=>{const bh=Math.round(m/max*90),x=i*100+20;return '<rect x="'+x+'" y="'+(100-bh)+'" width="60" height="'+bh+'" rx="3" fill="'+(i===6?'#E2A63B':'#0E2A47')+'"><title>'+m+' min</title></rect><text x="'+(x+30)+'" y="118" text-anchor="middle" font-size="13" fill="#16202B">'+d.toLocaleDateString(undefined,{weekday:'short'})+'</text>'+(m?'<text x="'+(x+30)+'" y="'+(94-bh)+'" text-anchor="middle" font-size="12" fill="#16202B">'+m+'</text>':'')}).join('')+'<line x1="0" y1="100" x2="700" y2="100" stroke="#bbb"/></svg>';
 }
-$('exportBtn').onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const rows=[['finished','minutes','task']].concat(store.log.map(r=>[new Date(r.t).toISOString(),r.min,q(r.task||'')]));
+$('exportBtn').onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const rows=[['finished','minutes','task','note']].concat(store.log.map(r=>[new Date(r.t).toISOString(),r.min,q(r.task||''),q(r.note||'')]));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='focus-forge-sessions.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+window.FocusNote={ask(){$('noteBox').hidden=false;$('noteIn').value='';try{$('noteIn').focus({preventScroll:true})}catch(e){}}};
+$('noteSave').onclick=()=>{const r=store.log[store.log.length-1],v=$('noteIn').value.trim();if(r&&v){r.note=v;save()}$('noteBox').hidden=true};$('noteSkip').onclick=()=>{$('noteBox').hidden=true};
+$('journalBtn').onclick=()=>{const since=Date.now()-7*864e5,rows=store.log.filter(r=>r.t>=since),days={};rows.forEach(r=>{const k=new Date(r.t).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});(days[k]=days[k]||[]).push(r)});
+  const e=x=>String(x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),tot=rows.reduce((a,r)=>a+r.min,0);
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>My focus journal</title><style>body{font:16px Georgia,serif;max-width:680px;margin:30px auto;padding:0 20px;color:#16202b}h1{margin-bottom:0}h2{font-size:18px;border-bottom:1px solid #ccc;margin-top:26px}li{margin:6px 0}small{color:#666}@media print{button{display:none}}</style></head><body><button onclick="print()">Print</button><h1>📓 My focus journal</h1><p>Last 7 days · '+rows.length+(rows.length===1?' session · ':' sessions · ')+Math.floor(tot/60)+' h '+tot%60+' min</p>'+(Object.keys(days).length?Object.entries(days).map(([d,rs])=>'<h2>'+e(d)+' <small>('+rs.reduce((a,r)=>a+r.min,0)+' min)</small></h2><ul>'+rs.map(r=>'<li><small>'+new Date(r.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+r.min+' min'+(r.task?' · '+e(r.task):'')+'</small><br>'+(r.note?e(r.note):'<i style="color:#999">no note</i>')+'</li>').join('')+'</ul>').join(''):'<p>No focus sessions this week yet.</p>')+'</body></html>';
+  const w=window.open('','_blank');if(w){w.document.write(html);w.document.close()}};
 $('resetStatsBtn').onclick=()=>{if(!confirm('Delete all your focus history?'))return;store.log=[];save();renderStats()};
 
 renderTasks();renderStats();draw();
