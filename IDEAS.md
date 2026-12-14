@@ -358,3 +358,22 @@ Picturing the people who will use the new features and what they will try next.
 | Regex Forge fix it | Learner: show the fix as a small before/after highlight and explain in one sentence why it works. |
 | Screen Share | Helper: a "send to my other device" mode — one person, phone to computer, without screen sharing. |
 | Passport Photo spoken hints | Applicant: the hints in the page language (Spanish, Arabic, …) and a countdown spoken before the photo. |
+
+**Round 6 status:** all 12 are built. Calendar Forge: "Keep this month" saves each payslip check into a year view (planned against paid, with a CSV); in "people per time" anyone can be moved to another time they ticked — if it is full they swap with someone who can take theirs — and "Reminder emails" gives each person their time with a calendar link that reminds them the day before (families can leave an email in their answer). Families cannot yet swap from their own link, because answers are only links with no server. Everyday Forge: school holidays typed or opened from a school .ics, marked 🎒 in the long-weekend planner, with "only during school holidays". QR Forge: "Only labels whose price changed since my last sheet". Model Forge: Braille flash cards (A–Z, 0–9, class names or your own words). Meet Forge: "Missed the last lessons in a row" with a friendly email, before a pupil falls under 75 %. Paint Forge: tick off rows and see the beads left per colour. Image Studio: mark a logo or badge once; it is found again at other sizes and hidden in other photos and batches. Redact Forge: share keep lists as a file and add a colleague's. Regex Forge: before/after highlight and "Why it works". Screen Share: "Send files to my other device" (phone ↔ computer, no screen sharing). Passport Photo: spoken hints in 9 languages and a spoken 3-2-1.
+
+## Round 7: gaps found while building Round 6 (December 2026)
+
+| Feature | Who → what to add |
+| --- | --- |
+| Calendar Forge people per time | ⭐ Parent: swap a time yourself from your own link (needs a small shared list on the server, like the Screen Share link). |
+| Calendar Forge payslips | Part-time worker: a printable year summary (PDF) to hand to a union rep or the tax office. |
+| Everyday Forge school holidays | Family: built-in school holiday dates for places that publish them as rules (Swedish sportlov weeks per county, German Länder). |
+| QR Forge changed prices | Shop owner: a "what changed" list (old → new price) printed with the labels, so the right shelves are found fast. |
+| Model Forge Braille cards | Teacher: a matching game set — one card with the letter, a second with only the dots. |
+| Meet Forge register | Teacher: a term report per pupil (PDF) with their dates, ready for a parents' evening. |
+| Paint Forge step mode | Kids: read the row out loud ("3 red, then 2 blue") with a big "next" button for small hands. |
+| Image Studio marked logos | Parent: also remember a car's number plate once and hide it in every photo. |
+| Redact Forge keep lists | Office: the same sharing for "always hide" word lists (client names, project code names). |
+| Regex Forge | Learner: a short practice mode — the tool shows lines, you write the pattern, it says which lines are still wrong. |
+| Screen Share files | Family: keep the two devices paired so the next send needs no scanning. |
+| Passport Photo | Applicant: the whole page (not just the spoken hints) in other languages. |

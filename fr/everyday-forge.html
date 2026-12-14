@@ -56,6 +56,12 @@ details.fin-more{margin-top:10px}details.fin-more summary{cursor:pointer;font-we
 <h3 style="margin-top:22px">🌉 Long weekends: the best days to take off</h3>
 <p class="muted" style="margin-top:0">Uses the country and region above. Finds where a few days of leave join public holidays and weekends into a long break.</p>
 <div class="grid2"><div class="field"><label for="brYear">Year</label><select id="brYear"></select></div><div class="field"><label for="brMax">Leave days per break, at most</label><select id="brMax"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div></div>
+<details id="brSchoolBox"><summary>🎒 School holidays (for parents)</summary>
+<p class="muted" style="margin:6px 0">School holidays differ by school and region, so add yours: one break per line, or open the school's calendar file (.ics). Breaks that line up with them get a 🎒.</p>
+<div class="field"><label for="brSchool">One break per line: first day – last day, then a name</label><textarea id="brSchool" rows="4" placeholder="2027-02-15 – 2027-02-19 Winter break&#10;2027-04-05 – 2027-04-09 Easter"></textarea></div>
+<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label class="secondary" style="cursor:pointer;padding:6px 10px;border:1px solid rgba(22,32,43,.25);border-radius:8px">📅 Open a school calendar (.ics)<input type="file" id="brSchoolIcs" accept=".ics,text/calendar" hidden></label>
+<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="brSchoolOnly" style="width:auto;flex:none;margin:0"> Only show breaks during school holidays</label></div>
+<p id="brSchoolNote" class="muted" aria-live="polite"></p></details>
 <div id="brOut" aria-live="polite"></div>
 <h2 style="margin-top:26px">Trip fuel cost</h2>
 <div class="grid2"><div class="field"><label for="trDist">Distance one way</label><input id="trDist" type="number" min="0" step="any" value="250"></div><div class="field"><label for="trUnit">Units</label><select id="trUnit"><option value="metric">km and litres per 100 km</option><option value="uk">miles and miles per gallon (UK)</option><option value="us">miles and miles per gallon (US)</option></select></div>
@@ -177,21 +183,37 @@ const h=location.hash.slice(1),tabs={loan:'loan',mortgage:'loan',savings:'save',
   regions();
   ['dtCountry','dtRegion','dtA','dtB','dtIncl','dtStart','dtN','dtKind','dtHol','trDist','trUse','trPrice','trPeople','trBack'].forEach(function(i){$(i).addEventListener('input',run);$(i).addEventListener('change',run)});run();
   /* Bridge days: every run of up to N working days that sits between days off, where the break includes a public holiday. */
-  function bridges(year,max){var c=code();if(!c||!window.MigaHolidays)return null;var h=hol(),days=[],d=new Date(year,0,1);d.setDate(d.getDate()-10);var end=new Date(year,11,31);end.setDate(end.getDate()+10);
-    for(;d<=end;d.setDate(d.getDate()+1))days.push({d:new Date(d),off:!isWork(d,h),hol:!!natHol(d)});
+  /* School holidays the parent types or imports: [{from:'YYYY-MM-DD',to:'YYYY-MM-DD',name}] */
+  function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+  function schoolList(){var out=[];($('brSchool').value||'').split('\n').forEach(function(l){var m=/(\d{4}-\d{2}-\d{2})(?:\s*(?:–|-|to|—)\s*(\d{4}-\d{2}-\d{2}))?\s*(.*)/.exec(l.trim());if(m){var a=m[1],b=m[2]||m[1];if(b<a){var t=a;a=b;b=t}out.push({from:a,to:b,name:m[3].trim()||'School holiday'})}});return out}
+  function schoolOf(d,list){var k=ymd(d);for(var i=0;i<list.length;i++)if(k>=list[i].from&&k<=list[i].to)return list[i];return null}
+  function icsToLines(txt){var out=[];txt.replace(/\r?\n[ \t]/g,'').split(/BEGIN:VEVENT/).slice(1).forEach(function(ev){var g=function(k){var m=new RegExp('^'+k+'[^:\\n]*:(.*)$','m').exec(ev);return m?m[1].trim():''},ds=g('DTSTART'),de=g('DTEND'),nm=g('SUMMARY').replace(/\\,/g,',');
+      var p=function(v){var m=/(\d{4})(\d{2})(\d{2})/.exec(v);return m?new Date(+m[1],m[2]-1,+m[3]):null},a=p(ds),b=p(de);if(!a)return;if(!b)b=new Date(a);else if(/^\d{8}$/.test(de)||/VALUE=DATE/.test(ev))b.setDate(b.getDate()-1);if(b<a)b=new Date(a);
+      if((b-a)/864e5<0.5&&!/holiday|break|vacation|lov|ferie|ferien|vacances|vacaciones|half.?term|recess/i.test(nm))return;// skip one-off school events
+      out.push(ymd(a)+' – '+ymd(b)+' '+nm)});return out}
+  function bridges(year,max){var c=code();if(!c||!window.MigaHolidays)return null;var h=hol(),sl=schoolList(),only=$('brSchoolOnly').checked&&sl.length,days=[],d=new Date(year,0,1);d.setDate(d.getDate()-10);var end=new Date(year,11,31);end.setDate(end.getDate()+10);
+    for(;d<=end;d.setDate(d.getDate()+1))days.push({d:new Date(d),off:!isWork(d,h),hol:!!natHol(d),sch:schoolOf(d,sl)});
     var work=[];days.forEach(function(x,i){if(!x.off)work.push(i)});var out=[];
     for(var i=0;i<work.length;i++)for(var j=i;j<work.length&&j-i<max;j++){if(work[j]-work[i]!==j-i)break;// only consecutive working days
       var lo=work[i]-1,hi=work[j]+1;if(lo<0||hi>=days.length||!days[lo].off||!days[hi].off)continue;while(lo>0&&days[lo-1].off)lo--;while(hi<days.length-1&&days[hi+1].off)hi++;
-      var cost=j-i+1,len=hi-lo+1,hasHol=false;for(var k=lo;k<=hi;k++)if(days[k].hol)hasHol=true;if(!hasHol||days[work[i]].d.getFullYear()!==year)continue;
-      out.push({from:days[lo].d,to:days[hi].d,take:[days[work[i]].d,days[work[j]].d],cost:cost,len:len,gain:len/cost})}
-    out.sort(function(a,b){return b.gain-a.gain||b.len-a.len});var pick=[];out.forEach(function(o){if(pick.length<10&&!pick.some(function(p){return o.from<=p.to&&o.to>=p.from}))pick.push(o)});
+      var cost=j-i+1,len=hi-lo+1,hasHol=false,sch=0,sn=null;for(var k=lo;k<=hi;k++){if(days[k].hol)hasHol=true;if(days[k].sch){sch++;sn=sn||days[k].sch.name}}
+      if(days[work[i]].d.getFullYear()!==year)continue;if(only){if(!sch)continue}else if(!hasHol)continue;
+      out.push({from:days[lo].d,to:days[hi].d,take:[days[work[i]].d,days[work[j]].d],cost:cost,len:len,gain:len/cost,school:sch,schoolName:sn})}
+    out.sort(function(a,b){return only?(b.school-a.school||b.gain-a.gain):(b.gain-a.gain||b.len-a.len)});var pick=[];out.forEach(function(o){if(pick.length<10&&!pick.some(function(p){return o.from<=p.to&&o.to>=p.from}))pick.push(o)});
     return pick.sort(function(a,b){return a.from-b.from})}
   var sf=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short'});
   function drawBridges(){var o=$('brOut'),l=bridges(+$('brYear').value,+$('brMax').value);if(!l){o.innerHTML='<p class="muted">Choose a country above first.</p>';return}if(!l.length){o.innerHTML='<p class="muted">No public holidays next to a weekend that leave can stretch — try more leave days.</p>';return}
-    o.innerHTML='<table class="tbl" style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left">Take off</th><th>Leave days</th><th style="text-align:left">You get</th></tr>'+l.map(function(b){return'<tr style="border-top:1px solid rgba(0,0,0,.1)"><td>'+sf.format(b.take[0])+(b.cost>1?' – '+sf.format(b.take[1]):'')+'</td><td style="text-align:center">'+b.cost+'</td><td><b>'+b.len+' days off in a row</b> <span class="muted">('+sf.format(b.from)+' – '+sf.format(b.to)+')</span></td></tr>'}).join('')+'</table>'}
+    o.innerHTML='<table class="tbl" style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left">Take off</th><th>Leave days</th><th style="text-align:left">You get</th></tr>'+l.map(function(b){return'<tr style="border-top:1px solid rgba(0,0,0,.1)"><td>'+sf.format(b.take[0])+(b.cost>1?' – '+sf.format(b.take[1]):'')+'</td><td style="text-align:center">'+b.cost+'</td><td><b>'+b.len+' days off in a row</b> <span class="muted">('+sf.format(b.from)+' – '+sf.format(b.to)+')</span>'+(b.school?' <span title="School holiday">🎒 '+esc(b.schoolName)+'</span>':'')+'</td></tr>'}).join('')+'</table>'}
+  try{$('brSchool').value=localStorage.getItem('brSchool')||''}catch(e){}
+  $('brSchool').addEventListener('input',function(){try{localStorage.setItem('brSchool',this.value)}catch(e){}drawBridges()});
+  $('brSchoolOnly').addEventListener('change',drawBridges);
+  $('brSchoolIcs').addEventListener('change',async function(){var f=this.files[0];this.value='';if(!f)return;var l=icsToLines(await f.text());
+    if(!l.length){$('brSchoolNote').textContent='No holidays found in that file.';return}$('brSchool').value=(($('brSchool').value.trim()?$('brSchool').value.trim()+'\n':'')+l.join('\n'));try{localStorage.setItem('brSchool',$('brSchool').value)}catch(e){}
+    $('brSchoolNote').textContent='✓ '+l.length+' school holiday'+(l.length>1?'s':'')+' added.';drawBridges()});
   (function(){var y=new Date().getFullYear();$('brYear').innerHTML=[y,y+1,y+2].map(function(v){return'<option>'+v+'</option>'}).join('');if(new Date().getMonth()>=10)$('brYear').value=y+1})();
   ['dtCountry','dtRegion','dtHol','brYear','brMax'].forEach(function(i){$(i).addEventListener('change',drawBridges);$(i).addEventListener('input',drawBridges)});drawBridges();
-  window.DateCalc={between:between,add:add,parse:parse,bridges:bridges};
+  window.DateCalc={between:between,add:add,parse:parse,bridges:bridges,icsToLines:icsToLines};
 })();
 </script>
 </body></html>

@@ -328,6 +328,7 @@ https://migabuilder.com"></textarea></div>
       <div><label for="bulkCur">Currency for plain numbers</label><select id="bulkCur"><option value="">None — print as typed</option><option value="€|after">€ (12,50 €)</option><option value="$|before">$ ($12.50)</option><option value="£|before">£ (£12.50)</option><option value="kr|after">kr (12,50 kr)</option><option value="KSh|before">KSh (KSh 12.50)</option><option value="CHF|before">CHF (CHF 12.50)</option></select></div>
       <div><label for="bulkCut">Cut lines</label><select id="bulkCut"><option value="1" selected>Show dashed cut lines</option><option value="0">No lines</option></select></div></div>
     <div class="dl-row"><button type="button" class="draft-btn" id="bulkPdf">⬇ Download PDF sheet</button><label class="draft-btn secondary" style="cursor:pointer">📥 Import a spreadsheet (CSV)<input type="file" id="bulkCsv" accept=".csv,text/csv,.txt" hidden></label></div>
+    <label style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="bulkChanged" style="width:auto;flex:none;margin:0"> Only labels whose price changed since my last sheet <span class="hint" id="bulkChangedInfo" style="margin:0"></span></label>
     <p class="hint" id="bulkNote" aria-live="polite">The code colours from above are used. Print at 100 % size.</p>
     <div id="bulkTmp" style="position:absolute;left:-9999px;top:0" aria-hidden="true"></div>
   </div>
@@ -1256,7 +1257,16 @@ https://migabuilder.com"></textarea></div>
       if(wr){g2.save();g2.globalAlpha=.65;g2.font='600 '+Math.round(wr*.8)+'px system-ui,sans-serif';var wt=fitText(g2,item.was,c2.width*.9),ww=g2.measureText(wt).width,wy=c.height+wr*.45;g2.fillText(wt,c2.width/2,wy);g2.fillRect(c2.width/2-ww/2,wy-1,ww,Math.max(2,wr*.08));g2.restore()}c=c2;
       if(item.unit){var ur=Math.round(px*.11),c3=document.createElement('canvas');c3.width=c.width;c3.height=c.height+ur;var g3=c3.getContext('2d');g3.fillStyle=light;g3.fillRect(0,0,c3.width,c3.height);g3.drawImage(c,0,0);g3.fillStyle=dark;g3.font='500 '+Math.round(ur*.72)+'px system-ui,sans-serif';g3.textAlign='center';g3.textBaseline='middle';g3.fillText(fitText(g3,item.unit,c3.width*.94),c3.width/2,c.height+ur*.4);c=c3}}
     return c}
+  /* Price memory: after each sheet the prices are kept on this device, so next time only the changed labels need printing. */
+  function pkey(it){return(it.label||it.text).toLowerCase()}
+  function pval(it){return[it.price,it.was,it.unit].join('|')}
+  function lastPrices(){try{return JSON.parse(localStorage.getItem('qrLastPrices'))||null}catch(e){return null}}
+  function changed(items){var l=lastPrices();if(!l)return items;return items.filter(function(it){return l.p[pkey(it)]!==pval(it)})}
+  function keepPrices(items){var l=lastPrices()||{p:{}};items.forEach(function(it){l.p[pkey(it)]=pval(it)});l.at=new Date().toISOString().slice(0,10);try{localStorage.setItem('qrLastPrices',JSON.stringify(l))}catch(e){}}
+  function changedInfo(){var l=lastPrices(),items=parse($('bulkList').value);$('bulkChangedInfo').textContent=!l?'(the first sheet you print is remembered)':'('+changed(items).length+' of '+items.length+' changed since '+l.at+')'}
   async function make(){var items=parse($('bulkList').value);if(!items.length){$('bulkNote').textContent='Type at least one link or text, one per line.';return null}
+    var all=items;if($('bulkChanged').checked&&lastPrices()){items=changed(items);if(!items.length){$('bulkNote').textContent='No prices changed since your last sheet ('+lastPrices().at+') — nothing to print.';return null}}
+    make.all=all;
     if(items.length>400){$('bulkNote').textContent='That is a lot — up to 400 codes at a time, please.';return null}
     $('bulkNote').textContent='Making '+items.length+' codes…';await loadPdf();
     var v=$('bulkGrid').value,sh=SHEETS[v],cols,rows,cw,ch,x0,y0,dx,dy,fmt='a4';
@@ -1274,9 +1284,10 @@ https://migabuilder.com"></textarea></div>
     if(v==='strip'){$('bulkNote').textContent='✓ '+items.length+' shelf label'+(items.length>1?'s':'')+' on '+pages+' page'+(pages>1?'s':'')+'. Print at 100 % size, cut along the dashed lines and slide them into the shelf strips.';return doc}
     $('bulkNote').textContent='✓ '+items.length+' code'+(items.length>1?'s':'')+' on '+pages+' page'+(pages>1?'s':'')+'. Print at 100 % size and scan one to test it.';return doc}
   $('bulkCsv').onchange=function(e){var f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(function(t){var l=fromCsv(t);if(!l||!l.length){$('bulkNote').textContent='Could not find a name column and a link column in that file. The first row should have headings such as Name, Price, Old price, Link.';return}
-    $('bulkList').value=l.join('\n');$('bulkNote').textContent='✓ '+l.length+' product'+(l.length>1?'s':'')+' imported. Check the list, choose the label sheet, then download.'})};
-  $('bulkPdf').onclick=function(){make().then(function(d){if(d)d.save('qr-codes-sheet.pdf')}).catch(function(e){$('bulkNote').textContent=e.message})};
-  window.QrSheet={parse:parse,fromCsv:fromCsv,money:money,unitPrice:unitPrice};
+    $('bulkList').value=l.join('\n');changedInfo();$('bulkNote').textContent='✓ '+l.length+' product'+(l.length>1?'s':'')+' imported. Check the list, choose the label sheet, then download.'})};
+  $('bulkPdf').onclick=function(){var only=$('bulkChanged').checked&&lastPrices();make().then(function(d){if(d){d.save(only?'qr-codes-changed-prices.pdf':'qr-codes-sheet.pdf');keepPrices(make.all);changedInfo()}}).catch(function(e){$('bulkNote').textContent=e.message})};
+  $('bulkList').addEventListener('input',changedInfo);$('bulkChanged').addEventListener('change',changedInfo);changedInfo();
+  window.QrSheet={parse:parse,fromCsv:fromCsv,money:money,unitPrice:unitPrice,changed:changed};
   window.QrBulk={parse:parse,make:make};
 })();
 </script>

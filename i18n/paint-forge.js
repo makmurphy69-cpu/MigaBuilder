@@ -201,3 +201,9 @@ I18N.phrases({
   "Next row ▶": {es: "Fila siguiente ▶", ar: "الصف التالي ▶", zh: "下一行 ▶", sw: "Mstari unaofuata ▶", sv: "Nästa rad ▶", de: "Nächste Reihe ▶", pt: "Próxima fileira ▶", fr: "Rangée suivante ▶"},
   "✕ Close": {es: "✕ Cerrar", ar: "✕ إغلاق", zh: "✕ 关闭", sw: "✕ Funga", sv: "✕ Stäng", de: "✕ Schließen", pt: "✕ Fechar", fr: "✕ Fermer"}
 });
+
+I18N.phrases({
+  "☐ This row is done": {es: "☐ Esta fila está hecha", ar: "☐ هذا الصف انتهى", zh: "☐ 这一行完成了", sw: "☐ Mstari huu umekamilika", sv: "☐ Den här raden är klar", de: "☐ Diese Reihe ist fertig", pt: "☐ Esta fileira está pronta", fr: "☐ Cette rangée est finie"},
+  "☑ This row is done": {es: "☑ Esta fila está hecha", ar: "☑ هذا الصف انتهى", zh: "☑ 这一行完成了", sw: "☑ Mstari huu umekamilika", sv: "☑ Den här raden är klar", de: "☑ Diese Reihe ist fertig", pt: "☑ Esta fileira está pronta", fr: "☑ Cette rangée est finie"},
+  "🎉 All rows done — time to iron!": {es: "🎉 ¡Todas las filas hechas — a planchar!", ar: "🎉 انتهت كل الصفوف — حان وقت الكي!", zh: "🎉 所有行都完成了——可以熨烫了！", sw: "🎉 Mistari yote imekamilika — wakati wa kupiga pasi!", sv: "🎉 Alla rader klara — dags att stryka!", de: "🎉 Alle Reihen fertig — Zeit zum Bügeln!", pt: "🎉 Todas as fileiras prontas — hora de passar a ferro!", fr: "🎉 Toutes les rangées sont finies — au repassage !"}
+});
