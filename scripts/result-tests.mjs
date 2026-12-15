@@ -328,6 +328,16 @@ test('document-forge: TXT to PDF preserves extended Latin and typographic charac
   }
 });
 
+test('document-forge: unsupported complex scripts fail clearly instead of being corrupted', 'document-forge.html', async (page) => {
+  await page.setInputFiles('#file', { name: 'arabic.txt', mimeType: 'text/plain', buffer: Buffer.from('مرحبا بالعالم', 'utf8') });
+  await page.waitForFunction(() => /Ready to convert/.test(document.querySelector('#status').textContent), null, { timeout: 30000 });
+  await page.selectOption('#output', 'pdf');
+  await page.click('#convert');
+  await page.waitForFunction(() => document.querySelector('#status').classList.contains('error'), null, { timeout: 30000 });
+  const message = await page.textContent('#status');
+  expect(/Arabic/.test(message) && /text-shaping support/.test(message), 'unsupported script was not explained clearly: ' + message);
+});
+
 test('document-forge: PDF to Word keeps headings, bold, italics and paragraphs', 'document-forge.html', async (page) => {
   await page.setInputFiles('#file', path.join(FIX, 'newsletter.pdf'));
   await page.waitForFunction(() => /Ready to convert/.test(document.querySelector('#status').textContent), null, { timeout: 60000 });
