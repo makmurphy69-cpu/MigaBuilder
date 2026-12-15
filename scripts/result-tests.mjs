@@ -348,7 +348,8 @@ test('document-forge: PDF to Word keeps headings, bold, italics and paragraphs',
   expect(/<w:i\/><\/w:rPr><w:t[^>]*>[^<]*twelve rows of beans/.test(doc), 'italic text lost');
   expect(find('Gloves and a trowel').text && find('A bottle of water').text && find('Gloves').text !== find('A bottle').text, 'list items should be separate paragraphs');
   expect(doc.includes('w:type="page"'), 'no page break between the two pages');
-  await page.waitForFunction(() => /Garden Club Newsletter/.test(document.querySelector('#preview h1')?.textContent || ''), null, { timeout: 10000 });
+  await page.waitForFunction(() => !!document.querySelector('#preview iframe'), null, { timeout: 10000 });
+  expect(await page.frameLocator('#preview iframe').locator('h1').textContent() === 'Garden Club Newsletter', 'PDF-to-Word preview did not render inside its sandbox');
 });
 
 test('document-forge: PDF to Word adds scanned pages as pictures', 'document-forge.html', async (page) => {
