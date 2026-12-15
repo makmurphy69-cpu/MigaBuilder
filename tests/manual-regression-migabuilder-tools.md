@@ -14,7 +14,7 @@ Scope: PDF Forge, Document Forge, Grammar Forge, CV Forge and Image Forge.
   `<form action="https://example.com"><button>submit</button></form>`
 - Open it in Document Forge. Expected: ordinary safe content renders inside the preview; no alert runs; no form submits; no popup or top-level navigation occurs.
 - Inspect the preview iframe: it must have an empty `sandbox` attribute and a restrictive CSP. External images, stylesheets and scripts should not load.
-- Repeat with a DOCX containing a heading, bold text, a link and an embedded image. Expected: safe preview, no script execution, and no broken page layout.
+- Repeat with a DOCX containing a heading, bold text, a link and an embedded image, and with a PDF converted to Word. Expected: both generated previews use the same isolated iframe, safe content renders, and no script executes.
 - Verify that HTML export still downloads the original document content. Do not treat the exported file as a safe web page for publishing; it is a document conversion output.
 
 ### Unicode PDF output
