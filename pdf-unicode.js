@@ -49,7 +49,7 @@
 
     // pdf-lib does not perform complex-script shaping. Reject those scripts explicitly,
     // even if the selected font happens to contain their individual glyphs.
-    const complexScript = [...value].some(char => /[\\u0600-\\u08FF\\u0900-\\u0DFF\\u0E00-\\u0E7F\\u1000-\\u109F\\u1780-\\u17FF\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF\\u{1F000}-\\u{1FAFF}]/u.test(char));
+    const complexScript = [...value].some(char => /[\u0600-\u08FF\u0900-\u0DFF\u0E00-\u0E7F\u1000-\u109F\u1780-\u17FF\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\u{1F000}-\u{1FAFF}]/u.test(char));
     if (complexScript) {
       throw new Error('This PDF currently supports extended Latin, Greek and Cyrillic. Arabic, Indic scripts, Thai, Chinese, Japanese, Korean and emoji need additional font and text-shaping support.');
     }
