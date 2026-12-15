@@ -2721,3 +2721,7 @@ I18N.phrases({
   "fr": "vaut ½·ρ·v²·S·C"
  }
 });
+
+I18N.phrases({
+  "🏁 Race the pinned designs": {es: "🏁 Haz competir los diseños fijados", ar: "🏁 سباق التصاميم المثبتة", zh: "🏁 让固定的设计比赛", sw: "🏁 Shindanisha miundo iliyobandikwa", sv: "🏁 Låt de fästa konstruktionerna tävla", de: "🏁 Angeheftete Entwürfe gegeneinander antreten lassen", pt: "🏁 Corrida dos projetos fixados", fr: "🏁 Faire courir les modèles épinglés"}
+});

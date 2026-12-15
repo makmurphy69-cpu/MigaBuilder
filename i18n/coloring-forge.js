@@ -357,3 +357,20 @@ I18N.phrases({
   "Numbers": { es: "Números", ar: "أرقام", zh: "数字", sw: "Namba", sv: "Siffror", de: "Zahlen", pt: "Números", fr: "Chiffres" },
   "Body": { es: "Cuerpo", ar: "الجسم", zh: "人体", sw: "Mwili", sv: "Kroppen", de: "Körper", pt: "Corpo", fr: "Corps" }
 });
+/* Round 2: send to other tools, polls, moving work. */
+I18N.phrases({
+ "Using your picture from Picture Forge.": {
+  "es": "Usando tu imagen de Picture Forge.",
+  "ar": "نستخدم صورتك من Picture Forge.",
+  "zh": "正在使用你在 Picture Forge 中的图片。",
+  "sw": "Inatumia picha yako kutoka Picture Forge.",
+  "sv": "Använder din bild från Picture Forge.",
+  "de": "Dein Bild aus Picture Forge wird verwendet.",
+  "pt": "Usando sua imagem do Picture Forge.",
+  "fr": "Votre image de Picture Forge est utilisée."
+ }
+});
+
+I18N.phrases({
+  "🔢 Make it connect-the-dots": {es: "🔢 Convertir en unir los puntos", ar: "🔢 حوّلها إلى توصيل النقاط", zh: "🔢 变成连点画", sw: "🔢 Ifanye unganisha nukta", sv: "🔢 Gör det till prick-till-prick", de: "🔢 Malen nach Zahlen-Punkten", pt: "🔢 Transformar em ligue os pontos", fr: "🔢 En faire un relier les points"}
+});

@@ -170,6 +170,10 @@ table.pick td.c1{background:#e9f6ee}table.pick td.c2{background:#fff7dd}table.pi
     </div>
     <canvas class="hist" id="tHist" width="1100" height="110" aria-label="Pitch over the last seconds: the middle line is in tune"></canvas>
     <p class="cap">Pitch over time: the middle line is in tune, the green band is ±5 cents. A steady line means a steady note.</p>
+    <div class="row" style="justify-content:center;margin-top:6px"><label class="chk"><input type="checkbox" id="strobeOn"> 🌀 Strobe view for very fine tuning</label></div>
+    <canvas id="strobe" width="1100" height="60" hidden style="width:100%;height:60px;border-radius:8px;display:block;margin-top:6px" aria-label="Strobe: the stripes drift left when the note is flat, right when it is sharp, and stand still when it is exactly in tune"></canvas>
+    <p class="cap" id="strobeCap" hidden>Stripes moving left: flat. Moving right: sharp. Tune until they stand still.</p>
+    <details id="driftBox" style="margin-top:8px"><summary>📈 How far my strings drifted</summary><p class="cap">Each time you tune, the page notes how far out of tune each string was when you first played it, so you can see which strings slip most.</p><div id="driftTable"></div></details>
   </div>
 
   <!-- ============ METRONOME ============ -->
@@ -744,6 +748,46 @@ showTab((location.hash||'').slice(1)||S.tab);
 
 setInterval(()=>{if(!ctx)return;if(!$('pane-tuner').classList.contains('hidden'))tunerTick();levelTick()},50);
 window.__tuneForge={tuner:()=>state,level:()=>lvState,metro:()=>({on:metro.on,bpm:S.bpm,beats:metro.accents.slice(),bar:metro.bar}),startDemo,stopDemo};
+/* Strobe view and drift history, fed by show(). */
+(function () {
+  const cv = document.getElementById('strobe'), g = cv.getContext('2d'); let phase = 0, cents = null, heardAt = 0, last = performance.now(), raf = 0;
+  const KEY = 'tune-forge-drift', load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  const session = { d: Date.now(), inst: S.inst, tun: curT().name, s: {} }, firstSeen = {};
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (cents != null && now - heardAt < 900) phase += cents * dt * 6; // pixels per second grow with how far out it is
+    const W = cv.width, H = cv.height, band = 40, ok = cents != null && Math.abs(cents) < 2;
+    g.fillStyle = '#081826'; g.fillRect(0, 0, W, H);
+    g.fillStyle = cents == null || now - heardAt >= 900 ? '#3a4b5c' : ok ? '#4E9E73' : '#6FD1E0';
+    for (let x = ((phase % (band * 2)) + band * 2) % (band * 2) - band * 2; x < W; x += band * 2) g.fillRect(x, 0, band, H / 2);
+    for (let x = ((phase * 2 % (band * 2)) + band * 2) % (band * 2) - band * 2; x < W; x += band * 2) g.fillRect(x, H / 2, band, H / 2);
+    raf = requestAnimationFrame(frame);
+  }
+  document.getElementById('strobeOn').onchange = e => { cv.hidden = document.getElementById('strobeCap').hidden = !e.target.checked; cancelAnimationFrame(raf); if (e.target.checked) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  function save() {
+    if (!Object.keys(session.s).length) return;
+    const all = load().filter(x => x.d !== session.d); all.unshift(session); try { localStorage.setItem(KEY, JSON.stringify(all.slice(0, 12))); } catch (e) {}
+    table();
+  }
+  function table() {
+    const all = load().filter(x => x.inst === S.inst).slice(0, 6), t = curT();
+    if (!all.length) { document.getElementById('driftTable').innerHTML = '<p class="cap">—</p>'; return; }
+    const n = t.notes.length, cols = Array.from({ length: n }, (_, i) => n - 1 - i);
+    const cell = c => c == null ? '<td>·</td>' : '<td style="color:' + (Math.abs(c) < 5 ? '#2f7d52' : Math.abs(c) < 15 ? '#a87a12' : '#b2412c') + '">' + (c > 0 ? '+' : '') + Math.round(c) + '</td>';
+    document.getElementById('driftTable').innerHTML = '<div style="overflow-x:auto"><table style="border-collapse:collapse;font:13px ui-monospace,monospace;width:100%"><tr><th style="text-align:left">' + esc(I18N.t('Date', 'Date')) + '</th>' + cols.map(i => '<th>' + (n - i) + ' ' + esc(nm(t.notes[i])) + '</th>').join('') + '</tr>' +
+      all.map(x => '<tr><td>' + new Date(x.d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</td>' + cols.map(i => cell(x.s[i])).join('') + '</tr>').join('') + '</table></div><p class="cap">' + esc(I18N.t('Cents out of tune when first played (+ sharp, − flat).', 'Cents out of tune when first played (+ sharp, − flat).')) + '</p>';
+  }
+  const orig = show;
+  show = function (f, target, c, si) {
+    orig.apply(this, arguments); cents = c; heardAt = performance.now();
+    if (si >= 0 && session.s[si] == null) { // the first steady reading of a string in this tuning session
+      const fs = firstSeen[si] || (firstSeen[si] = { t: performance.now(), v: [] }); fs.v.push(c);
+      if (performance.now() - fs.t > 500 && fs.v.length >= 5) { const v = fs.v.slice(-5).sort((a, b) => a - b); session.s[si] = v[2]; session.inst = S.inst; save(); }
+    }
+  };
+  window.TuneDrift = { table, session, load };
+  document.getElementById('driftBox').addEventListener('toggle', table); table();
+})();
 })();
 </script>
 <script src="tutorials.js" defer></script>

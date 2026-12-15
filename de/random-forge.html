@@ -61,6 +61,7 @@ main.rf{max-width:880px}
 </style>
 <script src="i18n.js"></script>
 <script src="i18n/random-forge.js"></script>
+<script>window.__startHash=location.hash</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What can Random Forge make?","acceptedAnswer":{"@type":"Answer","text":"A random game, picture, idea, website, drawing prompt or story. Press Build it to open the idea in the matching MigaBuilder tool: 3D Game Forge, Picture Forge, Mind Map, Website Builder, Paint Forge or 3D Cartoon."}},{"@type":"Question","name":"Can I keep the parts I like?","acceptedAnswer":{"@type":"Answer","text":"Yes. Press the lock next to any part and reroll the rest, or tap one part to reroll only that one."}},{"@type":"Question","name":"Ist Random Forge kostenlos?","acceptedAnswer":{"@type":"Answer","text":"Ja. Die Nutzung ist kostenlos, ohne Konto, ohne Wasserzeichen und ohne Bezahlschranke."}},{"@type":"Question","name":"Are my ideas uploaded?","acceptedAnswer":{"@type":"Answer","text":"Rolling, locking, sharing and saving favourites all happen in your browser. Only when you press a button with AI is the idea sent to Google's Gemini model through MigaBuilder's free AI service, or to the AI you choose."}}],"inLanguage":"de"}</script>
 <!-- language versions (scripts/build-language-pages.mjs) -->
 <link rel="alternate" hreflang="en" href="https://migabuilder.com/random-forge.html">
@@ -129,6 +130,24 @@ main.rf{max-width:880px}
     <button class="secondary" id="dailyShare">🔗 Challenge a friend</button>
   </div>
   <span class="status" id="dailyOut"></span>
+</section>
+
+<section class="panel" id="drawPanel">
+  <h2>🎁 Draw names</h2>
+  <p>For a class, an office or a family: spin a wheel, split into teams, make a tournament, or run a secret Santa where each person sees only who they give to.</p>
+  <label for="drawNames" style="display:block;font-weight:600;margin-bottom:4px">Names — one per line</label>
+  <textarea id="drawNames" rows="6" style="width:100%" placeholder="Ana&#10;Ben&#10;Chloe&#10;David"></textarea>
+  <div class="bar" style="margin-top:8px">
+    <button class="primary" id="drawSpin">🎡 Spin the wheel</button>
+    <button class="secondary" id="drawTeams">👥 Make teams</button>
+    <button class="secondary" id="drawBracket">🏆 Tournament bracket</button>
+    <button class="secondary" id="drawSanta">🎁 Secret Santa</button>
+  </div>
+  <div class="bar" style="margin-top:6px;font-size:14px;align-items:center">
+    <label><input type="checkbox" id="drawRemove"> Remove the winner after each spin</label>
+    <label>Teams: <input type="number" id="drawTeamN" min="2" max="20" value="2" style="width:60px"></label>
+  </div>
+  <div id="drawOut" aria-live="polite" style="margin-top:12px"></div>
 </section>
 
 <section class="panel" id="favPanel">
@@ -416,6 +435,128 @@ showFavs();
 if(!fromHash(startHash)){chips();newRoll()}else{chips();render(true)}
 if(/#daily/.test(startHash))setTimeout(()=>$('daily').scrollIntoView({block:'start'}),50);
 window.RandomForge={get roll(){return roll},buildUrl,gameSpec};
+})();
+</script>
+<script>
+/* Draw names: wheel, teams, tournament bracket and secret Santa. Everything stays in this browser;
+   secret Santa links carry each pair inside the link itself. */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), KEY = 'random-forge-names';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rand = n => { const v = new Uint32Array(1); crypto.getRandomValues(v); return v[0] % n; };
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const names = () => $('drawNames').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const say = t => { $('drawOut').innerHTML = '<p class="status show">' + esc(t) + '</p>'; };
+  try { $('drawNames').value = localStorage.getItem(KEY) || ''; } catch (e) { /* storage blocked */ }
+  $('drawNames').addEventListener('input', () => { try { localStorage.setItem(KEY, $('drawNames').value); } catch (e) { /* storage blocked */ } });
+  const COLS = ['#E2A63B', '#6FD1E0', '#E06F8B', '#8BD17C', '#A98BE0', '#F0C987', '#5FA8D3', '#F28C6B'];
+
+  // ---------- wheel ----------
+  let spinning = false;
+  $('drawSpin').onclick = () => {
+    const list = names(); if (spinning) return; if (list.length < 2) return say(I18N.t('Add at least two names.', 'Add at least two names.'));
+    $('drawOut').innerHTML = '<canvas id="drawWheel" width="560" height="560" style="max-width:100%;height:auto;display:block;margin:0 auto"></canvas><p id="drawWinner" style="text-align:center;font:700 26px \'Space Grotesk\',sans-serif;min-height:34px"></p>';
+    const c = $('drawWheel'), g = c.getContext('2d'), R = 260, n = list.length, seg = Math.PI * 2 / n;
+    const win = rand(n), turns = 5 + rand(3), end = turns * Math.PI * 2 + (Math.PI * 1.5 - (win + 0.5) * seg), t0 = performance.now(), dur = 4200;
+    const draw = a => {
+      g.clearRect(0, 0, 560, 560);
+      for (let i = 0; i < n; i++) {
+        g.beginPath(); g.moveTo(280, 280); g.arc(280, 280, R, a + i * seg, a + (i + 1) * seg); g.closePath(); g.fillStyle = COLS[i % COLS.length]; if (n % COLS.length === 1 && i === n - 1) g.fillStyle = COLS[1]; g.fill(); g.strokeStyle = '#081826'; g.lineWidth = 2; g.stroke();
+        g.save(); g.translate(280, 280); g.rotate(a + (i + 0.5) * seg); g.fillStyle = '#081826'; g.font = '600 ' + Math.max(12, Math.min(24, 300 / n + 8)) + 'px system-ui,sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+        const t = list[i].length > 18 ? list[i].slice(0, 17) + '…' : list[i]; g.fillText(t, R - 14, 0); g.restore();
+      }
+      g.beginPath(); g.arc(280, 280, 22, 0, 7); g.fillStyle = '#081826'; g.fill();
+      g.beginPath(); g.moveTo(280, 6); g.lineTo(264, 38); g.lineTo(296, 38); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#081826'; g.stroke();
+    };
+    spinning = true;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4); draw(end * e);
+      if (k < 1) return requestAnimationFrame(step);
+      spinning = false; $('drawWinner').textContent = '🎉 ' + list[win];
+      if ($('drawRemove').checked) { const left = list.filter((_, i) => i !== win); $('drawNames').value = left.join('\n'); $('drawNames').dispatchEvent(new Event('input')); }
+    };
+    requestAnimationFrame(step);
+  };
+
+  // ---------- teams ----------
+  $('drawTeams').onclick = () => {
+    const list = shuffle(names()), k = Math.max(2, Math.min(20, +$('drawTeamN').value || 2));
+    if (list.length < k) return say(I18N.t('Add more names than teams.', 'Add more names than teams.'));
+    const teams = Array.from({ length: k }, () => []); list.forEach((x, i) => teams[i % k].push(x));
+    $('drawOut').innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">' + teams.map((t, i) => '<div style="border:2px solid ' + COLS[i % COLS.length] + ';border-radius:10px;padding:10px"><b>' + esc(I18N.t('Team', 'Team')) + ' ' + (i + 1) + '</b><ol style="margin:6px 0 0;padding-left:20px">' + t.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol></div>').join('') + '</div>';
+  };
+
+  // ---------- tournament bracket: click a name to send it to the next round ----------
+  let bracket = null;
+  function drawBracket() {
+    const html = bracket.map((round, r) => '<div class="br-round"><b>' + esc(r === bracket.length - 1 ? I18N.t('Final', 'Final') : I18N.t('Round', 'Round') + ' ' + (r + 1)) + '</b><div class="br-ms">' +
+      round.map((m, i) => '<div class="br-match">' + [0, 1].map(s => { const p = m[s]; const won = m.w != null && m.w === s; return '<button type="button" data-r="' + r + '" data-i="' + i + '" data-s="' + s + '"' + (p == null || p === '—' ? ' disabled' : '') + ' class="' + (won ? 'br-win' : m.w != null ? 'br-out' : '') + '">' + esc(p == null ? '…' : p) + '</button>'; }).join('') + '</div>').join('') + '</div></div>').join('');
+    const champ = bracket[bracket.length - 1][0].w != null ? bracket[bracket.length - 1][0][bracket[bracket.length - 1][0].w] : '';
+    $('drawOut').innerHTML = '<style>.br-wrap{display:flex;gap:14px;overflow-x:auto;padding-bottom:6px}.br-round{display:flex;flex-direction:column;gap:6px;min-width:150px}.br-ms{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}.br-match{display:flex;flex-direction:column;border:1px solid rgba(111,209,224,.4);border-radius:8px;overflow:hidden}.br-match button{border:0;border-bottom:1px solid rgba(111,209,224,.25);background:transparent;color:inherit;padding:7px 9px;text-align:left;cursor:pointer;font:inherit}.br-match button.br-win{background:#E2A63B;color:#081826;font-weight:700}.br-match button.br-out{opacity:.45;text-decoration:line-through}</style>' +
+      '<p class="hint">' + esc(I18N.t('Tap the winner of each match to move them on.', 'Tap the winner of each match to move them on.')) + '</p><div class="br-wrap">' + html + '</div>' + (champ ? '<p style="font:700 24px \'Space Grotesk\',sans-serif">🏆 ' + esc(champ) + '</p>' : '');
+    $('drawOut').querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+      const r = +b.dataset.r, i = +b.dataset.i, s = +b.dataset.s, m = bracket[r][i];
+      if (m[0] == null || m[1] == null) return;
+      m.w = s; if (r + 1 < bracket.length) { const nx = bracket[r + 1][i >> 1]; nx[i & 1] = m[s]; nx.w = null; for (let rr = r + 2; rr < bracket.length; rr++) { /* reset later rounds that depended on this */ } }
+      drawBracket();
+    });
+  }
+  $('drawBracket').onclick = () => {
+    const list = shuffle(names()); if (list.length < 2) return say(I18N.t('Add at least two names.', 'Add at least two names.'));
+    let size = 1; while (size < list.length) size *= 2;
+    const seeds = list.concat(Array(size - list.length).fill('—'));
+    // spread the byes so nobody plays a bye against a bye
+    const first = []; for (let i = 0; i < size / 2; i++) first.push([seeds[i], seeds[size - 1 - i]]);
+    bracket = [first.map(m => { const x = [m[0], m[1]]; if (x[1] === '—') x.w = 0; return x; })];
+    for (let n = size / 4; n >= 1; n /= 2) bracket.push(Array.from({ length: n }, () => [null, null]));
+    if (bracket.length === 1) bracket[0].forEach(m => { if (m.w == null) m.w = null; });
+    // move bye winners on at once
+    bracket[0].forEach((m, i) => { if (m.w === 0 && bracket[1]) bracket[1][i >> 1][i & 1] = m[0]; });
+    drawBracket();
+  };
+
+  // ---------- secret Santa ----------
+  const pack = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unpack = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
+  $('drawSanta').onclick = () => {
+    const list = names(); if (list.length < 3) return say(I18N.t('Secret Santa needs at least three names.', 'Secret Santa needs at least three names.'));
+    if (new Set(list.map(x => x.toLowerCase())).size !== list.length) return say(I18N.t('Two people have the same name. Add a letter to tell them apart.', 'Two people have the same name. Add a letter to tell them apart.'));
+    const order = shuffle(list); // a single circle: nobody draws themselves and there are no closed pairs
+    const pairs = order.map((g, i) => [g, order[(i + 1) % order.length]]);
+    const base = location.origin + location.pathname;
+    $('drawOut').innerHTML = '<p>' + esc(I18N.t('Send each person their own link. When they open it, they see only who they give a present to — you do not see it here.', 'Send each person their own link. When they open it, they see only who they give a present to — you do not see it here.')) + '</p>' +
+      '<div class="bar" style="font-size:14px"><label>' + esc(I18N.t('Budget', 'Budget')) + ' <input id="santaBudget" style="width:90px" placeholder="20 €"></label><label>' + esc(I18N.t('Date', 'Date')) + ' <input id="santaDate" type="date"></label></div>' +
+      '<ul id="santaList" style="list-style:none;padding:0;display:grid;gap:8px;margin-top:8px"></ul>';
+    const paint = () => {
+      const extra = { b: $('santaBudget').value.trim(), d: $('santaDate').value };
+      $('santaList').innerHTML = pairs.map(([g, r], i) => {
+        const url = base + '#santa=' + pack({ g, r: r.split('').reverse().join(''), b: extra.b, d: extra.d });
+        return '<li style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="min-width:110px">' + esc(g) + '</b><button type="button" class="secondary" data-copy="' + esc(url) + '">📋 ' + esc(I18N.t('Copy link', 'Copy link')) + '</button>' + (navigator.share ? '<button type="button" class="secondary" data-share="' + esc(url) + '" data-name="' + esc(g) + '">📤 ' + esc(I18N.t('Send', 'Send')) + '</button>' : '') + '</li>';
+      }).join('');
+      $('santaList').querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = '✓ ' + I18N.t('Copied', 'Copied'); } catch (e) { prompt(I18N.t('Copy link', 'Copy link'), b.dataset.copy); } });
+      $('santaList').querySelectorAll('[data-share]').forEach(b => b.onclick = () => navigator.share({ title: 'Secret Santa', text: 'Secret Santa — ' + b.dataset.name, url: b.dataset.share }).catch(() => {}));
+    };
+    paint(); $('santaBudget').oninput = paint; $('santaDate').onchange = paint;
+  };
+  // opening a secret Santa link
+  const m = /#santa=([^&]+)/.exec(window.__startHash || location.hash);
+  if (m) {
+    try {
+      const o = unpack(m[1]), r = String(o.r || '').split('').reverse().join('');
+      const box = document.createElement('div');
+      box.setAttribute('role', 'dialog');
+      box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(8,24,38,.94);display:grid;place-items:center;padding:20px;color:#EDEAE0;text-align:center';
+      box.innerHTML = '<div style="max-width:440px"><p style="font-size:60px;margin:0">🎁</p><h2 style="margin:6px 0">' + esc(I18N.t('Hi', 'Hi')) + ' ' + esc(o.g) + '!</h2><p>' + esc(I18N.t('Press the button when nobody is looking.', 'Press the button when nobody is looking.')) + '</p>' +
+        '<button type="button" class="primary" id="santaReveal" style="font-size:20px;padding:12px 22px">' + esc(I18N.t('Show who I give to', 'Show who I give to')) + '</button><p id="santaWho" style="font:700 34px \'Space Grotesk\',sans-serif;min-height:44px"></p>' +
+        (o.b ? '<p>' + esc(I18N.t('Budget', 'Budget')) + ': ' + esc(o.b) + '</p>' : '') + (o.d ? '<p>' + esc(I18N.t('Date', 'Date')) + ': ' + esc(new Date(o.d + 'T12:00').toLocaleDateString()) + '</p>' : '') +
+        '<button type="button" class="secondary" id="santaClose">' + esc(I18N.t('Close', 'Close')) + '</button></div>';
+      document.body.appendChild(box);
+      $('santaReveal').onclick = () => { $('santaWho').textContent = '→ ' + r; };
+      $('santaClose').onclick = () => { box.remove(); history.replaceState(null, '', location.pathname); };
+    } catch (e) { /* broken link: show the normal page */ }
+  }
+  window.RandomDraw = { shuffle, pack, unpack };
 })();
 </script>
 <script src="tutorials.js" defer></script>

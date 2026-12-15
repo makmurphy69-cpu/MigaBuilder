@@ -1229,7 +1229,20 @@
     titleBlock.textContent = (window.I18N ? I18N.tr : String)('STARTER GAME — SKY DASH · TUNE IT, SWAP THE PICTURES, OR DESCRIBE YOUR OWN');
   });
 
+  /* Gamepad support for every game: a small script turns the stick, D-pad and buttons into the
+     arrow keys, Space, X and Enter, so games written for a keyboard work with a controller too. */
+  const GAMEPAD_SHIM = '<script data-miga-gamepad>(function(){if(!navigator.getGamepads)return;var K={l:["ArrowLeft",37],r:["ArrowRight",39],u:["ArrowUp",38],d:["ArrowDown",40],a:[" ",32,"Space"],b:["x",88,"KeyX"],s:["Enter",13]},down={};' +
+    'function fire(t,k){var e=K[k];var o={key:e[0],code:e[2]||e[0],keyCode:e[1],which:e[1],bubbles:true};var ev=new KeyboardEvent(t,o);try{Object.defineProperty(ev,"keyCode",{get:function(){return e[1]}});Object.defineProperty(ev,"which",{get:function(){return e[1]}})}catch(x){}(document.activeElement||document.body).dispatchEvent(ev)}' +
+    'function set(k,on){if(!!down[k]===on)return;down[k]=on;fire(on?"keydown":"keyup",k)}' +
+    'function loop(){var p=[].slice.call(navigator.getGamepads()).filter(Boolean)[0];if(p){var b=function(i){return p.buttons[i]&&p.buttons[i].pressed},x=p.axes[0]||0,y=p.axes[1]||0;set("l",x<-0.5||b(14));set("r",x>0.5||b(15));set("u",y<-0.5||b(12));set("d",y>0.5||b(13));set("a",b(0));set("b",b(1)||b(2));set("s",b(9))}requestAnimationFrame(loop)}' +
+    'window.addEventListener("gamepadconnected",function(){loop()},{once:true})})();</' + 'script>';
+  function withGamepad(html) {
+    if (!html || html.indexOf('data-miga-gamepad') !== -1) return html;
+    return /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, GAMEPAD_SHIM + '</body>') : html + GAMEPAD_SHIM;
+  }
+
   function showGame(html) {
+    html = withGamepad(html);
     tuneDefaults = null;
     currentGameHtml = html;
     embedBtn.disabled = false;

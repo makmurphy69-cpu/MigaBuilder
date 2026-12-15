@@ -44,15 +44,15 @@ I18N.phrases({
   "pt": "Envie desenhos ou imagens e descreva como devem se mover.",
   "fr": "Importez des dessins ou images et décrivez comment ils doivent bouger."
  },
- "Press “Create video”.": {
-  "es": "Pulsa «Crear vídeo».",
-  "ar": "اضغط «أنشئ الفيديو».",
-  "zh": "点击“生成视频”。",
-  "sw": "Bonyeza “Tengeneza video”.",
-  "sv": "Tryck på ”Skapa video”.",
-  "de": "Drück auf „Video erstellen“.",
-  "pt": "Aperte “Criar vídeo”.",
-  "fr": "Appuyez sur « Créer la vidéo »."
+ "Press “Render video”.": {
+  "es": "Pulsa «Renderizar video».",
+  "ar": "اضغط «عرض الفيديو».",
+  "zh": "点击“渲染视频”。",
+  "sw": "Bonyeza “Toa video”.",
+  "sv": "Tryck på ”Rendera video”.",
+  "de": "Drück auf „Video rendern“.",
+  "pt": "Aperte “Renderizar vídeo”.",
+  "fr": "Appuyez sur « Générer la vidéo »."
  },
  "Preview the motion, adjust it, and download the video.": {
   "es": "Previsualiza el movimiento, ajústalo y descarga el vídeo.",

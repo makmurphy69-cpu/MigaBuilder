@@ -276,3 +276,14 @@ I18N.phrases({
   "JSON copied.": { es: "JSON copiado.", ar: "تم نسخ JSON.", zh: "JSON 已复制。", sw: "JSON imenakiliwa.", sv: "JSON kopierad.", de: "JSON kopiert.", pt: "JSON copiado.", fr: "JSON copié." },
   "Small data and file jobs, completed privately in your browser.": { es: "Pequeñas tareas con datos y archivos, hechas de forma privada en tu navegador.", ar: "مهام صغيرة للبيانات والملفات تُنجز بخصوصية في متصفحك.", zh: "小型数据与文件任务，在浏览器中私密完成。", sw: "Kazi ndogo za data na faili, zinazokamilishwa kwa faragha kwenye kivinjari chako.", sv: "Små data- och filuppgifter, utförda privat i webbläsaren.", de: "Kleine Daten- und Dateiaufgaben, privat in deinem Browser erledigt.", pt: "Pequenas tarefas com dados e arquivos, feitas com privacidade no seu navegador.", fr: "Petites tâches sur données et fichiers, faites en privé dans votre navigateur." }
 });
+
+I18N.phrases({
+  "YAML ↔ JSON": {es: "YAML ↔ JSON", ar: "YAML ↔ JSON", zh: "YAML ↔ JSON", sw: "YAML ↔ JSON", sv: "YAML ↔ JSON", de: "YAML ↔ JSON", pt: "YAML ↔ JSON", fr: "YAML ↔ JSON"},
+  "HMAC signature": {es: "Firma HMAC", ar: "توقيع HMAC", zh: "HMAC 签名", sw: "Sahihi ya HMAC", sv: "HMAC-signatur", de: "HMAC-Signatur", pt: "Assinatura HMAC", fr: "Signature HMAC"},
+  "Convert config files in either direction.": {es: "Convierte archivos de configuración en ambas direcciones.", ar: "حوّل ملفات الإعداد في الاتجاهين.", zh: "双向转换配置文件。", sw: "Badilisha faili za mipangilio pande zote.", sv: "Konvertera konfigurationsfiler åt båda håll.", de: "Konfigurationsdateien in beide Richtungen umwandeln.", pt: "Converta arquivos de configuração nos dois sentidos.", fr: "Convertissez des fichiers de configuration dans les deux sens."},
+  "Sign or check a webhook message with a secret.": {es: "Firma o comprueba un mensaje webhook con un secreto.", ar: "وقّع رسالة webhook أو تحقق منها بمفتاح سري.", zh: "用密钥签名或校验 webhook 消息。", sw: "Saini au kagua ujumbe wa webhook kwa siri.", sv: "Signera eller kontrollera ett webhook-meddelande med en hemlighet.", de: "Eine Webhook-Nachricht mit einem Geheimnis signieren oder prüfen.", pt: "Assine ou verifique uma mensagem de webhook com um segredo.", fr: "Signez ou vérifiez un message webhook avec un secret."},
+  "Convert": {es: "Convertir", ar: "حوّل", zh: "转换", sw: "Badilisha", sv: "Konvertera", de: "Umwandeln", pt: "Converter", fr: "Convertir"},
+  "Copy result": {es: "Copiar resultado", ar: "انسخ النتيجة", zh: "复制结果", sw: "Nakili matokeo", sv: "Kopiera resultat", de: "Ergebnis kopieren", pt: "Copiar resultado", fr: "Copier le résultat"},
+  "Secret key": {es: "Clave secreta", ar: "المفتاح السري", zh: "密钥", sw: "Ufunguo wa siri", sv: "Hemlig nyckel", de: "Geheimer Schlüssel", pt: "Chave secreta", fr: "Clé secrète"},
+  "Algorithm": {es: "Algoritmo", ar: "الخوارزمية", zh: "算法", sw: "Algoriti", sv: "Algoritm", de: "Algorithmus", pt: "Algoritmo", fr: "Algorithme"}
+});

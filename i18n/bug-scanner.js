@@ -248,3 +248,7 @@ I18N.phrases({
   "fr": "Seul le texte que vous donnez à l'IA quitte votre appareil : il est envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder, ou via votre propre clé Gemini si vous en ajoutez une. L'édition, les aperçus et les téléchargements se font tous dans votre navigateur."
  }
 });
+
+I18N.phrases({
+  "🔒 security only ({0})": { es: "🔒 solo seguridad ({0})", ar: "🔒 الأمان فقط ({0})", zh: "🔒 仅安全 ({0})", sw: "🔒 usalama tu ({0})", sv: "🔒 bara säkerhet ({0})", de: "🔒 nur Sicherheit ({0})", pt: "🔒 só segurança ({0})", fr: "🔒 sécurité seulement ({0})" }
+});

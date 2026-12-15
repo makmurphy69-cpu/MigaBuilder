@@ -261,3 +261,14 @@ I18N.phrases({
   "fr": "Non. Il repère et explique les fautes courantes d’orthographe et de grammaire, mais peut manquer des erreurs de sens et de style. Relisez vous-même les textes importants."
  }
 });
+
+I18N.phrases({
+  "📖 Reading age: ": {es: "📖 Edad de lectura: ", ar: "📖 العمر القرائي: ", zh: "📖 阅读年龄：", sw: "📖 Umri wa kusoma: ", sv: "📖 Läsålder: ", de: "📖 Lesealter: ", pt: "📖 Idade de leitura: ", fr: "📖 Âge de lecture : "},
+  "Make it easy to read for": {es: "Hazlo fácil de leer para", ar: "اجعله سهل القراءة لـ", zh: "让它易于阅读，面向", sw: "Ifanye iwe rahisi kusoma kwa", sv: "Gör den lättläst för", de: "Leicht lesbar machen für", pt: "Torne fácil de ler para", fr: "Rendre facile à lire pour"},
+  "Children around 9": {es: "Niños de unos 9 años", ar: "أطفال في نحو التاسعة", zh: "9 岁左右的儿童", sw: "Watoto wa karibu miaka 9", sv: "Barn runt 9 år", de: "Kinder um 9", pt: "Crianças de cerca de 9 anos", fr: "Enfants d’environ 9 ans"},
+  "Age 12 (plain language for everyone)": {es: "12 años (lenguaje claro para todos)", ar: "سن 12 (لغة بسيطة للجميع)", zh: "12 岁（人人都懂的简明语言）", sw: "Umri wa miaka 12 (lugha rahisi kwa wote)", sv: "12 år (klarspråk för alla)", de: "12 Jahre (einfache Sprache für alle)", pt: "12 anos (linguagem simples para todos)", fr: "12 ans (langage clair pour tous)"},
+  "Teenagers around 15": {es: "Adolescentes de unos 15", ar: "مراهقون في نحو الخامسة عشرة", zh: "15 岁左右的青少年", sw: "Vijana wa karibu miaka 15", sv: "Tonåringar runt 15", de: "Jugendliche um 15", pt: "Adolescentes de cerca de 15", fr: "Adolescents d’environ 15 ans"},
+  "Adults": {es: "Adultos", ar: "البالغون", zh: "成年人", sw: "Watu wazima", sv: "Vuxna", de: "Erwachsene", pt: "Adultos", fr: "Adultes"},
+  "Use all the plain words": {es: "Usar todas las palabras sencillas", ar: "استخدم كل الكلمات البسيطة", zh: "全部换成简单词", sw: "Tumia maneno yote rahisi", sv: "Använd alla enkla ord", de: "Alle einfachen Wörter verwenden", pt: "Usar todas as palavras simples", fr: "Utiliser tous les mots simples"},
+  "Write a few sentences to see how easy they are to read.": {es: "Escribe unas frases para ver lo fácil que es leerlas.", ar: "اكتب بضع جمل لترى مدى سهولة قراءتها.", zh: "写几句话，看看它们有多容易读。", sw: "Andika sentensi chache kuona jinsi zilivyo rahisi kusoma.", sv: "Skriv några meningar för att se hur lätta de är att läsa.", de: "Schreiben Sie ein paar Sätze, um zu sehen, wie leicht sie zu lesen sind.", pt: "Escreva algumas frases para ver quão fáceis são de ler.", fr: "Écrivez quelques phrases pour voir si elles sont faciles à lire."}
+});

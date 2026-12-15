@@ -5,7 +5,7 @@
 <script src="usage-counter.js" defer></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Markdown Forge — اكتب بلغة Markdown وشاهد التنسيق أثناء الكتابة | MigaBuilder</title><meta name="description" content="Markdown Forge محرر Markdown مجاني على الإنترنت مع معاينة مباشرة. اكتب باستخدام شريط الأدوات أو اختصارات لوحة المفاتيح، واستخدم الجداول وقوائم المهام وكتل الشيفرة، وحوّل مستندات Word وصفحات الويب إلى Markdown، وصدّر نصك كملف ‎.md أو صفحة HTML أو PDF.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css"><script src="i18n.js"></script>
-<script src="i18n/markdown-forge.js"></script>
+<script src="i18n/markdown-forge.js"></script><script src="miga-send.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"ما هو Markdown؟","acceptedAnswer":{"@type":"Answer","text":"Markdown طريقة بسيطة لتنسيق النص بأحرف عادية: # للعنوان، و**غامق**، و*مائل*، و- للقائمة، و[نص](رابط) للرابط. يُستخدم في GitHub وملفات README وتطبيقات الملاحظات والدردشة ومواقع كثيرة."}},{"@type":"Question","name":"هل يمكنني تحويل مستند Word أو صفحة ويب إلى Markdown؟","acceptedAnswer":{"@type":"Answer","text":"نعم. افتح ملف ‎.docx، أو انسخ نصًا من Word أو Google Docs أو صفحة ويب والصقه في المحرر. تتحول العناوين والقوائم والروابط والنص الغامق والجداول إلى Markdown."}},{"@type":"Question","name":"هل يُحفظ نصي؟","acceptedAnswer":{"@type":"Answer","text":"يُحفظ نصك تلقائيًا في هذا المتصفح فقط، فيبقى موجودًا عند عودتك. لا يُرفع أبدًا إلى MigaBuilder."}},{"@type":"Question","name":"هل Markdown Forge مجاني؟","acceptedAnswer":{"@type":"Answer","text":"نعم. استخدامه مجاني، بلا حساب ولا علامة مائية ولا اشتراك مدفوع."}}],"inLanguage":"ar"}</script>
@@ -64,7 +64,7 @@ main{max-width:1320px}
 <span class="grow"></span>
 <button type="button" class="primary" id="mdDownloadMd" style="height:36px">Download .md</button>
 <span class="md-menu" id="mdMenu"><button type="button" id="mdMore" aria-haspopup="true">More export ▾</button><span class="md-menu-list" role="menu">
-<button type="button" id="mdDownloadHtml" role="menuitem">Download as HTML page</button><button type="button" id="mdCopyHtml" role="menuitem">Copy HTML code</button><button type="button" id="mdCopyRich" role="menuitem">Copy formatted text (for email, Word, Docs)</button><button type="button" id="mdPrint" role="menuitem">Print or save as PDF</button><button type="button" id="mdCopyMd" role="menuitem">Copy Markdown</button></span></span>
+<button type="button" id="mdDownloadHtml" role="menuitem">Download as HTML page</button><button type="button" id="mdCopyHtml" role="menuitem">Copy HTML code</button><button type="button" id="mdCopyRich" role="menuitem">Copy formatted text (for email, Word, Docs)</button><button type="button" id="mdPrint" role="menuitem">Print or save as PDF</button><button type="button" id="mdCopyMd" role="menuitem">Copy Markdown</button><button type="button" id="mdSlides" role="menuitem">📊 Make slides in Slide Forge</button></span></span>
 </div>
 <div class="md-split" id="mdSplit"><textarea id="mdInput" spellcheck="true" aria-label="Markdown text"></textarea><div class="md-preview md-body" id="mdPreview" data-no-i18n aria-label="Preview"></div></div>
 <div class="md-foot"><span id="mdCount"></span><span id="mdSaved"></span></div><div class="status" id="mdStatus" role="status"></div>
@@ -187,6 +187,15 @@ function fileBase(){const h=/^#\s+(.+)$/m.exec(ta.value);return (docName||(h?h[1
 function page(){const title=(/^#\s+(.+)$/m.exec(ta.value)||[,'Document'])[1].replace(/[*_`]/g,'');const css=[...document.styleSheets].flatMap(s=>{try{return[...s.cssRules].map(r=>r.cssText).filter(t=>/^\.md-body/.test(t))}catch(e){return[]}}).join('\n');
   return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title.replace(/</g,'&lt;')+'</title>\n<style>body{max-width:760px;margin:40px auto;padding:0 20px;font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1b2530}\n'+css+'</style></head>\n<body class="md-body">\n'+toHtml(ta.value)+'\n</body></html>\n'}
 async function copy(text,msg){try{await navigator.clipboard.writeText(text);status(msg)}catch(e){status('Copying is blocked here. Use the download instead.')}}
+
+/* Each heading becomes a slide; its list items and sentences become the bullets. */
+function mdToSlides(md){const plain=t=>t.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_`~]+/g,'').replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/,'').replace(/^>\s?/,'').trim();
+  const ls=md.replace(/```[\s\S]*?```/g,'').split('\n');const lv=ls.some(l=>/^##\s/.test(l))?2:1;let title='',cur=null;const out=[];
+  for(const l of ls){const h=/^(#{1,6})\s+(.+)$/.exec(l);if(h){const n=h[1].length;if(n<lv){if(!title)title=plain(h[2]);continue}if(n===lv){cur={title:plain(h[2]),bullets:[],notes:''};out.push(cur);continue}if(cur){cur.bullets.push(plain(h[2]));continue}}
+    if(!cur||!l.trim()||/^\s*\|?\s*:?-{3}/.test(l)||/^(-{3,}|\*{3,})$/.test(l.trim()))continue;const t=plain(l.replace(/\|/g,' ').replace(/\s+/g,' '));if(!t)continue;
+    if(/^\s*(?:[-*+]|\d+[.)])\s/.test(l)||cur.bullets.length<6&&t.length<140)cur.bullets.push(t);else cur.notes+=(cur.notes?' ':'')+t}
+  out.forEach(x=>{x.bullets=x.bullets.slice(0,8);if(!x.bullets.length)x.bullets=['']});return{title,slides:out}}
+$('mdSlides').onclick=()=>{const d=mdToSlides(ta.value);if(!d.slides.length)return status('Add some headings first: each heading becomes a slide.');MigaSend.to('slide-forge','slides',d)};
 const menu=$('mdMenu');$('mdMore').onclick=e=>{e.stopPropagation();menu.classList.toggle('open')};document.addEventListener('click',()=>menu.classList.remove('open'));
 $('mdDownloadMd').onclick=()=>{save(ta.value,fileBase()+'.md','text/markdown');status('Downloaded '+fileBase()+'.md')};
 $('mdDownloadHtml').onclick=()=>{save(page(),fileBase()+'.html','text/html');status('Downloaded '+fileBase()+'.html — a complete web page you can open or upload.')};

@@ -118,7 +118,7 @@ body.kb-open{padding-bottom:330px}
     <p class="muted center" style="margin-top:12px">Shortcuts: <b>Space</b> flip · <b>1–4</b> grade · <b>U</b> undo · <b>S</b> star · <b>R</b> read aloud · <b>E</b> edit</p>
   </div>
   <div data-pane="test" class="hidden">
-    <div class="actions"><button class="primary" id="mcTest">Multiple choice</button><button class="secondary" id="typeTest">Type the answer</button><button class="secondary" id="tfTest">True or false</button><button class="secondary" id="matchGame">🧩 Matching game</button><button class="secondary" id="listenTest">🎧 Listening (dictation)</button><button class="secondary" id="speakTest">🎙 Say the answer</button></div>
+    <div class="actions"><button class="primary" id="mcTest">Multiple choice</button><button class="secondary" id="typeTest">Type the answer</button><button class="secondary" id="tfTest">True or false</button><button class="secondary" id="matchGame">🧩 Matching game</button><button class="secondary" id="listenTest">🎧 Listening (dictation)</button><button class="secondary" id="speakTest">🎙 Say the answer</button><button class="secondary" id="classQuiz" type="button">🎓 Play as a class game</button></div>
     <div class="toolbar" style="margin-top:10px"><label><input type="checkbox" id="reverseTest"> Show the back, answer with the front</label><label>Questions <select id="testLen"><option>10</option><option selected>20</option><option>50</option><option value="999">All</option></select></label></div>
     <div id="testArea" style="margin-top:12px"></div>
   </div>
@@ -443,6 +443,11 @@ function matchGame(cards){
     if(sel.x.c===x.c&&sel.x.k!==x.k){sel.b.classList.add('done');b.classList.add('done');sel=null;if(--left===0){clearInterval(timer);const t=now()-start+miss*1000;if(!best||t<best)try{localStorage.setItem('flashMatch|'+cur.id,t)}catch(e){}
       a.insertAdjacentHTML('beforeend','<div class="center"><p class="big">🧩 Done in '+(t/1000).toFixed(1)+' s'+(miss?' (incl. '+miss+' s penalty)':'')+(!best||t<best?' — new best!':'')+'</p><button class="primary" id="againM">Play again</button></div>');$('againM').onclick=()=>matchGame(usable())}}
     else{b.classList.add('bad');sel.b.classList.add('bad');miss++;const p=sel.b;setTimeout(()=>{b.classList.remove('bad');p.classList.remove('bad','sel')},450);sel=null}})}
+// Class game: the teacher's screen shows each card, students pick the answer on their phones.
+$('classQuiz').onclick=()=>{const cs=usable().filter(c=>c.b.trim()&&!hasCloze(c.f));if(cs.length<4){alert('A class game needs at least 4 cards with a front and a back.');return}
+  const backs=[...new Set(cs.map(c=>plain(c.b).trim()))];if(backs.length<3){alert('The cards need at least 3 different answers.');return}
+  const qs=shuffle(cs.slice()).slice(0,20).map(c=>{const a=plain(c.b).trim();return {q:plain(c.f).trim(),a,opts:shuffle(backs.filter(x=>x!==a)).slice(0,3),why:c.note?plain(c.note):''}});
+  if(window.MigaClassGame)MigaClassGame(qs,{title:cur.name})};
 $('mcTest').onclick=()=>runTest('mc');$('typeTest').onclick=()=>runTest('type');$('tfTest').onclick=()=>runTest('tf');$('matchGame').onclick=()=>runTest('match');$('listenTest').onclick=()=>runTest('listen');$('speakTest').onclick=()=>runTest('speak');
 
 // ---------- stats ----------

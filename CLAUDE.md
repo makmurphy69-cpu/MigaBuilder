@@ -49,9 +49,38 @@ A tool is not finished until **all** of these are done, in the same pull request
    Cancel, what to try when it fails).
 7. Rebuild the language pages (see below): `node scripts/build-language-pages.mjs --meta <tool>`,
    then `node scripts/build-language-pages.mjs`.
+8. **Suggest what is still missing — always, for every new tool.** Picture
+   the real people who will use it (a coach at a finish line, a teacher with
+   a class, a parent at bedtime, a small shop owner) and what they will try
+   to do next that the tool cannot do yet. Add 3–5 concrete ideas for the
+   tool to `IDEAS.md` (who it is for → what to add, ⭐ for the most useful),
+   and list them at the end of your message to the owner so they can pick
+   which to build. Do the same when a tool gets a big new feature.
+9. After the merge, check the live tool on a computer and a phone (see
+   *After merging* below).
 
 When a tool changes in a way that makes its video wrong, update the scenario
 and record the video again.
+
+## After merging — always check the live result
+
+Every change is only finished once it has been checked **on the live site, on
+a computer screen and on a phone**: a new tool, a new feature, a fix, a
+dashboard change, anything that reaches migabuilder.com. Do this yourself
+after every merge, without being asked, and report what you checked:
+
+1. Wait for the deploy and run the automatic check on every page you changed:
+   `node scripts/check-live.mjs <page> [<page>...] --wait "<text only the new version has>"`.
+   It loads each page at 1366×850 and as a Pixel 7 phone and fails on
+   JavaScript errors, missing files and sideways scrolling. Include a
+   language copy (for example `es/<tool>`) when the page is translated.
+2. Then use the new feature itself on the live site at both sizes (a short
+   Playwright script is fine): press its buttons, check the result appears,
+   and look at the screenshots in `.cache/live-check/`.
+3. Pages that only show their real content with data (Site Visits needs the
+   stats key) must also be checked before merging with realistic sample data
+   at phone width — long names, big numbers, many rows.
+4. If anything is wrong, fix it in a new pull request and check again.
 
 ## Language pages (/es/, /ar/, /zh/, /sw/, /sv/, /de/, /pt/, /fr/)
 

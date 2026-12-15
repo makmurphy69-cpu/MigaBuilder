@@ -279,3 +279,8 @@ I18N.phrases({
   "fr": "Choisissez le chinois mandarin et descendez jusqu’au dictionnaire des caractères : plus de 7 700 caractères, les plus courants d’abord, chacun avec son pinyin et son ton, son sens en anglais, sa construction (un dessin, une idée, ou une partie sonore plus une partie de sens) et des mots courants qui l’utilisent. Cherchez par caractère, par pinyin (avec ou sans tons) ou par mot anglais, écoutez chaque caractère et entraînez-vous à l’écrire."
  }
 });
+
+I18N.phrases({
+  "✍️ Write my name in this script": {es: "✍️ Escribir mi nombre en esta escritura", ar: "✍️ اكتب اسمي بهذه الكتابة", zh: "✍️ 用这种文字写我的名字", sw: "✍️ Andika jina langu kwa hati hii", sv: "✍️ Skriv mitt namn med denna skrift", de: "✍️ Meinen Namen in dieser Schrift schreiben", pt: "✍️ Escrever meu nome nesta escrita", fr: "✍️ Écrire mon nom dans cette écriture"},
+  "Write it": {es: "Escribirlo", ar: "اكتبه", zh: "写出来", sw: "Liandike", sv: "Skriv det", de: "Schreiben", pt: "Escrever", fr: "L’écrire"}
+});

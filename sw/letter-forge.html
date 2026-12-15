@@ -58,7 +58,7 @@
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Je, barua yangu inatumwa kwa AI?","acceptedAnswer":{"@type":"Answer","text":"Only after your name, address, account and reference numbers, phone numbers, email addresses, bank and card numbers and dates of birth have been swapped for labels like [NAME 1] on your device. You can check exactly what will be sent before you press Explain. Your real details are put back into the answer on your device."}},{"@type":"Question","name":"Je, naweza kuamini maelezo?","acceptedAnswer":{"@type":"Answer","text":"Use it as a first reading, not legal or medical advice. AI can misread a letter. Always check deadlines and amounts against the letter itself, and contact the sender or a free advice service if a lot depends on it."}},{"@type":"Question","name":"Je, Letter Forge ni bure?","acceptedAnswer":{"@type":"Answer","text":"Ndiyo. Ni bure kutumia, bila akaunti, bila alama ya maji na bila malipo ya kufungua."}}],"inLanguage":"sw"}</script>
 <script src="i18n.js"></script>
-<script src="i18n/letter-forge.js"></script>
+<script src="i18n/letter-forge.js"></script><script src="miga-send.js"></script>
 <!-- language versions (scripts/build-language-pages.mjs) -->
 <link rel="alternate" hreflang="en" href="https://migabuilder.com/letter-forge.html">
 <link rel="alternate" hreflang="es" href="https://migabuilder.com/es/letter-forge.html">
@@ -267,7 +267,7 @@ Rules:
 - Check honestly for scam signs (pressure, unusual payment methods like gift cards or crypto, links to log in, mismatched sender details, spelling errors) but do not scare people when there are none.
 - In "help", name the kind of free help that fits (for example a citizens advice service, a tenants' union, a debt charity, the sender's own helpline) for the place the reader lives, if given.
 Reply with JSON only, no other text, in this shape:
-{"type":"short name of the kind of letter","from":"who sent it","summary":"2-4 sentences: what this letter is about and what it wants","urgency":"now|soon|later|none","urgency_reason":"one sentence","deadlines":[{"date":"YYYY-MM-DD if known, else as written","what":"what must happen by then"}],"money":[{"amount":"as written, with currency","what":"what it is for"}],"actions":["step 1","step 2"],"if_ignored":"what is likely to happen if the reader does nothing, only if the letter says or it is clear","terms":[{"term":"word from the letter","meaning":"plain meaning"}],"scam":{"risk":"low|medium|high","signs":["sign"],"check":"how to check the letter is real"},"questions":["useful question to ask the sender"],"help":"who can help for free","unclear":["anything unclear or that you could not read"]}
+{"type":"short name of the kind of letter","from":"who sent it","summary":"2-4 sentences: what this letter is about and what it wants","urgency":"now|soon|later|none","urgency_reason":"one sentence","deadlines":[{"date":"YYYY-MM-DD if known, else as written","what":"what must happen by then"}],"money":[{"amount":"as written, with currency","what":"what it is for"}],"actions":["step 1","step 2"],"if_ignored":"what is likely to happen if the reader does nothing, only if the letter says or it is clear","terms":[{"term":"word from the letter","meaning":"plain meaning"}],"scam":{"risk":"low|medium|high","signs":["sign"],"check":"how to check the letter is real"},"questions":["useful question to ask the sender"],"bring":["document, proof or number to have ready when replying, calling or going to an appointment about this letter"],"help":"who can help for free","unclear":["anything unclear or that you could not read"]}
 "urgency": now = something must be done within about a week or there is a serious risk; soon = within about a month; later = no rush; none = just information.`;
 const levelText={simple:'Use very simple words, like for a 10-year-old or someone learning the language. Very short sentences.',normal:'Use plain, clear everyday language.',detail:'Use plain language, but include more detail and the reasons behind things.'};
 let result=null,abort=null;
@@ -305,6 +305,8 @@ function render(){
   if(terms.length)h+='<div class="box"><h3>Words explained</h3><table class="dl">'+terms.map(t=>'<tr><td>'+R(t.term)+'</td><td>'+R(t.meaning)+'</td></tr>').join('')+'</table></div>';
   const sc=j.scam||{};const risk=['low','medium','high'].includes(sc.risk)?sc.risk:'low';
   h+='<div class="box scam-'+risk+'"><h3>Could it be a scam? <span>'+({low:'🟢 Low risk',medium:'🟠 Check first',high:'🔴 Warning signs'})[risk]+'</span></h3>'+(arr(sc.signs).length?'<ul>'+arr(sc.signs).map(s=>'<li>'+R(s)+'</li>').join('')+'</ul>':'')+(sc.check?'<p style="margin-top:6px">'+R(sc.check)+'</p>':'')+'</div>';
+  const br=arr(j.bring);
+  if(br.length)h+='<div class="box"><h3>📎 Have these ready</h3><ul class="steps">'+br.map((b,i)=>'<li><label><input type="checkbox" data-bring="'+i+'"> <span>'+R(b)+'</span></label></li>').join('')+'</ul></div>';
   const qs=arr(j.questions);
   if(qs.length)h+='<div class="box"><h3>Questions you could ask them</h3><ul>'+qs.map(q=>'<li>'+R(q)+'</li>').join('')+'</ul></div>';
   if(j.help)h+='<div class="box"><h3>Free help</h3><p>'+R(j.help)+'</p></div>';
@@ -325,6 +327,7 @@ function asText(){
   add('What to do',[...arr(j.actions).map((a,i)=>(i+1)+'. '+restore(a)),j.if_ignored&&'If you do nothing: '+restore(j.if_ignored)]);
   add('Words explained',arr(j.terms).map(t=>'- '+restore(t.term)+': '+restore(t.meaning)));
   if(j.scam)add('Could it be a scam? ('+(j.scam.risk||'low')+' risk)',[...arr(j.scam.signs).map(s=>'- '+restore(s)),j.scam.check&&restore(j.scam.check)]);
+  add('Have these ready',arr(j.bring).map(b=>'- '+restore(b)));
   add('Questions you could ask them',arr(j.questions).map(q=>'- '+restore(q)));
   add('Free help',[j.help&&restore(j.help)]);
   add('Not clear from the letter',arr(j.unclear).map(q=>'- '+restore(q)));
@@ -398,6 +401,7 @@ refresh();
 window.__letterForge={safe:()=>safeText,found:()=>found.map(s=>({tag:s.tag,value:s.value,ph:s.ph})),text:asText};
 })();
 </script>
+<script>(function(){const h=window.MigaSend&&MigaSend.take('text');if(!h)return;const t=document.getElementById('letter');t.value=h.data;t.dispatchEvent(new Event('input',{bubbles:true}));t.scrollIntoView({block:'center'});MigaSend.note('The text has arrived. Check it, then carry on.')})();</script>
 <script src="tutorials.js" defer></script>
 </body>
 </html>

@@ -264,3 +264,14 @@ I18N.phrases({
   "fr": "Il n’y a pas de limite fixe, car c’est votre appareil qui fait le travail. Les très gros fichiers peuvent être lents sur les téléphones et ordinateurs anciens."
  }
 });
+
+I18N.phrases({
+  "✉️ Mail merge — one letter per row": {es: "✉️ Combinar correspondencia: una carta por fila", ar: "✉️ دمج المراسلات — رسالة لكل صف", zh: "✉️ 邮件合并——每行一封信", sw: "✉️ Uunganishaji wa barua — barua moja kwa kila safu", sv: "✉️ Koppla dokument – ett brev per rad", de: "✉️ Serienbrief – ein Brief pro Zeile", pt: "✉️ Mala direta — uma carta por linha", fr: "✉️ Publipostage — une lettre par ligne"},
+  "Letter with blanks": {es: "Carta con espacios", ar: "رسالة بفراغات", zh: "带空白的信", sw: "Barua yenye nafasi", sv: "Brev med luckor", de: "Brief mit Platzhaltern", pt: "Carta com lacunas", fr: "Lettre avec des blancs"},
+  "…or take the letter from a Word or text file": {es: "…o toma la carta de un archivo de Word o de texto", ar: "…أو خذ الرسالة من ملف Word أو ملف نصي", zh: "…或从 Word 或文本文件中读取信件", sw: "…au chukua barua kutoka faili ya Word au maandishi", sv: "…eller hämta brevet från en Word- eller textfil", de: "…oder den Brief aus einer Word- oder Textdatei nehmen", pt: "…ou pegue a carta de um arquivo Word ou de texto", fr: "…ou prenez la lettre d’un fichier Word ou texte"},
+  "Spreadsheet (CSV)": {es: "Hoja de cálculo (CSV)", ar: "جدول بيانات (CSV)", zh: "电子表格（CSV）", sw: "Lahajedwali (CSV)", sv: "Kalkylblad (CSV)", de: "Tabelle (CSV)", pt: "Planilha (CSV)", fr: "Tableur (CSV)"},
+  "…or paste the rows": {es: "…o pega las filas", ar: "…أو الصق الصفوف", zh: "…或粘贴行", sw: "…au bandika safu", sv: "…eller klistra in raderna", de: "…oder die Zeilen einfügen", pt: "…ou cole as linhas", fr: "…ou collez les lignes"},
+  "Preview the first letter": {es: "Ver la primera carta", ar: "معاينة الرسالة الأولى", zh: "预览第一封信", sw: "Hakiki barua ya kwanza", sv: "Förhandsgranska första brevet", de: "Ersten Brief ansehen", pt: "Ver a primeira carta", fr: "Aperçu de la première lettre"},
+  "One PDF (one letter per page)": {es: "Un PDF (una carta por página)", ar: "ملف PDF واحد (رسالة لكل صفحة)", zh: "一个 PDF（每页一封信）", sw: "PDF moja (barua moja kwa kila ukurasa)", sv: "En PDF (ett brev per sida)", de: "Ein PDF (ein Brief pro Seite)", pt: "Um PDF (uma carta por página)", fr: "Un PDF (une lettre par page)"},
+  "ZIP of Word files": {es: "ZIP de archivos Word", ar: "ملف ZIP لملفات Word", zh: "Word 文件 ZIP", sw: "ZIP ya faili za Word", sv: "ZIP med Word-filer", de: "ZIP mit Word-Dateien", pt: "ZIP de arquivos Word", fr: "ZIP de fichiers Word"}
+});

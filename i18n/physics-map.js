@@ -7712,3 +7712,10 @@ window.PHYS_I18N = {
 }
 };
 I18N.phrases(window.PHYS_I18N);
+
+I18N.phrases({
+  "🎯 Projectile and pendulum lab": {es: "🎯 Laboratorio de proyectiles y péndulos", ar: "🎯 مختبر المقذوفات والبندول", zh: "🎯 抛体与单摆实验室", sw: "🎯 Maabara ya kurusha na pendulamu", sv: "🎯 Labb: kast och pendel", de: "🎯 Labor: Wurf und Pendel", pt: "🎯 Laboratório de projéteis e pêndulos", fr: "🎯 Labo : projectiles et pendule"},
+  "Throw a ball": {es: "Lanzar una pelota", ar: "ارمِ كرة", zh: "扔一个球", sw: "Rusha mpira", sv: "Kasta en boll", de: "Ball werfen", pt: "Lançar uma bola", fr: "Lancer une balle"},
+  "Pendulum": {es: "Péndulo", ar: "البندول", zh: "单摆", sw: "Pendulamu", sv: "Pendel", de: "Pendel", pt: "Pêndulo", fr: "Pendule"},
+  "Planet": {es: "Planeta", ar: "الكوكب", zh: "行星", sw: "Sayari", sv: "Planet", de: "Planet", pt: "Planeta", fr: "Planète"}
+});

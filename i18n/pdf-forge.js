@@ -98,15 +98,15 @@ I18N.phrases({
   "pt": "Escolha um ou mais arquivos PDF e defina a ordem das páginas ou a rotação.",
   "fr": "Choisissez un ou plusieurs fichiers PDF et réglez l'ordre des pages ou la rotation."
  },
- "Press “Merge / create PDF”.": {
-  "es": "Pulsa «Unir / crear PDF».",
-  "ar": "اضغط «ادمج / أنشئ PDF».",
-  "zh": "点击“合并/创建 PDF”。",
-  "sw": "Bonyeza “Unganisha / tengeneza PDF”.",
-  "sv": "Tryck på ”Slå ihop / skapa PDF”.",
-  "de": "Drück auf „Zusammenfügen / PDF erstellen“.",
-  "pt": "Aperte “Juntar / criar PDF”.",
-  "fr": "Appuyez sur « Fusionner / créer le PDF »."
+ "Press “Create PDF”.": {
+  "es": "Pulsa «Crear PDF».",
+  "ar": "اضغط «إنشاء PDF».",
+  "zh": "点击“创建 PDF”。",
+  "sw": "Bonyeza “Unda PDF”.",
+  "sv": "Tryck på ”Skapa PDF”.",
+  "de": "Drück auf „PDF erstellen“.",
+  "pt": "Aperte “Criar PDF”.",
+  "fr": "Appuyez sur « Créer le PDF »."
  },
  "Download the finished PDF or split pages into a ZIP.": {
   "es": "Descarga el PDF terminado o divide las páginas en un ZIP.",
@@ -263,4 +263,8 @@ I18N.phrases({
   "PDF without a password downloaded.": { es: "PDF sin contraseña descargado.", ar: "نُزِّل ملف PDF بلا كلمة مرور.", zh: "已下载无密码的 PDF。", sw: "PDF isiyo na nenosiri imepakuliwa.", sv: "PDF utan lösenord nedladdad.", de: "PDF ohne Passwort heruntergeladen.", pt: "PDF sem senha baixado.", fr: "PDF sans mot de passe téléchargé." },
   "Check the password: capitals and spaces count": { es: "Revisa la contraseña: las mayúsculas y los espacios cuentan", ar: "تحقّق من كلمة المرور: الأحرف الكبيرة والمسافات مهمة", zh: "检查密码：大小写和空格都会影响结果", sw: "Kagua nenosiri: herufi kubwa na nafasi huhesabika", sv: "Kontrollera lösenordet: versaler och mellanslag räknas", de: "Prüfe das Passwort: Groß-/Kleinschreibung und Leerzeichen zählen", pt: "Confira a senha: maiúsculas e espaços contam", fr: "Vérifiez le mot de passe : majuscules et espaces comptent" },
   "Check your internet connection the first time, so the PDF engine can download": { es: "Comprueba tu conexión a internet la primera vez, para que se descargue el motor PDF", ar: "تحقّق من اتصالك بالإنترنت في المرة الأولى ليُنزَّل محرك PDF", zh: "首次使用时请检查网络连接，以便下载 PDF 引擎", sw: "Kagua muunganisho wako wa intaneti mara ya kwanza, ili injini ya PDF ipakuliwe", sv: "Kontrollera internetanslutningen första gången, så att PDF-motorn kan laddas ner", de: "Prüfe beim ersten Mal die Internetverbindung, damit die PDF-Engine geladen werden kann", pt: "Verifique sua conexão com a internet na primeira vez, para o motor de PDF ser baixado", fr: "Vérifiez votre connexion internet la première fois, pour que le moteur PDF se télécharge" }
+});
+
+I18N.phrases({
+  "➕ Add a blank page at the end": {es: "➕ Añadir una página en blanco al final", ar: "➕ أضف صفحة فارغة في النهاية", zh: "➕ 在末尾添加空白页", sw: "➕ Ongeza ukurasa tupu mwishoni", sv: "➕ Lägg till en tom sida sist", de: "➕ Leere Seite am Ende hinzufügen", pt: "➕ Adicionar uma página em branco no final", fr: "➕ Ajouter une page vierge à la fin"}
 });

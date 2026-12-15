@@ -59,6 +59,25 @@ tier is hitting that limit under real traffic, you can pool several keys
   `Gemini key ...abcd is invalid` (the key's last 4 characters) in the
   Worker's **Logs** tab; remove that key from the list when you can.
 
+# Device link relay (`link-signal.js`) — deploy steps
+
+Used by Screen Share Forge, Chess/Go Forge "play on another device" and Slide Forge's
+phone remote. It replaces `screenshare-signal.js` (below), which stored handshakes in KV:
+KV's free plan allows only 1,000 writes a day for the whole account and the visit counter
+uses most of them, so screen sharing failed with error 1101 once the day's writes were gone.
+This Worker uses a SQLite Durable Object instead, which has its own free allowance.
+
+Deployed as `migabuilder-link` → `https://migabuilder-link.makmurphy69.workers.dev`.
+
+1. **Workers & Pages → Create → Create Worker**, name it `migabuilder-link`, Deploy.
+2. **Edit code**: paste `link-signal.js`, Deploy.
+3. **Settings → Bindings → Add → Durable Object**: variable name `LINK`, class `LinkBox`
+   (the dashboard adds the SQLite migration for you).
+4. The pages already point at the URL above; change `SIGNAL_URL` in `miga-link.js` and
+   `screen-forge.html` if your URL differs.
+
+The old `migabuilder-screenshare` Worker is no longer used by any page and can be deleted.
+
 # Screen share signaling relay — deploy steps
 
 Screen Share Forge (`screen-forge.html`) lets one person watch another
@@ -157,7 +176,7 @@ Two things worth knowing:
 # Visit counter — deploy steps
 
 Every page on the site sends a tiny, cookie-free beacon to this Worker on
-load; it tallies aggregate page views, tool actions, and helpful/not-helpful ratings in KV,
+load; it tallies aggregate page views, tool actions, and helpful/not-helpful ratings in a Durable Object,
 and `visits.html` reads it back as a private dashboard (not linked from
 anywhere on the site — bookmark the URL yourself).
 
@@ -168,8 +187,16 @@ anywhere on the site — bookmark the URL yourself).
 2. Click **Edit code**. Delete the sample code and paste in the contents of
    `visits-counter.js` from this folder. Click **Deploy**.
 3. Go to the Worker's **Settings → Bindings** → **Add binding** →
-   **KV Namespace**. Create a new namespace (e.g. `VISITS_KV`) and bind it
-   to the variable name `VISITS_KV`. Save.
+   **Durable Object**: variable name `VISITS_STORE`, class `VisitsStore`
+   (the dashboard adds the SQLite migration for you). Save.
+   The counts live there, not in KV: KV's free plan allows only 1,000 writes
+   a day for the whole account, which ran out at about 200 visits, so from
+   mid-afternoon (UTC) visits went uncounted until midnight UTC. The Durable
+   Object allows 100,000 written rows a day for free.
+   *Only if you are moving from the older KV version:* keep the existing
+   `VISITS_KV` KV binding. The first request copies its totals into the
+   Durable Object once; KV is never written to again, and you can remove the
+   binding after that.
 4. Still under **Settings**, add a regular **variable** (not a secret, but
    either works) named `STATS_KEY` — make up any hard-to-guess string. This
    is the password `visits.html` asks for before showing any numbers.
@@ -189,7 +216,7 @@ anywhere on the site — bookmark the URL yourself).
 
 **Adding new tools needs no Cloudflare changes.** The Worker counts any page
 name of the form `some-tool.html` (anything else is counted as `other`, so a
-script can't fill KV with made-up names), and `visits.html` reads the tool list straight from the
+script can't fill the store with made-up names), and `visits.html` reads the tool list straight from the
 homepage (`#toolGroups` in `index.html`) every time it loads. So once a new
 tool page includes `usage-counter.js` (or the inline visit snippet) and has a
 card on the homepage, it shows up in the dashboard automatically — no

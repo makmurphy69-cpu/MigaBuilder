@@ -98,6 +98,7 @@
     <button class="secondary" id="addDate">＋ Today’s date</button>
     <div class="field"><label for="extraText">Other text (e.g. printed name, title)</label><input id="extraText" placeholder="Alex Morgan, Director"></div>
     <button class="secondary" id="addText">＋ Text</button>
+    <button class="secondary" id="addRedact">⬛ Black out (removes what is under it)</button>
   </div>
   <p class="muted">Tip: double-tap the page to drop your signature right there. Drag to move, pull the blue dot to resize, × to remove. Arrow keys nudge the selected item.</p>
   <div class="pager"><button class="secondary" id="prev" aria-label="Previous page">‹</button><span id="pageLabel">No document yet</span><button class="secondary" id="next" aria-label="Next page">›</button></div>
@@ -241,17 +242,20 @@ function addItem(src,widthFrac,at){if(!doc)return say('status','Choose a documen
   // New items go bottom-right (where signatures usually sit), stacked upward so they do not overlap.
   const onPage=items.filter(x=>x.page===pageIndex),top=onPage.length?Math.min(...onPage.map(x=>x.fy)):.88;
   const fx=at?Math.min(1-fw,Math.max(0,at[0]-fw/2)):Math.max(0,.92-fw),fy=at?Math.min(1-fh,Math.max(0,at[1]-fh/2)):Math.max(0,Math.min(.88,top-.015)-fh);
-  const it={id:nextId++,page:pageIndex,src,fx:Math.min(fx,1-fw),fy,fw,fh,aspect:aspect*p.w/p.h};items.push(it);makeEl(it);layoutItems();select(it)};img.src=src}
+  const it={id:nextId++,page:pageIndex,src,fx:Math.min(fx,1-fw),fy,fw,fh,aspect:aspect*p.w/p.h,redact:src===BLACK};items.push(it);makeEl(it);layoutItems();select(it)};img.src=src}
 function needSig(){if(!signature){say('status','Create your signature in step 2 first.');$('useSig').scrollIntoView({behavior:'smooth',block:'center'});return false}return true}
 $('addSig').onclick=()=>{if(needSig())addItem(signature,.28)};
 $('addInitials').onclick=()=>{const t=initials();if(t)addItem(textImage(t,72,'"'+$('font').value+'", cursive'),.08);else if(needSig())addItem(signature,.12)};
 $('addDate').onclick=()=>addItem(textImage(new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}),48,'"IBM Plex Sans", Arial, sans-serif'),.2);
+const BLACK=(()=>{const c=document.createElement('canvas');c.width=40;c.height=8;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,40,8);return c.toDataURL()})();
+$('addRedact').onclick=()=>{addItem(BLACK,.3);if(doc)say('status','Drag the black box over the text to hide, and pull the blue dot to fit it. On download that page becomes a picture, so the hidden words are really gone — they cannot be copied or searched.')};
+window.PdfRedact={black:()=>BLACK,items:()=>items};
 $('addText').onclick=()=>{const t=$('extraText').value.trim();if(!t)return say('status','Type the text to add first.');addItem(textImage(t,48,'"IBM Plex Sans", Arial, sans-serif'),Math.min(.6,.018*t.length+.06))};
 stage.addEventListener('dblclick',e=>{if(e.target.closest('.placed')||!needSig())return;const r=pc.getBoundingClientRect();addItem(signature,.28,[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height])});
 function makeEl(it){const el=document.createElement('div');el.className='placed';el.tabIndex=0;el.dataset.id=it.id;el.setAttribute('aria-label','Placed item. Arrow keys move, Delete removes.');el.innerHTML='<img alt="" src="'+it.src+'"><span class="rz" aria-hidden="true"></span><button class="rm" type="button" aria-label="Remove">×</button>';stage.appendChild(el);it.el=el;
   el.querySelector('.rm').onclick=e=>{e.stopPropagation();removeItem(it)};
-  el.addEventListener('pointerdown',e=>{if(e.target.classList.contains('rm'))return;select(it);el.focus({preventScroll:true});el.setPointerCapture(e.pointerId);const r=pc.getBoundingClientRect(),resize=e.target.classList.contains('rz'),s={x:e.clientX,y:e.clientY,fx:it.fx,fy:it.fy,fw:it.fw};
-    const mv=ev=>{const dx=(ev.clientX-s.x)/r.width,dy=(ev.clientY-s.y)/r.height;if(resize){it.fw=Math.max(.03,Math.min(1-it.fx,s.fw+dx));it.fh=it.fw*it.aspect;if(it.fy+it.fh>1){it.fh=1-it.fy;it.fw=it.fh/it.aspect}}else{it.fx=Math.max(0,Math.min(1-it.fw,s.fx+dx));it.fy=Math.max(0,Math.min(1-it.fh,s.fy+dy))}place(it)};
+  el.addEventListener('pointerdown',e=>{if(e.target.classList.contains('rm'))return;select(it);el.focus({preventScroll:true});el.setPointerCapture(e.pointerId);const r=pc.getBoundingClientRect(),resize=e.target.classList.contains('rz'),s={x:e.clientX,y:e.clientY,fx:it.fx,fy:it.fy,fw:it.fw,fh:it.fh};
+    const mv=ev=>{const dx=(ev.clientX-s.x)/r.width,dy=(ev.clientY-s.y)/r.height;if(resize&&it.redact){it.fw=Math.max(.01,Math.min(1-it.fx,s.fw+dx));it.fh=Math.max(.006,Math.min(1-it.fy,s.fh+dy))}else if(resize){it.fw=Math.max(.03,Math.min(1-it.fx,s.fw+dx));it.fh=it.fw*it.aspect;if(it.fy+it.fh>1){it.fh=1-it.fy;it.fw=it.fh/it.aspect}}else{it.fx=Math.max(0,Math.min(1-it.fw,s.fx+dx));it.fy=Math.max(0,Math.min(1-it.fh,s.fy+dy))}place(it)};
     const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up)};el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);e.preventDefault()});
   el.addEventListener('keydown',e=>{const step=e.shiftKey?.05:.005,k={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];if(k){it.fx=Math.max(0,Math.min(1-it.fw,it.fx+k[0]));it.fy=Math.max(0,Math.min(1-it.fh,it.fy+k[1]));place(it);e.preventDefault()}else if(e.key==='Delete'||e.key==='Backspace'){removeItem(it);e.preventDefault()}});
   el.addEventListener('focus',()=>select(it))}
@@ -272,16 +276,33 @@ $('download').onclick=async()=>{if(!doc)return say('status','Choose a document f
   try{const fmt=$('format').value;
     if(doc.kind==='image'&&fmt==='image'){const c=await signedImageCanvas();const blob=await new Promise(r=>c.toBlob(r,doc.mime,.95));save(blob,fileName(doc.mime==='image/jpeg'?'.jpg':'.png'))}
     else if(doc.kind==='image'){const c=await signedImageCanvas(),out=await PDFLib.PDFDocument.create(),jpg=await out.embedJpg(dataUrlBytes(c.toDataURL('image/jpeg',.92))),k=Math.min(1,842/Math.max(c.width,c.height)*1.4),w=c.width*.75*Math.min(1,k),h=c.height*.75*Math.min(1,k);out.addPage([w,h]).drawImage(jpg,{x:0,y:0,width:w,height:h});save(new Blob([await out.save()],{type:'application/pdf'}),fileName('.pdf'))}
-    else{const out=await PDFLib.PDFDocument.load(doc.bytes),cache=new Map();
-      for(const it of items){let img=cache.get(it.src);if(!img){img=await out.embedPng(dataUrlBytes(it.src));cache.set(it.src,img)}
+    else{const out=await PDFLib.PDFDocument.load(doc.bytes),cache=new Map(),flat=new Map();
+      // Real redaction: a page with a black box is redrawn as a picture with the boxes painted in, so the text underneath is gone, not just covered.
+      for(const pi of new Set(items.filter(i=>i.redact).map(i=>i.page))){const pg=await doc.pdf.getPage(pi+1),v1=pg.getViewport({scale:1}),k=Math.min(3,2400/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:k}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;g.fillStyle='#000';items.filter(i=>i.redact&&i.page===pi).forEach(i=>g.fillRect(i.fx*c.width,i.fy*c.height,i.fw*c.width,i.fh*c.height));
+        const jpg=await out.embedJpg(dataUrlBytes(c.toDataURL('image/jpeg',.9)));out.removePage(pi);const np=out.insertPage(pi,[v1.width,v1.height]);np.drawImage(jpg,{x:0,y:0,width:v1.width,height:v1.height});flat.set(pi,[v1.width,v1.height])}
+      for(const it of items){if(it.redact)continue;if(flat.has(it.page)){const [w,h]=flat.get(it.page);let im=cache.get(it.src);if(!im){im=await out.embedPng(dataUrlBytes(it.src));cache.set(it.src,im)}out.getPage(it.page).drawImage(im,{x:it.fx*w,y:(1-it.fy-it.fh)*h,width:it.fw*w,height:it.fh*h});continue}
+        let img=cache.get(it.src);if(!img){img=await out.embedPng(dataUrlBytes(it.src));cache.set(it.src,img)}
         const page=out.getPage(it.page),vp=(await doc.pdf.getPage(it.page+1)).getViewport({scale:1});
         // Anchor the image at its on-screen bottom-left corner; pdf.js converts screen space to PDF space, including crop box offsets and page rotation.
         const [x,y]=vp.convertToPdfPoint(it.fx*vp.width,(it.fy+it.fh)*vp.height);page.drawImage(img,{x,y,width:it.fw*vp.width,height:it.fh*vp.height,rotate:PDFLib.degrees(vp.rotation)})}
-      save(new Blob([await out.save({useObjectStreams:true})],{type:'application/pdf'}),fileName('.pdf'))}
+      // Redacted pages: copy the kept pages into a fresh file, because pdf-lib keeps a removed page's text as an unused object.
+      let fin=out;if(flat.size){fin=await PDFLib.PDFDocument.create();(await fin.copyPages(out,out.getPageIndices())).forEach(p=>fin.addPage(p))}
+      save(new Blob([await fin.save({useObjectStreams:true})],{type:'application/pdf'}),fileName('.pdf'))}
     const pages=new Set(items.map(i=>i.page)).size;say('status','Downloaded. '+items.length+' item'+(items.length===1?'':'s')+' placed on '+pages+' page'+(pages===1?'':'s')+'. Open the file to check it.')}
   catch(e){say('status',/encrypt/i.test(e.message)?'This PDF is password-protected. Remove the password first, then sign it.':'Could not create the signed file: '+e.message)}finally{$('download').disabled=false}};
 fitCanvas(pad);renderTyped();
 })();
+</script>
+<script>
+/* A document sent from Contract Forge ("Sign it"): open it as if it had been chosen. */
+if (/[?&]from=contract-forge\b/.test(location.search) && window.indexedDB) {
+  const rq = indexedDB.open('miga-handoff', 1);
+  rq.onupgradeneeded = () => rq.result.createObjectStore('files', { keyPath: 'id' });
+  rq.onsuccess = () => { const db = rq.result, st = db.transaction('files', 'readwrite').objectStore('files'), g = st.get('document');
+    g.onsuccess = () => { const x = g.result; st.delete('document'); if (!x || Date.now() - x.at > 600000) return;
+      const inp = document.getElementById('doc'), dt = new DataTransfer(); dt.items.add(new File([x.blob], x.name, { type: 'application/pdf' })); inp.files = dt.files; inp.dispatchEvent(new Event('change'));
+      history.replaceState(null, '', location.pathname); }; };
+}
 </script>
 <script src="tutorials.js" defer></script>
 </body>

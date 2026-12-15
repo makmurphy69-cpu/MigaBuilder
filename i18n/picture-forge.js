@@ -316,15 +316,15 @@ I18N.phrases({
   "pt": "Descreva a imagem e escolha estilo, formato e resolução.",
   "fr": "Décrivez l'image et choisissez son style, son format et sa résolution."
  },
- "Press “Generate picture”.": {
-  "es": "Pulsa «Generar imagen».",
-  "ar": "اضغط «أنشئ الصورة».",
-  "zh": "点击“生成图片”。",
-  "sw": "Bonyeza “Tengeneza picha”.",
-  "sv": "Tryck på ”Skapa bild”.",
-  "de": "Drück auf „Bild erzeugen“.",
-  "pt": "Aperte “Gerar imagem”.",
-  "fr": "Appuyez sur « Générer l'image »."
+ "Press “Make my picture”.": {
+  "es": "Pulsa «Crear mi imagen».",
+  "ar": "اضغط «اصنع صورتي».",
+  "zh": "点击“生成我的图片”。",
+  "sw": "Bonyeza “Tengeneza picha yangu”.",
+  "sv": "Tryck på ”Gör min bild”.",
+  "de": "Drück auf „Mein Bild machen“.",
+  "pt": "Aperte “Fazer minha imagem”.",
+  "fr": "Appuyez sur « Créer mon image'image »."
  },
  "Download the result or continue editing it in Image Studio.": {
   "es": "Descarga el resultado o sigue editándolo en Image Studio.",
@@ -434,4 +434,32 @@ I18N.phrases({
   "A Gemini API key is a password-like code from Google that lets this page ask Gemini for pictures on your own account. You need one to make pictures, because Google gives no free picture credit and MigaBuilder’s shared AI makes text only. It also works if you <a href=\"#downloadCopy\">run MigaBuilder from a downloaded copy</a>.": { es: "Una clave de API de Gemini es un código de Google, parecido a una contraseña, que permite a esta página pedir imágenes a Gemini con tu propia cuenta. La necesitas para crear imágenes, porque Google no da crédito gratuito para imágenes y la IA compartida de MigaBuilder solo genera texto. También funciona si <a href=\"#downloadCopy\">ejecutas MigaBuilder desde una copia descargada</a>.", ar: "مفتاح Gemini API رمز من Google يشبه كلمة المرور، يتيح لهذه الصفحة أن تطلب الصور من Gemini على حسابك الخاص. تحتاج إليه لصنع الصور، لأن Google لا تمنح رصيدًا مجانيًا للصور، والذكاء الاصطناعي المشترك في MigaBuilder يكتب النصوص فقط. ويعمل أيضًا إذا كنت <a href=\"#downloadCopy\">تشغّل MigaBuilder من نسخة منزَّلة</a>.", zh: "Gemini API 密钥是 Google 提供的一种类似密码的代码，让本页面用你自己的账户向 Gemini 请求生成图片。生成图片需要它，因为 Google 不提供免费的图片额度，而 MigaBuilder 的共享 AI 只能生成文字。<a href=\"#downloadCopy\">从下载的副本运行 MigaBuilder</a>时也能使用。", sw: "Ufunguo wa Gemini API ni msimbo kama nenosiri kutoka Google unaoruhusu ukurasa huu kuomba picha kwa Gemini kupitia akaunti yako mwenyewe. Unauhitaji kutengeneza picha, kwa sababu Google haitoi salio la bure la picha na AI ya pamoja ya MigaBuilder hutengeneza maandishi tu. Pia hufanya kazi ikiwa <a href=\"#downloadCopy\">unaendesha MigaBuilder kutoka nakala iliyopakuliwa</a>.", sv: "En Gemini API-nyckel är en lösenordsliknande kod från Google som låter den här sidan be Gemini om bilder på ditt eget konto. Du behöver en för att göra bilder, eftersom Google inte ger någon gratis bildkredit och MigaBuilders delade AI bara gör text. Den fungerar också om du <a href=\"#downloadCopy\">kör MigaBuilder från en nedladdad kopia</a>.", de: "Ein Gemini-API-Schlüssel ist ein passwortähnlicher Code von Google, mit dem diese Seite Gemini auf deinem eigenen Konto um Bilder bitten kann. Du brauchst ihn für Bilder, weil Google kein kostenloses Bildguthaben gibt und die geteilte KI von MigaBuilder nur Text erzeugt. Er funktioniert auch, wenn du <a href=\"#downloadCopy\">MigaBuilder aus einer heruntergeladenen Kopie startest</a>.", pt: "Uma chave de API do Gemini é um código do Google, parecido com uma senha, que permite a esta página pedir imagens ao Gemini na sua própria conta. Você precisa de uma para criar imagens, porque o Google não dá crédito gratuito para imagens e a IA compartilhada do MigaBuilder só gera texto. Também funciona se você <a href=\"#downloadCopy\">rodar o MigaBuilder a partir de uma cópia baixada</a>.", fr: "Une clé API Gemini est un code de Google, semblable à un mot de passe, qui permet à cette page de demander des images à Gemini sur votre propre compte. Il vous en faut une pour créer des images, car Google n'offre aucun crédit d'image gratuit et l'IA partagée de MigaBuilder ne produit que du texte. Elle fonctionne aussi si vous <a href=\"#downloadCopy\">lancez MigaBuilder depuis une copie téléchargée</a>." },
   "Google charges your own key’s account for each picture, roughly:": { es: "Google cobra a la cuenta de tu propia clave por cada imagen, aproximadamente:", ar: "تحاسب Google حساب مفتاحك الخاص على كل صورة، تقريبًا:", zh: "Google 会按每张图片向你自己密钥所属的账户收费，大约为：", sw: "Google hutoza akaunti ya ufunguo wako kwa kila picha, takriban:", sv: "Google tar betalt av din egen nyckels konto för varje bild, ungefär:", de: "Google berechnet dem Konto deines eigenen Schlüssels pro Bild ungefähr:", pt: "O Google cobra da conta da sua própria chave por imagem, aproximadamente:", fr: "Google facture chaque image au compte de votre propre clé, environ :" },
   "Yes. It is free to use, with no account, no watermark and no paywall. The page itself is free, but Google charges for every AI picture, so pictures need your own Gemini key with billing turned on (about 7 US cents each). Google gives no free picture credit.": { es: "Sí. Es de uso gratuito, sin cuenta, sin marca de agua y sin muro de pago. La página es gratis, pero Google cobra cada imagen con IA, así que las imágenes necesitan tu propia clave de Gemini con la facturación activada (unos 7 céntimos de dólar cada una). Google no da crédito gratuito para imágenes.", ar: "نعم. الاستخدام مجاني، دون حساب ودون علامة مائية ودون اشتراك مدفوع. الصفحة نفسها مجانية، لكن Google تحاسب على كل صورة بالذكاء الاصطناعي، لذلك تحتاج الصور إلى مفتاح Gemini خاص بك مع تفعيل الفوترة (نحو 7 سنتات أمريكية للصورة). ولا تمنح Google رصيدًا مجانيًا للصور.", zh: "是的。免费使用，无需账户，没有水印，也没有付费墙。页面本身免费，但 Google 会对每张 AI 图片收费，所以生成图片需要你自己开通计费的 Gemini 密钥（每张约 7 美分）。Google 不提供免费的图片额度。", sw: "Ndiyo. Ni bure kutumia, bila akaunti, bila alama ya maji na bila malipo ya kufungua. Ukurasa wenyewe ni bure, lakini Google hutoza kila picha ya AI, kwa hiyo picha zinahitaji ufunguo wako wa Gemini wenye malipo yaliyowashwa (karibu senti 7 za Marekani kwa kila picha). Google haitoi salio la bure la picha.", sv: "Ja. Det är gratis att använda, utan konto, vattenstämpel eller betalvägg. Själva sidan är gratis, men Google tar betalt för varje AI-bild, så bilder kräver din egen Gemini-nyckel med fakturering påslagen (cirka 7 amerikanska cent styck). Google ger ingen gratis bildkredit.", de: "Ja. Die Nutzung ist kostenlos, ohne Konto, ohne Wasserzeichen und ohne Bezahlschranke. Die Seite selbst ist gratis, aber Google berechnet jedes KI-Bild, daher brauchen Bilder deinen eigenen Gemini-Schlüssel mit aktivierter Abrechnung (etwa 7 US-Cent pro Bild). Google gibt kein kostenloses Bildguthaben.", pt: "Sim. É grátis, sem conta, sem marca d'água e sem paywall. A página em si é gratuita, mas o Google cobra por cada imagem de IA, então as imagens precisam da sua própria chave do Gemini com faturamento ativado (cerca de 7 centavos de dólar cada). O Google não dá crédito gratuito para imagens.", fr: "Oui. C'est gratuit, sans compte, sans filigrane et sans paywall. La page elle-même est gratuite, mais Google facture chaque image IA, donc les images nécessitent votre propre clé Gemini avec la facturation activée (environ 7 cents américains chacune). Google n'offre aucun crédit d'image gratuit." }
+});
+/* Round 2: send to other tools, polls, moving work. */
+I18N.phrases({
+ "🖍 Make a coloring page": {
+  "es": "🖍 Hacer una página para colorear",
+  "ar": "🖍 صفحة تلوين",
+  "zh": "🖍 制作涂色页",
+  "sw": "🖍 Tengeneza ukurasa wa kupaka rangi",
+  "sv": "🖍 Gör en målarbild",
+  "de": "🖍 Malvorlage erstellen",
+  "pt": "🖍 Criar página para colorir",
+  "fr": "🖍 Créer un coloriage"
+ },
+ "Could not pass the picture on. Download it, then open it in Coloring Forge.": {
+  "es": "No se pudo pasar la imagen. Descárgala y ábrela en Coloring Forge.",
+  "ar": "تعذّر تمرير الصورة. نزّلها ثم افتحها في Coloring Forge.",
+  "zh": "无法传递图片。请下载后在 Coloring Forge 中打开。",
+  "sw": "Haikuweza kupitisha picha. Ipakue, kisha uifungue katika Coloring Forge.",
+  "sv": "Det gick inte att skicka bilden. Ladda ner den och öppna den i Coloring Forge.",
+  "de": "Das Bild konnte nicht übergeben werden. Lade es herunter und öffne es in Coloring Forge.",
+  "pt": "Não foi possível passar a imagem. Baixe e abra no Coloring Forge.",
+  "fr": "Impossible de transmettre l’image. Téléchargez-la puis ouvrez-la dans Coloring Forge."
+ }
+});
+
+I18N.phrases({
+  "🧑‍🎨 Keep this character": {es: "🧑‍🎨 Guardar este personaje", ar: "🧑‍🎨 احتفظ بهذه الشخصية", zh: "🧑‍🎨 保留这个角色", sw: "🧑‍🎨 Hifadhi mhusika huyu", sv: "🧑‍🎨 Behåll den här figuren", de: "🧑‍🎨 Diese Figur behalten", pt: "🧑‍🎨 Guardar este personagem", fr: "🧑‍🎨 Garder ce personnage"},
+  "🧑‍🎨 Your characters — tap to put them in the picture": {es: "🧑‍🎨 Tus personajes: tócalos para ponerlos en la imagen", ar: "🧑‍🎨 شخصياتك — اضغط لإضافتها إلى الصورة", zh: "🧑‍🎨 你的角色——点按放进图片", sw: "🧑‍🎨 Wahusika wako — gusa kuwaweka kwenye picha", sv: "🧑‍🎨 Dina figurer — tryck för att sätta in dem i bilden", de: "🧑‍🎨 Ihre Figuren – tippen, um sie ins Bild zu setzen", pt: "🧑‍🎨 Seus personagens — toque para colocá-los na imagem", fr: "🧑‍🎨 Vos personnages — touchez pour les mettre dans l’image"}
 });

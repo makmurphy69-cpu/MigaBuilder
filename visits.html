@@ -103,6 +103,11 @@
   table.pages-table th + th, table.pages-table td + td { padding-left: 16px; width: 1%; white-space: nowrap; }
   table.pages-table td { padding: 7px 0; border-top: 1px solid var(--line-cyan-dim); color: rgba(237,234,224,0.9); }
   table.pages-table td.num { text-align: right; font-family: 'IBM Plex Mono', monospace; }
+  #sourcesTable td:last-child, #sourcesTable th:last-child { white-space: normal; width: auto; overflow-wrap: anywhere; }
+  #sourcesTable td:first-child { width: 34%; }
+  .steps-tool { margin-top: 14px; font-weight: 600; font-size: 14px; }
+  .steps-table td:first-child { width: auto; white-space: normal; }
+  .steps-bar { display: block; height: 6px; margin-top: 4px; border-radius: 3px; background: var(--line-cyan); }
   .pages-empty { font-size: 13px; color: rgba(237,234,224,0.5); padding: 6px 0; }
 
   footer { padding: 20px clamp(20px, 4vw, 48px) 40px; font-size: 12.5px; color: rgba(237, 234, 224, 0.45); border-top: 1px solid var(--line-cyan-dim); }
@@ -154,17 +159,33 @@
     </div>
 
     <div class="panel-block">
+      <h2>Where visitors come from</h2>
+      <p class="pages-empty" id="sourcesEmpty" style="display:block;">No sources recorded yet. Counting started in December 2026, so older visits have no source.</p>
+      <table class="pages-table" id="sourcesTable" style="display:none;">
+        <thead><tr><th>Source</th><th style="text-align:right;">Opens</th><th>Most opened</th></tr></thead>
+        <tbody id="sourcesTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel-block" id="stepsBlock" style="display:none;">
+      <h2>Where visitors stop</h2>
+      <p class="pages-empty" style="display:block;">How far visitors get inside a tool, counted once per visit. Percentages are of the visits that opened it. Counting started on 8 December 2026.</p>
+      <div id="stepsList"></div>
+    </div>
+
+    <div class="panel-block">
       <h2>All tools ranked by popularity</h2>
       <table class="pages-table" id="pagesTable" style="display:none;">
         <thead><tr><th>Tool</th><th style="text-align:right;">Opens</th><th style="text-align:right;">Actions</th></tr></thead>
         <tbody id="pagesTableBody"></tbody>
       </table>
       <p class="pages-empty" id="pagesEmpty">No tool opens recorded yet.</p>
+      <p class="pages-empty" style="display:block;">“Opens” are counted since October 2026, “Actions” only since 27 November 2026, so the two columns cover different periods. An action is a download, a copy or a share; tools you mostly use on screen (games, tuners, maps) can be busy with few actions.</p>
     </div>
   </div>
 </main>
 
-<footer>Part of <a href="index.html">MigaBuilder</a>. “Opens” are anonymous tool-page loads, not a count of unique people. The counter stores aggregate page, action, and rating totals only—no unique identifiers, IP hashes, or customer content. See <a href="https://github.com/makmurphy69-cpu/MigaBuilder/blob/main/cloudflare-worker/visits-counter.js" target="_blank" rel="noopener">the source</a>.</footer>
+<footer>Part of <a href="index.html">MigaBuilder</a>. “Opens” are anonymous tool-page loads, not a count of unique people. The counter stores aggregate page, action, rating and visit-source totals only (the source is the kind of site a visitor came from, such as “Google”, never the page they came from)—no unique identifiers, IP hashes, or customer content. See <a href="https://github.com/makmurphy69-cpu/MigaBuilder/blob/main/cloudflare-worker/visits-counter.js" target="_blank" rel="noopener">the source</a>.</footer>
 
 <script>
 (function () {
@@ -182,6 +203,12 @@
   const pagesTable = document.getElementById('pagesTable');
   const pagesTableBody = document.getElementById('pagesTableBody');
   const pagesEmpty = document.getElementById('pagesEmpty');
+  const sourcesTable = document.getElementById('sourcesTable');
+  const sourcesTableBody = document.getElementById('sourcesTableBody');
+  const sourcesEmpty = document.getElementById('sourcesEmpty');
+  const stepsBlock = document.getElementById('stepsBlock');
+  const stepsList = document.getElementById('stepsList');
+  const SOURCE_NAMES = { direct: 'Direct (typed, bookmark or app)', migabuilder: 'Links inside MigaBuilder', 'other-site': 'Other websites', x: 'X (Twitter)', chatgpt: 'ChatGPT', 'hacker-news': 'Hacker News', producthunt: 'Product Hunt', github: 'GitHub', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube', whatsapp: 'WhatsApp', duckduckgo: 'DuckDuckGo' };
 
   const VISITS_URL = (typeof window !== 'undefined' && window.__VISITS_URL_OVERRIDE) || 'https://migabuilder-visits.makmurphy69.workers.dev';
   const STORAGE_KEY = 'migabuilderVisitsStatsKey';
@@ -189,7 +216,7 @@
   // appear here automatically as soon as they are added to index.html.
   const FALLBACK_TOOL_NAMES = {
     'picture-forge.html':'Picture Forge',
-    'website-builder.html':'Website Builder','species-atlas.html':'Species Atlas','tune-forge.html':'Tune Forge','theory-forge.html':'Theory Forge','grow-forge.html':'Grow Forge','weapons-atlas.html':'Weapons Atlas','surgery-atlas.html':'Surgery Atlas','medicine-atlas.html':'Medicine & Disease Atlas','castle-atlas.html':'Castle Atlas','invention-atlas.html':'Invention Atlas','space-atlas.html':'Space Atlas','typing-test.html':'Typing Forge','passport-photo.html':'Passport Photo Forge','cube-forge.html':'Cube Forge','plane-forge.html':'Plane Forge','motor-forge.html':'Motor Forge','puzzle-forge.html':'Puzzle Forge','dictionary-forge.html':'Dictionary Forge','letter-forge.html':'Letter Forge','afford-forge.html':'Afford Forge','visit-forge.html':'Visit Forge','mind-map.html':'Mind Map','random-forge.html':'Random Forge','markdown-forge.html':'Markdown Forge','cipher-forge.html':'Cipher Forge','coloring-forge.html':'Coloring Forge','go-forge.html':'Go Forge','noise-forge.html':'Noise Forge','voice-forge.html':'Voice Forge','vector-forge.html':'Vector Forge','regex-forge.html':'Regex Forge','game-forge.html':'Game Forge','3d-game-forge.html':'3D Game Forge','cartoon-forge.html':'Cartoon Forge','3d-cartoon.html':'3D Cartoon','app-forge.html':'App Forge','bot-forge.html':'Bot Forge','bug-scanner.html':'Bug Scanner','video-forge.html':'Video Forge','talk-forge.html':'Talk Forge','clip-forge.html':'Clip Forge','merge-forge.html':'Merge Forge','music-forge.html':'Music Forge','record-forge.html':'Record Forge','media-convert.html':'Media Convert','audio-forge.html':'Audio Forge','logo-forge.html':'Logo Forge','slide-forge.html':'Slide Forge','invoice-forge.html':'Invoice Forge','contract-forge.html':'Contract Forge','cv-forge.html':'CV Forge','name-forge.html':'Name Forge','post-forge.html':'Post Forge','repurpose-forge.html':'Repurpose Forge','form-forge.html':'Form Forge','document-forge.html':'Document Forge','pdf-forge.html':'PDF Forge','pdf-edit-forge.html':'Sign Documents','pdf-compress.html':'Compress PDF','ocr-forge.html':'OCR Forge','grammar-forge.html':'Grammar Forge','text-compare.html':'Text Compare','geo-forge.html':'Geography Forge','sim-forge.html':'Vehicle Simulator','reasoning-test.html':'Reasoning Test','pattern-lab.html':'Work Pattern Test','strength-compass.html':'Strength Compass','big-five.html':'Big Five Personality','code-forge.html':'Code Forge','alphabet-forge.html':'Alphabet Forge','idea-atlas.html':'Idea Atlas','psychology-atlas.html':'Psychology Atlas','biology-map.html':'Biology Map','chemistry-map.html':'Chemistry Map','physics-map.html':'Physics Map','body-map.html':'Body Map','flashcard-forge.html':'Flashcard Forge','memory-forge.html':'Memory Forge','focus-forge.html':'Focus Forge','jam-forge.html':'Jam Forge','redact-forge.html':'Redact Forge','policy-forge.html':'Policy Forge','boat-forge.html':'Boat Forge','exam-checker.html':'Exam Checker','paint-forge.html':'Paint Forge','file-forge.html':'Image Forge','image-studio.html':'Image Studio','everyday-forge.html':'Everyday Forge','utility-forge.html':'Utility Forge','site-checkup.html':'Website Checkup','project-hub.html':'Project Hub','model-forge.html':'Model Forge','cad-forge.html':'CAD Forge','palette-forge.html':'Palette Forge','qr-forge.html':'QR Forge','screen-forge.html':'Screen Share Forge','meet-forge.html':'Meet Forge'
+    'website-builder.html':'Website Builder','species-atlas.html':'Species Atlas','tune-forge.html':'Tune Forge','theory-forge.html':'Theory Forge','grow-forge.html':'Grow Forge','weapons-atlas.html':'Weapons Atlas','surgery-atlas.html':'Surgery Atlas','medicine-atlas.html':'Medicine & Disease Atlas','castle-atlas.html':'Castle Atlas','invention-atlas.html':'Invention Atlas','space-atlas.html':'Space Atlas','typing-test.html':'Typing Forge','passport-photo.html':'Passport Photo Forge','cube-forge.html':'Cube Forge','chess-forge.html':'Chess Forge','build-forge.html':'Build Forge','timer-forge.html':'Timer Forge','calendar-forge.html':'Calendar Forge','circuit-forge.html':'Circuit Forge','graph-forge.html':'Graph Forge','speak-forge.html':'Speak Forge','sign-forge.html':'Sign Forge','sing-forge.html':'Sing Forge','plane-forge.html':'Plane Forge','motor-forge.html':'Motor Forge','puzzle-forge.html':'Puzzle Forge','dictionary-forge.html':'Dictionary Forge','letter-forge.html':'Letter Forge','afford-forge.html':'Afford Forge','visit-forge.html':'Visit Forge','mind-map.html':'Mind Map','random-forge.html':'Random Forge','markdown-forge.html':'Markdown Forge','cipher-forge.html':'Cipher Forge','coloring-forge.html':'Coloring Forge','go-forge.html':'Go Forge','noise-forge.html':'Noise Forge','voice-forge.html':'Voice Forge','vector-forge.html':'Vector Forge','regex-forge.html':'Regex Forge','game-forge.html':'Game Forge','3d-game-forge.html':'3D Game Forge','cartoon-forge.html':'Cartoon Forge','3d-cartoon.html':'3D Cartoon','app-forge.html':'App Forge','bot-forge.html':'Bot Forge','bug-scanner.html':'Bug Scanner','video-forge.html':'Video Forge','talk-forge.html':'Talk Forge','clip-forge.html':'Clip Forge','merge-forge.html':'Merge Forge','music-forge.html':'Music Forge','record-forge.html':'Record Forge','media-convert.html':'Media Convert','audio-forge.html':'Audio Forge','logo-forge.html':'Logo Forge','slide-forge.html':'Slide Forge','invoice-forge.html':'Invoice Forge','contract-forge.html':'Contract Forge','cv-forge.html':'CV Forge','name-forge.html':'Name Forge','post-forge.html':'Post Forge','repurpose-forge.html':'Repurpose Forge','form-forge.html':'Form Forge','document-forge.html':'Document Forge','pdf-forge.html':'PDF Forge','pdf-edit-forge.html':'Sign Documents','pdf-compress.html':'Compress PDF','ocr-forge.html':'OCR Forge','grammar-forge.html':'Grammar Forge','text-compare.html':'Text Compare','geo-forge.html':'Geography Forge','sim-forge.html':'Vehicle Simulator','reasoning-test.html':'Reasoning Test','pattern-lab.html':'Work Pattern Test','strength-compass.html':'Strength Compass','big-five.html':'Big Five Personality','code-forge.html':'Code Forge','alphabet-forge.html':'Alphabet Forge','idea-atlas.html':'Idea Atlas','psychology-atlas.html':'Psychology Atlas','biology-map.html':'Biology Map','chemistry-map.html':'Chemistry Map','physics-map.html':'Physics Map','body-map.html':'Body Map','flashcard-forge.html':'Flashcard Forge','memory-forge.html':'Memory Forge','focus-forge.html':'Focus Forge','jam-forge.html':'Jam Forge','redact-forge.html':'Redact Forge','policy-forge.html':'Policy Forge','boat-forge.html':'Boat Forge','exam-checker.html':'Exam Checker','paint-forge.html':'Paint Forge','file-forge.html':'Image Forge','image-studio.html':'Image Studio','everyday-forge.html':'Everyday Forge','utility-forge.html':'Utility Forge','site-checkup.html':'Website Checkup','project-hub.html':'Project Hub','model-forge.html':'Model Forge','cad-forge.html':'CAD Forge','palette-forge.html':'Palette Forge','qr-forge.html':'QR Forge','screen-forge.html':'Screen Share Forge','meet-forge.html':'Meet Forge'
   };
   const NOT_TOOLS = ['index.html', 'visits.html', 'feedback.html', 'how-its-built.html', '404.html', 'unknown'];
   let TOOL_NAMES = FALLBACK_TOOL_NAMES;
@@ -252,6 +279,57 @@
     });
   }
 
+  const STEP_ORDER = ['opened', 'sample', 'loaded', 'load_failed', 'started', 'quick_started', 'finished', 'own_finished', 'saved', 'own_saved', 'converted', 'youtube', 'rerender'];
+  const STEP_NAMES = { opened: 'Opened the tool', sample: 'Tried the sample', loaded: 'Loaded a file', load_failed: '… but the file would not open', started: 'Started making it', quick_started: '… with the button under the preview', finished: 'Finished', own_finished: '… with their own file (not the sample)', saved: 'Downloaded it', own_saved: '… their own file (not the sample)', converted: 'Converted WebM to MP4', youtube: 'Started a YouTube upload', rerender: 'Rendered again (changed something)' };
+  function renderSteps(events) {
+    const byPage = new Map();
+    events.filter(e => e.event.startsWith('step_')).forEach(e => {
+      const m = byPage.get(e.page) || {};
+      m[e.event.slice(5)] = (m[e.event.slice(5)] || 0) + e.count;
+      byPage.set(e.page, m);
+    });
+    stepsList.innerHTML = '';
+    stepsBlock.style.display = byPage.size ? 'block' : 'none';
+    [...byPage.entries()].sort((a, b) => (b[1].opened || 0) - (a[1].opened || 0)).forEach(([page, counts]) => {
+      const opened = counts.opened || Math.max(...Object.values(counts));
+      const title = document.createElement('div');
+      title.className = 'steps-tool';
+      title.textContent = TOOL_NAMES[page] || page;
+      const table = document.createElement('table');
+      table.className = 'pages-table steps-table';
+      STEP_ORDER.filter(s => s in counts || s === 'opened').forEach(s => {
+        const n = counts[s] || 0;
+        const pct = opened ? Math.round(n / opened * 100) : 0;
+        const row = document.createElement('tr');
+        row.innerHTML = '<td>' + escapeHtml(STEP_NAMES[s]) + '<span class="steps-bar" style="width:' + Math.min(100, pct) + '%;"></span></td><td class="num">' + formatNumber(n) + '</td><td class="num">' + pct + '%</td>';
+        table.appendChild(row);
+      });
+      stepsList.append(title, table);
+    });
+  }
+
+  function renderSources(sources) {
+    sourcesTableBody.innerHTML = '';
+    const bySource = new Map();
+    sources.forEach(s => {
+      const entry = bySource.get(s.source) || { total: 0, pages: [] };
+      entry.total += s.count;
+      entry.pages.push(s);
+      bySource.set(s.source, entry);
+    });
+    const rows = [...bySource.entries()].sort((a, b) => b[1].total - a[1].total);
+    sourcesTable.style.display = rows.length ? 'table' : 'none';
+    sourcesEmpty.style.display = rows.length ? 'none' : 'block';
+    rows.forEach(([source, entry]) => {
+      const name = SOURCE_NAMES[source] || source.charAt(0).toUpperCase() + source.slice(1);
+      const top = entry.pages.sort((a, b) => b.count - a.count).slice(0, 3)
+        .map(p => escapeHtml(TOOL_NAMES[p.page] || (p.page === 'index.html' ? 'Homepage' : p.page)) + ' (' + formatNumber(p.count) + ')').join(', ');
+      const row = document.createElement('tr');
+      row.innerHTML = '<td>' + escapeHtml(name) + '</td><td class="num">' + formatNumber(entry.total) + '</td><td>' + top + '</td>';
+      sourcesTableBody.appendChild(row);
+    });
+  }
+
   async function loadStats(key) {
     clearError();
     loadStatsBtn.disabled = true;
@@ -269,6 +347,8 @@
       helpfulValue.textContent = yes+no ? Math.round(yes/(yes+no)*100)+'%' : '—';
       renderDays(data.viewsByDay || []);
       renderPages(data.topPages || [], data.events || []);
+      renderSources(data.sources || []);
+      renderSteps(data.events || []);
       statsWrap.classList.add('show');
       try { localStorage.setItem(STORAGE_KEY, key); } catch (e) { /* private browsing or storage disabled — not essential */ }
     } catch (err) {

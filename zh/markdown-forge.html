@@ -5,7 +5,7 @@
 <script src="usage-counter.js" defer></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Markdown Forge — 用 Markdown 写作，边写边看排版效果 | MigaBuilder</title><meta name="description" content="Markdown Forge 是一款带实时预览的免费在线 Markdown 编辑器。可使用工具栏或快捷键写作，支持表格、任务列表和代码块，能把 Word 文档和网页转为 Markdown，并将文本导出为 .md 文件、HTML 网页或 PDF。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css"><script src="i18n.js"></script>
-<script src="i18n/markdown-forge.js"></script>
+<script src="i18n/markdown-forge.js"></script><script src="miga-send.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"什么是 Markdown？","acceptedAnswer":{"@type":"Answer","text":"Markdown 是一种用普通字符排版文字的简单方法：# 表示标题，**粗体**，*斜体*，- 表示列表，[文字](链接) 表示链接。它广泛用于 GitHub、README 文件、笔记和聊天应用以及许多网站。"}},{"@type":"Question","name":"可以把 Word 文档或网页转换成 Markdown 吗？","acceptedAnswer":{"@type":"Answer","text":"可以。打开 .docx 文件，或从 Word、Google 文档或网页复制文字并粘贴到编辑器中。标题、列表、链接、粗体和表格都会变成 Markdown。"}},{"@type":"Question","name":"我的文字会被保存吗？","acceptedAnswer":{"@type":"Answer","text":"你的文字会自动保存在此浏览器中，下次回来时仍然在。它绝不会上传到 MigaBuilder。"}},{"@type":"Question","name":"Markdown Forge 免费吗？","acceptedAnswer":{"@type":"Answer","text":"是的。免费使用，无需账户，没有水印，也没有付费墙。"}}],"inLanguage":"zh"}</script>
@@ -64,7 +64,7 @@ main{max-width:1320px}
 <span class="grow"></span>
 <button type="button" class="primary" id="mdDownloadMd" style="height:36px">Download .md</button>
 <span class="md-menu" id="mdMenu"><button type="button" id="mdMore" aria-haspopup="true">More export ▾</button><span class="md-menu-list" role="menu">
-<button type="button" id="mdDownloadHtml" role="menuitem">Download as HTML page</button><button type="button" id="mdCopyHtml" role="menuitem">Copy HTML code</button><button type="button" id="mdCopyRich" role="menuitem">Copy formatted text (for email, Word, Docs)</button><button type="button" id="mdPrint" role="menuitem">Print or save as PDF</button><button type="button" id="mdCopyMd" role="menuitem">Copy Markdown</button></span></span>
+<button type="button" id="mdDownloadHtml" role="menuitem">Download as HTML page</button><button type="button" id="mdCopyHtml" role="menuitem">Copy HTML code</button><button type="button" id="mdCopyRich" role="menuitem">Copy formatted text (for email, Word, Docs)</button><button type="button" id="mdPrint" role="menuitem">Print or save as PDF</button><button type="button" id="mdCopyMd" role="menuitem">Copy Markdown</button><button type="button" id="mdSlides" role="menuitem">📊 Make slides in Slide Forge</button></span></span>
 </div>
 <div class="md-split" id="mdSplit"><textarea id="mdInput" spellcheck="true" aria-label="Markdown text"></textarea><div class="md-preview md-body" id="mdPreview" data-no-i18n aria-label="Preview"></div></div>
 <div class="md-foot"><span id="mdCount"></span><span id="mdSaved"></span></div><div class="status" id="mdStatus" role="status"></div>
@@ -187,6 +187,15 @@ function fileBase(){const h=/^#\s+(.+)$/m.exec(ta.value);return (docName||(h?h[1
 function page(){const title=(/^#\s+(.+)$/m.exec(ta.value)||[,'Document'])[1].replace(/[*_`]/g,'');const css=[...document.styleSheets].flatMap(s=>{try{return[...s.cssRules].map(r=>r.cssText).filter(t=>/^\.md-body/.test(t))}catch(e){return[]}}).join('\n');
   return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title.replace(/</g,'&lt;')+'</title>\n<style>body{max-width:760px;margin:40px auto;padding:0 20px;font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1b2530}\n'+css+'</style></head>\n<body class="md-body">\n'+toHtml(ta.value)+'\n</body></html>\n'}
 async function copy(text,msg){try{await navigator.clipboard.writeText(text);status(msg)}catch(e){status('Copying is blocked here. Use the download instead.')}}
+
+/* Each heading becomes a slide; its list items and sentences become the bullets. */
+function mdToSlides(md){const plain=t=>t.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_`~]+/g,'').replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/,'').replace(/^>\s?/,'').trim();
+  const ls=md.replace(/```[\s\S]*?```/g,'').split('\n');const lv=ls.some(l=>/^##\s/.test(l))?2:1;let title='',cur=null;const out=[];
+  for(const l of ls){const h=/^(#{1,6})\s+(.+)$/.exec(l);if(h){const n=h[1].length;if(n<lv){if(!title)title=plain(h[2]);continue}if(n===lv){cur={title:plain(h[2]),bullets:[],notes:''};out.push(cur);continue}if(cur){cur.bullets.push(plain(h[2]));continue}}
+    if(!cur||!l.trim()||/^\s*\|?\s*:?-{3}/.test(l)||/^(-{3,}|\*{3,})$/.test(l.trim()))continue;const t=plain(l.replace(/\|/g,' ').replace(/\s+/g,' '));if(!t)continue;
+    if(/^\s*(?:[-*+]|\d+[.)])\s/.test(l)||cur.bullets.length<6&&t.length<140)cur.bullets.push(t);else cur.notes+=(cur.notes?' ':'')+t}
+  out.forEach(x=>{x.bullets=x.bullets.slice(0,8);if(!x.bullets.length)x.bullets=['']});return{title,slides:out}}
+$('mdSlides').onclick=()=>{const d=mdToSlides(ta.value);if(!d.slides.length)return status('Add some headings first: each heading becomes a slide.');MigaSend.to('slide-forge','slides',d)};
 const menu=$('mdMenu');$('mdMore').onclick=e=>{e.stopPropagation();menu.classList.toggle('open')};document.addEventListener('click',()=>menu.classList.remove('open'));
 $('mdDownloadMd').onclick=()=>{save(ta.value,fileBase()+'.md','text/markdown');status('Downloaded '+fileBase()+'.md')};
 $('mdDownloadHtml').onclick=()=>{save(page(),fileBase()+'.html','text/html');status('Downloaded '+fileBase()+'.html — a complete web page you can open or upload.')};

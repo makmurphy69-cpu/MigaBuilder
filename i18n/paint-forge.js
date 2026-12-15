@@ -57,15 +57,15 @@ I18N.phrases({
   "pt": "Abra uma imagem ou uma tela em branco e escolha as ferramentas de edição.",
   "fr": "Ouvrez une image ou une toile vierge et choisissez les outils d'édition."
  },
- "Press “Apply edit”.": {
-  "es": "Pulsa «Aplicar edición».",
-  "ar": "اضغط «طبّق التعديل».",
-  "zh": "点击“应用编辑”。",
-  "sw": "Bonyeza “Tumia uhariri”.",
-  "sv": "Tryck på ”Verkställ redigering”.",
-  "de": "Drück auf „Bearbeitung anwenden“.",
-  "pt": "Aperte “Aplicar edição”.",
-  "fr": "Appuyez sur « Appliquer la modification »."
+ "Press “Apply”.": {
+  "es": "Pulsa «Aplicar».",
+  "ar": "اضغط «تطبيق».",
+  "zh": "点击“应用”。",
+  "sw": "Bonyeza “Tumia”.",
+  "sv": "Tryck på ”Verkställ”.",
+  "de": "Drück auf „Anwenden“.",
+  "pt": "Aperte “Aplicar”.",
+  "fr": "Appuyez sur « Appliquer »."
  },
  "Work with layers, compare the result, and export the image.": {
   "es": "Trabaja con capas, compara el resultado y exporta la imagen.",
@@ -167,4 +167,43 @@ I18N.phrases({
   "pt": "Não. Funciona inteiramente no seu navegador, então seus arquivos e textos ficam no seu dispositivo.",
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
+});
+
+I18N.phrases({
+  "🌸 Symmetry (mandala)": {es: "🌸 Simetría (mandala)", ar: "🌸 تناظر (ماندالا)", zh: "🌸 对称（曼陀罗）", sw: "🌸 Ulinganifu (mandala)", sv: "🌸 Symmetri (mandala)", de: "🌸 Symmetrie (Mandala)", pt: "🌸 Simetria (mandala)", fr: "🌸 Symétrie (mandala)"},
+  "Off": {es: "Desactivado", ar: "إيقاف", zh: "关闭", sw: "Zima", sv: "Av", de: "Aus", pt: "Desligado", fr: "Désactivé"},
+  " Mirror too (kaleidoscope)": {es: " También en espejo (caleidoscopio)", ar: " مع انعكاس (مشكال)", zh: " 同时镜像（万花筒）", sw: " Pia kioo (kaleidoskopu)", sv: " Spegla också (kalejdoskop)", de: " Auch spiegeln (Kaleidoskop)", pt: " Espelhar também (caleidoscópio)", fr: " Miroir aussi (kaléidoscope)"},
+  " 👾 Pixel art (square cells)": {es: " 👾 Pixel art (celdas cuadradas)", ar: " 👾 فن البكسل (خلايا مربعة)", zh: " 👾 像素画（方格）", sw: " 👾 Sanaa ya pikseli (visanduku)", sv: " 👾 Pixelkonst (fyrkantiga rutor)", de: " 👾 Pixel-Art (quadratische Zellen)", pt: " 👾 Pixel art (células quadradas)", fr: " 👾 Pixel art (cases carrées)"}
+});
+
+I18N.phrases({
+  "🟣 Bead pattern (PDF)": {es: "🟣 Patrón de cuentas (PDF)", ar: "🟣 نموذج خرز (PDF)", zh: "🟣 拼豆图纸（PDF）", sw: "🟣 Mchoro wa shanga (PDF)", sv: "🟣 Pärlmönster (PDF)", de: "🟣 Bügelperlen-Vorlage (PDF)", pt: "🟣 Padrão de miçangas (PDF)", fr: "🟣 Modèle de perles (PDF)"},
+  "One bead per cell, matched to the nearest bead colour, with a shopping list.": {es: "Una cuenta por celda, con el color de cuenta más cercano y una lista de compra.", ar: "خرزة لكل خلية بأقرب لون خرز، مع قائمة تسوق.", zh: "每格一颗豆，匹配最接近的豆子颜色，并附购物清单。", sw: "Shanga moja kwa kila kisanduku, kwa rangi ya shanga iliyo karibu zaidi, pamoja na orodha ya ununuzi.", sv: "En pärla per ruta, i närmaste pärlfärg, med inköpslista.", de: "Eine Perle pro Feld, in der nächsten Perlenfarbe, mit Einkaufsliste.", pt: "Uma miçanga por célula, na cor mais próxima, com lista de compras.", fr: "Une perle par case, de la couleur la plus proche, avec une liste d’achats."}
+});
+
+I18N.phrases({
+  "📷 Turn a photo into beads": {es: "📷 Convertir una foto en cuentas", ar: "📷 حوّل صورة إلى خرز", zh: "📷 把照片变成拼豆", sw: "📷 Geuza picha kuwa shanga", sv: "📷 Gör om ett foto till pärlor", de: "📷 Foto in Perlen verwandeln", pt: "📷 Transformar uma foto em miçangas", fr: "📷 Transformer une photo en perles"},
+  "Width in beads": {es: "Ancho en cuentas", ar: "العرض بالخرز", zh: "宽度（颗）", sw: "Upana kwa shanga", sv: "Bredd i pärlor", de: "Breite in Perlen", pt: "Largura em miçangas", fr: "Largeur en perles"},
+  "Colours at most": {es: "Colores como máximo", ar: "أقصى عدد ألوان", zh: "最多颜色数", sw: "Rangi zisizozidi", sv: "Högst antal färger", de: "Höchstens Farben", pt: "Cores no máximo", fr: "Couleurs au maximum"},
+  "All bead colours": {es: "Todos los colores", ar: "كل ألوان الخرز", zh: "所有豆子颜色", sw: "Rangi zote za shanga", sv: "Alla pärlfärger", de: "Alle Perlenfarben", pt: "Todas as cores", fr: "Toutes les couleurs"},
+  "Choose a photo": {es: "Elegir una foto", ar: "اختر صورة", zh: "选择照片", sw: "Chagua picha", sv: "Välj ett foto", de: "Foto wählen", pt: "Escolher uma foto", fr: "Choisir une photo"},
+  "Bead size": {es: "Tamaño de cuenta", ar: "حجم الخرزة", zh: "豆子尺寸", sw: "Ukubwa wa shanga", sv: "Pärlstorlek", de: "Perlengröße", pt: "Tamanho da miçanga", fr: "Taille des perles"},
+  "Mini (2.5 mm)": {es: "Mini (2,5 mm)", ar: "ميني (2.5 مم)", zh: "迷你（2.5 毫米）", sw: "Ndogo (2.5 mm)", sv: "Mini (2,5 mm)", de: "Mini (2,5 mm)", pt: "Mini (2,5 mm)", fr: "Mini (2,5 mm)"},
+  "Midi (5 mm)": {es: "Midi (5 mm)", ar: "متوسط (5 مم)", zh: "中号（5 毫米）", sw: "Wastani (5 mm)", sv: "Midi (5 mm)", de: "Midi (5 mm)", pt: "Midi (5 mm)", fr: "Midi (5 mm)"},
+  "Maxi (10 mm)": {es: "Maxi (10 mm)", ar: "كبير (10 مم)", zh: "大号（10 毫米）", sw: "Kubwa (10 mm)", sv: "Maxi (10 mm)", de: "Maxi (10 mm)", pt: "Maxi (10 mm)", fr: "Maxi (10 mm)"},
+  " Print at real size (to lay under a see-through pegboard)": {es: " Imprimir a tamaño real (para ponerlo bajo una placa transparente)", ar: " اطبع بالحجم الحقيقي (لوضعه تحت لوح شفاف)", zh: " 按实际尺寸打印（垫在透明拼板下）", sw: " Chapisha kwa ukubwa halisi (kuweka chini ya ubao unaoonyesha)", sv: " Skriv ut i verklig storlek (att lägga under en genomskinlig pärlplatta)", de: " In echter Größe drucken (unter eine durchsichtige Steckplatte legen)", pt: " Imprimir em tamanho real (para pôr sob uma placa transparente)", fr: " Imprimer à taille réelle (à glisser sous une plaque transparente)"},
+  "That photo is very tall — use a smaller width.": {es: "Esa foto es muy alta — usa un ancho menor.", ar: "هذه الصورة طويلة جدًا — استخدم عرضًا أصغر.", zh: "这张照片太高了 — 请用更小的宽度。", sw: "Picha hiyo ni ndefu sana — tumia upana mdogo.", sv: "Fotot är väldigt högt — välj en mindre bredd.", de: "Das Foto ist sehr hoch — wählen Sie eine kleinere Breite.", pt: "Essa foto é muito alta — use uma largura menor.", fr: "Cette photo est très haute — choisissez une largeur plus petite."}
+});
+
+I18N.phrases({
+  "🧒 Step by step, one row at a time": {es: "🧒 Paso a paso, una fila cada vez", ar: "🧒 خطوة بخطوة، صفًا بعد صف", zh: "🧒 一步一步，一次一行", sw: "🧒 Hatua kwa hatua, mstari mmoja kwa wakati", sv: "🧒 Steg för steg, en rad i taget", de: "🧒 Schritt für Schritt, eine Reihe nach der anderen", pt: "🧒 Passo a passo, uma fileira de cada vez", fr: "🧒 Pas à pas, une rangée à la fois"},
+  "◀ Back": {es: "◀ Atrás", ar: "◀ رجوع", zh: "◀ 上一行", sw: "◀ Nyuma", sv: "◀ Tillbaka", de: "◀ Zurück", pt: "◀ Voltar", fr: "◀ Retour"},
+  "Next row ▶": {es: "Fila siguiente ▶", ar: "الصف التالي ▶", zh: "下一行 ▶", sw: "Mstari unaofuata ▶", sv: "Nästa rad ▶", de: "Nächste Reihe ▶", pt: "Próxima fileira ▶", fr: "Rangée suivante ▶"},
+  "✕ Close": {es: "✕ Cerrar", ar: "✕ إغلاق", zh: "✕ 关闭", sw: "✕ Funga", sv: "✕ Stäng", de: "✕ Schließen", pt: "✕ Fechar", fr: "✕ Fermer"}
+});
+
+I18N.phrases({
+  "☐ This row is done": {es: "☐ Esta fila está hecha", ar: "☐ هذا الصف انتهى", zh: "☐ 这一行完成了", sw: "☐ Mstari huu umekamilika", sv: "☐ Den här raden är klar", de: "☐ Diese Reihe ist fertig", pt: "☐ Esta fileira está pronta", fr: "☐ Cette rangée est finie"},
+  "☑ This row is done": {es: "☑ Esta fila está hecha", ar: "☑ هذا الصف انتهى", zh: "☑ 这一行完成了", sw: "☑ Mstari huu umekamilika", sv: "☑ Den här raden är klar", de: "☑ Diese Reihe ist fertig", pt: "☑ Esta fileira está pronta", fr: "☑ Cette rangée est finie"},
+  "🎉 All rows done — time to iron!": {es: "🎉 ¡Todas las filas hechas — a planchar!", ar: "🎉 انتهت كل الصفوف — حان وقت الكي!", zh: "🎉 所有行都完成了——可以熨烫了！", sw: "🎉 Mistari yote imekamilika — wakati wa kupiga pasi!", sv: "🎉 Alla rader klara — dags att stryka!", de: "🎉 Alle Reihen fertig — Zeit zum Bügeln!", pt: "🎉 Todas as fileiras prontas — hora de passar a ferro!", fr: "🎉 Toutes les rangées sont finies — au repassage !"}
 });

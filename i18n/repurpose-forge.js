@@ -170,3 +170,8 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+I18N.phrases({
+  "Make these (each one keeps to the length the platform allows)": {es: "Crear estos (cada uno respeta la longitud que permite la plataforma)", ar: "اصنع هذه (كل منها يلتزم بالطول الذي تسمح به المنصة)", zh: "生成这些（每一项都符合平台允许的长度）", sw: "Tengeneza hivi (kila kimoja kinafuata urefu unaoruhusiwa na jukwaa)", sv: "Gör dessa (var och en håller sig till plattformens längdgräns)", de: "Diese erstellen (jedes hält die erlaubte Länge der Plattform ein)", pt: "Criar estes (cada um respeita o tamanho que a plataforma permite)", fr: "Créer ceux-ci (chacun respecte la longueur permise par la plateforme)"},
+  "Thread (X, Threads, Bluesky)": {es: "Hilo (X, Threads, Bluesky)", ar: "سلسلة (X وThreads وBluesky)", zh: "串文（X、Threads、Bluesky）", sw: "Mfululizo (X, Threads, Bluesky)", sv: "Tråd (X, Threads, Bluesky)", de: "Thread (X, Threads, Bluesky)", pt: "Fio (X, Threads, Bluesky)", fr: "Fil (X, Threads, Bluesky)"}
+});

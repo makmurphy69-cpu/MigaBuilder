@@ -93,3 +93,27 @@ I18N.phrases({
   "fr": "Non enregistré : ce navigateur bloque le stockage. Téléchargez votre texte pour le garder."
  }
 });
+
+/* Round 2: send to other tools, polls, moving work. */
+I18N.phrases({
+ "📊 Make slides in Slide Forge": {
+  "es": "📊 Hacer diapositivas en Slide Forge",
+  "ar": "📊 إنشاء شرائح في Slide Forge",
+  "zh": "📊 在 Slide Forge 中生成幻灯片",
+  "sw": "📊 Tengeneza slaidi katika Slide Forge",
+  "sv": "📊 Gör bilder i Slide Forge",
+  "de": "📊 Folien in Slide Forge erstellen",
+  "pt": "📊 Criar slides no Slide Forge",
+  "fr": "📊 Créer des diapositives dans Slide Forge"
+ },
+ "Add some headings first: each heading becomes a slide.": {
+  "es": "Añade primero algunos títulos: cada título se convierte en una diapositiva.",
+  "ar": "أضف بعض العناوين أولًا: يصبح كل عنوان شريحة.",
+  "zh": "请先添加一些标题：每个标题会成为一张幻灯片。",
+  "sw": "Ongeza vichwa kwanza: kila kichwa kinakuwa slaidi.",
+  "sv": "Lägg till några rubriker först: varje rubrik blir en bild.",
+  "de": "Füge zuerst Überschriften hinzu: Jede Überschrift wird zu einer Folie.",
+  "pt": "Adicione alguns títulos primeiro: cada título vira um slide.",
+  "fr": "Ajoutez d’abord des titres : chaque titre devient une diapositive."
+ }
+});
