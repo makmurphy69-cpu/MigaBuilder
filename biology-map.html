@@ -273,7 +273,7 @@ button.card{text-align:left;cursor:pointer;font-family:inherit}button.card.on{bo
     <div class="field"><label for="qCount">Number of questions</label><select id="qCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
     <div class="field"><label for="qMode">Mode</label><select id="qMode"><option value="challenge">Challenge — timed, points &amp; streaks</option><option value="practice">Practice — no timer</option></select></div>
   </div>
-  <div class="actions"><button class="primary" id="makeQuiz" data-primary>Generate quiz</button><button class="secondary" id="printQuiz">⬇ Printable quiz + answers</button></div>
+  <div class="actions"><button class="primary" id="makeQuiz" data-primary>Generate quiz</button><button class="secondary" id="printQuiz">⬇ Printable quiz + answers</button><button class="secondary" id="classQuiz" type="button">🎓 Play as a class game</button></div>
   <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">🤖 AI quiz on any biology topic</summary>
     <p class="muted">Type any topic (e.g. “cells for 10-year-olds”, “CRISPR”, “photosynthesis”). The AI writes the questions; check anything surprising against a textbook.</p>
     <div class="grid"><div class="field"><label for="aiTopic">Topic</label><input id="aiTopic" placeholder="e.g. How vaccines teach the immune system"></div><div class="field"><label for="aiLevel">Level</label><select id="aiLevel"><option>beginner</option><option selected>intermediate</option><option>advanced</option></select></div></div>
@@ -294,6 +294,10 @@ button.card{text-align:left;cursor:pointer;font-family:inherit}button.card.on{bo
     <div class="actions"><button class="primary" id="newQuiz">New quiz</button><button class="secondary" id="retryWrong">Retry the ones I missed</button></div>
   </div>
 </section>
+<section class="panel" id="punnett" style="margin-top:18px"><h2>🧬 Inheritance calculator (Punnett square)</h2><p class="muted">Pick the two parents and see the chances for their children.</p>
+<div class="grid"><div class="field"><label for="pnTrait">Trait</label><select id="pnTrait"><option value="blood">Blood group (A, B, AB, O)</option><option value="eye">Eye colour (simple model: brown over blue)</option><option value="custom">My own gene (one letter, big = dominant)</option></select></div>
+<div class="field"><label for="pnA">Parent 1</label><select id="pnA"></select></div><div class="field"><label for="pnB">Parent 2</label><select id="pnB"></select></div></div>
+<div id="pnGrid" style="overflow-x:auto"></div><p id="pnOut" role="status"></p><p class="muted" id="pnNote"></p></section>
 </main>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Biology Map</h2>
@@ -613,7 +617,8 @@ function finish(){clearInterval(timer);$('quizArea').classList.add('hidden');$('
   $('doneSub').innerHTML=(challenge?'<b>'+points+' points</b> · best streak '+bestStreak+' · ':'')+(newBest?'🎉 New personal best!':'Personal best: '+(challenge?best.points+' points':best.pct+'%'));
   $('review').innerHTML=quiz.map(q=>'<li class="'+(q.ok?'good':'bad')+'">'+(q.ok?'✓ ':'✗ ')+esc(q.q)+'<br><small>Answer: '+esc(q.a)+(q.ok?'':' · you chose: '+esc(q.given==null?'(no answer)':q.given))+'</small></li>').join('');
   $('retryWrong').classList.toggle('hidden',!missed.length);showBest();$('quizDone').scrollIntoView({behavior:'smooth',block:'nearest'})}
-$('makeQuiz').onclick=()=>start(generate());$('newQuiz').onclick=()=>start(generate());
+$('makeQuiz').onclick=()=>start(generate());
+$('classQuiz').onclick=()=>{const qs=generate();if(qs&&window.MigaClassGame)MigaClassGame(qs,{title:'Biology quiz'})};$('newQuiz').onclick=()=>start(generate());
 $('retryWrong').onclick=()=>start(missed.map(q=>Object.assign({},q,{ok:undefined,given:undefined,opts:shuffle(q.opts.slice())})));
 function showBest(){const b=store.get('bioBest',null);$('bestLine').textContent=b?'Your best: '+b.points+' points in challenge mode · '+b.pct+'% accuracy':''}
 showBest();
@@ -635,5 +640,15 @@ if(['dna','expr','mut','evo','div'].includes(h))setTab(h);else if(ORG[h])setTime
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){const $=id=>document.getElementById(id);
+const T={blood:{g:['AA','AO','BB','BO','AB','OO'],lab:{AA:'A (AA)',AO:'A (AO)',BB:'B (BB)',BO:'B (BO)',AB:'AB',OO:'O (OO)'},ph:g=>{const s=g.split('').sort().join('');return s==='AB'?'AB':s.includes('A')?'A':s.includes('B')?'B':'O'},note:'A and B are both dominant over O; together they give AB. Real blood groups also have the Rh (+/−) gene.'},
+eye:{g:['BB','Bb','bb'],lab:{BB:'Brown (BB)',Bb:'Brown, carries blue (Bb)',bb:'Blue (bb)'},ph:g=>g.includes('B')?'Brown':'Blue',note:'Real eye colour depends on many genes, so this is a simplified school model — two brown-eyed parents can have a blue-eyed child, and other surprises happen too.'},
+custom:{g:['AA','Aa','aa'],lab:{AA:'AA (dominant)',Aa:'Aa (carrier)',aa:'aa (recessive)'},ph:g=>g.includes('A')?'Dominant trait':'Recessive trait',note:'A capital letter is a dominant allele: one copy is enough to show it.'}};
+function opts(){const t=T[$('pnTrait').value];['pnA','pnB'].forEach((id,k)=>{$(id).innerHTML=t.g.map(g=>'<option value="'+g+'">'+t.lab[g]+'</option>').join('');$(id).selectedIndex=k?Math.min(1,t.g.length-1):0});draw()}
+function draw(){const t=T[$('pnTrait').value],a=$('pnA').value.split(''),b=$('pnB').value.split(''),kids=[],c={};
+  let h='<table style="border-collapse:collapse;text-align:center;margin:10px 0"><tr><th></th>'+b.map(x=>'<th style="padding:6px 14px;background:#e8eef4">'+x+'</th>').join('')+'</tr>';
+  a.forEach(x=>{h+='<tr><th style="padding:6px 14px;background:#e8eef4">'+x+'</th>'+b.map(y=>{const g=[x,y].sort((p,q)=>(p===p.toLowerCase())-(q===q.toLowerCase())||p.localeCompare(q)).join(''),ph=t.ph(g);kids.push(ph);c[ph]=(c[ph]||0)+1;return '<td style="padding:10px 16px;border:1px solid #ccd"><b>'+g+'</b><br><small>'+ph+'</small></td>'}).join('')+'</tr>'});
+  $('pnGrid').innerHTML=h+'</table>';$('pnOut').innerHTML='Each child: '+Object.entries(c).map(([k,v])=>'<b>'+k+'</b> '+(v*25)+'%').join(' · ');$('pnNote').textContent=t.note}
+$('pnTrait').onchange=opts;$('pnA').onchange=draw;$('pnB').onchange=draw;opts();window.Punnett={draw}})();</script>
 </body>
 </html>

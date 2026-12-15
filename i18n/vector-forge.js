@@ -201,3 +201,11 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+I18N.phrases({
+  "Line colour": {es: "Color de línea", ar: "لون الخط", zh: "线条颜色", sw: "Rangi ya mstari", sv: "Linjefärg", de: "Linienfarbe", pt: "Cor da linha", fr: "Couleur du trait"},
+  "Red (cut on most lasers)": {es: "Rojo (corte en la mayoría de láseres)", ar: "أحمر (قص في معظم الليزر)", zh: "红色（多数激光机切割）", sw: "Nyekundu (kukata kwenye leza nyingi)", sv: "Röd (skär på de flesta lasrar)", de: "Rot (Schnitt bei den meisten Lasern)", pt: "Vermelho (corte na maioria dos lasers)", fr: "Rouge (découpe sur la plupart des lasers)"},
+  "Blue (score)": {es: "Azul (marcar)", ar: "أزرق (حز)", zh: "蓝色（刻线）", sw: "Bluu (kuchora)", sv: "Blå (rits)", de: "Blau (ritzen)", pt: "Azul (vincar)", fr: "Bleu (rainurer)"},
+  "Black": {es: "Negro", ar: "أسود", zh: "黑色", sw: "Nyeusi", sv: "Svart", de: "Schwarz", pt: "Preto", fr: "Noir"},
+  "Keep the traced colours": {es: "Mantener los colores trazados", ar: "احتفظ بالألوان المتتبعة", zh: "保留描摹的颜色", sw: "Weka rangi zilizofuatiliwa", sv: "Behåll de spårade färgerna", de: "Nachgezeichnete Farben behalten", pt: "Manter as cores traçadas", fr: "Garder les couleurs tracées"}
+});

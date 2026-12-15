@@ -298,6 +298,7 @@
       <p class="hint" data-i18n-html="stockHintHtml">Want more control over mood/tempo/length? Make one in <a href="/es/music-forge.html" style="color:var(--navy);text-decoration:underline;">Music Forge</a> and upload the .wav here instead.</p>
     </div>
     <div class="frames" id="soundClips" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
+    <div style="margin-top:8px"><button type="button" class="draft-btn secondary" id="beatBtn">🥁 Change photos on the beat</button><p class="hint" id="beatNote" style="margin:4px 0 0">Finds the tempo of your music and makes every photo last a whole number of bars, so the cuts land on the beat.</p></div>
     <p class="items-empty" id="soundClipsEmpty" data-i18n="soundClipsEmptyText">No music or sound added — the merged video will use each clip's own original audio only.</p>
     <div class="field">
       <label data-i18n="fadeHeading">Fade the combined audio mix</label>
@@ -345,7 +346,7 @@
   <h2 id="miga-about-h">About Merge Forge</h2>
   <p>Merge Forge joins slide images, video clips, music and text overlays into one video, with smooth audio fades and a live preview.</p>
   <h3>How to use Merge Forge</h3>
-  <ol><li>Add clips, images, text, and music in the order you want.</li><li>Press “Merge media”.</li><li>Preview the timeline and export the combined video.</li></ol>
+  <ol><li>Add clips, images, text, and music in the order you want.</li><li>Press “Merge &amp; render video”.</li><li>Preview the timeline and export the combined video.</li></ol>
   <h3>Can I combine clips from other MigaBuilder tools?</h3>
   <p>Yes. Add videos made in Video Forge, Record Forge or Clip Forge together with images and music, put them in order and export one video.</p>
   <h3>Is Merge Forge free?</h3>
@@ -677,6 +678,28 @@
       recordClipBtn.textContent = I18N.t('stopRecordingLabel');
     } catch (err) { showError(I18N.t('micErrorPrefix') + ' ' + err.message); }
   });
+  /* Beat sync: estimate the tempo of the first music track (energy onsets + autocorrelation, 70–180 BPM),
+     then make each photo last 1, 2 or 4 bars — whichever is closest to its current length. */
+  function estimateBpm(buffer) {
+    const ch = buffer.getChannelData(0), rate = buffer.sampleRate, hop = Math.round(rate / 100), n = Math.min(Math.floor(ch.length / hop), 6000);
+    const env = new Float32Array(n); let prev = 0;
+    for (let i = 0; i < n; i++) { let e = 0; for (let j = i * hop; j < (i + 1) * hop; j++) e += ch[j] * ch[j]; e = Math.sqrt(e / hop); env[i] = Math.max(0, e - prev); prev = e; }
+    let best = 0, bestLag = 50;
+    for (let lag = Math.round(6000 / 180); lag <= Math.round(6000 / 70); lag++) { let s = 0; for (let i = lag; i < n; i++) s += env[i] * env[i - lag]; if (s > best) { best = s; bestLag = lag; } }
+    return 6000 / bestLag;
+  }
+  document.getElementById('beatBtn').addEventListener('click', function () {
+    const note = document.getElementById('beatNote');
+    const music = soundClips.find(c => c.type === 'music') || soundClips[0];
+    if (!music) { note.textContent = I18N.t('beatNeedsMusic'); return; }
+    const imgs = mediaItems.filter(m => m.kind === 'image');
+    if (!imgs.length) { note.textContent = I18N.t('beatNeedsPhotos'); return; }
+    const bpm = estimateBpm(music.buffer), bar = 4 * 60 / bpm;
+    imgs.forEach(m => { const bars = [1, 2, 4].reduce((a, b) => Math.abs(b * bar - m.duration) < Math.abs(a * bar - m.duration) ? b : a); m.duration = Math.round(bars * bar * 100) / 100; });
+    renderMediaItemsList();
+    note.textContent = I18N.t('beatDone').replace('{bpm}', Math.round(bpm)).replace('{bar}', bar.toFixed(2));
+  });
+  window.MergeBeat = { estimateBpm };
   function renderSoundClipsList() {
     soundClipsEl.innerHTML = '';
     soundClipsEmpty.style.display = soundClips.length ? 'none' : 'block';
@@ -1104,6 +1127,7 @@
       generatedSuffix: 'generated',
       stockHintHtml: 'Want more control over mood/tempo/length? Make one in <a href="music-forge.html" style="color:var(--navy);text-decoration:underline;">Music Forge</a> and upload the .wav here instead.',
       soundClipsEmptyText: 'No music or sound added — the merged video will use each clip\'s own original audio only.',
+      beatNeedsMusic: "Add a music track first.", beatNeedsPhotos: "Add some photos first.", beatDone: "Tempo about {bpm} beats a minute: each photo now lasts whole bars of {bar} s.",
       fadeHeading: 'Fade the combined audio mix',
       fadeInLabel: 'Fade in (s)',
       fadeOutLabel: 'Fade out (s)',
@@ -1198,6 +1222,7 @@
       generatedSuffix: 'generada',
       stockHintHtml: '¿Quieres más control sobre el ambiente/tempo/duración? Crea una en <a href="music-forge.html" style="color:var(--navy);text-decoration:underline;">Music Forge</a> y sube el .wav aquí en su lugar.',
       soundClipsEmptyText: 'No se agregó música o sonido — el video combinado usará solo el audio original de cada clip.',
+      beatNeedsMusic: "Añade primero una pista de música.", beatNeedsPhotos: "Añade primero algunas fotos.", beatDone: "Tempo de unos {bpm} pulsos por minuto: cada foto dura ahora compases completos de {bar} s.",
       fadeHeading: 'Fundido de la mezcla de audio combinada',
       fadeInLabel: 'Entrada (s)',
       fadeOutLabel: 'Salida (s)',
@@ -1292,6 +1317,7 @@
       generatedSuffix: 'مُولَّد',
       stockHintHtml: 'تريد تحكمًا أكبر في المزاج/الإيقاع/المدة؟ اصنع واحدًا في <a href="music-forge.html" style="color:var(--navy);text-decoration:underline;">Music Forge</a> وارفع ملف .wav هنا بدلاً من ذلك.',
       soundClipsEmptyText: 'لم تُضَف موسيقى أو صوت — سيستخدم الفيديو المدمج صوت كل مقطع الأصلي فقط.',
+      beatNeedsMusic: "أضف مقطعًا موسيقيًا أولًا.", beatNeedsPhotos: "أضف بعض الصور أولًا.", beatDone: "الإيقاع نحو {bpm} نبضة في الدقيقة: كل صورة تدوم الآن مازورات كاملة من {bar} ث.",
       fadeHeading: 'تلاشي مزيج الصوت المدمج',
       fadeInLabel: 'التلاشي الداخل (ث)',
       fadeOutLabel: 'التلاشي الخارج (ث)',
@@ -1386,6 +1412,7 @@
       generatedSuffix: '已生成',
       stockHintHtml: '想要更好地控制情绪/节奏/长度？在 <a href="music-forge.html" style="color:var(--navy);text-decoration:underline;">Music Forge</a> 中制作一段，然后改为在此处上传 .wav 文件。',
       soundClipsEmptyText: '未添加音乐或声音——合并后的视频将只使用每个片段自身的原始音频。',
+      beatNeedsMusic: "请先添加一段音乐。", beatNeedsPhotos: "请先添加一些照片。", beatDone: "节奏约每分钟 {bpm} 拍：每张照片现在持续整小节（每小节 {bar} 秒）。",
       fadeHeading: '合成音频混音的淡入淡出',
       fadeInLabel: '淡入（秒）',
       fadeOutLabel: '淡出（秒）',
@@ -1480,6 +1507,7 @@
       generatedSuffix: 'umetengenezwa',
       stockHintHtml: 'Unataka udhibiti zaidi wa hali/mwendo/urefu? Tengeneza mmoja katika <a href="music-forge.html" style="color:var(--navy);text-decoration:underline;">Music Forge</a> na pakia .wav hapa badala yake.',
       soundClipsEmptyText: 'Hakuna muziki au sauti iliyoongezwa — video iliyounganishwa itatumia sauti asili ya kila klipu pekee.',
+      beatNeedsMusic: "Ongeza muziki kwanza.", beatNeedsPhotos: "Ongeza picha kwanza.", beatDone: "Mdundo takriban {bpm} kwa dakika: kila picha sasa inadumu vipimo kamili vya sekunde {bar}.",
       fadeHeading: 'Fifisha mchanganyiko wa sauti ulioungana',
       fadeInLabel: 'Kufifia kuingia (s)',
       fadeOutLabel: 'Kufifia kutoka (s)',
@@ -1574,6 +1602,7 @@
       generatedSuffix: "genererat",
       stockHintHtml: "Vill du ha mer kontroll över stämning/tempo/längd? Gör ett spår i <a href=\"music-forge.html\" style=\"color:var(--navy);text-decoration:underline;\">Music Forge</a> och ladda upp .wav-filen här i stället.",
       soundClipsEmptyText: "Ingen musik eller ljud tillagt — den sammanslagna videon använder bara varje klipps eget originalljud.",
+      beatNeedsMusic: "Lägg till ett musikspår först.", beatNeedsPhotos: "Lägg till några bilder först.", beatDone: "Tempo cirka {bpm} slag per minut: varje bild varar nu hela takter på {bar} s.",
       fadeHeading: "Tona den samlade ljudmixen",
       fadeInLabel: "Tona in (s)",
       fadeOutLabel: "Tona ut (s)",
@@ -1668,6 +1697,7 @@
       generatedSuffix: "erzeugt",
       stockHintHtml: "Mehr Kontrolle über Stimmung/Tempo/Länge? Mach einen Track in <a href=\"music-forge.html\" style=\"color:var(--navy);text-decoration:underline;\">Music Forge<\/a> und lade die .wav stattdessen hier hoch.",
       soundClipsEmptyText: "Keine Musik und kein Ton hinzugefügt — das zusammengefügte Video nutzt nur den Originalton jedes Clips.",
+      beatNeedsMusic: "Füge zuerst Musik hinzu.", beatNeedsPhotos: "Füge zuerst Fotos hinzu.", beatDone: "Tempo etwa {bpm} Schläge pro Minute: Jedes Foto dauert jetzt ganze Takte zu {bar} s.",
       fadeHeading: "Den gesamten Tonmix ein-/ausblenden",
       fadeInLabel: "Einblenden (s)",
       fadeOutLabel: "Ausblenden (s)",
@@ -1762,6 +1792,7 @@
       generatedSuffix: "gerada",
       stockHintHtml: "Quer mais controle sobre clima/ritmo/duração? Faça uma no <a href=\"music-forge.html\" style=\"color:var(--navy);text-decoration:underline;\">Music Forge<\/a> e envie o .wav aqui.",
       soundClipsEmptyText: "Nenhuma música ou som adicionado — o vídeo final vai usar só o áudio original de cada clipe.",
+      beatNeedsMusic: "Adicione uma música primeiro.", beatNeedsPhotos: "Adicione algumas fotos primeiro.", beatDone: "Ritmo de cerca de {bpm} batidas por minuto: cada foto agora dura compassos inteiros de {bar} s.",
       fadeHeading: "Aplicar fade no áudio combinado",
       fadeInLabel: "Fade in (s)",
       fadeOutLabel: "Fade out (s)",
@@ -1856,6 +1887,7 @@
       generatedSuffix: "générée",
       stockHintHtml: "Envie de plus de contrôle sur l'ambiance, le tempo ou la durée ? Créez une piste dans <a href=\"music-forge.html\" style=\"color:var(--navy);text-decoration:underline;\">Music Forge<\/a> et importez plutôt le .wav ici.",
       soundClipsEmptyText: "Aucune musique ni son ajouté — la vidéo fusionnée utilisera seulement l'audio d'origine de chaque clip.",
+      beatNeedsMusic: "Ajoutez d’abord une musique.", beatNeedsPhotos: "Ajoutez d’abord des photos.", beatDone: "Tempo d’environ {bpm} battements par minute : chaque photo dure maintenant des mesures entières de {bar} s.",
       fadeHeading: "Fondu sur le mixage audio combiné",
       fadeInLabel: "Fondu d'entrée (s)",
       fadeOutLabel: "Fondu de sortie (s)",

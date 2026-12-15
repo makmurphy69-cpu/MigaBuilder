@@ -118,6 +118,9 @@ main{max-width:1320px}
   <article class="panel info" id="info" aria-live="polite"><div class="empty">🔎<br><strong>Search for a species</strong><br>or click a group on the left to go down the tree of life.</div></article>
 </section>
 
+<section class="panel" id="lifePanel" style="margin-top:18px"><h2>👁 My life list</h2><p>Every species you have seen yourself, with the date and place. Press <b>👁 I saw it</b> on a species. Kept in this browser.</p>
+<div id="lifeAdd" hidden style="background:#fff;color:#16202b;border-radius:8px;padding:10px;margin-bottom:10px"><b id="lifeName"></b><div class="grid" style="margin-top:6px"><div class="field"><label for="lifeDate">Date</label><input type="date" id="lifeDate"></div><div class="field"><label for="lifePlace">Place</label><input id="lifePlace" placeholder="e.g. Lake Naivasha, garden"></div></div><div class="actions"><button class="primary" id="lifeSave" type="button">Save sighting</button><button class="secondary" id="lifeHere" type="button">📍 Use where I am</button><button class="secondary" id="lifeCancel" type="button">Cancel</button></div></div>
+<p id="lifeSum"></p><div id="lifeRows" style="overflow-x:auto"></div><div class="actions"><button class="secondary" id="lifeCsv" type="button">⬇ Download (CSV)</button></div></section>
 <section class="panel" id="listPanel" style="margin-top:18px">
   <h2>⭐ My species list</h2>
   <p>Press <b>☆ Add to my list</b> on any species to save it here — for a school project, a garden survey or a holiday checklist. It is kept in this browser.</p>
@@ -311,7 +314,7 @@ function showInfo(t){
     (photos.length>1?'<div class="thumbs" id="thumbs">'+photos.map((p,i)=>'<button data-i="'+i+'" class="'+(i?'':'on')+'" style="background-image:url(&quot;'+esc(p.square_url)+'&quot;)" aria-label="Photo '+(i+1)+'"></button>').join('')+'</div>':'')+
     '<span class="badge">'+esc(t.id===LIFE?'All living things':cap(t.rank))+'</span>'+(st?'<span class="badge" style="background:'+st[2]+'">'+esc(st[1])+'</span>':'')+
     (t.id===LIFE?'<h2>Life on Earth</h2>':'<h2 data-no-i18n>'+esc(nameOf(t))+'</h2>')+(t.preferred_common_name||t.id===LIFE?'<div class="sci" data-no-i18n>'+esc(t.name)+'</div>':'')+
-    '<div class="actions" style="margin-top:10px"><button class="secondary" id="starBtn">'+(inList?'★ In my list':'☆ Add to my list')+'</button><button class="secondary" id="sheetBtn">⬇ Fact sheet</button><button class="secondary" id="linkBtn">🔗 Copy link</button></div>'+
+    '<div class="actions" style="margin-top:10px"><button class="secondary" id="starBtn">'+(inList?'★ In my list':'☆ Add to my list')+'</button><button class="secondary" id="seenBtn">👁 I saw it</button><button class="secondary" id="sheetBtn">⬇ Fact sheet</button><button class="secondary" id="linkBtn">🔗 Copy link</button></div>'+
     (t.wikipedia_summary?'<div class="sect"><h3>About</h3>'+(t.summaryEn?'<p class="note">Only available in English.</p>':'')+'<p data-no-i18n'+(t.summaryEn?' lang="en" dir="ltr"':'')+'>'+rich(t.wikipedia_summary)+'</p></div>':'')+
     '<div class="sect"><h3>Numbers</h3><div class="stats">'+
       (t.rank_level>10&&t.complete_species_count?'<div><b>'+num(t.complete_species_count)+'</b>known species inside</div>':'')+
@@ -326,6 +329,7 @@ function showInfo(t){
   if($('thumbs'))$('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const p=photos[+b.dataset.i];$('heroImg').src=p.medium_url;$('heroCap').textContent=p.attribution;[...$('thumbs').children].forEach(x=>x.classList.toggle('on',x===b))});
   $('info').querySelectorAll('.lineage a').forEach(a=>a.addEventListener('click',()=>openTaxon(+a.dataset.id)));
   $('starBtn').addEventListener('click',()=>toggleList(t));
+  $('seenBtn').addEventListener('click',()=>window.LifeList&&LifeList.add(t));
   $('sheetBtn').addEventListener('click',()=>downloadSheet(t));
   $('linkBtn').addEventListener('click',()=>{const u=location.href.split('#')[0]+'#taxon='+t.id;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$('linkBtn').textContent=tr('✓ Link copied')},()=>{prompt(tr('Copy this link:'),u)})});
   if(t.id!==LIFE)loadMonths(t.id);
@@ -453,5 +457,17 @@ window.addEventListener('hashchange',()=>{const h=/taxon=(\d+)/.exec(location.ha
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){const $=id=>document.getElementById(id),K='speciesLifeList';let pend=null;
+const load=()=>{try{return JSON.parse(localStorage.getItem(K))||[]}catch(e){return[]}},save=a=>{try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}};
+const e=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function render(){const a=load(),sp=new Set(a.map(x=>x.id));$('lifeSum').innerHTML=a.length?'<b>'+sp.size+'</b> species · '+a.length+' sighting'+(a.length>1?'s':''):'<span class="muted">No sightings yet.</span>';
+  $('lifeRows').innerHTML=a.length?'<table style="width:100%;border-collapse:collapse"><tr style="text-align:left"><th>Species</th><th>Date</th><th>Place</th><th></th></tr>'+a.map((x,i)=>'<tr style="border-top:1px solid rgba(0,0,0,.1)"><td><b>'+e(x.common||x.name)+'</b><br><i style="font-size:13px">'+e(x.name)+'</i></td><td>'+e(x.date)+'</td><td>'+e(x.place)+'</td><td><button type="button" class="secondary" data-rm="'+i+'" aria-label="Remove">×</button></td></tr>').join('')+'</table>':''}
+window.LifeList={add(t){pend={id:t.id,name:t.name,common:t.preferred_common_name||''};$('lifeName').textContent='👁 '+(pend.common||pend.name);$('lifeDate').value=new Date().toISOString().slice(0,10);$('lifeAdd').hidden=false;$('lifePanel').scrollIntoView({behavior:'smooth',block:'start'})},load};
+$('lifeSave').onclick=()=>{if(!pend)return;const a=load();a.unshift(Object.assign({},pend,{date:$('lifeDate').value,place:$('lifePlace').value.trim()}));a.sort((x,y)=>String(y.date).localeCompare(String(x.date)));save(a);pend=null;$('lifeAdd').hidden=true;render()};
+$('lifeCancel').onclick=()=>{pend=null;$('lifeAdd').hidden=true};
+$('lifeHere').onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{$('lifePlace').value=p.coords.latitude.toFixed(4)+', '+p.coords.longitude.toFixed(4)},()=>{$('lifePlace').placeholder='Location not available — type the place'})};
+$('lifeRows').onclick=ev=>{const b=ev.target.closest('[data-rm]');if(!b)return;const a=load();a.splice(+b.dataset.rm,1);save(a);render()};
+$('lifeCsv').onclick=()=>{const q=v=>'"'+String(v||'').replace(/"/g,'""')+'"',rows=[['common name','scientific name','date','place','inaturalist id']].concat(load().map(x=>[q(x.common),q(x.name),x.date,q(x.place),x.id]));const a=document.createElement('a'),u=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv'}));a.href=u;a.download='my-life-list.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)};
+render()})();</script>
 </body>
 </html>

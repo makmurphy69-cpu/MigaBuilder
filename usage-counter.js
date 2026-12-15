@@ -1,7 +1,8 @@
 (function () {
   "use strict";
 
-  // Count anonymous tool opens and tool actions only. No cookies, identifiers,
+  // Count anonymous tool opens, tool actions, and which kind of site a visit
+  // came from (the referring host name only) — nothing else. No cookies, identifiers,
   // IP hashes, customer content, answers, files, or device details are sent.
   //
   // Not counted, so the Site Visits numbers reflect real visitors:
@@ -9,6 +10,9 @@
   //   visits.html, or set the "don't count me" switch there),
   // - refreshes and back/forward navigations (page views only),
   // - opening the same page again in the same tab session (page views only).
+  //
+  // A tool can also count its steps with window.MigaUsage.step("loaded")
+  // (see below), to show where visitors stop.
   //
   // An "action" is a real use of a tool: downloading a result, copying it, or
   // sharing it (detected automatically), or a tool calling
@@ -56,7 +60,20 @@
     } catch (e) { /* analytics must never interfere with a tool */ }
   }
 
-  window.MigaUsage = { action: action };
+  // Steps inside a tool (for example "loaded" → "started" → "finished" →
+  // "saved"), so Site Visits can show where visitors stop. Each step counts
+  // at most once per page load; only the page name and the step name are sent.
+  var STEPS = ["opened", "sample", "loaded", "load_failed", "started", "quick_started", "finished", "own_finished", "saved", "own_saved", "converted", "youtube", "rerender"];
+  var stepsSent = {};
+  function step(name) {
+    try {
+      if (excluded || STEPS.indexOf(name) < 0 || stepsSent[name]) return;
+      stepsSent[name] = true;
+      send("/event", { page: page, event: "step_" + name });
+    } catch (e) { /* analytics must never interfere with a tool */ }
+  }
+
+  window.MigaUsage = { action: action, step: step };
 
   // Page view.
   try {
@@ -70,7 +87,13 @@
           seen = !!sessionStorage.getItem(seenKey);
           if (!seen) sessionStorage.setItem(seenKey, "1");
         } catch (e) { /* storage blocked: keep counting */ }
-        if (!seen) send("/hit", { page: page });
+        if (!seen) {
+          // Only the referring site's host name (e.g. "www.google.com"), never
+          // its path or query; the Worker turns it into a coarse source name.
+          var ref = "";
+          try { ref = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) { ref = ""; }
+          send("/hit", { page: page, ref: ref });
+        }
       }
     }
   } catch (e) {

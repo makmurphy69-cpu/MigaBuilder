@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <script src="i18n.js"></script>
-<script src="i18n/logo-forge.js"></script>
+<script src="i18n/logo-forge.js"></script><script src="miga-send.js"></script>
 
 <style>
   :root {
@@ -207,6 +207,7 @@
       <button type="button" class="draft-btn secondary" id="downloadCardBtn" data-i18n="downloadCardLabel">Business card (.html)</button>
       <button type="button" class="draft-btn secondary" id="downloadFullPngBtn" data-i18n="downloadFullPngLabel">Full-res PNG (1024×1024)</button>
       <button type="button" class="draft-btn secondary" id="downloadSocialBtn" data-i18n="downloadSocialLabel">Social banner (1200×630)</button>
+      <button type="button" class="draft-btn secondary" id="brandSheetBtn" title="Colours with HEX, RGB and CMYK, fonts, logo on light and dark, smallest size and clear space — on one page for a printer or designer">🖨 Brand sheet (1 page)</button>
     </div>
 
     <div class="section-title" data-i18n="faviconHeading">Favicon sizes</div>
@@ -225,7 +226,7 @@
   <h2 id="miga-about-h">About Logo Forge</h2>
   <p>Logo Forge creates a simple logo for your business, with a colour palette, a printable business card and ready-to-use favicon sizes.</p>
   <h3>How to use Logo Forge</h3>
-  <ol><li>Enter the brand name, industry, style, colors, and symbol ideas.</li><li>Press “Generate logo”.</li><li>Compare the result and download the logo, favicon, and brand kit.</li></ol>
+  <ol><li>Enter the brand name, industry, style, colors, and symbol ideas.</li><li>Press “Generate a logo &amp; brand kit”.</li><li>Compare the result and download the logo, favicon, and brand kit.</li></ol>
   <h3>What do I get besides the logo?</h3>
   <p>A colour palette, a printable business card and favicon sizes for your website, all ready to download.</p>
   <h3>Is Logo Forge free?</h3>
@@ -521,6 +522,26 @@
 
   downloadSvgBtn.addEventListener('click', () => {
     if (currentLogoSvg()) downloadTextAsFile(currentLogoSvg(), 'logo.svg', 'image/svg+xml');
+  });
+  /* A one-page brand sheet for printers and designers. */
+  document.getElementById('brandSheetBtn').addEventListener('click', () => {
+    const v = variants[activeVariantIndex]; if (!v) return;
+    const w = window.open('', '_blank'); if (!w) { alert(I18N.t('Allow pop-ups to open the brand sheet.', 'Allow pop-ups to open the brand sheet.')); return; }
+    const svg = v.logoSvg, name = (document.getElementById('bizName').value || '').trim() || (svg.match(/<text[^>]*>([^<]{2,40})</) || [])[1] || 'Brand';
+    const fonts = [...new Set((svg.match(/font-family\s*[=:]\s*["']?([^"';>]+)/g) || []).map(f => f.replace(/font-family\s*[=:]\s*["']?/, '').split(',')[0].trim().replace(/["']/g, '')))].filter(Boolean);
+    const rgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.replace(/./g, c => c + c); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+    const cmyk = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const k = 1 - Math.max(r, g, b); if (k >= 1) return [0, 0, 0, 100]; return [(1 - r - k) / (1 - k), (1 - g - k) / (1 - k), (1 - b - k) / (1 - k), k].map(x => Math.round(x * 100)); };
+    const e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const T = x => I18N.t(x, x), dark = (v.colors || []).slice().sort((a, b) => rgb(a).reduce((x, y) => x + y) - rgb(b).reduce((x, y) => x + y))[0] || '#16202B';
+    const sw = (v.colors || []).filter(c => /^#?[0-9a-f]{3,6}$/i.test(c)).map(c => { const r = rgb(c); return '<div class="sw"><div style="background:' + e(c) + '"></div><b>' + e(c.toUpperCase()) + '</b><span>RGB ' + r.join(' ') + '</span><span>CMYK ' + cmyk(r).join(' ') + '</span></div>'; }).join('');
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + e(name) + ' — ' + e(T('Brand sheet')) + '</title><style>@page{size:A4;margin:14mm}body{font:14px/1.45 system-ui,sans-serif;color:#16202B;margin:0 auto;max-width:900px;padding:16px}h1{margin:0 0 4px;font-size:26px}h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 8px;border-bottom:2px solid #16202B;padding-bottom:3px}.row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}.box{border:1px solid #ccd;border-radius:8px;padding:14px;display:flex;align-items:center;justify-content:center}.box svg{width:100%;height:100%}.sw{width:150px}.sw div{height:70px;border-radius:6px;border:1px solid #ccd;margin-bottom:4px}.sw b,.sw span{display:block;font:12px ui-monospace,monospace}.clear{position:relative;padding:28px;border:1px dashed #b2412c;display:inline-block}.clear .in{width:130px;height:130px}.muted{color:#555;font-size:12.5px}@media print{.np{display:none}}</style></head><body>' +
+      '<p class="np"><button onclick="print()">🖨 ' + e(T('Print')) + '</button></p><h1>' + e(name) + '</h1><p class="muted">' + e(T('Brand sheet')) + ' · ' + new Date().toLocaleDateString() + '</p>' +
+      '<h2>' + e(T('Logo')) + '</h2><div class="row"><div class="box" style="width:220px;height:220px;background:#fff">' + svg + '</div><div class="box" style="width:220px;height:220px;background:' + e(dark) + '">' + svg.replace(new RegExp(dark.replace('#', '#?'), 'gi'), '#FFFFFF') + '</div><div class="box" style="width:220px;height:220px;background:#f2f2f2">' + svg + '</div></div>' +
+      '<h2>' + e(T('Colours')) + '</h2><div class="row">' + sw + '</div>' +
+      '<h2>' + e(T('Fonts')) + '</h2><p>' + (fonts.length ? fonts.map(f => '<b style="font-family:\'' + e(f) + '\',sans-serif;font-size:20px">' + e(f) + '</b>').join(' · ') : e(T('The logo uses a standard system font.'))) + '</p>' +
+      '<h2>' + e(T('Sizes and clear space')) + '</h2><div class="row"><div class="clear"><div class="in">' + svg + '</div></div><div><div class="row"><div style="width:96px;height:96px">' + svg + '</div><div style="width:48px;height:48px">' + svg + '</div><div style="width:24px;height:24px">' + svg + '</div></div><p class="muted">' + e(T('Smallest size: 24 px on screen, 15 mm in print.')) + '<br>' + e(T('Keep empty space around the logo (the dashed line) and never stretch it.')) + '</p></div></div>' +
+      '</body></html>');
+    w.document.close();
   });
   downloadCardBtn.addEventListener('click', () => {
     if (currentCardHtml) downloadTextAsFile(currentCardHtml, 'business-card.html', 'text/html');
@@ -887,6 +908,7 @@
   applyProvider();
 })();
 </script>
+<script>(function(){const h=window.MigaSend&&MigaSend.take('palette');if(!h||!h.data||!h.data.colors)return;const b=document.getElementById('brief');const line='Use these brand colours: '+h.data.colors.join(', ')+' (main colour '+h.data.primary+', accent '+h.data.accent+').';b.value=(b.value.replace(/\n?Use these brand colours:.*$/m,'').trim()+'\n'+line).trim();b.dispatchEvent(new Event('input',{bubbles:true}));MigaSend.note('Your palette from Palette Forge is added to the description.')})();</script>
 <script src="tutorials.js" defer></script>
 </body>
 </html>

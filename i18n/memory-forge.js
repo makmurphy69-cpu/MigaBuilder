@@ -419,3 +419,10 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+I18N.phrases({
+  "🃏 Memorise a deck of cards": {es: "🃏 Memoriza una baraja", ar: "🃏 احفظ مجموعة أوراق اللعب", zh: "🃏 记住一副扑克牌", sw: "🃏 Kariri pakiti ya karata", sv: "🃏 Memorera en kortlek", de: "🃏 Ein Kartenspiel merken", pt: "🃏 Memorize um baralho", fr: "🃏 Mémorisez un jeu de cartes"},
+  "Shuffle and start": {es: "Barajar y empezar", ar: "اخلط وابدأ", zh: "洗牌并开始", sw: "Changanya na anza", sv: "Blanda och börja", de: "Mischen und starten", pt: "Embaralhar e começar", fr: "Mélanger et commencer"},
+  "I'm ready to recall": {es: "Ya puedo recordarlas", ar: "أنا مستعد للتذكر", zh: "我准备好回忆了", sw: "Niko tayari kukumbuka", sv: "Jag är redo att minnas", de: "Ich bin bereit", pt: "Estou pronto para lembrar", fr: "Je suis prêt à me souvenir"},
+  "Check": {es: "Comprobar", ar: "تحقق", zh: "检查", sw: "Angalia", sv: "Kontrollera", de: "Prüfen", pt: "Verificar", fr: "Vérifier"}
+});

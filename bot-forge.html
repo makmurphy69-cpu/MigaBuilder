@@ -202,6 +202,15 @@
       <textarea id="knowledge" data-i18n-placeholder="knowledgePlaceholder" placeholder="e.g. We're open Mon-Fri 8am-6pm. Emergency call-outs are $150. We service Austin and surrounding areas within 30 miles. We do NOT work on commercial properties." style="min-height:120px;"></textarea>
       <p class="hint" data-i18n="knowledgeHint">The bot only answers using what you put here — it's told to say "I'm not sure, please contact us" for anything else, to avoid making things up.</p>
     </div>
+    <div class="field">
+      <label for="handoff">When it cannot answer, send people to (email, phone or WhatsApp number)</label>
+      <input type="text" id="handoff" placeholder="hello@example.com or +46 70 123 45 67">
+    </div>
+    <div class="field">
+      <button type="button" class="draft-btn secondary" id="testBotBtn">🧪 Test my bot with 20 customer questions</button>
+      <p class="hint">Free: MigaBuilder's AI asks 20 questions a real customer might ask, answers them from your facts only, and marks the weak answers so you know what to add.</p>
+      <div id="testBotOut"></div>
+    </div>
 
     <div class="section-title" data-i18n="appearanceHeading">Appearance</div>
     <div class="row-2">
@@ -261,7 +270,7 @@
   <h2 id="miga-about-h">About Bot Forge</h2>
   <p>Bot Forge makes a chat widget for your website that answers visitors&#x27; questions from the facts you give it. There is no backend to run: you paste one snippet into your site.</p>
   <h3>How to use Bot Forge</h3>
-  <ol><li>Add the website details and questions customers usually ask.</li><li>Press “Build bot”.</li><li>Test answers, refine them, and copy the widget to your site.</li></ol>
+  <ol><li>Add the website details and questions customers usually ask.</li><li>Press “Build widget preview”.</li><li>Test answers, refine them, and copy the widget to your site.</li></ol>
   <h3>Do I need a server for the chat bot?</h3>
   <p>No. The widget answers from the information you entered and runs inside your web page, so you only paste one snippet into your site.</p>
   <h3>Is Bot Forge free?</h3>
@@ -330,6 +339,8 @@
 
   let widgetHtml = '';
 
+  /* A safe JavaScript string literal for the embed code (quotes, line breaks and closing script tags included). */
+  function jsStr(s) { return JSON.stringify(String(s == null ? '' : s)).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'); }
   function escapeJsString(s) {
     return String(s).replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
   }
@@ -346,26 +357,27 @@
   "use strict";
   var CFG = {
     provider: "${cfg.provider}",
-    apiKey: "${escapeJsString(cfg.apiKey)}",
-    bizName: "${escapeJsString(cfg.bizName)}",
-    bizDesc: "${escapeJsString(cfg.bizDesc)}",
-    knowledge: "${escapeJsString(cfg.knowledge)}",
-    title: "${escapeJsString(cfg.title)}",
-    avatar: "${escapeJsString(cfg.avatar)}",
-    welcome: "${escapeJsString(cfg.welcome)}",
+    apiKey: ${jsStr(cfg.apiKey)},
+    bizName: ${jsStr(cfg.bizName)},
+    bizDesc: ${jsStr(cfg.bizDesc)},
+    knowledge: ${jsStr(cfg.knowledge)},
+    handoff: ${jsStr(cfg.handoff || '')},
+    title: ${jsStr(cfg.title)},
+    avatar: ${jsStr(cfg.avatar)},
+    welcome: ${jsStr(cfg.welcome)},
     color: "${cfg.color}",
     position: "${cfg.position}",
     dailyLimit: ${cfg.dailyLimit},
-    uiSend: "${escapeJsString(cfg.uiSend)}",
-    uiPlaceholder: "${escapeJsString(cfg.uiPlaceholder)}",
-    uiLimitReached: "${escapeJsString(cfg.uiLimitReached)}",
-    uiFallback: "${escapeJsString(cfg.uiFallback)}",
-    uiErrorPrefix: "${escapeJsString(cfg.uiErrorPrefix)}"
+    uiSend: ${jsStr(cfg.uiSend)},
+    uiPlaceholder: ${jsStr(cfg.uiPlaceholder)},
+    uiLimitReached: ${jsStr(cfg.uiLimitReached)},
+    uiFallback: ${jsStr(cfg.uiFallback)},
+    uiErrorPrefix: ${jsStr(cfg.uiErrorPrefix)}
   };
   var SYSTEM_PROMPT = "You are a helpful assistant for " + (CFG.bizName || "this business") + ". " +
     (CFG.bizDesc ? "About the business: " + CFG.bizDesc + " " : "") +
     "Answer visitor questions using ONLY this information: " + CFG.knowledge + " " +
-    "If asked something you can't answer from that information, say you're not sure and suggest contacting the business directly. Keep answers short and friendly.";
+    "If asked something you can't answer from that information, say you're not sure and suggest contacting the business directly" + (CFG.handoff ? " at " + CFG.handoff : "") + ". Keep answers short and friendly.";
 
   var history = [];
 
@@ -524,6 +536,7 @@
       bizName: bizName.value.trim(),
       bizDesc: bizDesc.value.trim(),
       knowledge: knowledge.value.trim(),
+      handoff: document.getElementById('handoff').value.trim(),
       title: botTitle.value.trim() || I18N.t('defaultBotTitle'),
       avatar: botAvatar.value.trim() || '💬',
       welcome: welcomeMsg.value.trim() || I18N.t('defaultWelcomeMsg'),
@@ -537,6 +550,29 @@
       uiErrorPrefix: I18N.t('widgetErrorPrefix')
     };
   }
+
+  /* Test my bot: one request to MigaBuilder's free AI plays 20 customers and grades the answers the bot would give. */
+  document.getElementById('testBotBtn').addEventListener('click', async function () {
+    const cfg = readConfig(), out = document.getElementById('testBotOut'), btn = this;
+    if (!cfg.knowledge) { showError(I18N.t('errorNoKnowledge')); return; }
+    clearError(); btn.disabled = true; out.innerHTML = '<p class="hint">' + escapeHtml(I18N.t('botTestRunning')) + '</p>';
+    const lang = (window.I18N && I18N.getLang && I18N.getLang()) || 'en';
+    const sys = 'You check a customer-service chatbot for a small business. Reply with JSON only.';
+    const user = 'Business: ' + (cfg.bizName || 'a small business') + '. ' + (cfg.bizDesc || '') + '\nThe bot may ONLY use these facts:\n<<<' + cfg.knowledge + '>>>\n' +
+      'Write 20 different questions real customers would ask this business (prices, opening hours, booking, location, payment, refunds, delivery, special needs, etc.). For each, write the answer the bot would give using ONLY the facts, and grade it: "good" (fully answered from the facts), "weak" (partly answered or vague) or "missing" (the facts do not contain the answer). For weak and missing, say in a few words which fact to add. ' +
+      'Write the questions, answers and tips in the language with code "' + lang + '". JSON: [{"q":"…","a":"…","grade":"good|weak|missing","add":"…"}]';
+    try {
+      const res = await fetch('https://migabuilder-gemini.makmurphy69.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'gemini-3.5-flash', systemPrompt: sys, userPrompt: user }) });
+      if (!res.ok) throw new Error(I18N.t('botTestBusy'));
+      const data = await res.json(), raw = ((data.candidates || [])[0] || {}).content.parts[0].text || '';
+      const m = raw.match(/\[[\s\S]*\]/); const rows = JSON.parse(m ? m[0] : raw);
+      const n = g => rows.filter(r => r.grade === g).length, icon = { good: '✅', weak: '⚠️', missing: '❌' };
+      out.innerHTML = '<p><b>' + escapeHtml(I18N.t('botTestScore').replace('{good}', n('good')).replace('{n}', rows.length)) + '</b> ' + escapeHtml(I18N.t('botTestFix')) + '</p>' +
+        '<ol class="bot-test" style="padding-left:20px">' + rows.sort((a, b) => ({ missing: 0, weak: 1, good: 2 }[a.grade] - { missing: 0, weak: 1, good: 2 }[b.grade])).map(r => '<li style="margin-bottom:8px">' + (icon[r.grade] || '•') + ' <b>' + escapeHtml(r.q) + '</b><br><span style="opacity:.8">' + escapeHtml(r.a || '') + '</span>' + (r.grade !== 'good' && r.add ? '<br><i>➕ ' + escapeHtml(r.add) + '</i>' : '') + '</li>').join('') + '</ol>';
+      window.BotTest = rows;
+    } catch (e) { out.innerHTML = '<p class="hint">' + escapeHtml(e.message || I18N.t('botTestBusy')) + '</p>'; }
+    finally { btn.disabled = false; }
+  });
 
   buildBtn.addEventListener('click', function () {
     clearError();
@@ -607,6 +643,7 @@
       bizDescPlaceholder: 'e.g. A family-owned plumbing company serving Austin, TX since 2005.',
       knowledgeLabel: 'What should it know? (FAQs, hours, pricing, policies…)',
       knowledgePlaceholder: "e.g. We're open Mon-Fri 8am-6pm. Emergency call-outs are $150. We service Austin and surrounding areas within 30 miles. We do NOT work on commercial properties.",
+      botTestRunning: "Asking 20 customer questions… (about 20 seconds)", botTestBusy: "The free AI is busy. Try again in a minute.", botTestScore: "{good} of {n} questions answered well.", botTestFix: "Add the missing facts above, then test again.",
       knowledgeHint: 'The bot only answers using what you put here — it\'s told to say "I\'m not sure, please contact us" for anything else, to avoid making things up.',
       appearanceHeading: 'Appearance',
       botTitleLabel: 'Widget title',
@@ -664,6 +701,7 @@
       bizDescPlaceholder: 'p. ej. Una empresa familiar de plomería que atiende Austin, TX desde 2005.',
       knowledgeLabel: '¿Qué debe saber? (preguntas frecuentes, horarios, precios, políticas…)',
       knowledgePlaceholder: 'p. ej. Abrimos de lunes a viernes de 8am a 6pm. Las visitas de emergencia cuestan $150. Damos servicio en Austin y alrededores dentro de 30 millas. NO trabajamos en propiedades comerciales.',
+      botTestRunning: "Haciendo 20 preguntas de clientes… (unos 20 segundos)", botTestBusy: "La IA gratuita está ocupada. Inténtalo en un minuto.", botTestScore: "{good} de {n} preguntas bien respondidas.", botTestFix: "Añade arriba los datos que faltan y vuelve a probar.",
       knowledgeHint: 'El bot solo responde con lo que pongas aquí — se le indica decir "No estoy seguro, por favor contáctanos" para cualquier otra cosa, para evitar que invente respuestas.',
       appearanceHeading: 'Apariencia',
       botTitleLabel: 'Título del widget',
@@ -721,6 +759,7 @@
       bizDescPlaceholder: 'مثال: شركة سباكة عائلية تخدم أوستن، تكساس منذ عام 2005.',
       knowledgeLabel: 'ماذا يجب أن تعرف؟ (الأسئلة الشائعة، ساعات العمل، الأسعار، السياسات…)',
       knowledgePlaceholder: 'مثال: نحن مفتوحون من الاثنين إلى الجمعة من 8 صباحًا حتى 6 مساءً. زيارات الطوارئ تكلف 150 دولارًا. نخدم أوستن والمناطق المحيطة ضمن 30 ميلاً. نحن لا نعمل في العقارات التجارية.',
+      botTestRunning: "جارٍ طرح 20 سؤالًا من العملاء… (نحو 20 ثانية)", botTestBusy: "الذكاء الاصطناعي المجاني مشغول. حاول بعد دقيقة.", botTestScore: "أُجيب جيدًا عن {good} من {n} سؤالًا.", botTestFix: "أضف المعلومات الناقصة أعلاه ثم اختبر مجددًا.",
       knowledgeHint: 'يجيب البوت فقط باستخدام ما تضعه هنا — تم إخباره بقول "لست متأكدًا، يرجى التواصل معنا" لأي شيء آخر، لتجنب اختلاق الإجابات.',
       appearanceHeading: 'المظهر',
       botTitleLabel: 'عنوان الأداة',
@@ -778,6 +817,7 @@
       bizDescPlaceholder: '例如：一家自2005年起服务德州奥斯汀的家族水管公司。',
       knowledgeLabel: '它应该知道什么？（常见问题、营业时间、价格、政策……）',
       knowledgePlaceholder: '例如：我们周一至周五早上8点至晚上6点营业。紧急上门服务150美元。我们服务奥斯汀及周边30英里范围内的地区。我们不承接商业物业的业务。',
+      botTestRunning: "正在提出 20 个顾客问题…（约 20 秒）", botTestBusy: "免费 AI 正忙，请一分钟后再试。", botTestScore: "{n} 个问题中有 {good} 个回答得好。", botTestFix: "在上方补充缺少的信息，然后再测试。",
       knowledgeHint: '机器人只会使用你在此填写的内容来回答问题——对于其他任何问题，它会被告知说"我不确定，请联系我们"，以避免编造答案。',
       appearanceHeading: '外观',
       botTitleLabel: '小部件标题',
@@ -835,6 +875,7 @@
       bizDescPlaceholder: 'mfano: Kampuni ya familia ya mabomba inayohudumia Austin, TX tangu 2005.',
       knowledgeLabel: 'Inapaswa kujua nini? (Maswali yanayoulizwa mara kwa mara, saa, bei, sera…)',
       knowledgePlaceholder: 'mfano: Tunafunguliwa Jumatatu-Ijumaa 8am-6pm. Ziara za dharura ni $150. Tunahudumia Austin na maeneo ya jirani ndani ya maili 30. HATUFANYI kazi kwenye mali za kibiashara.',
+      botTestRunning: "Inauliza maswali 20 ya wateja… (kama sekunde 20)", botTestBusy: "AI ya bure ina shughuli. Jaribu tena baada ya dakika moja.", botTestScore: "Maswali {good} kati ya {n} yamejibiwa vizuri.", botTestFix: "Ongeza taarifa zinazokosekana hapo juu, kisha jaribu tena.",
       knowledgeHint: 'Roboti hujibu tu kwa kutumia unachoweka hapa — imeambiwa kusema "Sina uhakika, tafadhali wasiliana nasi" kwa kitu kingine chochote, ili kuepuka kubuni majibu.',
       appearanceHeading: 'Mwonekano',
       botTitleLabel: 'Kichwa cha kifaa',
@@ -892,6 +933,7 @@
       bizDescPlaceholder: "t.ex. Ett familjeägt VVS-företag som har betjänat Göteborg sedan 2005.",
       knowledgeLabel: "Vad ska den veta? (vanliga frågor, öppettider, priser, villkor…)",
       knowledgePlaceholder: "t.ex. Vi har öppet mån–fre 8–18. Akututryckningar kostar 1 500 kr. Vi arbetar i Göteborg med omnejd inom 5 mil. Vi tar INTE uppdrag i kommersiella fastigheter.",
+      botTestRunning: "Ställer 20 kundfrågor… (cirka 20 sekunder)", botTestBusy: "Den fria AI:n är upptagen. Försök igen om en minut.", botTestScore: "{good} av {n} frågor fick bra svar.", botTestFix: "Lägg till det som saknas ovan och testa igen.",
       knowledgeHint: "Boten svarar bara utifrån det du skriver här — för allt annat är den instruerad att säga \"Jag är inte säker, kontakta oss gärna\" för att undvika att hitta på saker.",
       appearanceHeading: "Utseende",
       botTitleLabel: "Widgetens rubrik",
@@ -949,6 +991,7 @@
       bizDescPlaceholder: "z. B. Ein Familienbetrieb für Sanitärarbeiten in Austin, TX, seit 2005.",
       knowledgeLabel: "Was soll er wissen? (FAQs, Öffnungszeiten, Preise, Richtlinien…)",
       knowledgePlaceholder: "z. B. Wir haben Mo–Fr 8–18 Uhr geöffnet. Notfalleinsätze kosten 150 $. Wir bedienen Austin und Umgebung im Umkreis von 30 Meilen. Wir arbeiten NICHT an Gewerbeimmobilien.",
+      botTestRunning: "Stelle 20 Kundenfragen… (etwa 20 Sekunden)", botTestBusy: "Die kostenlose KI ist ausgelastet. Versuche es in einer Minute erneut.", botTestScore: "{good} von {n} Fragen gut beantwortet.", botTestFix: "Ergänze oben die fehlenden Angaben und teste erneut.",
       knowledgeHint: "Der Bot antwortet nur mit dem, was du hier einträgst — bei allem anderen soll er \"Ich bin mir nicht sicher, bitte kontaktiere uns\" sagen, damit er nichts erfindet.",
       appearanceHeading: "Aussehen",
       botTitleLabel: "Widget-Titel",
@@ -1006,6 +1049,7 @@
       bizDescPlaceholder: "ex.: Uma empresa familiar de encanamento que atende Austin, TX, desde 2005.",
       knowledgeLabel: "O que ele deve saber? (Perguntas frequentes, horários, preços, políticas…)",
       knowledgePlaceholder: "ex.: Abrimos de seg. a sex., das 8h às 18h. Atendimentos de emergência custam US$ 150. Atendemos Austin e região num raio de 30 milhas. NÃO trabalhamos com imóveis comerciais.",
+      botTestRunning: "Fazendo 20 perguntas de clientes… (cerca de 20 segundos)", botTestBusy: "A IA gratuita está ocupada. Tente de novo em um minuto.", botTestScore: "{good} de {n} perguntas bem respondidas.", botTestFix: "Adicione acima as informações que faltam e teste de novo.",
       knowledgeHint: "O bot só responde com o que você colocar aqui — ele é instruído a dizer \"Não tenho certeza, entre em contato conosco\" para qualquer outra coisa, para não inventar nada.",
       appearanceHeading: "Aparência",
       botTitleLabel: "Título do widget",
@@ -1063,6 +1107,7 @@
       bizDescPlaceholder: "ex. : Une entreprise familiale de plomberie au service d'Austin (Texas) depuis 2005.",
       knowledgeLabel: "Que doit-il savoir ? (FAQ, horaires, tarifs, règles…)",
       knowledgePlaceholder: "ex. : Nous sommes ouverts du lundi au vendredi de 8 h à 18 h. Les interventions d'urgence coûtent 150 $. Nous intervenons à Austin et dans un rayon de 30 miles. Nous ne travaillons PAS sur les locaux commerciaux.",
+      botTestRunning: "20 questions de clients en cours… (environ 20 secondes)", botTestBusy: "L’IA gratuite est occupée. Réessayez dans une minute.", botTestScore: "{good} questions sur {n} ont une bonne réponse.", botTestFix: "Ajoutez ci-dessus les informations manquantes, puis testez à nouveau.",
       knowledgeHint: "Le bot ne répond qu'avec ce que vous indiquez ici — pour tout le reste, il doit dire \"Je ne suis pas sûr, merci de nous contacter\", afin de ne rien inventer.",
       appearanceHeading: "Apparence",
       botTitleLabel: "Titre du widget",

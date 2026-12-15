@@ -44,15 +44,15 @@ I18N.phrases({
   "pt": "Escolha o tipo de contrato e insira as partes e condições reais.",
   "fr": "Choisissez le type de contrat et saisissez les vraies parties et conditions."
  },
- "Press “Draft contract”.": {
-  "es": "Pulsa «Redactar contrato».",
-  "ar": "اضغط «صُغ العقد».",
-  "zh": "点击“起草合同”。",
-  "sw": "Bonyeza “Andaa mkataba”.",
-  "sv": "Tryck på ”Skriv avtal”.",
-  "de": "Drück auf „Vertrag entwerfen“.",
-  "pt": "Aperte “Redigir contrato”.",
-  "fr": "Appuyez sur « Rédiger le contrat »."
+ "Press “Download HTML”.": {
+  "es": "Pulsa «Descargar HTML».",
+  "ar": "اضغط «تنزيل HTML».",
+  "zh": "点击“下载 HTML”。",
+  "sw": "Bonyeza “Pakua HTML”.",
+  "sv": "Tryck på ”Ladda ner HTML”.",
+  "de": "Drück auf „HTML herunterladen“.",
+  "pt": "Aperte “Baixar HTML”.",
+  "fr": "Appuyez sur « Télécharger le HTML »."
  },
  "Review every clause carefully, edit it, and export the document.": {
   "es": "Revisa con cuidado cada cláusula, edítala y exporta el documento.",
@@ -154,4 +154,9 @@ I18N.phrases({
   "pt": "Não. Funciona inteiramente no seu navegador, então seus arquivos e textos ficam no seu dispositivo.",
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
+});
+
+I18N.phrases({
+  "✍️ Sign it in Sign Documents": { es: "✍️ Firmarlo en Firmar documentos", ar: "✍️ وقّعه في أداة توقيع المستندات", zh: "✍️ 在“签署文件”中签名", sw: "✍️ Isaini katika Saini Nyaraka", sv: "✍️ Signera i Signera dokument", de: "✍️ In „Dokumente signieren“ unterschreiben", pt: "✍️ Assinar em Assinar documentos", fr: "✍️ Le signer dans Signer des documents" },
+  "Making the PDF…": { es: "Creando el PDF…", ar: "جارٍ إنشاء ملف PDF…", zh: "正在生成 PDF…", sw: "Inatengeneza PDF…", sv: "Skapar PDF…", de: "PDF wird erstellt…", pt: "Criando o PDF…", fr: "Création du PDF…" }
 });

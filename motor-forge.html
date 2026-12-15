@@ -160,7 +160,8 @@ table.t{border-collapse:collapse;width:100%;font-size:12.5px;background:#fff}tab
     <div id="vcompare" class="view hidden">
       <p class="explain">Press <b>📌 Pin to compare</b> to keep a design here, then change it and pin again. Up to six designs, saved on this device.</p>
       <div class="tablewrap" id="compareBox"></div>
-    </div>
+      <div id="raceBox" style="margin-top:14px"><button class="primary" type="button" id="raceBtn">🏁 Race the pinned designs</button><canvas id="raceCv" hidden style="display:block;width:100%;margin-top:10px;border-radius:8px;background:#fbfaf6"></canvas><div id="raceRes"></div></div>
+          </div>
   </section>
   <section class="panel">
     <h2 id="vehTitle">How well it works</h2>
@@ -488,6 +489,7 @@ function renderWeights(){const {V}=G;$('weightsBox').innerHTML='<table class="t"
 // ---- compare
 const PINKEY='miga-motor-pins';
 function pins(){try{return JSON.parse(localStorage.getItem(PINKEY))||[]}catch(e){return []}}
+window.__pins=pins;
 function snapshot(){const {E,V,S,top,br,co,ec}=G;return {name:P.name||'Design',mode:P.mode,hp:Math.round(E.hp),nm:Math.round(E.Tpk),kg:Math.round(V.m),t100:S.t100?+S.t100.toFixed(1):null,tq:S.tq?+S.tq.toFixed(1):null,top:Math.round(top.v*KMH),brake:Math.round(br.d),corner:CAR(P)?co.g.toFixed(2)+' g':Math.round(co.lean)+'°',use:E.electric?ec.mixed.toFixed(1)+' kWh':ec.mixed.toFixed(1)+' L',range:Math.round(ec.range),design:Object.assign({},P)}}
 function renderCompare(){const ps=pins();if(!ps.length){$('compareBox').innerHTML='<p class="muted">Nothing pinned yet.</p>';return}
   const cols=[['hp','Power hp'],['nm','Torque Nm'],['kg','Weight kg'],['t100','0–100 s'],['tq','¼ mile s'],['top','Top km/h'],['brake','100–0 m'],['corner','Cornering'],['use','Use /100 km'],['range','Range km']];
@@ -640,5 +642,30 @@ window.MotorForge={get P(){return P},get G(){return G},update,applyPreset};
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){
+  var pins=function(){return window.__pins?window.__pins():[]};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  var raf=0;
+  function race(entries,note,emoji){var box=document.getElementById('raceBox'),cv=document.getElementById('raceCv'),res=document.getElementById('raceRes');
+    if(entries.length<2){res.innerHTML='<p class="muted">Pin at least two designs first (📌 Pin to compare), then race them.</p>';cv.hidden=true;return}
+    cv.hidden=false;var W=cv.clientWidth||600,lane=44,H=entries.length*lane+30,dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';var g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+    var maxT=Math.max.apply(null,entries.map(function(e){return e.time})),dur=Math.min(9000,Math.max(4000,maxT*40)),t0=performance.now(),cols=['#d8604a','#2b7bbd','#2f7a52','#e0a030','#7a4fbf','#16202b'];
+    res.innerHTML='<p class="muted">'+esc(note)+'</p>';cancelAnimationFrame(raf);
+    function frame(now){var f=Math.min(1,(now-t0)/dur),t=f*maxT;g.clearRect(0,0,W,H);g.font='600 12px system-ui,sans-serif';
+      var x0=10,x1=W-40;g.strokeStyle='#16202b';g.setLineDash([4,4]);g.beginPath();g.moveTo(x1,4);g.lineTo(x1,H-22);g.stroke();g.setLineDash([]);
+      entries.forEach(function(e,i){var y=8+i*lane;g.fillStyle='rgba(0,0,0,.05)';g.fillRect(x0,y,x1-x0,lane-8);var p=Math.max(0,Math.min(1,e.pos(Math.min(t,e.time))));
+        var x=x0+p*(x1-x0-24);g.font='24px system-ui';g.fillStyle='#16202b';g.save();g.translate(x+12,y+lane/2);g.scale(-1,1);g.textAlign='center';g.textBaseline='middle';g.fillText(emoji,0,2);g.restore();
+        g.font='600 12px system-ui,sans-serif';g.fillStyle=cols[i%6];g.textAlign='left';g.textBaseline='alphabetic';g.fillText(e.name+(t>=e.time?' — '+e.label:''),x0+4,y+12)});
+      g.fillStyle='#5a6470';g.textAlign='left';g.fillText(maxT>120?Math.floor(t/60)+' min '+('0'+Math.floor(t%60)).slice(-2)+' s':t.toFixed(1)+' s',x0,H-6);
+      if(f<1)raf=requestAnimationFrame(frame);else{var s=entries.slice().sort(function(a,b){return a.time-b.time});
+        res.innerHTML='<ol style="margin:6px 0 0;padding-left:22px">'+s.map(function(e,i){return'<li><b>'+esc(e.name)+'</b> — '+esc(e.label)+(i?' ('+(e.time-s[0].time).toFixed(1)+' s behind)':' 🏆')+'</li>'}).join('')+'</ol><p class="muted">'+esc(note)+'</p>'}}
+    raf=requestAnimationFrame(frame)}
+
+  function entry(p){var T=p.tq||(p.t100?p.t100*2.2+3:20),k=1.6;
+    return{name:p.name,time:T,label:T.toFixed(1)+' s',pos:function(t){return Math.pow(t/T,k)}}}
+  document.getElementById('raceBtn').onclick=function(){race(pins().map(entry),'Race: a quarter-mile (402 m) drag race from a standing start, using each design’s ¼-mile time.',CAR_EMOJI())};
+  function CAR_EMOJI(){var p=pins();return p.length&&p[0].mode&&/bike|moto/i.test(p[0].mode)?'🏍️':'🏎️'}
+  window.MotorRace=entry;
+})();</script>
 </body>
 </html>

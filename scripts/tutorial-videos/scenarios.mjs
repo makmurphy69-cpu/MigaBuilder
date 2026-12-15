@@ -641,6 +641,144 @@ S('go-forge.html', {
   }
 });
 
+S('chess-forge.html', {
+  title: 'Chess Forge', subtitle: 'Learn chess and play with a coach',
+  intro: 'Welcome to Chess Forge. Learn chess from the very first move, then play the computer with a coach at your side.',
+  async run(h, page) {
+    const idle = () => page.waitForFunction(() => !/Thinking|Checking/.test(document.getElementById('turnInfo').textContent) && !document.querySelector('#engineProgress .mp-bar'), null, { timeout: 90000 });
+    const tap = async (sel, sq) => {
+      await page.locator(sel).evaluate(e => e.scrollIntoView({ behavior: 'smooth', block: 'center' })); await h.wait(500);
+      const [x, y] = await page.evaluate(([sel, sq]) => { const r = document.querySelector(sel).getBoundingClientRect(), flip = window.ChessForge.game && window.ChessForge.game.flip && sel === '#playBoard'; const f = 'abcdefgh'.indexOf(sq[0]), k = +sq[1] - 1; const cx = flip ? 7 - f : f, cy = flip ? k : 7 - k; return [r.left + (cx + 0.5) * r.width / 8, r.top + (cy + 0.5) * r.height / 8]; }, [sel, sq]);
+      await page.evaluate(([x, y]) => window.__tv.cursor(x, y), [x, y]); await page.mouse.move(x, y, { steps: 8 }); await h.wait(300);
+      await page.evaluate(([x, y]) => window.__tv.click(x, y), [x, y]); await page.mouse.click(x, y); await h.wait(450);
+    };
+    await h.step('Thirteen short lessons teach how every piece moves, then check, checkmate, castling, en passant and a first tactic.', () => h.point('#lessonList'));
+    await h.step('Each lesson has exercises on a real board. Tap the rook, then the pawn, to capture it.', async () => { await tap('#lessonBoard', 'a1'); await tap('#lessonBoard', 'a6'); });
+    await h.step('Hint and Show the answer help when you are stuck.', () => h.point('#exMsg'));
+    await h.step('The Puzzles tab has checkmate-in-one puzzles, from the back-rank mate to the smothered mate.', async () => { await h.click('[data-tab="puzzles"]'); await h.click('#pzGrid button:nth-child(3)'); await tap('#puzzleBoard', 'h6'); await tap('#puzzleBoard', 'f7'); });
+    await h.step('Then play the computer. Choose your colour and one of eight levels, and start a new game.', async () => { await h.click('[data-tab="play"]'); await h.select('#gLevel', '2'); await h.select('#gColor', 'w'); await h.click('#newGame'); });
+    await h.step('Tap a piece, and the dots show where it can go. The computer answers straight away.', async () => { await tap('#playBoard', 'e2'); await tap('#playBoard', 'e4'); await idle(); });
+    await h.step('Not sure what to play? Press Advice for my next move. The coach draws the best move as a green arrow and explains why.', async () => { await h.click('#adviceBtn'); await idle(); await h.point('#coach'); });
+    await h.skip('Skipping ahead while the coach thinks', async () => { await tap('#playBoard', 'g1'); await tap('#playBoard', 'f3'); await idle(); });
+    await h.step('Press Feedback on my last move to see how good it was, from best move to blunder, and what would have been better.', async () => { await h.click('#feedbackBtn'); await idle(); await h.point('#coach'); });
+    await h.sampleShot('#playBoard', 'Coach feedback shown in this video');
+    await h.step('The coach can also warn you before you lose a piece. At the end, review your whole game: your biggest mistakes become puzzles. Games download as PGN files.', async () => { await h.point('#optWarn'); await h.point('#pgnBtn'); });
+    await h.sampleDownload('#pgnBtn', 'Game played in this video');
+    await h.step('The rules on one page, what the pieces are worth and ten tips for beginners are one tap away.', () => h.click('[data-tab="guide"]'));
+  }
+});
+
+S('build-forge.html', {
+  title: 'Build Forge', subtitle: '100 puzzles that teach how things work',
+  intro: 'Welcome to Build Forge. Build a toilet, an air conditioner, a house or a heart, and learn how it works.',
+  async run(h, page) {
+    await page.evaluate(() => { try { localStorage.removeItem('buildForge'); } catch (e) {} window.BuildForge.open('toilet'); });
+    await h.step('There are 100 machines in ten themes: home water, electricity, building a house, heating and cooling, kitchen, vehicles, simple machines, city systems, electronics, and nature and the body.', async () => { await h.point('#themes'); await h.click('#levels button[data-p="toilet"]'); });
+    await h.step('Each puzzle starts by explaining how the machine works. It tells you, in order, what every part does.', () => h.point('#learnCard'));
+    const place = async (part, node) => { await h.click('#tray button[data-part="' + part + '"]'); await h.click('#board [data-node="' + node + '"]'); };
+    await h.step('Tap a part in the tray, then tap the empty spot where it belongs. The fill valve lets water into the cistern.', () => place('Fill valve', 'fill'));
+    await h.step('The float rides on the water, the flush valve lets it rush into the bowl, and the U-bend goes under the floor. Some parts in the tray belong to other machines.', async () => { await place('Float', 'float'); await place('Flush valve', 'flush'); await place('U-bend', 'trap'); });
+    await h.step('Now connect them. Pick a water pipe, then tap one part after another.', async () => { await h.click('#tray button[data-kind="water"]'); for (const n of ['main', 'fill', 'tank', 'float']) await h.click('#board [data-node="' + n + '"]'); });
+    await h.step('Press Turn on. The water flows step by step, and it stops where something is missing: nothing tells the fill valve to shut.', async () => { await h.click('#runBtn'); await page.waitForFunction(() => /Not working/.test(document.getElementById('infoCard').textContent), null, { timeout: 15000 }); await h.point('#infoCard'); });
+    await h.step('Connect the rest the same way: the float arm, the flush, and a drain pipe to the sewer.', async () => { await page.evaluate(() => window.BuildForge.solveNow()); await h.point('#board'); });
+    await h.step('Turn it on again. Now every part explains its job as the water flows. Get it right the first time for three stars.', async () => { await h.click('#runBtn'); await page.waitForFunction(() => /It works/.test(document.getElementById('infoCard').textContent), null, { timeout: 15000 }); await h.point('#infoCard'); });
+    await h.sampleShot('#board', 'Toilet built in this video');
+    await h.step('Stuck? Hint fixes one thing at a time. Download a picture of your machine, then go on to the next one.', async () => { await h.point('#hintBtn'); await h.point('#pngBtn'); await h.point('#goNext'); });
+  }
+});
+
+S('circuit-forge.html', {
+  title: 'Circuit Forge', subtitle: 'Build circuits and watch the current flow',
+  intro: 'Welcome to Circuit Forge. Build electric circuits and see how electricity really works.',
+  async run(h, page) {
+    await page.evaluate(() => window.CircuitForge.loadParts([]));
+    const dot = async (x, y) => {
+      const [px, py] = await page.evaluate(([x, y]) => { const r = document.getElementById('board').getBoundingClientRect(); return [r.left + (x + 0.6) / 13.2 * r.width, r.top + (y + 0.6) / 9.2 * r.height]; }, [x, y]);
+      await page.evaluate(([x, y]) => window.__tv.cursor(x, y), [px, py]); await page.mouse.move(px, py, { steps: 8 }); await h.wait(250);
+      await page.evaluate(([x, y]) => window.__tv.click(x, y), [px, py]); await page.mouse.click(px, py); await h.wait(350);
+    };
+    await h.step('Pick a part, then tap two dots to place it between them. A battery first — the first dot is its plus end.', async () => { await h.click('[data-t="battery"]'); await h.scroll('#board', 'start'); await dot(2, 1); await dot(2, 4); });
+    await h.step('Now a bulb.', async () => { await h.click('[data-t="bulb"]'); await h.scroll('#board', 'start'); await dot(7, 1); await dot(7, 4); });
+    await h.step('Join them with wires into a closed loop. The bulb lights up and the dots show the current flowing.', async () => { await h.click('[data-t="wire"]'); await h.scroll('#board', 'start'); await dot(2, 1); await dot(7, 1); await dot(7, 1); await dot(7, 4); await dot(2, 4); await dot(2, 4); });
+    await h.step('Tap any part to see the voltage across it, the current through it and its power.', async () => { await h.click('[data-t="select"]'); await h.scroll('#board', 'start'); await dot(7, 2.5); await h.point('#infoCard'); });
+    await h.step('Try an LED. Without a resistor, far too much current flows, and it burns out — just like a real one.', async () => { await page.evaluate(() => window.CircuitForge.loadParts([{ type: 'battery', x1: 2, y1: 2, x2: 2, y2: 6, value: 9 }, { type: 'wire', x1: 2, y1: 2, x2: 8, y2: 2 }, { type: 'led', x1: 8, y1: 2, x2: 8, y2: 6, color: 'red' }, { type: 'wire', x1: 8, y1: 6, x2: 2, y2: 6 }])); await h.point('#infoCard'); });
+    await h.step('Load the example LED with a resistor: now it shines at a safe 15 milliamps, as Ohm\'s law predicts.', async () => { await h.select('#exampleSel', 'LED with a resistor'); await dot(5, 2); await h.point('#infoCard'); });
+    await h.step('Seven challenges test what you learned: series and parallel bulbs, a switch, exactly 10 milliamps and a buzzer alarm.', async () => { await h.click('#chalList button[data-i="1"]'); await h.click('#checkBtn'); });
+    await h.sampleDownload('#pngBtn', 'Circuit built in this video');
+    await h.step('Save your circuit, share it as a link, and read the basics: voltage, current, resistance, series and parallel.', async () => { await h.point('#linkBtn'); await h.scroll('.learn', 'start'); });
+  }
+});
+
+S('graph-forge.html', {
+  title: 'Graph Forge', subtitle: 'Graphs, sliders and key points',
+  intro: 'Welcome to Graph Forge. Type a formula and see its graph, then watch it change as you move the sliders.',
+  async run(h, page) {
+    await h.step('Type a formula after y equals. Here, x squared minus four.', async () => { await h.fill('#fnList input >> nth=0', 'x^2 - 4'); });
+    await h.step('Add a second function with letters a and b. They become sliders.', async () => { await h.fill('#fnList input >> nth=1', 'a*x + b'); await h.point('#sliders'); });
+    await h.step('Drag a slider, or press play, and watch the line move.', async () => { await h.point('#sliders input[data-k="a"]'); for (const [k, v] of [['a', 2], ['b', -1]]) { await page.evaluate(([k, v]) => { const r = document.querySelector('#sliders input[data-k="' + k + '"]'); r.value = v; r.dispatchEvent(new Event('input')); }, [k, v]); await h.wait(700); } });
+    await h.step('Key points are found for you: where each graph crosses the axes, its turning points and where the graphs meet. Tap one to jump to it.', () => h.point('#points'));
+    await h.step('A table of values shows the numbers behind the graph.', () => h.point('#vals'));
+    await h.sampleDownload('#pngBtn', 'Graph made in this video');
+    await h.step('Learn and match explains lines, parabolas, sine waves and more. Drag the sliders until your graph lies on the dashed one.', async () => { await h.click('[data-tab="learn"]'); await h.point('#lessonCard'); });
+    await h.step('When it matches, the lesson is done. Show me reveals the answer.', async () => { await h.click('#showGoal'); await h.point('#matchMsg'); });
+  }
+});
+
+S('speak-forge.html', {
+  title: 'Speak Forge', subtitle: 'Pronunciation practice with a score',
+  intro: 'Welcome to Speak Forge. Hear a word or sentence, say it, and get a score.',
+  async run(h, page) {
+    // Headless browsers cannot recognise speech, so a stand-in "hears" the sentence for this video.
+    await page.addInitScript(() => { class F { start() { setTimeout(() => { const t = window.__tvSay || ''; const a = { transcript: t, confidence: 0.9 }, r = [a]; r.isFinal = true; this.onresult && this.onresult({ results: [r] }); this.onend && this.onend(); }, 1500); } stop() {} } window.webkitSpeechRecognition = F; window.SpeechRecognition = F; });
+    await page.reload(); await h.wait(800);
+    await h.step('Pick the language you want to practise and a set: everyday words, tricky sounds or useful sentences.', async () => { await h.select('#langSel', 'en-US'); await h.select('#setSel', 'Useful sentences'); });
+    await h.step('Press Listen to hear it. Slow speeds help you catch every sound.', async () => { await h.click('#listenBtn'); await h.wait(1500); });
+    await h.step('Then press Say it and speak. In this video a recorded voice stands in for yours.', async () => { await page.evaluate(() => { window.__tvSay = 'nice to eat you'; }); await h.click('#sayBtn'); await page.waitForSelector('#result:not(.hidden)'); });
+    await h.step('Words that were understood turn green, missed words turn red. Here, meet was heard as eat.', () => h.point('#target'));
+    await h.step('Practise the red word, and try again.', async () => { await page.evaluate(() => { window.__tvSay = 'nice to meet you'; }); await h.click('#sayBtn'); await page.waitForFunction(() => document.getElementById('score').textContent === '100'); });
+    await h.sampleShot('.phrase', 'Score shown in this video');
+    await h.step('Hear yourself plays back your recording, so you can compare it with the model.', () => h.point('#playMe'));
+    await h.step('Train your ear: listen, and tap the word you heard. You can only say a difference you can hear.', async () => { await h.click('[data-tab="ear"]'); await h.click('#pairPlay'); await h.wait(800); await h.click('#pairBtns button >> nth=0'); });
+    await h.step('Or paste your own text, like a speech or a name, and practise it sentence by sentence.', () => h.click('[data-tab="own"]'));
+  }
+});
+
+S('sign-forge.html', {
+  title: 'Sign Forge', subtitle: 'Learn the sign language alphabet',
+  intro: 'Welcome to Sign Forge. Learn the American Sign Language alphabet, letter by letter.',
+  async run(h, page) {
+    await h.step('Every letter is drawn as you see your own hand in a mirror.', () => h.point('#alpha'));
+    await h.step('Tap a letter to see it larger, with a description and a checklist for each finger and the thumb.', async () => { await h.click('#alpha [data-k="V"]'); await h.point('#detail'); });
+    await h.step('Letters that need a movement, like J and Z, show the movement as an arrow.', async () => { await h.click('#alpha [data-k="J"]'); await h.point('#detail'); });
+    await h.sampleShot('#alpha', 'The alphabet shown in this video');
+    await h.step('Then practise with your camera. The hand tracker runs on your device, and the picture never leaves it.', async () => { await h.click('[data-tab="cam"]'); await h.click('#camStart'); await page.waitForFunction(() => /ready/i.test(document.getElementById('loadProgress').textContent) || document.getElementById('checks').textContent.length > 0, null, { timeout: 90000 }).catch(() => {}); });
+    await h.step('Make the letter, and the checklist ticks off each finger. Hold it until the bar is full.', () => h.point('#checks'));
+    await h.step('Quiz yourself with random letters, or spell a word such as your name.', async () => { await h.select('#mode', 'word'); await h.fill('#wordIn', 'ANNA'); });
+  }
+});
+
+S('sing-forge.html', {
+  title: 'Sing Forge', subtitle: 'Find your range and sing in tune',
+  intro: 'Welcome to Sing Forge. See your singing voice as a line on the notes, and train to sing in tune.',
+  async run(h, page) {
+    // A test tone stands in for a singing voice: a slow siren, then a steady A.
+    await page.addInitScript(() => {
+      const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async c => { if (!c || !c.audio || c.video) return real(c);
+        const ac = new AudioContext(), o = ac.createOscillator(), g = ac.createGain(), d = ac.createMediaStreamDestination(); o.type = 'sawtooth'; g.gain.value = 0.25; o.connect(g); g.connect(d);
+        const t = ac.currentTime; o.frequency.setValueAtTime(220, t); o.frequency.linearRampToValueAtTime(330, t + 3); o.frequency.linearRampToValueAtTime(147, t + 7); o.frequency.linearRampToValueAtTime(220, t + 9); o.start(); window.__tvTone = { o, ac }; return d.stream; };
+    });
+    await page.reload(); await h.wait(800);
+    await h.step('Press Start the microphone and sing. In this video a test tone stands in for a voice, sliding up and down.', async () => { await h.click('#micBtn'); await h.wait(4000); });
+    await h.step('The line shows your pitch on a keyboard of notes. The box shows the note and how many cents you are off.', async () => { await h.point('.now'); await h.wait(2500); });
+    await h.step('The vocal range test finds your lowest and highest comfortable notes, and the voice types that share your range.', () => h.click('[data-tab="range"]'));
+    await h.step('Match a note: listen, then sing it and hold it on the dashed line until the bar is full.', async () => { await h.click('[data-tab="match"]'); await h.select('#matchRange', 'low'); await page.evaluate(() => { const t = window.__tvTone; if (t) { t.o.frequency.cancelScheduledValues(t.ac.currentTime); t.o.frequency.setValueAtTime(220, t.ac.currentTime); } }); for (let i = 0; i < 30; i++) { await page.click('#matchPlay'); await h.wait(120); if ((await page.textContent('#matchTarget')).startsWith('A3')) break; } await page.waitForFunction(() => /In tune/.test(document.getElementById('matchMsg').textContent), null, { timeout: 15000 }).catch(() => {}); await h.point('#matchMsg'); });
+    await h.sampleShot('.roll', 'Pitch line shown in this video');
+    await h.step('Intervals train your ear and voice together, with a famous tune for each one.', () => h.click('[data-tab="interval"]'));
+    await h.step('And sing along with melodies, moved into your range, with a score for every note.', () => h.click('[data-tab="melody"]'));
+  }
+});
+
 S('palette-forge.html', {
   title: 'Palette Forge', subtitle: 'Palettes, gradients and shadows',
   intro: 'Welcome to Palette Forge. It builds colour palettes that are easy to read, and turns them into CSS gradients and shadows.',
@@ -1148,6 +1286,46 @@ S('policy-forge.html', {
     await h.step('There are also terms of use, and disclosures for affiliate links, AI, an Impressum or an accessibility statement.', () => h.click('#tab-disc'));
     await h.step('Copy any document, or download it as a ready web page. Remember, it is a starting point, not legal advice.', async () => { await h.click('#tab-privacy'); await h.point('#dlHtml'); });
     await h.sampleDownload('#dlHtml', 'Privacy policy made in this video');
+  }
+});
+
+S('calendar-forge.html', {
+  title: 'Calendar Forge', subtitle: 'A calendar for family, school, club or work',
+  intro: 'Welcome to Calendar Forge. A free calendar for your family, school, club or work, with repeating events, birthdays, reminders, holidays, printing and sharing.',
+  async run(h, page) {
+    await page.evaluate(() => { try { localStorage.removeItem('calendar-forge-v1'); } catch (e) {} });
+    await page.reload(); await page.waitForTimeout(600);
+    await h.step('The quickest way to add something is to type it the way you would say it. Dentist Tuesday at half past two.', async () => { await h.scroll('#calPanel', 'start'); await h.type('#quick', 'Dentist Tuesday 14:30'); await h.click('#quickForm button[type=submit]'); });
+    await h.step('It understands repeats too. Football every Saturday at ten, and swimming every Monday and Wednesday at five.', async () => { await h.type('#quick', 'Football every Saturday 10am'); await page.press('#quick', 'Enter'); await h.wait(600); await h.type('#quick', 'Swimming every Mon and Wed 5pm'); await page.press('#quick', 'Enter'); });
+    await h.step('Birthdays repeat every year and go into the Birthdays calendar.', async () => { await h.type('#quick', 'Grandma birthday 3 January'); await page.press('#quick', 'Enter'); await h.wait(800); await h.point('#view'); });
+    await h.step('For more detail, press Event. Choose the calendar, a reminder, whether it repeats, a place and notes. Tick countdown to count the days to something you look forward to.', async () => { await h.click('#newBtn'); await h.type('#fTitle', 'Summer holiday'); await page.check('#fAllDay'); await page.evaluate(() => document.getElementById('fAllDay').dispatchEvent(new Event('change'))); const y = new Date().getFullYear() + 1; await page.fill('#fDate', y + '-07-10'); await page.fill('#fEndDate', y + '-07-24'); await h.select('#fCal', 'family'); await h.point('#fRemind'); await h.click('#fCount'); await h.click('#fSave'); });
+    await h.step('The countdown shows at the side. Here you can also turn calendars on and off, give them colours, and add public holidays and week numbers.', async () => { await h.scroll('#sidePanel', 'start'); await h.point('#counts'); await h.select('#holCountry', 'GB'); await h.click('#weekNo'); });
+    await h.step('Switch between month, week, agenda and the whole year.', async () => { await h.scroll('#calPanel', 'start'); await h.click('[data-view=week]'); await h.wait(900); await h.click('[data-view=agenda]'); await h.wait(900); await h.click('[data-view=year]'); await h.wait(900); await h.click('[data-view=month]'); });
+    await h.sampleShot('#calPanel', 'Calendar made in this video');
+    await h.step('Print this month, a week, or the whole year as a wall calendar, with your events and holidays.', async () => { await h.scroll('#printBtn', 'center'); await h.click('#printBtn'); await h.select('#pWhat', 'year'); await h.point('#pGo'); await h.click('#pCancel'); });
+    await h.step('Download everything as an ics file for your phone, Google, Outlook or Apple Calendar, so reminders work even when this page is closed. You can import their calendars here too.', async () => { await h.point('#icsBtn'); await h.point('label[for=icsFile]'); });
+    await h.step('Share one calendar as a link, like your team’s training times, or sync with your phone. The events go straight from one device to the other.', async () => { await h.point('#shareBtn'); await h.point('#syncBtn'); });
+  }
+});
+
+S('timer-forge.html', {
+  title: 'Timer Forge', subtitle: 'Interval, countdown and stopwatch timer with beeps, voice and music',
+  intro: 'Welcome to Timer Forge. A timer for workouts, studying, meditation and everyday life, with beeps, a voice coach and music.',
+  async run(h, page) {
+    await page.evaluate(() => { try { localStorage.removeItem('miga-timer-v1'); } catch (e) {} });
+    await h.step('Pick a ready made timer: Tabata, HIIT, every minute on the minute, boxing rounds, running, study blocks, meditation, box breathing, or everyday ones like brushing teeth.', async () => { await h.scroll('#setupPanel', 'start'); await h.point('#presets'); await h.click('[data-preset=tabata]'); });
+    await h.step('Or set your own. Get ready time, work, rest, rounds and sets. The countdown, stopwatch and routine tabs work the same way.', async () => { await h.scroll('#settingsPanel', 'start'); await h.point('#ivWork'); await h.point('#ivRounds'); });
+    await h.step('Choose the sounds. A beep every minute, three, two, one before each change, a warning before the end, and a voice coach that says work, rest and the next exercise.', async () => { await h.scroll('#soundPanel', 'start'); await h.select('#every', '60'); await h.point('#count3'); await h.point('#voice'); });
+    await h.step('Add music, made on your device. Workout beats, running, lo-fi study, calm piano or ambient, or open your own music file. It gets quieter for every beep and during rests.', async () => { await h.click('[data-music=beat]'); await h.point('#bpm'); });
+    await h.step('Press Start. Green means work, blue means rest, and the bar shows every round still to come.', async () => { await h.scroll('#timerPanel', 'start'); await h.click('#startBtn'); await h.wait(2500); });
+    await h.skip('Skipping ahead to a rest', () => page.evaluate(() => { window.TimerForge.speed(12); return new Promise(r => { const t = setInterval(() => { if (window.TimerForge.state().seg === 'Rest') { clearInterval(t); window.TimerForge.speed(1); document.getElementById('startBtn').click(); r(); } }, 50); }); }));
+    await h.step('Here it is paused in a rest. Skip, go back or pause at any time. Full screen shows the time big enough to read from across the room, and the screen stays on.', async () => { await h.point('#skipBtn'); await h.point('#fsBtn'); });
+    await h.sampleShot('#display', 'Tabata timer from this video');
+    await h.step('Save your timer under My timers, or copy a link to share it with your training partner or class.', async () => { await h.scroll('#saveMine', 'center'); await h.point('#saveMine'); await h.point('#shareBtn'); });
+    await h.step('Timing a race? Open the Race tab, add the runners, and press Start once. Then press the one big Finish button each time someone crosses the line, or switch to a stop button for every runner.', async () => { await h.click('#resetBtn'); await h.scroll('#settingsPanel', 'start'); await h.click('#mode-race'); await h.click('#numberRunners'); await h.point('#raceEach'); await h.scroll('#timerPanel', 'start'); await h.click('#startBtn'); for (let i = 0; i < 4; i++) { await h.wait(500); await h.click('#finishBtn'); } });
+    await h.step('You get places, times and the gap to the winner. Pick who each finisher was, and download the results.', async () => { await h.scroll('#raceResults', 'center'); await page.selectOption('select[data-fin="0"]', '3'); await h.point('#raceCsvBtn'); });
+    await h.step('Relays, head-start races and personal bests are there too. For school, the class circuit tells every group which station to go to next.', async () => { await h.scroll('#setupPanel', 'start'); await h.click('[data-preset=circuit]'); await h.scroll('#timerPanel', 'start'); await h.click('#startBtn'); await h.wait(1500); await h.point('#board'); await h.click('#startBtn'); });
+    await h.step('Under Games there is a chess clock and a turn timer for board games and quizzes. Kids timers show a shrinking disc, and the big screen window puts the clock on a TV or projector.', async () => { await h.scroll('#setupPanel', 'start'); await h.click('[data-preset=blitz]'); await h.scroll('#timerPanel', 'start'); await h.click('#chessB'); await h.wait(1200); await h.click('#chessA'); await h.wait(800); });
   }
 });
 
@@ -1750,19 +1928,12 @@ S('talk-forge.html', {
   title: 'Talk Forge', subtitle: 'Make a photo talk',
   intro: 'Welcome to Talk Forge. Make a photo speak, with moving lips.',
   async run(h, page) {
-    await h.step('Add a photo. Faces are found automatically, or you can place a face yourself.', () => h.upload('#photoInput', 'portrait.png'));
-    await h.step('Here we place it by hand: press Place manually, then click the left eye, the right eye and the mouth.', async () => {
-      await h.click('#manualAddBtn');
-      // portrait.png is 800×800: eyes at (338, 370) and (465, 370), mouth at (400, 498).
-      await page.locator('#stageCanvas').scrollIntoViewIfNeeded();
-      const box = await page.locator('#stageCanvas').boundingBox();
-      for (const [ix, iy] of [[338, 370], [465, 370], [400, 498]]) {
-        const x = box.x + ix * box.width / 800, y = box.y + iy * box.height / 800;
-        await page.evaluate(([x, y]) => { window.__tv.cursor(x, y); window.__tv.click(x, y); }, [x, y]);
-        await page.mouse.click(x, y); await h.wait(700);
-      }
+    await h.step('Add a photo of one or more people. Or press Try a sample photo to start with ours: its face is already placed.', async () => {
+      await h.click('#sampleBtn');
+      await page.waitForFunction(() => document.querySelectorAll('#facesList > *').length > 0);
     });
-    await h.step('Choose who says the line, then type what they say, or record your own voice.', async () => {
+    await h.step('With your own photo, press Auto-detect faces. If it misses someone, press Place manually and click the left eye, the right eye and the mouth.', () => h.point('#autoDetectBtn'));
+    await h.step('Choose who says the line, then type what they say. Talk Forge speaks it in the voice you pick.', async () => {
       await h.select('.line-face-select', { index: 0 });
       await h.type('textarea:visible', 'Hello! Welcome to Sunrise Bakery. We bake fresh bread, warm rolls and sweet cakes every single morning. Come and say hello!');
     });

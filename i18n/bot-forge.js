@@ -42,15 +42,15 @@ I18N.phrases({
   "pt": "Adicione os dados do site e as perguntas que os clientes costumam fazer.",
   "fr": "Ajoutez les informations du site et les questions que posent souvent les clients."
  },
- "Press “Build bot”.": {
-  "es": "Pulsa «Crear bot».",
-  "ar": "اضغط «ابنِ الروبوت».",
-  "zh": "点击“创建机器人”。",
-  "sw": "Bonyeza “Jenga boti”.",
-  "sv": "Tryck på ”Bygg bot”.",
-  "de": "Drück auf „Bot erstellen“.",
-  "pt": "Aperte “Criar bot”.",
-  "fr": "Appuyez sur « Créer le bot »."
+ "Press “Build widget preview”.": {
+  "es": "Pulsa «Generar vista previa del widget».",
+  "ar": "اضغط «إنشاء معاينة الأداة».",
+  "zh": "点击“生成小部件预览”。",
+  "sw": "Bonyeza “Tengeneza muonekano wa kifaa”.",
+  "sv": "Tryck på ”Bygg förhandsvisning”.",
+  "de": "Drück auf „Widget-Vorschau erstellen“.",
+  "pt": "Aperte “Criar prévia do widget”.",
+  "fr": "Appuyez sur « Créer l'aperçu du widget »."
  },
  "Test answers, refine them, and copy the widget to your site.": {
   "es": "Prueba las respuestas, mejóralas y copia el widget a tu sitio.",
@@ -152,4 +152,10 @@ I18N.phrases({
   "pt": "Não. Funciona inteiramente no seu navegador, então seus arquivos e textos ficam no seu dispositivo.",
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
+});
+
+I18N.phrases({
+  "🧪 Test my bot with 20 customer questions": { es: "🧪 Probar mi bot con 20 preguntas de clientes", ar: "🧪 اختبر روبوتي بـ 20 سؤالًا من العملاء", zh: "🧪 用 20 个客户问题测试我的机器人", sw: "🧪 Jaribu boti yangu kwa maswali 20 ya wateja", sv: "🧪 Testa min bot med 20 kundfrågor", de: "🧪 Meinen Bot mit 20 Kundenfragen testen", pt: "🧪 Testar meu bot com 20 perguntas de clientes", fr: "🧪 Tester mon bot avec 20 questions de clients" },
+  "Free: MigaBuilder's AI asks 20 questions a real customer might ask, answers them from your facts only, and marks the weak answers so you know what to add.": { es: "Gratis: la IA de MigaBuilder hace 20 preguntas que podría hacer un cliente real, las responde solo con tus datos y marca las respuestas flojas para que sepas qué añadir.", ar: "مجانًا: يطرح ذكاء MigaBuilder الاصطناعي 20 سؤالًا قد يطرحها عميل حقيقي، ويجيب عنها من معلوماتك فقط، ويحدد الإجابات الضعيفة لتعرف ما تضيفه.", zh: "免费：MigaBuilder 的 AI 会提出 20 个真实客户可能会问的问题，只用你提供的信息回答，并标出薄弱的回答，让你知道该补充什么。", sw: "Bure: AI ya MigaBuilder inauliza maswali 20 ambayo mteja halisi anaweza kuuliza, inayajibu kwa taarifa zako tu, na inaweka alama majibu dhaifu ili ujue cha kuongeza.", sv: "Gratis: MigaBuilders AI ställer 20 frågor som en riktig kund kan ställa, svarar bara utifrån dina fakta och markerar svaga svar så att du vet vad du ska lägga till.", de: "Kostenlos: Die KI von MigaBuilder stellt 20 Fragen, die echte Kunden stellen könnten, beantwortet sie nur aus deinen Angaben und markiert schwache Antworten, damit du weißt, was fehlt.", pt: "Grátis: a IA do MigaBuilder faz 20 perguntas que um cliente real faria, responde só com os seus dados e marca as respostas fracas para você saber o que acrescentar.", fr: "Gratuit : l'IA de MigaBuilder pose 20 questions qu'un vrai client pourrait poser, y répond uniquement avec vos informations et signale les réponses faibles pour que vous sachiez quoi ajouter." },
+  "When it cannot answer, send people to (email, phone or WhatsApp number)": { es: "Cuando no sepa responder, enviar a la gente a (correo, teléfono o número de WhatsApp)", ar: "عندما لا يستطيع الإجابة، أرسل الناس إلى (بريد إلكتروني أو هاتف أو رقم واتساب)", zh: "无法回答时，引导用户联系（邮箱、电话或 WhatsApp 号码）", sw: "Isipoweza kujibu, wapeleke watu kwa (barua pepe, simu au namba ya WhatsApp)", sv: "När den inte kan svara, hänvisa till (e-post, telefon eller WhatsApp-nummer)", de: "Wenn er nicht antworten kann, Leute verweisen an (E-Mail, Telefon oder WhatsApp-Nummer)", pt: "Quando não souber responder, encaminhar as pessoas para (e-mail, telefone ou número de WhatsApp)", fr: "Quand il ne peut pas répondre, orienter vers (e-mail, téléphone ou numéro WhatsApp)" }
 });

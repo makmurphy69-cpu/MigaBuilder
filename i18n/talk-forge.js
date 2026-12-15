@@ -33,35 +33,35 @@ I18N.phrases({
   "pt": "O Talk Forge faz uma foto falar: envie uma foto de uma ou mais pessoas, escreva um roteiro, e as bocas se mexem e os olhos piscam em sincronia com a fala gerada no seu navegador.",
   "fr": "Talk Forge fait parler une photo : importez la photo d'une ou plusieurs personnes, écrivez un script, et leurs bouches bougent et leurs yeux clignent en rythme avec la voix générée dans votre navigateur."
  },
- "Upload a photo and add or record the spoken audio.": {
-  "es": "Sube una foto y añade o graba el audio hablado.",
-  "ar": "ارفع صورة وأضف الصوت المنطوق أو سجّله.",
-  "zh": "上传照片，添加或录制语音。",
-  "sw": "Pakia picha na uongeze au urekodi sauti ya kuzungumza.",
-  "sv": "Ladda upp ett foto och lägg till eller spela in talet.",
-  "de": "Lade ein Foto hoch und füge den gesprochenen Ton hinzu oder nimm ihn auf.",
-  "pt": "Envie uma foto e adicione ou grave o áudio falado.",
-  "fr": "Importez une photo et ajoutez ou enregistrez l'audio parlé."
+ "Add a photo, then press “Auto-detect faces” (or place a face by hand).": {
+  "es": "Añade una foto y pulsa «Detectar caras automáticamente» (o coloca una cara a mano).",
+  "ar": "أضف صورة ثم اضغط «اكتشاف الوجوه تلقائيًا» (أو ضع الوجه يدويًا).",
+  "zh": "添加一张照片，然后点击“自动检测面孔”（或手动标出人脸）。",
+  "sw": "Ongeza picha, kisha bonyeza “Gundua nyuso kiotomatiki” (au weka uso kwa mkono).",
+  "sv": "Lägg till ett foto och tryck på ”Hitta ansikten automatiskt” (eller placera ett ansikte för hand).",
+  "de": "Füge ein Foto hinzu und drück auf „Gesichter automatisch erkennen“ (oder setze ein Gesicht von Hand).",
+  "pt": "Adicione uma foto e aperte “Detectar rostos automaticamente” (ou marque um rosto à mão).",
+  "fr": "Ajoutez une photo, puis appuyez sur « Détecter les visages automatiquement » (ou placez un visage à la main)."
  },
- "Press “Create talking photo”.": {
-  "es": "Pulsa «Crear foto parlante».",
-  "ar": "اضغط «اصنع صورة متكلمة».",
-  "zh": "点击“生成会说话的照片”。",
-  "sw": "Bonyeza “Tengeneza picha inayoongea”.",
-  "sv": "Tryck på ”Skapa talande foto”.",
-  "de": "Drück auf „Sprechendes Foto erstellen“.",
-  "pt": "Aperte “Criar foto falante”.",
-  "fr": "Appuyez sur « Créer la photo parlante »."
+ "Type what each person says and pick a voice.": {
+  "es": "Escribe lo que dice cada persona y elige una voz.",
+  "ar": "اكتب ما يقوله كل شخص واختر صوتًا.",
+  "zh": "输入每个人要说的话，并选择一个声音。",
+  "sw": "Andika kile kila mtu anasema na uchague sauti.",
+  "sv": "Skriv vad varje person säger och välj en röst.",
+  "de": "Tippe ein, was jede Person sagt, und wähle eine Stimme.",
+  "pt": "Digite o que cada pessoa diz e escolha uma voz.",
+  "fr": "Tapez ce que dit chaque personne et choisissez une voix."
  },
- "Preview the lip movement and export the finished video.": {
-  "es": "Previsualiza el movimiento de los labios y exporta el vídeo terminado.",
-  "ar": "عاين حركة الشفاه وصدّر الفيديو النهائي.",
-  "zh": "预览嘴型动作，然后导出完成的视频。",
-  "sw": "Hakiki msogeo wa midomo na uhamishe video iliyokamilika.",
-  "sv": "Förhandsgranska läpprörelserna och exportera den färdiga videon.",
-  "de": "Sieh dir die Lippenbewegung in der Vorschau an und exportiere das fertige Video.",
-  "pt": "Veja a prévia do movimento dos lábios e exporte o vídeo pronto.",
-  "fr": "Prévisualisez le mouvement des lèvres et exportez la vidéo terminée."
+ "Press “Preview”, then “Record video” and download it.": {
+  "es": "Pulsa «Vista previa», luego «Grabar video» y descárgalo.",
+  "ar": "اضغط «معاينة» ثم «تسجيل فيديو» ونزّله.",
+  "zh": "点击“预览”，然后点击“录制视频”并下载。",
+  "sw": "Bonyeza “Onyesho la awali”, kisha “Rekodi video” na uipakue.",
+  "sv": "Tryck på ”Förhandsvisa”, sedan ”Spela in video” och ladda ner den.",
+  "de": "Drück auf „Vorschau“, dann auf „Video aufnehmen“ und lade es herunter.",
+  "pt": "Aperte “Prévia”, depois “Gravar vídeo” e baixe-o.",
+  "fr": "Appuyez sur « Aperçu », puis sur « Enregistrer la vidéo » et téléchargez-la."
  },
  "Does Talk Forge use an AI video model?": {
   "es": "¿Talk Forge usa un modelo de vídeo con IA?",
@@ -153,4 +153,9 @@ I18N.phrases({
   "pt": "Não. Funciona inteiramente no seu navegador, então seus arquivos e textos ficam no seu dispositivo.",
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
+});
+/* "Next" suggestion under the record buttons. */
+I18N.phrases({
+  "Next: add music, captions or cuts in": { es: "Después: añade música, subtítulos o cortes en", ar: "الخطوة التالية: أضف موسيقى أو تعليقات أو قصًّا في", zh: "下一步：在以下工具中添加音乐、字幕或剪辑：", sw: "Kisha: ongeza muziki, manukuu au mikato kwenye", sv: "Nästa steg: lägg till musik, textning eller klipp i", de: "Als Nächstes: Musik, Untertitel oder Schnitte hinzufügen in", pt: "Depois: adicione música, legendas ou cortes no", fr: "Ensuite : ajoutez musique, sous-titres ou coupes dans" },
+  ", or put your video next to other clips in": { es: ", o pon tu vídeo junto a otros clips en", ar: "، أو ضع الفيديو بجانب مقاطع أخرى في", zh: "，或在以下工具中把视频和其他片段并排放：", sw: ", au weka video yako kando ya klipu nyingine kwenye", sv: ", eller lägg videon bredvid andra klipp i", de: ", oder stell dein Video neben andere Clips in", pt: ", ou coloque seu vídeo ao lado de outros clipes no", fr: ", ou placez votre vidéo à côté d'autres clips dans" }
 });

@@ -144,6 +144,7 @@
     <button class="primary" id="pdfBtn" type="button">Download PDF</button>
     <button class="secondary" id="printBtn" type="button">Print</button>
     <button class="secondary" id="copyBtn" type="button">Copy as text</button>
+    <button class="secondary" id="cardBtn" type="button" title="A card the size of a bank card with your medicines and allergies, to print, fold and keep in your wallet">💳 Wallet card</button>
   </div>
   <div class="sheet" id="sheet"></div>
   <p class="status" id="status"></p>
@@ -338,6 +339,19 @@ $('resetBtn').onclick=()=>{if(!confirm('Clear everything you typed on this devic
 if(!load()){st={sym:[blankSym()],tl:[],med:[blankMed()],q:[]}}
 renderAll();
 window.__visitForge={opening,text:sheetText};
+/* Wallet card: medicines and allergies on a card-sized print, front and back to fold. */
+$('cardBtn').onclick=()=>{
+  const meds=st.med.filter(m=>m.name.trim()),al=$('allergies').value.trim(),who=$('who').value.trim();
+  if(!meds.length&&!al){alert('Add your medicines or allergies first.');return}
+  const w=window.open('','_blank');if(!w){alert('Allow pop-ups to open the wallet card.');return}
+  const e=esc,line=m=>'<li><b>'+e(m.name)+'</b>'+(m.dose?' · '+e(m.dose):'')+(m.often?' · '+e(m.often):'')+'</li>';
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Wallet card</title><style>@page{margin:12mm}body{font:12px/1.35 system-ui,sans-serif;color:#16202B;margin:16px}.pair{display:flex;gap:0;border:1px dashed #999;width:171.2mm}.card{width:85.6mm;height:54mm;box-sizing:border-box;padding:3.5mm 4mm;overflow:hidden}.card+.card{border-left:1px dashed #999}h2{font-size:12.5px;margin:0 0 2mm;color:#b2412c;text-transform:uppercase;letter-spacing:.04em}ul{margin:0;padding-left:4mm}li{margin-bottom:.6mm;font-size:10.5px}.al{font-size:12px;font-weight:700;color:#b2412c}.muted{color:#666;font-size:9px;margin-top:2mm}.np{margin-bottom:10px}@media print{.np{display:none}}</style></head><body>'+
+    '<p class="np"><button onclick="print()">🖨 Print</button> Cut along the dashed line, fold in the middle, keep it with your ID.</p><div class="pair">'+
+    '<div class="card"><h2>⚕ Medical information</h2>'+(who?'<div style="font-size:13px;font-weight:700;margin-bottom:2mm">'+e(who)+'</div>':'')+'<div style="font-size:10px;font-weight:700">ALLERGIES</div><div class="al">'+(al?e(al):'None known')+'</div><div class="muted">Updated '+new Date().toLocaleDateString()+'</div></div>'+
+    '<div class="card"><h2 style="color:#0E2A47">💊 My medicines</h2><ul>'+(meds.length?meds.slice(0,9).map(line).join(''):'<li>None</li>')+'</ul>'+(meds.length>9?'<div class="muted">+'+(meds.length-9)+' more on my full list</div>':'')+'</div>'+
+    '</div></body></html>');
+  w.document.close();
+};
 })();
 </script>
 <script src="tutorials.js" defer></script>

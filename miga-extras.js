@@ -118,6 +118,14 @@
   const facts = { dl: [], perm: [], net: [] };
   FACTS.forEach(([kind, re, text]) => { if (re.test(pageCode)) facts[kind].push(text); });
   // The homepage labels each tool card the same way; the smoke test compares them with this.
+  // "Play as a class game" buttons call this: it loads miga-class.js only when a teacher starts a game.
+  window.MigaClassGame = function (questions, opts) {
+    if (!questions || !questions.length) return;
+    const go = () => { const qs = window.MigaClass.fromQuiz(questions, opts); if (!qs.length) { alert('These questions cannot be played as a class game. Choose other question types.'); return; } window.MigaClass.quiz(qs, opts); };
+    if (window.MigaClass) return go();
+    const s = document.createElement('script'); s.src = new URL('miga-class.js', document.querySelector('script[src*="miga-extras.js"]') ? document.querySelector('script[src*="miga-extras.js"]').src : location.href).href;
+    s.onload = go; s.onerror = () => alert('Could not load the class game. Check the internet connection.'); document.head.appendChild(s);
+  };
   window.MigaPrivacy = { label: usesAI ? 'ai' : facts.net.length ? 'online' : 'local' };
   const usesCdn = /cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com/.test(pageCode);
   function buildCard() {
@@ -358,6 +366,58 @@
   function applyTheme(dark) { document.documentElement.classList.toggle('miga-dark', dark && lightPanels); setLabel(themeBtn, dark ? '☀️' : '🌙', dark ? 'Light' : 'Dark'); }
   applyTheme(ls.get('migaTheme', '') === 'dark');
   themeBtn.onclick = () => { const dark = !document.documentElement.classList.contains('miga-dark'); ls.set('migaTheme', dark ? 'dark' : 'light'); applyTheme(dark); };
+
+  // ---------- bigger text and read aloud (for older people and children) ----------
+  const textCss = document.createElement('style');
+  textCss.textContent = 'html.miga-large main,html.miga-large .miga-about,html.miga-large .masthead,html.miga-large .tool-nav{zoom:1.22}html.miga-large main{max-width:min(1120px,100vw)}html.miga-large .panel p,html.miga-large .panel li{line-height:1.6}' +
+    '.miga-speaking{outline:3px solid #E2A63B;outline-offset:2px;border-radius:3px}';
+  document.head.appendChild(textCss);
+  const applyLarge = on => document.documentElement.classList.toggle('miga-large', !!on);
+  applyLarge(ls.get('migaLarge', '') === '1');
+  const textBtn = document.createElement('button'); textBtn.type = 'button'; setLabel(textBtn, '🔠', 'Text'); textBtn.title = 'Bigger text and read aloud'; textBtn.setAttribute('aria-haspopup', 'true');
+  bar.insertBefore(textBtn, themeBtn.parentNode === bar ? themeBtn : null);
+  let textMenu = null, speaking = null;
+  const lang = () => (window.I18N && I18N.getLang && I18N.getLang()) || document.documentElement.lang || 'en';
+  function stopReading() { try { speechSynthesis.cancel(); } catch (e) { /* none */ } if (speaking) speaking.classList.remove('miga-speaking'); speaking = null; }
+  // Read what is selected; otherwise the panels of the page one by one, highlighting each.
+  function readAloud() {
+    if (!('speechSynthesis' in window)) { alert('This browser cannot read aloud.'); return; }
+    stopReading();
+    const sel = String(window.getSelection ? window.getSelection() : '').trim();
+    const parts = sel ? [{ el: null, text: sel }] : Array.from(document.querySelectorAll('main .panel, main section, .miga-about')).filter((el, i, all) => !all.some(o => o !== el && o.contains(el)) && el.offsetParent !== null)
+      .map(el => ({ el, text: (el.innerText || '').replace(/\s+/g, ' ').trim() })).filter(p => p.text.length > 2);
+    if (!parts.length) return;
+    const voices = speechSynthesis.getVoices(); const l = lang();
+    const voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(l)) || null;
+    let i = 0;
+    const next = () => {
+      if (speaking) speaking.classList.remove('miga-speaking');
+      if (i >= parts.length) { speaking = null; return; }
+      const p = parts[i++]; speaking = p.el; if (p.el) { p.el.classList.add('miga-speaking'); p.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      // Long panels are split into sentences, because some browsers stop long speech after about 15 seconds.
+      const chunks = p.text.slice(0, 6000).match(/[^.!?。！？]+[.!?。！？]*\s*/g) || [p.text];
+      let k = 0;
+      const say = () => { if (k >= chunks.length) return next(); const u = new SpeechSynthesisUtterance(chunks[k++]); u.lang = voice ? voice.lang : l; if (voice) u.voice = voice; u.rate = 0.95; u.onend = say; u.onerror = () => stopReading(); speechSynthesis.speak(u); };
+      say();
+    };
+    next();
+  }
+  textBtn.onclick = e => {
+    e.stopPropagation();
+    if (textMenu) { textMenu.remove(); textMenu = null; return; }
+    const big = document.documentElement.classList.contains('miga-large');
+    textMenu = document.createElement('div'); textMenu.className = 'miga-menu miga-bar';
+    textMenu.innerHTML = '<button type="button" data-t="big">' + (big ? '🔡 Normal text size' : '🔠 Bigger text') + '</button>' +
+      (speaking || (window.speechSynthesis && speechSynthesis.speaking) ? '<button type="button" data-t="stop">⏹ Stop reading</button>' : '<button type="button" data-t="read">🔊 Read aloud</button><small>Select some text first to hear only that part.</small>');
+    document.body.appendChild(textMenu);
+    const r = textBtn.getBoundingClientRect();
+    textMenu.style.top = (nav ? r.bottom + scrollY + 6 : r.top + scrollY - 110) + 'px'; textMenu.style.left = Math.max(8, Math.min(innerWidth - 250, r.right - 240)) + 'px';
+    textMenu.onclick = ev => { const b = ev.target.closest('[data-t]'); if (!b) return; textMenu.remove(); textMenu = null;
+      if (b.dataset.t === 'big') { const on = !document.documentElement.classList.contains('miga-large'); ls.set('migaLarge', on ? '1' : ''); applyLarge(on); }
+      else if (b.dataset.t === 'read') readAloud(); else stopReading(); };
+  };
+  document.addEventListener('click', () => { if (textMenu) { textMenu.remove(); textMenu = null; } });
+  window.MigaText = { readAloud, stopReading, large: on => { ls.set('migaLarge', on ? '1' : ''); applyLarge(on); } };
 
   // ---------- work auto-save ----------
   if (OWN_DRAFTS.includes(file) || document.body.hasAttribute('data-no-autosave')) return;

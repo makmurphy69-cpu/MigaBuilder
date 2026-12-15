@@ -13,9 +13,16 @@
   // preferring vp9 for smaller files, falling back to vp8, then plain webm.
   // Pages that name their download from the result can pass { allowMp4: true }
   // to fall back to MP4 as well, which is what Safari records.
+  // With { preferMp4: true } MP4 (H.264 + AAC) comes first wherever the browser can
+  // record it (Chrome and Edge 126+, Safari), because phones, TikTok, Instagram and
+  // WhatsApp often refuse WebM. Higher H.264 profiles come first so full-HD canvases fit.
   function pickMimeType(opts) {
-    const candidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
-    if (opts && opts.allowMp4) candidates.push('video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4');
+    const webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const h264 = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4d0028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a'];
+    // A bare "video/mp4" can mean VP9 inside MP4 (Chromium without H.264), which phones
+    // and apps refuse just like WebM, so with preferMp4 it is only a last resort (old Safari).
+    const candidates = opts && opts.preferMp4 ? h264.concat(webm, ['video/mp4'])
+      : (opts && opts.allowMp4 ? webm.concat(h264, ['video/mp4']) : webm);
     for (const c of candidates) { if (window.MediaRecorder && MediaRecorder.isTypeSupported(c)) return c; }
     return '';
   }

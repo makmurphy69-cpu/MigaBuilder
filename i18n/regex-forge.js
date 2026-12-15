@@ -795,3 +795,34 @@ I18N.phrases({
   "fr": "Réglages : {0}."
  }
 });
+
+I18N.phrases({
+  "✅ Test many lines at once": {es: "✅ Prueba muchas líneas a la vez", ar: "✅ اختبر عدة أسطر دفعة واحدة", zh: "✅ 一次测试多行", sw: "✅ Jaribu mistari mingi kwa pamoja", sv: "✅ Testa många rader på en gång", de: "✅ Viele Zeilen auf einmal testen", pt: "✅ Testar muitas linhas de uma vez", fr: "✅ Tester plusieurs lignes à la fois"},
+  "Should match": {es: "Debe coincidir", ar: "يجب أن يطابق", zh: "应匹配", sw: "Inapaswa kulingana", sv: "Ska matcha", de: "Soll passen", pt: "Deve corresponder", fr: "Doit correspondre"},
+  "Should NOT match": {es: "NO debe coincidir", ar: "يجب ألا يطابق", zh: "不应匹配", sw: "HAIPASWI kulingana", sv: "Ska INTE matcha", de: "Soll NICHT passen", pt: "NÃO deve corresponder", fr: "Ne doit PAS correspondre"},
+  "⬇ Download results (CSV)": {es: "⬇ Descargar resultados (CSV)", ar: "⬇ تنزيل النتائج (CSV)", zh: "⬇ 下载结果（CSV）", sw: "⬇ Pakua matokeo (CSV)", sv: "⬇ Ladda ner resultat (CSV)", de: "⬇ Ergebnisse herunterladen (CSV)", pt: "⬇ Baixar resultados (CSV)", fr: "⬇ Télécharger les résultats (CSV)"}
+});
+
+I18N.phrases({
+  "✨ Make test lines from the pattern": {es: "✨ Crear líneas de prueba a partir del patrón", ar: "✨ أنشئ أسطر اختبار من النمط", zh: "✨ 根据模式生成测试行", sw: "✨ Tengeneza mistari ya majaribio kutoka kwa mchoro", sv: "✨ Skapa testrader från mönstret", de: "✨ Testzeilen aus dem Muster erstellen", pt: "✨ Criar linhas de teste a partir do padrão", fr: "✨ Créer des lignes de test à partir du motif"},
+  "The whole line must match (like a form field), not just a part of it": {es: "Toda la línea debe coincidir (como un campo de formulario), no solo una parte", ar: "يجب أن يطابق السطر كله (مثل حقل نموذج)، وليس جزءًا منه فقط", zh: "整行都必须匹配（像表单字段一样），而不只是其中一部分", sw: "Mstari mzima lazima ulingane (kama sehemu ya fomu), si sehemu yake tu", sv: "Hela raden måste matcha (som ett formulärfält), inte bara en del av den", de: "Die ganze Zeile muss passen (wie ein Formularfeld), nicht nur ein Teil davon", pt: "A linha inteira deve corresponder (como um campo de formulário), não só uma parte", fr: "Toute la ligne doit correspondre (comme un champ de formulaire), pas seulement une partie"},
+  "Put examples it should accept on the left and ones it should refuse on the right, one per line. Every line is checked against the pattern above.": {es: "Pon a la izquierda ejemplos que debe aceptar y a la derecha los que debe rechazar, uno por línea. Cada línea se comprueba con el patrón de arriba.", ar: "ضع على اليسار أمثلة يجب أن يقبلها وعلى اليمين أمثلة يجب أن يرفضها، مثالًا في كل سطر. يُفحص كل سطر مقابل النمط أعلاه.", zh: "左边写应该接受的例子，右边写应该拒绝的例子，每行一个。每一行都会用上面的模式检查。", sw: "Weka mifano inayopaswa kukubaliwa kushoto na inayopaswa kukataliwa kulia, mmoja kwa kila mstari. Kila mstari hukaguliwa dhidi ya mchoro ulio juu.", sv: "Skriv exempel som ska godkännas till vänster och sådana som ska avvisas till höger, ett per rad. Varje rad kontrolleras mot mönstret ovan.", de: "Links Beispiele, die akzeptiert werden sollen, rechts solche, die abgelehnt werden sollen, eines pro Zeile. Jede Zeile wird mit dem Muster oben geprüft.", pt: "Coloque à esquerda exemplos que devem ser aceitos e à direita os que devem ser recusados, um por linha. Cada linha é verificada com o padrão acima.", fr: "Mettez à gauche les exemples à accepter et à droite ceux à refuser, un par ligne. Chaque ligne est vérifiée avec le motif ci-dessus."}
+});
+
+I18N.phrases({
+  "Why it does not match": {es: "Por qué no coincide", ar: "لماذا لا يطابق", zh: "为什么不匹配", sw: "Kwa nini haulingani", sv: "Varför den inte matchar", de: "Warum es nicht passt", pt: "Por que não corresponde", fr: "Pourquoi ça ne correspond pas"}
+});
+
+I18N.phrases({
+  "🔧 Fix it for me": {es: "🔧 Arréglalo por mí", ar: "🔧 أصلحه لي", zh: "🔧 帮我修好", sw: "🔧 Nirekebishie", sv: "🔧 Fixa det åt mig", de: "🔧 Für mich reparieren", pt: "🔧 Conserte para mim", fr: "🔧 Corrige-le pour moi"},
+  "Suggested fixes": {es: "Arreglos sugeridos", ar: "إصلاحات مقترحة", zh: "建议的修改", sw: "Marekebisho yanayopendekezwa", sv: "Föreslagna rättningar", de: "Vorgeschlagene Korrekturen", pt: "Correções sugeridas", fr: "Corrections suggérées"},
+  "Use this": {es: "Usar este", ar: "استخدم هذا", zh: "用这个", sw: "Tumia hii", sv: "Använd den här", de: "Diese nehmen", pt: "Usar este", fr: "Utiliser celui-ci"},
+  "Add lines that should and should not match first.": {es: "Añade primero líneas que deben y no deben coincidir.", ar: "أضف أولًا أسطرًا يجب أن تطابق وأخرى لا يجب.", zh: "请先添加应匹配和不应匹配的行。", sw: "Ongeza kwanza mistari inayopaswa na isiyopaswa kulingana.", sv: "Lägg först till rader som ska och inte ska matcha.", de: "Fügen Sie zuerst Zeilen hinzu, die passen und nicht passen sollen.", pt: "Adicione primeiro linhas que devem e não devem corresponder.", fr: "Ajoutez d’abord des lignes qui doivent et ne doivent pas correspondre."},
+  "✅ Every line is already right — nothing to fix.": {es: "✅ Todas las líneas ya están bien — nada que arreglar.", ar: "✅ كل الأسطر صحيحة بالفعل — لا شيء لإصلاحه.", zh: "✅ 每一行都已正确 — 无需修改。", sw: "✅ Kila mstari tayari uko sawa — hakuna cha kurekebisha.", sv: "✅ Alla rader stämmer redan — inget att rätta.", de: "✅ Jede Zeile stimmt schon — nichts zu reparieren.", pt: "✅ Todas as linhas já estão certas — nada a corrigir.", fr: "✅ Toutes les lignes sont déjà justes — rien à corriger."},
+  "No small change makes more lines right. Look at the “Why it does not match” column, or ask the AI to explain the pattern.": {es: "Ningún cambio pequeño acierta más líneas. Mira la columna “Por qué no coincide” o pide a la IA que explique el patrón.", ar: "لا يوجد تغيير صغير يصحّح أسطرًا أكثر. انظر إلى عمود «لماذا لا يطابق» أو اطلب من الذكاء الاصطناعي شرح النمط.", zh: "没有小改动能让更多行正确。请看“为什么不匹配”一栏，或让 AI 解释这个模式。", sw: "Hakuna badiliko dogo linalofanya mistari zaidi kuwa sawa. Angalia safu ya “Kwa nini haulingani”, au uliza AI ieleze mchoro.", sv: "Ingen liten ändring gör fler rader rätt. Titta i kolumnen ”Varför den inte matchar” eller be AI:n förklara mönstret.", de: "Keine kleine Änderung macht mehr Zeilen richtig. Sehen Sie sich die Spalte „Warum es nicht passt“ an oder lassen Sie die KI das Muster erklären.", pt: "Nenhuma pequena mudança acerta mais linhas. Veja a coluna “Por que não corresponde” ou peça à IA para explicar o padrão.", fr: "Aucun petit changement ne rend plus de lignes justes. Regardez la colonne « Pourquoi ça ne correspond pas » ou demandez à l’IA d’expliquer le motif."}
+});
+
+I18N.phrases({
+  "before": {es: "antes", ar: "قبل", zh: "修改前", sw: "kabla", sv: "före", de: "vorher", pt: "antes", fr: "avant"},
+  "after": {es: "después", ar: "بعد", zh: "修改后", sw: "baada", sv: "efter", de: "nachher", pt: "depois", fr: "après"}
+});

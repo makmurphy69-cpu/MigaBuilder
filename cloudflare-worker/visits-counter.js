@@ -2,10 +2,21 @@
  * MigaBuilder's visit counter.
  *
  * A privacy-friendly, cookie-free aggregate page-view and action counter. Pages send
- * a tiny fire-and-forget beacon here on load; this Worker tallies it in KV
- * and exposes a /stats endpoint the visits.html dashboard reads.
+ * a tiny fire-and-forget beacon here on load; this Worker tallies it in a
+ * SQLite-backed Durable Object (VisitsStore) and exposes a /stats endpoint the
+ * visits.html dashboard reads.
  *
- * It records aggregate page and action counts only. It does not read, hash,
+ * Why a Durable Object and not KV: KV's free plan allows only 1,000 writes a day
+ * for the whole account. Each visit took 5 writes, so from about 200 visits a
+ * day (mid-afternoon UTC) every further visit failed and went uncounted until
+ * the allowance reset at 00:00 UTC. A SQLite Durable Object allows 100,000
+ * written rows a day for free, and its increments are atomic.
+ *
+ * The old VISITS_KV binding is only read, once, to copy the existing totals into
+ * the Durable Object the first time it starts. It is never written to again.
+ *
+ * It records aggregate page and action counts, and which kind of site a visit
+ * came from ("google", "reddit", "direct"...), only. It does not read, hash,
  * or store visitor IP addresses, cookies, names, emails, content, or device IDs.
  *
  * Deploy steps are in cloudflare-worker/README.md.
@@ -15,6 +26,8 @@ const ALLOWED_ORIGINS = [
   'https://migabuilder.com',
   'https://www.migabuilder.com'
 ];
+
+import { DurableObject } from 'cloudflare:workers';
 
 const MAX_PAGE_NAME_LENGTH = 80;
 const RECENT_DAYS = 14;
@@ -46,20 +59,122 @@ function sanitizePageName(raw) {
 }
 
 // Pages send their file name ("geo-forge.html"). Anything else is counted as "other",
-// so a script cannot fill KV (and the stats page) with made-up page names.
+// so a script cannot fill the store (and the stats page) with made-up page names.
 function pageKey(raw) {
   const name = sanitizePageName(raw);
   return /^[a-z0-9][a-z0-9-]{0,50}\.html$/.test(name) ? name : 'other';
 }
 
-// KV has no atomic increment, so a read-modify-write can occasionally lose a
-// concurrent write under heavy simultaneous traffic. That's an acceptable
-// trade-off for an approximate visit counter (not a billing meter).
-async function incrementKV(kv, key, by) {
-  const current = parseInt((await kv.get(key)) || '0', 10) || 0;
-  const next = current + (by || 1);
-  await kv.put(key, String(next));
-  return next;
+/**
+ * All counters live in one SQLite table inside a single Durable Object instance.
+ * Keys keep the names the KV version used ("views:day:2026-12-14", "source:google:index.html", ...).
+ */
+export class VisitsStore extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    ctx.blockConcurrencyWhile(async () => {
+      this.sql.exec('CREATE TABLE IF NOT EXISTS counters (key TEXT PRIMARY KEY, value INTEGER NOT NULL)');
+      this.sql.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)');
+      const done = this.sql.exec("SELECT value FROM meta WHERE key = 'kv_imported'").toArray();
+      if (!done.length) await this.importFromKV(env.VISITS_KV);
+    });
+  }
+
+  // One-time copy of the totals counted in KV before the move. If KV is
+  // unreachable this throws, and the import is tried again on the next start.
+  async importFromKV(kv) {
+    if (kv) {
+      let cursor;
+      const names = [];
+      do {
+        const page = await kv.list({ cursor: cursor });
+        page.keys.forEach(k => names.push(k.name));
+        cursor = page.list_complete ? null : page.cursor;
+      } while (cursor);
+      const values = await Promise.all(names.map(n => kv.get(n)));
+      this.ctx.storage.transactionSync(() => {
+        names.forEach((n, i) => {
+          const v = parseInt(values[i] || '0', 10) || 0;
+          if (v) this.sql.exec('INSERT INTO counters (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value', n, v);
+        });
+      });
+    }
+    this.sql.exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('kv_imported', ?)", new Date().toISOString());
+  }
+
+  // Adds several counters in one transaction: [[key, by], ...]
+  add(entries) {
+    this.ctx.storage.transactionSync(() => {
+      for (const [key, by] of entries) {
+        this.sql.exec('INSERT INTO counters (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value', key, by);
+      }
+    });
+  }
+
+  get(keys) {
+    const out = {};
+    for (const key of keys) {
+      const row = this.sql.exec('SELECT value FROM counters WHERE key = ?', key).toArray()[0];
+      out[key] = row ? row.value : 0;
+    }
+    return out;
+  }
+
+  // Every counter whose key starts with one of the prefixes: [[key, value], ...]
+  list(prefixes) {
+    const rows = [];
+    for (const prefix of prefixes) {
+      // substr() instead of LIKE, so "_" in a key is not a wildcard.
+      for (const r of this.sql.exec('SELECT key, value FROM counters WHERE substr(key, 1, ?) = ?', prefix.length, prefix)) rows.push([r.key, r.value]);
+    }
+    return rows;
+  }
+}
+
+function store(env) {
+  return env.VISITS_STORE.get(env.VISITS_STORE.idFromName('main'));
+}
+
+// Where a visit came from, as one coarse source name ("google", "reddit",
+// "direct", "migabuilder" for a link inside the site, ...). Pages send only
+// the referring site's host name, never its path or query; unknown hosts are
+// counted as "other-site" so a script cannot fill the store with made-up names.
+const SOURCES = [
+  ['migabuilder', /(^|\.)migabuilder\.com$/],
+  ['youtube', /(^|\.)(youtube\.com|youtu\.be)$|^com\.google\.android\.youtube/],
+  ['gemini', /^gemini\.google\.com$/],
+  ['google', /(^|\.)google\.[a-z.]+$|^com\.google\.android/],
+  ['bing', /(^|\.)bing\.com$/],
+  ['duckduckgo', /(^|\.)duckduckgo\.com$/],
+  ['yahoo', /(^|\.)yahoo\.[a-z.]+$/],
+  ['yandex', /(^|\.)yandex\.[a-z.]+$/],
+  ['baidu', /(^|\.)baidu\.com$/],
+  ['ecosia', /(^|\.)ecosia\.org$/],
+  ['brave', /(^|\.)search\.brave\.com$/],
+  ['chatgpt', /(^|\.)(chatgpt\.com|openai\.com)$/],
+  ['perplexity', /(^|\.)perplexity\.ai$/],
+  ['claude', /(^|\.)claude\.ai$/],
+  ['copilot', /(^|\.)copilot\.microsoft\.com$/],
+  ['facebook', /(^|\.)(facebook\.com|fb\.com|fb\.me)$|^com\.facebook\./],
+  ['instagram', /(^|\.)instagram\.com$|^com\.instagram\./],
+  ['tiktok', /(^|\.)tiktok\.com$|musically|^com\.zhiliaoapp/],
+  ['reddit', /(^|\.)reddit\.com$|^com\.reddit\./],
+  ['x', /(^|\.)(t\.co|twitter\.com|x\.com)$/],
+  ['linkedin', /(^|\.)(linkedin\.com|lnkd\.in)$/],
+  ['whatsapp', /(^|\.)(whatsapp\.com|wa\.me)$|^com\.whatsapp/],
+  ['telegram', /(^|\.)(telegram\.org|t\.me)$|^org\.telegram/],
+  ['pinterest', /(^|\.)pinterest\.[a-z.]+$/],
+  ['github', /(^|\.)github\.(com|io)$/],
+  ['hacker-news', /(^|\.)news\.ycombinator\.com$/],
+  ['producthunt', /(^|\.)producthunt\.com$/]
+];
+
+function sourceKey(raw) {
+  if (raw === undefined || raw === null || raw === '') return 'direct';
+  const host = String(raw).toLowerCase().trim().slice(0, 120);
+  for (const [name, re] of SOURCES) if (re.test(host)) return name;
+  return 'other-site';
 }
 
 async function handleHit(request, env, origin) {
@@ -72,22 +187,31 @@ async function handleHit(request, env, origin) {
   const page = pageKey(payload && payload.page);
   const day = todayKey();
 
-  await incrementKV(env.VISITS_KV, 'views:total', 1);
-  await incrementKV(env.VISITS_KV, 'views:day:' + day, 1);
-  await incrementKV(env.VISITS_KV, 'views:page:' + page, 1);
+  const entries = [['views:total', 1], ['views:day:' + day, 1], ['views:page:' + page, 1]];
+  // Older pages send no "ref" field at all: those visits are not counted by source.
+  if (payload && 'ref' in payload) {
+    const source = sourceKey(payload.ref);
+    entries.push(['source:' + source + ':' + page, 1], ['sourceday:' + day + ':' + source, 1]);
+  }
+  await store(env).add(entries);
 
   return new Response(null, { status: 204, headers: corsHeaders(origin) });
 }
+
+// Steps a tool can report (window.MigaUsage.step), to show where visitors stop.
+const STEPS = ['opened', 'sample', 'loaded', 'load_failed', 'started', 'quick_started', 'finished', 'own_finished', 'saved', 'own_saved', 'converted', 'youtube', 'rerender'];
 
 async function handleEvent(request, env, origin) {
   let payload;
   try { payload = await request.json(); } catch (e) { payload = {}; }
   const page = pageKey(payload && payload.page);
   const event = sanitizePageName(payload && payload.event).replace(/[/.]/g, '_').slice(0, 40);
-  const allowed = ['tool_action', 'helpful_yes', 'helpful_no'];
+  const allowed = ['tool_action', 'helpful_yes', 'helpful_no'].concat(STEPS.map(s => 'step_' + s));
   if (!allowed.includes(event)) return json({ error: 'Unsupported aggregate event.' }, 400, origin);
-  await incrementKV(env.VISITS_KV, 'events:total', 1);
-  await incrementKV(env.VISITS_KV, 'events:' + event + ':' + page, 1);
+  // Steps inside a tool are not actions, so they stay out of the actions total.
+  const entries = [['events:' + event + ':' + page, 1]];
+  if (!event.startsWith('step_')) entries.push(['events:total', 1]);
+  await store(env).add(entries);
   return new Response(null, { status: 204, headers: corsHeaders(origin) });
 }
 
@@ -107,30 +231,25 @@ async function handleTestResult(request, env, origin) {
     return json({ error: 'Invalid aggregate test result.' }, 400, origin);
   }
 
-  const kv = env.VISITS_KV;
-  await incrementKV(kv, 'tests:completed', 1);
-  await incrementKV(kv, 'tests:correct', correct);
-  await incrementKV(kv, 'tests:questions', questions);
-  await incrementKV(kv, 'tests:level_total', highestLevel);
-  await incrementKV(kv, 'tests:length:' + length + ':completed', 1);
-  await incrementKV(kv, 'tests:length:' + length + ':correct', correct);
-  await incrementKV(kv, 'tests:length:' + length + ':questions', questions);
+  await store(env).add([
+    ['tests:completed', 1],
+    ['tests:correct', correct],
+    ['tests:questions', questions],
+    ['tests:level_total', highestLevel],
+    ['tests:length:' + length + ':completed', 1],
+    ['tests:length:' + length + ':correct', correct],
+    ['tests:length:' + length + ':questions', questions]
+  ]);
 
   return new Response(null, { status: 204, headers: corsHeaders(origin) });
 }
 
 async function handleTestAverage(request, env, origin) {
-  const kv = env.VISITS_KV;
-  const values = await Promise.all([
-    kv.get('tests:completed'),
-    kv.get('tests:correct'),
-    kv.get('tests:questions'),
-    kv.get('tests:level_total')
-  ]);
-  const completed = parseInt(values[0] || '0', 10) || 0;
-  const correct = parseInt(values[1] || '0', 10) || 0;
-  const questions = parseInt(values[2] || '0', 10) || 0;
-  const levelTotal = parseInt(values[3] || '0', 10) || 0;
+  const v = await store(env).get(['tests:completed', 'tests:correct', 'tests:questions', 'tests:level_total']);
+  const completed = v['tests:completed'];
+  const correct = v['tests:correct'];
+  const questions = v['tests:questions'];
+  const levelTotal = v['tests:level_total'];
 
   return json({
     completed,
@@ -156,30 +275,35 @@ async function handleStats(request, env, origin) {
     return json({ error: 'Missing or incorrect key.' }, 403, origin);
   }
 
-  const kv = env.VISITS_KV;
   const days = recentDayStrings(RECENT_DAYS);
+  const rows = await store(env).list(['views:', 'events:', 'source:', 'sourceday:']);
+  const counts = new Map(rows);
+  const viewsByDay = days.map(d => ({ day: d, views: counts.get('views:day:' + d) || 0 }));
 
-  const [totalViewsRaw, totalActionsRaw, ...dayCounts] = await Promise.all([
-    kv.get('views:total'),
-    kv.get('events:total'),
-    ...days.map(d => kv.get('views:day:' + d))
-  ]);
-  const viewsByDay = days.map((d, i) => ({ day: d, views: parseInt(dayCounts[i] || '0', 10) || 0 }));
-
-  const pageList = await kv.list({ prefix: 'views:page:' });
-  const pageEntries = await Promise.all(
-    pageList.keys.map(async (k) => ({ page: k.name.slice('views:page:'.length), views: parseInt((await kv.get(k.name)) || '0', 10) || 0 }))
-  );
+  const pageEntries = rows.filter(([k]) => k.startsWith('views:page:'))
+    .map(([k, v]) => ({ page: k.slice('views:page:'.length), views: v }));
   pageEntries.sort((a, b) => b.views - a.views);
-  const eventList = await kv.list({ prefix: 'events:' });
-  const eventEntries = await Promise.all(eventList.keys.filter(k => k.name !== 'events:total').map(async k => {
-    const parts = k.name.split(':');
-    return { event: parts[1], page: parts.slice(2).join(':'), count: parseInt((await kv.get(k.name)) || '0', 10) || 0 };
-  }));
+  const eventEntries = rows.filter(([k]) => k.startsWith('events:') && k !== 'events:total').map(([k, v]) => {
+    const parts = k.split(':');
+    return { event: parts[1], page: parts.slice(2).join(':'), count: v };
+  });
+  const sources = rows.filter(([k]) => k.startsWith('source:')).map(([k, v]) => {
+    const parts = k.split(':');
+    return { source: parts[1], page: parts.slice(2).join(':'), count: v };
+  });
+  const recent = new Set(days);
+  const sourcesByDay = rows.filter(([k]) => k.startsWith('sourceday:') && recent.has(k.split(':')[1])).map(([k, v]) => {
+    const parts = k.split(':');
+    return { day: parts[1], source: parts[2], count: v };
+  });
+  const totalViewsRaw = counts.get('views:total');
+  const totalActionsRaw = counts.get('events:total');
 
   return json({
-    totalViews: parseInt(totalViewsRaw || '0', 10) || 0,
-    totalActions: parseInt(totalActionsRaw || '0', 10) || 0,
+    sources,
+    sourcesByDay,
+    totalViews: totalViewsRaw || 0,
+    totalActions: totalActionsRaw || 0,
     viewsByDay,
     topPages: pageEntries,
     events: eventEntries
@@ -194,8 +318,8 @@ export default {
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: corsHeaders(origin) });
     }
-    if (!env.VISITS_KV) {
-      return json({ error: 'Worker is missing the VISITS_KV binding.' }, 500, origin);
+    if (!env.VISITS_STORE) {
+      return json({ error: 'Worker is missing the VISITS_STORE Durable Object binding.' }, 500, origin);
     }
 
     if (url.pathname === '/hit' && request.method === 'POST') {

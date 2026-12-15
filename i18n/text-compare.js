@@ -264,3 +264,8 @@ I18N.phrases({
   "fr": "C’est le format standard utilisé par les programmeurs pour montrer des modifications : les lignes supprimées commencent par − et les lignes ajoutées par +. Appuyez sur « Copy unified diff » pour le coller dans une revue de code ou un e-mail."
  }
 });
+
+I18N.phrases({
+  "🔀 Pick changes and make one text": {es: "🔀 Elige cambios y crea un solo texto", ar: "🔀 اختر التغييرات واصنع نصًا واحدًا", zh: "🔀 选择更改并合成一个文本", sw: "🔀 Chagua mabadiliko na utengeneze maandishi moja", sv: "🔀 Välj ändringar och gör en text", de: "🔀 Änderungen wählen und einen Text erstellen", pt: "🔀 Escolha alterações e faça um só texto", fr: "🔀 Choisir les changements et créer un seul texte"},
+  "Download merged text": {es: "Descargar texto combinado", ar: "تنزيل النص المدمج", zh: "下载合并后的文本", sw: "Pakua maandishi yaliyounganishwa", sv: "Ladda ner sammanslagen text", de: "Zusammengeführten Text herunterladen", pt: "Baixar texto combinado", fr: "Télécharger le texte fusionné"}
+});

@@ -740,3 +740,11 @@ I18N.phrases({
   "fr": "Seulement si vous utilisez ses fonctions d'IA : le texte que vous donnez à l'IA est alors envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder ou votre propre clé Gemini. Tout le reste reste dans votre navigateur."
  }
 });
+
+I18N.phrases({
+  "🧬 Inheritance calculator (Punnett square)": {es: "🧬 Calculadora de herencia (cuadro de Punnett)", ar: "🧬 حاسبة الوراثة (مربع بانيت)", zh: "🧬 遗传计算器（庞氏方格）", sw: "🧬 Kikokotoo cha urithi (mraba wa Punnett)", sv: "🧬 Arvskalkylator (Punnett-ruta)", de: "🧬 Vererbungsrechner (Punnett-Quadrat)", pt: "🧬 Calculadora de herança (quadro de Punnett)", fr: "🧬 Calculateur d’hérédité (échiquier de Punnett)"},
+  "Pick the two parents and see the chances for their children.": {es: "Elige a los dos padres y mira las probabilidades de sus hijos.", ar: "اختر الوالدين وشاهد الاحتمالات لأطفالهما.", zh: "选择父母双方，看看孩子的概率。", sw: "Chagua wazazi wawili uone uwezekano kwa watoto wao.", sv: "Välj de två föräldrarna och se chanserna för barnen.", de: "Wählen Sie die beiden Eltern und sehen Sie die Chancen für die Kinder.", pt: "Escolha os dois pais e veja as chances dos filhos.", fr: "Choisissez les deux parents et voyez les probabilités pour leurs enfants."},
+  "Trait": {es: "Rasgo", ar: "الصفة", zh: "性状", sw: "Sifa", sv: "Egenskap", de: "Merkmal", pt: "Característica", fr: "Caractère"},
+  "Parent 1": {es: "Progenitor 1", ar: "الوالد 1", zh: "父母 1", sw: "Mzazi 1", sv: "Förälder 1", de: "Elternteil 1", pt: "Pai/mãe 1", fr: "Parent 1"},
+  "Parent 2": {es: "Progenitor 2", ar: "الوالد 2", zh: "父母 2", sw: "Mzazi 2", sv: "Förälder 2", de: "Elternteil 2", pt: "Pai/mãe 2", fr: "Parent 2"}
+});

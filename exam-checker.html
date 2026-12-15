@@ -134,6 +134,7 @@ details.box summary{cursor:pointer;font-weight:700}
     <div class="field"><label for="examPick">Exam</label><select id="examPick"></select></div>
     <button class="secondary" id="newExam">+ New exam</button>
     <button class="secondary" id="dupExam">Duplicate</button>
+    <button class="secondary" id="verB" title="A copy with the questions and answer options in a different order, so neighbours cannot copy">🔀 Make version B</button>
     <button class="secondary" id="demoExam">Load demo exam</button>
     <button class="secondary" id="backup">⬇ Backup</button>
     <label class="secondary" style="display:inline-block">⬆ Restore<input type="file" id="restore" accept=".json,application/json" hidden></label>
@@ -189,6 +190,13 @@ details.box summary{cursor:pointer;font-weight:700}
     <button class="secondary" id="bulkAdd">Add questions</button>
     <span class="note" id="qCount"></span></div>
   <div id="qList"></div>
+  <details class="box" id="bankBox">
+    <summary>📚 Question bank — reuse questions across exams</summary>
+    <p class="note">Save good questions once (with their answers) and pick them for next term's exam. The bank stays in this browser.</p>
+    <div class="row"><button class="secondary" id="bankSaveAll" type="button">Save this exam's questions to the bank</button><input id="bankFind" class="inline" placeholder="Search the bank" aria-label="Search the bank" style="min-width:160px"></div>
+    <div id="bankList" style="max-height:320px;overflow:auto;margin:8px 0"></div>
+    <div class="row"><button class="primary" id="bankAdd" type="button">Add the chosen questions</button><button class="danger" id="bankDel" type="button">Remove chosen from bank</button><span class="note" id="bankNote"></span></div>
+  </details>
   <details class="box">
     <summary>Marking rules &amp; grade scale</summary>
     <div class="row" style="margin-top:10px">
@@ -537,6 +545,26 @@ function renderBar(){const ex=E();$('examPick').innerHTML=S.exams.map(e=>`<optio
 function renderAll(){renderBar();renderTab()}
 $('examPick').onchange=e=>{S.cur=e.target.value;review=null;checkRes=null;save();renderAll()};
 $('newExam').onclick=()=>{const ex=newExam('Exam '+(S.exams.length+1));S.exams.push(ex);S.cur=ex.id;save();renderAll();showTab('build');$('exTitle').select()};
+
+/* ---------- question bank + version B ---------- */
+const BANK='migaExamChecker.bank';
+function bankLoad(){try{return JSON.parse(localStorage.getItem(BANK))||[]}catch(e){return []}}
+function bankSave(b){try{localStorage.setItem(BANK,JSON.stringify(b))}catch(e){toast('Could not save the bank — storage is full.')}}
+function bankSig(q){return q.type+'|'+String(q.text||'').trim().toLowerCase()+'|'+String(q.optText||'').trim().toLowerCase()}
+function renderBank(){const b=bankLoad(),f=($('bankFind').value||'').toLowerCase(),list=b.map((q,i)=>[q,i]).filter(([q])=>!f||(q.text+' '+q.optText+' '+(q.from||'')).toLowerCase().includes(f));
+  $('bankList').innerHTML=list.length?list.map(([q,i])=>'<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid rgba(0,0,0,.06)"><input type="checkbox" data-bank="'+i+'"><span><b>'+esc(q.text||'(question without text)')+'</b> <span class="note">· '+esc(q.type)+(isBub(q)&&q.correct.length?' · key '+esc(keyStr(q)):'')+(q.from?' · from '+esc(q.from):'')+'</span></span></label>').join(''):'<p class="note">'+(b.length?'No question matches.':'The bank is empty. Write questions with text, then press “Save this exam’s questions to the bank”.')+'</p>';
+  $('bankNote').textContent=b.length+' question'+(b.length===1?'':'s')+' in the bank'}
+$('bankSaveAll').onclick=()=>{const ex=E(),b=bankLoad(),have=new Set(b.map(bankSig));let n=0;ex.questions.filter(q=>String(q.text||'').trim()).forEach(q=>{const c=JSON.parse(JSON.stringify(q));c.from=ex.title;if(!have.has(bankSig(c))){b.push(c);have.add(bankSig(c));n++}});bankSave(b);renderBank();toast(n?n+' question'+(n>1?'s':'')+' saved to the bank.':'Nothing new to save — questions need text, and ones already in the bank are skipped.')};
+$('bankAdd').onclick=()=>{const b=bankLoad(),pick=[...document.querySelectorAll('[data-bank]:checked')].map(x=>b[+x.dataset.bank]).filter(Boolean);if(!pick.length)return toast('Tick the questions to add first.');const ex=E();pick.forEach(q=>{const c=JSON.parse(JSON.stringify(q));delete c.from;c.id=uid();ex.questions.push(c)});save();renderBuild();toast(pick.length+' question'+(pick.length>1?'s':'')+' added from the bank.')};
+$('bankDel').onclick=()=>{const del=new Set([...document.querySelectorAll('[data-bank]:checked')].map(x=>+x.dataset.bank));if(!del.size)return toast('Tick the questions to remove first.');if(!confirm('Remove '+del.size+' question(s) from the bank?'))return;bankSave(bankLoad().filter((q,i)=>!del.has(i)));renderBank()};
+$('bankFind').addEventListener('input',renderBank);$('bankBox').addEventListener('toggle',()=>{if($('bankBox').open)renderBank()});
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+$('verB').onclick=()=>{const src=E();if(src.questions.length<2)return toast('Add at least two questions first.');const c=JSON.parse(JSON.stringify(src));c.id=uid();c.title=src.title.replace(/\s*\(version [A-Z]\)$/,'')+' (version B)';c.students=[];
+  // Questions in a new order. Answer options are shuffled only when they have printed wording, so the key moves with them.
+  let order=shuffle(c.questions.map((q,i)=>i));if(order.every((v,i)=>v===i))order.reverse();c.questions=order.map(i=>c.questions[i]);
+  c.questions.forEach(q=>{q.id=uid();const opts=String(q.optText||'').split('\n');if((q.type==='mc'||q.type==='multi')&&q.optText&&opts.length===nOpt(q)){const perm=shuffle(opts.map((o,i)=>i));q.optText=perm.map(i=>opts[i]).join('\n');q.correct=q.correct.map(o=>perm.indexOf(o)).sort((a,b)=>a-b)}});
+  if(!/\(version [A-Z]\)$/.test(src.title))src.title+=' (version A)';S.exams.push(c);S.cur=c.id;save();renderAll();toast('Version B made: same questions and points, new order. Print and mark each version in its own exam.')};
+window.ExamBank={load:bankLoad,render:renderBank};
 $('dupExam').onclick=()=>{const c=JSON.parse(JSON.stringify(E()));c.id=uid();c.title+=' (copy)';c.students=[];S.exams.push(c);S.cur=c.id;save();renderAll();toast('Copied the questions and key — without the students.')};
 $('delExam').onclick=async()=>{const ex=E();if(!confirm('Delete "'+ex.title+'" with its '+ex.students.length+' marked students? This cannot be undone.'))return;for(const s of ex.students)for(const p of s.pages)idb.del(p.key);S.exams=S.exams.filter(e=>e!==ex);if(!S.exams.length)S.exams.push(newExam('My first exam'));S.cur=S.exams[0].id;review=null;save(true);renderAll()};
 $('backup').onclick=()=>{const ex=E();download(slug(ex.title)+'-exam-checker.json',JSON.stringify({app:'MigaBuilder Exam Checker',version:1,exam:ex},null,1),'application/json');toast('Backup saved. Photos are not included — the marks and answers are.')};
