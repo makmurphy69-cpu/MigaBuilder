@@ -221,9 +221,11 @@ desert = A dry place with little rain</div>
   <div class="actions">
     <button class="primary" id="wCross" type="button">Make a crossword</button>
     <button class="secondary" id="wScr" type="button">Play as word scramble</button>
+    <button class="secondary" id="wSearch" type="button">🔎 Make a word search</button>
     <button class="secondary" id="wShare" type="button">🔗 Copy a link to these words</button>
     <button class="secondary" id="wExample" type="button">Try an example list</button>
   </div>
+  <div id="wsBox" hidden style="margin-top:14px"><div class="actions"><label>Size <select id="wsSize"><option value="10">10 × 10</option><option value="12" selected>12 × 12</option><option value="15">15 × 15</option></select></label><label><input type="checkbox" id="wsHard"> Words can go backwards</label><button class="secondary" id="wsNew" type="button">New grid</button><button class="secondary" id="wsPrint" type="button">🖨 Print</button></div><p class="muted" id="wsHelp">Tap the first letter of a word, then its last letter.</p><div id="wsGrid" style="display:grid;gap:2px;max-width:560px;user-select:none;touch-action:manipulation"></div><p id="wsWords" style="line-height:2"></p></div>
   <div class="status" id="wStatus" role="status"></div>
   <p class="muted" style="margin-top:12px">Tip: in <a href="dictionary-forge.html">Dictionary Forge</a>, save the words you look up and press <b>Make a crossword</b> to bring them here with their meanings.</p>
 </section>
@@ -669,5 +671,22 @@ window.PuzzleForge={letters,makeCrossword,makeSudoku,solve,parseWords,state:()=>
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){const $=id=>document.getElementById(id);let G=null,found=new Set(),first=null;
+function words(){return $('wordsIn').value.split('\n').map(l=>l.split('=')[0].trim().toLocaleUpperCase().replace(/[^\p{L}]/gu,'')).filter(w=>w.length>=2)}
+function make(){const W=words().slice(0,20),n=Math.max(+$('wsSize').value,...W.map(w=>w.length)),hard=$('wsHard').checked,D=hard?[[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]]:[[0,1],[1,0],[1,1],[-1,1]];
+  if(!W.length){$('wsHelp').textContent='Type some words above first (one per line).';return}
+  for(let tries=0;tries<40;tries++){const g=Array.from({length:n},()=>Array(n).fill('')),place=[];let ok=true;
+    for(const w of W.slice().sort((a,b)=>b.length-a.length)){let done=false;for(let t=0;t<300&&!done;t++){const[dr,dc]=D[Math.floor(Math.random()*D.length)],r=Math.floor(Math.random()*n),c=Math.floor(Math.random()*n),er=r+dr*(w.length-1),ec=c+dc*(w.length-1);if(er<0||er>=n||ec<0||ec>=n)continue;let fit=true;for(let k=0;k<w.length;k++){const x=g[r+dr*k][c+dc*k];if(x&&x!==w[k]){fit=false;break}}if(!fit)continue;for(let k=0;k<w.length;k++)g[r+dr*k][c+dc*k]=w[k];place.push({w,r,c,dr,dc});done=true}if(!done){ok=false;break}}
+    if(!ok)continue;const letters=W.join('');for(const row of g)for(let c=0;c<n;c++)if(!row[c])row[c]=letters[Math.floor(Math.random()*letters.length)];G={g,n,place,W};found=new Set();first=null;draw();return}
+  $('wsHelp').textContent='Those words do not fit — choose a bigger size or fewer words.'}
+function cells(p){return Array.from({length:p.w.length},(_,k)=>(p.r+p.dr*k)+','+(p.c+p.dc*k))}
+function draw(){const{g,n,place,W}=G,on=new Set(place.filter(p=>found.has(p.w)).flatMap(cells));$('wsGrid').style.gridTemplateColumns='repeat('+n+',1fr)';
+  $('wsGrid').innerHTML=g.map((row,r)=>row.map((ch,c)=>'<button type="button" data-r="'+r+'" data-c="'+c+'" style="aspect-ratio:1;padding:0;font:700 clamp(11px,3.4vw,20px) system-ui;border:1px solid #ccd;border-radius:4px;background:'+(on.has(r+','+c)?'#ffd54a':first&&first[0]===r&&first[1]===c?'#9fd3ff':'#fff')+';color:#16202b">'+ch+'</button>').join('')).join('');
+  $('wsWords').innerHTML=W.map(w=>found.has(w)?'<s style="opacity:.6">'+w+'</s>':'<b>'+w+'</b>').join(' · ')+(found.size===W.length?' — 🎉 All found!':'');$('wsHelp').textContent='Tap the first letter of a word, then its last letter. Found '+found.size+' of '+W.length+'.'}
+$('wsGrid').onclick=e=>{const b=e.target.closest('[data-r]');if(!b||!G)return;const r=+b.dataset.r,c=+b.dataset.c;if(!first){first=[r,c];draw();return}
+  const hit=G.place.find(p=>{const er=p.r+p.dr*(p.w.length-1),ec=p.c+p.dc*(p.w.length-1);return(p.r===first[0]&&p.c===first[1]&&er===r&&ec===c)||(er===first[0]&&ec===first[1]&&p.r===r&&p.c===c)});if(hit)found.add(hit.w);first=null;draw()};
+$('wSearch').onclick=()=>{$('wsBox').hidden=false;make();$('wsBox').scrollIntoView({behavior:'smooth',block:'start'})};$('wsNew').onclick=make;$('wsSize').onchange=make;$('wsHard').onchange=make;
+$('wsPrint').onclick=()=>{if(!G)return;const w=window.open('','_blank');if(!w)return;w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Word search</title><style>body{font-family:system-ui;text-align:center}table{margin:20px auto;border-collapse:collapse}td{width:'+(G.n>12?30:38)+'px;height:'+(G.n>12?30:38)+'px;font:700 '+(G.n>12?18:22)+'px system-ui;text-align:center;border:1px solid #ccc}ul{columns:3;max-width:600px;margin:0 auto;text-align:left;font-size:18px}@media print{button{display:none}}</style></head><body><button onclick="print()">Print</button><h1>Word search</h1><table>'+G.g.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table><ul>'+G.W.map(x=>'<li>☐ '+x+'</li>').join('')+'</ul></body></html>');w.document.close()};
+window.WordSearch={get G(){return G},found:()=>found}})();</script>
 </body>
 </html>

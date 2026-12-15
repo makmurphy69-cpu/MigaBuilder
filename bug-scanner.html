@@ -478,9 +478,9 @@ function render(r){
   $('verdict').textContent=!r.bugs.length?'No problems found'+(r.ai==null?' by the local check':'')+' ✅':c.CRITICAL?'This code will not run correctly as written':c.HIGH?'Serious bugs to fix':'Mostly fine, with some improvements';
   $('counts').innerHTML=Object.entries(c).map(([k,v])=>'<span class="badge '+k+'">'+v+' '+k.toLowerCase()+'</span>').join('');
   $('resultNote').innerHTML=(r.local?r.local+' found by instant local checks. ':'')+(r.ai!=null?r.ai+' found by the AI review. ':'')+(r.errors.length?'<br><b style="color:#9b3322">Some parts could not be reviewed:</b> '+esc(r.errors.join(' · ')):'');
-  $('filters').innerHTML=['ALL','CRITICAL','HIGH','MEDIUM','LOW'].map(k=>'<button class="chip'+(filter===k?' active':'')+'" data-f="'+k+'">'+(k==='ALL'?'All ('+r.bugs.length+')':k.toLowerCase()+' ('+c[k]+')')+'</button>').join('');
+  $('filters').innerHTML=['ALL','CRITICAL','HIGH','MEDIUM','LOW'].map(k=>'<button class="chip'+(filter===k?' active':'')+'" data-f="'+k+'">'+(k==='ALL'?'All ('+r.bugs.length+')':k.toLowerCase()+' ('+c[k]+')')+'</button>').join('')+'<button class="chip'+(filter==='SEC'?' active':'')+'" data-f="SEC">🔒 security only ('+r.bugs.filter(b=>/secur/i.test(b.category||'')).length+')</button>';
   $('filters').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;render(r)});
-  const list=r.bugs.filter(b=>filter==='ALL'||b.severity===filter);
+  const list=r.bugs.filter(b=>filter==='ALL'||b.severity===filter||(filter==='SEC'&&/secur/i.test(b.category||'')));
   $('bugList').innerHTML=list.length?list.map((b,i)=>'<article class="bug '+b.severity+'"><span class="src">'+(b.source==='ai'?'AI review':'instant check')+'</span><span class="badge '+b.severity+'">'+b.severity+'</span> <span class="muted">'+esc(b.category||'')+'</span>'+
     (b.line?' · <span class="loc" data-file="'+esc(b.file)+'" data-line="'+b.line+'">'+esc(r.files.length>1?b.file+':':'line ')+b.line+'</span>':'')+
     '<h3>'+esc(b.title)+'</h3><dl><dt>What is wrong</dt><dd>'+esc(b.what_is_wrong)+'</dd>'+(b.why_it_matters?'<dt>Why it matters</dt><dd>'+esc(b.why_it_matters)+'</dd>':'')+'<dt>How to fix it</dt><dd>'+esc(b.how_to_fix)+'</dd></dl>'+

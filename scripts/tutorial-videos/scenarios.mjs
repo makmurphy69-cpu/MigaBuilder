@@ -1289,6 +1289,46 @@ S('policy-forge.html', {
   }
 });
 
+S('calendar-forge.html', {
+  title: 'Calendar Forge', subtitle: 'A calendar for family, school, club or work',
+  intro: 'Welcome to Calendar Forge. A free calendar for your family, school, club or work, with repeating events, birthdays, reminders, holidays, printing and sharing.',
+  async run(h, page) {
+    await page.evaluate(() => { try { localStorage.removeItem('calendar-forge-v1'); } catch (e) {} });
+    await page.reload(); await page.waitForTimeout(600);
+    await h.step('The quickest way to add something is to type it the way you would say it. Dentist Tuesday at half past two.', async () => { await h.scroll('#calPanel', 'start'); await h.type('#quick', 'Dentist Tuesday 14:30'); await h.click('#quickForm button[type=submit]'); });
+    await h.step('It understands repeats too. Football every Saturday at ten, and swimming every Monday and Wednesday at five.', async () => { await h.type('#quick', 'Football every Saturday 10am'); await page.press('#quick', 'Enter'); await h.wait(600); await h.type('#quick', 'Swimming every Mon and Wed 5pm'); await page.press('#quick', 'Enter'); });
+    await h.step('Birthdays repeat every year and go into the Birthdays calendar.', async () => { await h.type('#quick', 'Grandma birthday 3 January'); await page.press('#quick', 'Enter'); await h.wait(800); await h.point('#view'); });
+    await h.step('For more detail, press Event. Choose the calendar, a reminder, whether it repeats, a place and notes. Tick countdown to count the days to something you look forward to.', async () => { await h.click('#newBtn'); await h.type('#fTitle', 'Summer holiday'); await page.check('#fAllDay'); await page.evaluate(() => document.getElementById('fAllDay').dispatchEvent(new Event('change'))); const y = new Date().getFullYear() + 1; await page.fill('#fDate', y + '-07-10'); await page.fill('#fEndDate', y + '-07-24'); await h.select('#fCal', 'family'); await h.point('#fRemind'); await h.click('#fCount'); await h.click('#fSave'); });
+    await h.step('The countdown shows at the side. Here you can also turn calendars on and off, give them colours, and add public holidays and week numbers.', async () => { await h.scroll('#sidePanel', 'start'); await h.point('#counts'); await h.select('#holCountry', 'GB'); await h.click('#weekNo'); });
+    await h.step('Switch between month, week, agenda and the whole year.', async () => { await h.scroll('#calPanel', 'start'); await h.click('[data-view=week]'); await h.wait(900); await h.click('[data-view=agenda]'); await h.wait(900); await h.click('[data-view=year]'); await h.wait(900); await h.click('[data-view=month]'); });
+    await h.sampleShot('#calPanel', 'Calendar made in this video');
+    await h.step('Print this month, a week, or the whole year as a wall calendar, with your events and holidays.', async () => { await h.scroll('#printBtn', 'center'); await h.click('#printBtn'); await h.select('#pWhat', 'year'); await h.point('#pGo'); await h.click('#pCancel'); });
+    await h.step('Download everything as an ics file for your phone, Google, Outlook or Apple Calendar, so reminders work even when this page is closed. You can import their calendars here too.', async () => { await h.point('#icsBtn'); await h.point('label[for=icsFile]'); });
+    await h.step('Share one calendar as a link, like your team’s training times, or sync with your phone. The events go straight from one device to the other.', async () => { await h.point('#shareBtn'); await h.point('#syncBtn'); });
+  }
+});
+
+S('timer-forge.html', {
+  title: 'Timer Forge', subtitle: 'Interval, countdown and stopwatch timer with beeps, voice and music',
+  intro: 'Welcome to Timer Forge. A timer for workouts, studying, meditation and everyday life, with beeps, a voice coach and music.',
+  async run(h, page) {
+    await page.evaluate(() => { try { localStorage.removeItem('miga-timer-v1'); } catch (e) {} });
+    await h.step('Pick a ready made timer: Tabata, HIIT, every minute on the minute, boxing rounds, running, study blocks, meditation, box breathing, or everyday ones like brushing teeth.', async () => { await h.scroll('#setupPanel', 'start'); await h.point('#presets'); await h.click('[data-preset=tabata]'); });
+    await h.step('Or set your own. Get ready time, work, rest, rounds and sets. The countdown, stopwatch and routine tabs work the same way.', async () => { await h.scroll('#settingsPanel', 'start'); await h.point('#ivWork'); await h.point('#ivRounds'); });
+    await h.step('Choose the sounds. A beep every minute, three, two, one before each change, a warning before the end, and a voice coach that says work, rest and the next exercise.', async () => { await h.scroll('#soundPanel', 'start'); await h.select('#every', '60'); await h.point('#count3'); await h.point('#voice'); });
+    await h.step('Add music, made on your device. Workout beats, running, lo-fi study, calm piano or ambient, or open your own music file. It gets quieter for every beep and during rests.', async () => { await h.click('[data-music=beat]'); await h.point('#bpm'); });
+    await h.step('Press Start. Green means work, blue means rest, and the bar shows every round still to come.', async () => { await h.scroll('#timerPanel', 'start'); await h.click('#startBtn'); await h.wait(2500); });
+    await h.skip('Skipping ahead to a rest', () => page.evaluate(() => { window.TimerForge.speed(12); return new Promise(r => { const t = setInterval(() => { if (window.TimerForge.state().seg === 'Rest') { clearInterval(t); window.TimerForge.speed(1); document.getElementById('startBtn').click(); r(); } }, 50); }); }));
+    await h.step('Here it is paused in a rest. Skip, go back or pause at any time. Full screen shows the time big enough to read from across the room, and the screen stays on.', async () => { await h.point('#skipBtn'); await h.point('#fsBtn'); });
+    await h.sampleShot('#display', 'Tabata timer from this video');
+    await h.step('Save your timer under My timers, or copy a link to share it with your training partner or class.', async () => { await h.scroll('#saveMine', 'center'); await h.point('#saveMine'); await h.point('#shareBtn'); });
+    await h.step('Timing a race? Open the Race tab, add the runners, and press Start once. Then press the one big Finish button each time someone crosses the line, or switch to a stop button for every runner.', async () => { await h.click('#resetBtn'); await h.scroll('#settingsPanel', 'start'); await h.click('#mode-race'); await h.click('#numberRunners'); await h.point('#raceEach'); await h.scroll('#timerPanel', 'start'); await h.click('#startBtn'); for (let i = 0; i < 4; i++) { await h.wait(500); await h.click('#finishBtn'); } });
+    await h.step('You get places, times and the gap to the winner. Pick who each finisher was, and download the results.', async () => { await h.scroll('#raceResults', 'center'); await page.selectOption('select[data-fin="0"]', '3'); await h.point('#raceCsvBtn'); });
+    await h.step('Relays, head-start races and personal bests are there too. For school, the class circuit tells every group which station to go to next.', async () => { await h.scroll('#setupPanel', 'start'); await h.click('[data-preset=circuit]'); await h.scroll('#timerPanel', 'start'); await h.click('#startBtn'); await h.wait(1500); await h.point('#board'); await h.click('#startBtn'); });
+    await h.step('Under Games there is a chess clock and a turn timer for board games and quizzes. Kids timers show a shrinking disc, and the big screen window puts the clock on a TV or projector.', async () => { await h.scroll('#setupPanel', 'start'); await h.click('[data-preset=blitz]'); await h.scroll('#timerPanel', 'start'); await h.click('#chessB'); await h.wait(1200); await h.click('#chessA'); await h.wait(800); });
+  }
+});
+
 S('focus-forge.html', {
   title: 'Focus Forge', subtitle: 'A Pomodoro focus timer',
   intro: 'Welcome to Focus Forge. Work in focused sessions with short breaks, and watch your focus time add up.',

@@ -75,7 +75,9 @@ for (const page of pages) {
     await ctx.addInitScript(() => { try { localStorage.setItem('migabuilderNoCount', '1'); } catch (e) { /* ignore */ } });
     const tab = await ctx.newPage();
     const problems = [];
-    tab.on('pageerror', e => problems.push('JavaScript error: ' + e.message.split('\n')[0]));
+    // Blocking service workers (below) makes Playwright read navigator.serviceWorker in every
+    // frame, which throws inside sandboxed preview iframes. Visitors never see that error.
+    tab.on('pageerror', e => { if (/Failed to read the 'serviceWorker' property/.test(e.message)) return; problems.push('JavaScript error: ' + e.message.split('\n')[0]); });
     tab.on('response', r => {
       const u = r.url();
       if (r.status() >= 400 && u.startsWith(SITE)) problems.push('HTTP ' + r.status() + ': ' + u);

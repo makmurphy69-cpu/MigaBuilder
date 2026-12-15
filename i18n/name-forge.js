@@ -147,3 +147,13 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+I18N.phrases({
+  "Listen": { es: "Escuchar", ar: "استمع", zh: "收听", sw: "Sikiliza", sv: "Lyssna", de: "Anhören", pt: "Ouvir", fr: "Écouter" },
+  "Check": { es: "Comprobar", ar: "تحقّق", zh: "检查", sw: "Kagua", sv: "Kontrollera", de: "Prüfen", pt: "Verificar", fr: "Vérifier" },
+  "Type the name you heard": { es: "Escribe el nombre que oíste", ar: "اكتب الاسم الذي سمعته", zh: "输入你听到的名字", sw: "Andika jina ulilosikia", sv: "Skriv namnet du hörde", de: "Gib den gehörten Namen ein", pt: "Digite o nome que ouviu", fr: "Tapez le nom entendu" },
+  "Hear it said aloud": { es: "Oírlo en voz alta", ar: "استمع إليه بصوت عالٍ", zh: "听它读出来", sw: "Isikie ikitamkwa", sv: "Hör det sägas högt", de: "Laut vorlesen lassen", pt: "Ouvir em voz alta", fr: "L'entendre à voix haute" },
+  "Spelling test and trademark search": { es: "Prueba de ortografía y búsqueda de marcas", ar: "اختبار التهجئة والبحث عن العلامات التجارية", zh: "拼写测试和商标查询", sw: "Jaribio la tahajia na utafutaji wa alama za biashara", sv: "Stavningstest och varumärkessökning", de: "Rechtschreibtest und Markensuche", pt: "Teste de ortografia e busca de marcas", fr: "Test d'orthographe et recherche de marques" },
+  "Spelled right — an easy name to pass on by word of mouth.": { es: "Bien escrito: un nombre fácil de recomendar de boca en boca.", ar: "تهجئة صحيحة — اسم يسهل تناقله شفهيًا.", zh: "拼对了——这个名字很容易口口相传。", sw: "Imeandikwa sawa — jina rahisi kusambazwa kwa mdomo.", sv: "Rätt stavat — ett namn som är lätt att sprida muntligt.", de: "Richtig geschrieben — ein Name, der sich leicht weitersagen lässt.", pt: "Escrito certo — um nome fácil de passar adiante no boca a boca.", fr: "Bien orthographié — un nom facile à transmettre de bouche à oreille." },
+  "They typed": { es: "Escribieron", ar: "كتبوا", zh: "他们输入的是", sw: "Waliandika", sv: "De skrev", de: "Getippt wurde", pt: "Digitaram", fr: "Ils ont tapé" }
+});

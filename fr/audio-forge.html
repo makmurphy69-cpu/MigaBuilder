@@ -73,6 +73,7 @@
     <button id="reverse">🔁 Reverse<small>Play backwards</small></button>
     <button id="silence">🔇 Silence<small>Mute the selection</small></button>
     <button id="mono">🎧 Stereo → mono<small>Mix channels together</small></button>
+    <button id="ringtone">📱 Make a ringtone<small>30 s from the selection (or start), faded, loud</small></button>
     <label class="tools-join" style="display:contents"><button id="joinBtn">➕ Join another file<small>Add it to the end</small></button></label>
   </div>
   <input type="file" id="joinFile" accept="audio/*,video/*" hidden>
@@ -168,6 +169,13 @@ $('cut').onclick=()=>{if(!sel)return alert('Select the part you want to delete f
   for(let c=0;c<buf.numberOfChannels;c++){const s=buf.getChannelData(c),d=nb.getChannelData(c);d.set(s.subarray(0,a));d.set(s.subarray(b),a)}sel=null;commit(nb)};
 function mapRange(fn,a,b){stop();const nb=copyBuf();[a,b]=a==null?range():[a,b];for(let c=0;c<nb.numberOfChannels;c++){const d=nb.getChannelData(c);for(let i=a;i<b;i++)d[i]=fn(d[i],i-a,b-a)}commit(nb)}
 $('fadeIn').onclick=()=>{const [a,b]=sel?range():[0,Math.min(buf.length,2*buf.sampleRate)];mapRange((v,i,n)=>v*(i/n),a,b)};
+/* Ringtone maker: up to 30 seconds from the selection (or from the start), 0.3 s fade in, 2 s fade out, normalised, saved as MP3. */
+$('ringtone').onclick=()=>{stop();const R=buf.sampleRate,[a0]=sel?range():[0],len=Math.min(30*R,(sel?range()[1]:buf.length)-a0);if(len<R)return alert('Select at least one second.');
+  const nb=slice(a0,a0+len);let peak=0;for(let c=0;c<nb.numberOfChannels;c++){const d=nb.getChannelData(c);for(let i=0;i<d.length;i++)peak=Math.max(peak,Math.abs(d[i]))}
+  const g=peak>0?0.98/peak:1,fi=Math.floor(0.3*R),fo=Math.min(2*R,Math.floor(len/3));
+  for(let c=0;c<nb.numberOfChannels;c++){const d=nb.getChannelData(c);for(let i=0;i<d.length;i++){let v=d[i]*g;if(i<fi)v*=i/fi;if(i>d.length-fo)v*=(d.length-i)/fo;d[i]=v}}
+  sel=null;commit(nb);$('fmt').value='mp3';$('fmt').dispatchEvent(new Event('change'));$('name').value='ringtone';
+  status('Ringtone ready ('+fmt(nb.duration)+'). Press Download. Android: copy the MP3 to the Ringtones folder, or pick it in Settings → Sound. iPhone: open it in GarageBand → Share → Ringtone.');$('exportPanel').scrollIntoView({block:'center'})};
 $('fadeOut').onclick=()=>{const [a,b]=sel?range():[Math.max(0,buf.length-2*buf.sampleRate),buf.length];mapRange((v,i,n)=>v*(1-i/n),a,b)};
 $('silence').onclick=()=>{if(!sel)return alert('Select the part to mute first.');mapRange(()=>0)};
 $('normalize').onclick=()=>{const [a,b]=range();let peak=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=a;i<b;i++)peak=Math.max(peak,Math.abs(d[i]))}if(!peak)return;const g=0.99/peak;mapRange(v=>v*g)};

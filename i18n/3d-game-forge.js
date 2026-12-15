@@ -308,3 +308,9 @@ I18N.phrases({
   "fr": "Seul le texte que vous donnez à l'IA quitte votre appareil : il est envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder, ou via votre propre clé Gemini si vous en ajoutez une. L'édition, les aperçus et les téléchargements se font tous dans votre navigateur."
  }
 });
+
+I18N.phrases({
+  "🎬 Record a 15 s clip": { es: "🎬 Grabar un clip de 15 s", ar: "🎬 سجّل مقطعًا مدته 15 ثانية", zh: "🎬 录制 15 秒片段", sw: "🎬 Rekodi klipu ya sekunde 15", sv: "🎬 Spela in ett klipp på 15 s", de: "🎬 15-s-Clip aufnehmen", pt: "🎬 Gravar um clipe de 15 s", fr: "🎬 Enregistrer un clip de 15 s" },
+  "Records 15 seconds of the game, with its music, to show your friends": { es: "Graba 15 segundos del juego, con su música, para enseñárselo a tus amigos", ar: "يسجّل 15 ثانية من اللعبة مع موسيقاها لتعرضها على أصدقائك", zh: "录制 15 秒带音乐的游戏画面，给朋友看", sw: "Inarekodi sekunde 15 za mchezo, pamoja na muziki wake, uwaonyeshe marafiki", sv: "Spelar in 15 sekunder av spelet, med musik, att visa dina vänner", de: "Nimmt 15 Sekunden des Spiels mit Musik auf, um sie Freunden zu zeigen", pt: "Grava 15 segundos do jogo, com a música, para mostrar aos amigos", fr: "Enregistre 15 secondes du jeu, avec sa musique, pour les montrer à vos amis" },
+  "This browser cannot record the game. Try Chrome, Edge or Firefox.": { es: "Este navegador no puede grabar el juego. Prueba Chrome, Edge o Firefox.", ar: "لا يستطيع هذا المتصفح تسجيل اللعبة. جرّب Chrome أو Edge أو Firefox.", zh: "此浏览器无法录制游戏。请试试 Chrome、Edge 或 Firefox。", sw: "Kivinjari hiki hakiwezi kurekodi mchezo. Jaribu Chrome, Edge au Firefox.", sv: "Den här webbläsaren kan inte spela in spelet. Prova Chrome, Edge eller Firefox.", de: "Dieser Browser kann das Spiel nicht aufnehmen. Versuch Chrome, Edge oder Firefox.", pt: "Este navegador não consegue gravar o jogo. Tente Chrome, Edge ou Firefox.", fr: "Ce navigateur ne peut pas enregistrer le jeu. Essayez Chrome, Edge ou Firefox." }
+});

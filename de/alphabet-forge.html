@@ -159,6 +159,7 @@ body.kb-open{padding-bottom:330px}
   <h2>⌨️ Type in <span id="tName"></span></h2>
   <p>No <span id="tName2"></span> keyboard on your device? Open the on-screen keyboard and tap the letters — or turn on <b>🖮 My keys type it</b> and your own keys type the script by position (the small grey letters show which key to press). Korean letters join into syllables as you type, Japanese can be typed in romaji and Mandarin in pinyin.</p>
   <div class="actions" style="margin-bottom:8px"><button class="primary" id="kbOpen">⌨️ Open keyboard</button><button class="secondary" id="typeSay">🔊 Read aloud</button><button class="secondary" id="typeCopy">📋 Copy</button><button class="secondary" id="typeClear">Clear</button></div>
+  <div class="actions" style="margin-bottom:8px;align-items:flex-end"><div class="field" style="margin:0;flex:1;min-width:180px"><label for="nameIn">✍️ Write my name in this script</label><input id="nameIn" placeholder="e.g. Maria, Daniel, Amina"></div><button class="secondary" id="nameGo" type="button">Write it</button></div><p class="muted" id="nameNote" style="margin:0 0 8px"></p>
   <textarea class="typebox" id="typeBox" dir="auto" placeholder="Type here…" spellcheck="false" aria-label="Type in the chosen script"></textarea>
   <p class="muted" style="margin:8px 0 0">Letter by letter — tap any letter to hear it and open its explanation:</p>
   <div class="breakdown" id="typeBreak"></div>
@@ -480,7 +481,7 @@ $('quizListen').onclick=()=>startQuiz('listen');$('quizRead').onclick=()=>startQ
 
 // ---------- typing with the on-screen keyboard ----------
 const KB={thai:'thai',arabic:'arabic',mandarin:'mandarin',hiragana:'hiragana',katakana:'katakana',hangul:'hangul',greek:'greek',cyrillic:'russian',hebrew:'hebrew',devanagari:'devanagari',georgian:'georgian'};
-const allItems=()=>cur.sections.reduce((a,s)=>a.concat(s.items),[]);
+const allItems=()=>cur.sections.reduce((a,s)=>a.concat(s.items),[]),_exposeItems=(window.AlphaItems=()=>allItems(),window.AlphaCur=()=>cur);
 function kbLayout(s){
   s=s||cur;if(KB[s.id])return KB[s.id];
   const id='chart-'+s.id,base=MigaKeyboard.forLang(s.lang),lay={name:s.name+' (chart)',lang:s.lang,dir:s.dir,font:s.font,chart:MigaKeyboard.keysFromGlyphs(allItems().map(it=>it.g))};
@@ -563,5 +564,19 @@ renderScripts();
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){const $=id=>document.getElementById(id);
+// Sound-alike spelling: match the name, longest first, against each letter's romanisation.
+function spell(name){const items=(window.AlphaItems?AlphaItems():[]).filter(it=>it.font!=='latin'&&it.r&&it.g);const map=new Map(),pri=new Map(),add=(k,g,p)=>{if(k&&(!map.has(k)||p<pri.get(k))){map.set(k,g);pri.set(k,p)}};items.forEach(it=>{const g=String(it.g).trim().split(/\s+/),nm=String(it.n||'').toLowerCase();String(it.r).toLowerCase().replace(/\([^)]*\)/g,'').split(/[\/,;]| or /).forEach(raw=>{const w=raw.trim().split(/\s+/)[0],plain=/^[a-z]+$/.test(w),k=w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');if(!k||/^(silent|hard|soft|glottal)/.test(k))return;const p=(nm.startsWith(k)?0:1)+(plain?0:4);add(k,g,p);if(/^[^aeiou]+a$/.test(k)&&k.length>1)add(k.slice(0,-1),g,p+1)})});
+  if(!map.size)return null;if(items.some(it=>it.g==='Ι ι')){map.set('i',['Ι','ι']);map.set('d',['Δ','δ']);map.set('h',['Χ','χ'])}const keys=[...map.keys()].sort((a,b)=>b.length-a.length),fallback={c:['k','s'],q:['k'],x:['ks','s'],w:['v','u'],v:['w','b'],y:['i','j'],j:['y','dj','zh'],f:['p','ph'],z:['s','dz'],e:['i','a'],o:['u','a'],p:['b','f'],g:['k'],ph:['f']};
+  let n=name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z ]/g,''),out='',missing=new Set();
+  while(n){if(n[0]===' '){out+=' ';n=n.slice(1);continue}const G=g=>g.length>1?(out===''||out.endsWith(' ')?g[0]:g[1]):g[0];const k=keys.find(k=>n.startsWith(k));if(k){out+=G(map.get(k));n=n.slice(k.length);continue}const alt=(fallback[n.slice(0,2)]||fallback[n[0]]||[]).find(a=>map.has(a));if(alt){out+=G(map.get(alt));n=n.slice(fallback[n.slice(0,2)]?2:1);continue}missing.add(n[0]);n=n.slice(1)}return{out:fix(out),missing}}
+// Korean: join letters into syllable blocks. Hindi and similar: a vowel after a consonant becomes its vowel sign.
+function fix(t){if(/[ㄱ-ㆎ]/.test(t)){const L='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',V='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',T=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ',a=Array.from(t);let o='';
+  for(let i=0;i<a.length;i++){const c=a[i];if(V.includes(c)){o+=String.fromCharCode(0xAC00+(L.indexOf('ㅇ')*21+V.indexOf(c))*28);continue}if(L.includes(c)&&V.includes(a[i+1]||'#')){let tt=0;const nx=a[i+2]||'';if(nx&&L.includes(nx)&&!V.includes(a[i+3]||'#')&&T.indexOf(nx)>0){tt=T.indexOf(nx)}o+=String.fromCharCode(0xAC00+(L.indexOf(c)*21+V.indexOf(a[i+1]))*28+tt);i+=tt?2:1;continue}
+   const last=o.charCodeAt(o.length-1);if(T.indexOf(c)>0&&last>=0xAC00&&last<=0xD7A3&&(last-0xAC00)%28===0){o=o.slice(0,-1)+String.fromCharCode(last+T.indexOf(c));continue}if(L.includes(c)){o+=String.fromCharCode(0xAC00+(L.indexOf(c)*21+V.indexOf('ㅡ'))*28);continue}o+=c}return o}
+ if(/[ऀ-ॿ]/.test(t)){const M={'आ':'ा','इ':'ि','ई':'ी','उ':'ु','ऊ':'ू','ऋ':'ृ','ए':'े','ऐ':'ै','ओ':'ो','औ':'ौ','अ':''};let o='';for(const c of t){const prev=o.slice(-1);if(c in M&&/[क-ह]/.test(prev))o+=M[c];else o+=c}return o}return t}
+$('nameGo').onclick=()=>{const v=$('nameIn').value.trim();if(!v)return;const r=spell(v);if(!r){$('nameNote').textContent='This script has no sound guide to spell with. Pick a letter alphabet such as Greek, Cyrillic, Arabic, Hebrew, Hindi or Korean.';return}
+  $('typeBox').value=r.out;$('typeBox').dispatchEvent(new Event('input',{bubbles:true}));$('nameNote').textContent='Spelled by sound, letter by letter — a native speaker may write it a little differently.'+(r.missing.size?' No letter for: '+[...r.missing].join(', ')+'.':'')};
+$('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('nameGo').click()}});window.AlphaName={spell}})();</script>
 </body>
 </html>

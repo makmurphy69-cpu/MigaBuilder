@@ -23,6 +23,7 @@
 <script src="i18n.js"></script>
 <script src="i18n/talk-forge.js"></script>
 <script src="media-utils.js"></script>
+<script src="miga-mp4.js" defer></script>
 
 <style>
   :root {
@@ -175,6 +176,8 @@
 
   footer { padding: 20px clamp(20px, 4vw, 48px) 40px; font-size: 12.5px; color: rgba(237, 234, 224, 0.45); }
   footer a { color: rgba(237, 234, 224, 0.7); }
+  .mp4-box { margin: 10px 0; }
+  .mp4-box .hint { color: rgba(237,234,224,0.8); margin: 4px 0; }
 </style>
 <link rel="stylesheet" href="tutorials.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does Talk Forge use an AI video model?", "acceptedAnswer": {"@type": "Answer", "text": "No. The lip movement and the speech are made right in your browser, so no account or AI video service is needed."}}, {"@type": "Question", "name": "Is Talk Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free to use, with no account, no watermark and no paywall."}}, {"@type": "Question", "name": "Are my files uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. It runs entirely in your browser, so your files and text stay on your device."}}]}</script>
@@ -275,6 +278,11 @@
     <div class="table-actions">
       <button type="button" id="recordBtn" data-i18n="recordVideoLabel" disabled>🔴 Record video</button>
       <button type="button" id="downloadBtn" data-i18n="downloadVideoLabel" disabled class="primary">⬇ Download video</button>
+    </div>
+    <div class="mp4-box" id="mp4Box" hidden>
+      <p class="hint" id="mp4Note"></p>
+      <button type="button" id="mp4ConvertBtn" hidden data-i18n="mp4ConvertBtn">📱 Convert to MP4 (for phones and social apps)</button>
+      <p class="hint" id="mp4Status" role="status"></p>
     </div>
     <div class="table-actions">
       <button type="button" id="recordAudioBtn" data-i18n="recordAudioLabel" disabled>🎙️ Record audio only</button>
@@ -1123,7 +1131,7 @@
   function extOf(mime) { return /mp4/.test(mime) ? 'mp4' : 'webm'; }
 
   async function recordVideoWithPiper(playLines) {
-    const mimeType = MediaUtils.pickMimeType({ allowMp4: true });
+    const mimeType = MediaUtils.pickMimeType({ allowMp4: true, preferMp4: true });
     if (!mimeType) { showError(I18N.t('errorNoRecordingFormat')); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     const ac = new AC(); // made during the tap, so phones allow it to play
@@ -1144,7 +1152,7 @@
       resultVideo.src = URL.createObjectURL(recordedBlob);
       resultVideo.style.display = 'block';
       stageCanvas.style.display = 'none';
-      downloadBtn.disabled = false;
+      downloadBtn.disabled = false; showFormatNote();
       restore();
       titleBlockRight.textContent = I18N.t('statusRecordingSaved');
       canvasStream.getTracks().forEach(t => t.stop());
@@ -1185,7 +1193,7 @@
     const playLines = lines.filter(l => l.text.trim());
     if (!playLines.length) { showError(I18N.t('errorNoLineText')); return; }
     if (!canShareTabAudio()) { recordVideoWithPiper(playLines); return; }
-    const mimeType = MediaUtils.pickMimeType();
+    const mimeType = MediaUtils.pickMimeType({ allowMp4: true, preferMp4: true });
     if (!mimeType) { showError(I18N.t('errorNoRecordingFormat')); return; }
 
     let displayStream;
@@ -1217,12 +1225,12 @@
     titleBlockRight.textContent = I18N.t('statusRecording');
 
     recorder.onstop = function () {
-      recordedBlob = new Blob(chunks, { type: 'video/webm' });
+      recordedBlob = new Blob(chunks, { type: mimeType.split(';')[0] });
       const url = URL.createObjectURL(recordedBlob);
       resultVideo.src = url;
       resultVideo.style.display = 'block';
       stageCanvas.style.display = 'none';
-      downloadBtn.disabled = false;
+      downloadBtn.disabled = false; showFormatNote();
       recordBtn.disabled = false;
       previewBtn.disabled = false;
       titleBlockRight.textContent = I18N.t('statusRecordingSaved');
@@ -1235,6 +1243,38 @@
     speakLines(playLines, function () {
       setTimeout(function () { recorder.stop(); }, 300);
     });
+  });
+
+  // Say whether the video is ready for phones and social apps; offer to turn WebM into MP4.
+  const mp4Box = document.getElementById('mp4Box'), mp4Note = document.getElementById('mp4Note');
+  const mp4ConvertBtn = document.getElementById('mp4ConvertBtn'), mp4Status = document.getElementById('mp4Status');
+  let converting = false;
+  function showFormatNote() {
+    mp4Box.hidden = !recordedBlob;
+    if (!recordedBlob || converting) return;
+    const isMp4 = extOf(recordedBlob.type) === 'mp4';
+    mp4Note.textContent = I18N.t(isMp4 ? 'mp4ReadyNote' : 'webmNote');
+    mp4ConvertBtn.hidden = isMp4;
+    if (!isMp4) mp4Status.textContent = '';
+  }
+  I18N.onChange(showFormatNote);
+  mp4ConvertBtn.addEventListener('click', async function () {
+    if (!recordedBlob || converting || !window.MigaMp4) return;
+    converting = true; mp4ConvertBtn.disabled = true; downloadBtn.disabled = true;
+    const pct = f => Math.round((f || 0) * 100);
+    try {
+      recordedBlob = await MigaMp4.convert(recordedBlob, function (stage, f) {
+        mp4Status.textContent = stage === 'download' ? I18N.t('mp4Downloading').replace('{pct}', pct(f))
+          : stage === 'start' ? I18N.t('mp4Starting') : I18N.t('mp4Converting').replace('{pct}', pct(f));
+      });
+      resultVideo.src = URL.createObjectURL(recordedBlob);
+      converting = false; showFormatNote();
+      mp4Status.textContent = I18N.t('mp4Done');
+    } catch (err) {
+      mp4Status.textContent = I18N.t('mp4Failed').replace('{message}', (err && err.message) || String(err));
+    } finally {
+      converting = false; mp4ConvertBtn.disabled = false; downloadBtn.disabled = !recordedBlob;
+    }
   });
 
   downloadBtn.addEventListener('click', function () {
@@ -1344,6 +1384,14 @@
       autoDetectBtnLabel: '🔍 Auto-detect faces',
       sampleBtnLabel: "✨ Try a sample photo",
       sampleLine: "Hello! I am a talking photo. Type your own words here, then press Preview.",
+      mp4ReadyNote: "✓ Saved as MP4: ready for TikTok, Instagram, YouTube, WhatsApp and iPhone.",
+      webmNote: "This browser saves videos as WebM, which many phones, TikTok, Instagram and WhatsApp don't accept. Convert it to MP4 first:",
+      mp4ConvertBtn: "📱 Convert to MP4 (for phones and social apps)",
+      mp4Downloading: "Downloading the converter (once, about 31 MB)… {pct}%",
+      mp4Starting: "Starting the converter…",
+      mp4Converting: "Converting to MP4 on this device… {pct}%. Keep this tab open.",
+      mp4Done: "✓ Converted to MP4. Press Download.",
+      mp4Failed: "Could not convert it: {message} Media Convert on MigaBuilder can also turn it into MP4.",
       sampleLoaded: "Sample loaded. Press Preview to hear it talk, then try your own photo.",
       sampleFailed: "The sample photo could not be loaded. Check your connection and try again.",
       placeManuallyLabel: '+ Place manually',
@@ -1428,6 +1476,14 @@
       autoDetectBtnLabel: '🔍 Detectar caras automáticamente',
       sampleBtnLabel: "✨ Probar con una foto de ejemplo",
       sampleLine: "¡Hola! Soy una foto que habla. Escribe aquí tus propias palabras y pulsa Vista previa.",
+      mp4ReadyNote: "✓ Guardado como MP4: listo para TikTok, Instagram, YouTube, WhatsApp e iPhone.",
+      webmNote: "Este navegador guarda los videos como WebM, que muchos teléfonos, TikTok, Instagram y WhatsApp no aceptan. Conviértelo antes a MP4:",
+      mp4ConvertBtn: "📱 Convertir a MP4 (para móviles y redes sociales)",
+      mp4Downloading: "Descargando el conversor (una sola vez, unos 31 MB)… {pct}%",
+      mp4Starting: "Iniciando el conversor…",
+      mp4Converting: "Convirtiendo a MP4 en este dispositivo… {pct}%. Mantén esta pestaña abierta.",
+      mp4Done: "✓ Convertido a MP4. Pulsa Descargar.",
+      mp4Failed: "No se pudo convertir: {message} Media Convert en MigaBuilder también puede pasarlo a MP4.",
       sampleLoaded: "Ejemplo cargado. Pulsa Vista previa para oírlo hablar y luego prueba con tu propia foto.",
       sampleFailed: "No se pudo cargar la foto de ejemplo. Revisa tu conexión e inténtalo de nuevo.",
       placeManuallyLabel: '+ Colocar manualmente',
@@ -1512,6 +1568,14 @@
       autoDetectBtnLabel: '🔍 اكتشاف الوجوه تلقائيًا',
       sampleBtnLabel: "✨ جرّب صورة نموذجية",
       sampleLine: "مرحبًا! أنا صورة تتكلم. اكتب كلماتك هنا ثم اضغط معاينة.",
+      mp4ReadyNote: "✓ حُفظ بصيغة MP4: جاهز لتيك توك وإنستغرام ويوتيوب وواتساب وآيفون.",
+      webmNote: "يحفظ هذا المتصفح الفيديو بصيغة WebM، ولا تقبلها هواتف كثيرة ولا تيك توك وإنستغرام وواتساب. حوّله أولًا إلى MP4:",
+      mp4ConvertBtn: "📱 تحويل إلى MP4 (للهواتف وتطبيقات التواصل)",
+      mp4Downloading: "جارٍ تنزيل المحوّل (مرة واحدة، نحو 31 ميغابايت)… {pct}%",
+      mp4Starting: "جارٍ تشغيل المحوّل…",
+      mp4Converting: "جارٍ التحويل إلى MP4 على هذا الجهاز… {pct}%. أبقِ هذا التبويب مفتوحًا.",
+      mp4Done: "✓ تم التحويل إلى MP4. اضغط تنزيل.",
+      mp4Failed: "تعذّر التحويل: {message} يمكن أيضًا تحويله إلى MP4 باستخدام Media Convert على MigaBuilder.",
       sampleLoaded: "تم تحميل المثال. اضغط معاينة لتسمعه يتكلم، ثم جرّب صورتك.",
       sampleFailed: "تعذّر تحميل الصورة النموذجية. تحقّق من اتصالك وحاول مرة أخرى.",
       placeManuallyLabel: '+ وضع يدوي',
@@ -1596,6 +1660,14 @@
       autoDetectBtnLabel: '🔍 自动检测面孔',
       sampleBtnLabel: "✨ 用示例照片试试",
       sampleLine: "你好！我是一张会说话的照片。在这里输入你自己的话，然后点击预览。",
+      mp4ReadyNote: "✓ 已保存为 MP4：可直接用于抖音/TikTok、Instagram、YouTube、WhatsApp 和 iPhone。",
+      webmNote: "此浏览器把视频保存为 WebM，很多手机以及 TikTok、Instagram、WhatsApp 都不支持。请先转换为 MP4：",
+      mp4ConvertBtn: "📱 转换为 MP4（适用于手机和社交应用）",
+      mp4Downloading: "正在下载转换器（仅一次，约 31 MB）… {pct}%",
+      mp4Starting: "正在启动转换器…",
+      mp4Converting: "正在本设备上转换为 MP4… {pct}%。请保持此标签页打开。",
+      mp4Done: "✓ 已转换为 MP4。请点下载。",
+      mp4Failed: "无法转换：{message} 也可以用 MigaBuilder 上的 Media Convert 转成 MP4。",
       sampleLoaded: "示例已加载。点击“预览”听它说话，然后试试你自己的照片。",
       sampleFailed: "无法加载示例照片。请检查网络连接后重试。",
       placeManuallyLabel: '+ 手动放置',
@@ -1680,6 +1752,14 @@
       autoDetectBtnLabel: '🔍 Gundua nyuso kiotomatiki',
       sampleBtnLabel: "✨ Jaribu picha ya mfano",
       sampleLine: "Habari! Mimi ni picha inayoongea. Andika maneno yako hapa, kisha bonyeza Onyesho la awali.",
+      mp4ReadyNote: "✓ Imehifadhiwa kama MP4: tayari kwa TikTok, Instagram, YouTube, WhatsApp na iPhone.",
+      webmNote: "Kivinjari hiki huhifadhi video kama WebM, ambayo simu nyingi, TikTok, Instagram na WhatsApp hazikubali. Ibadilishe kuwa MP4 kwanza:",
+      mp4ConvertBtn: "📱 Badilisha kuwa MP4 (kwa simu na mitandao ya kijamii)",
+      mp4Downloading: "Inapakua kibadilishaji (mara moja, takriban MB 31)… {pct}%",
+      mp4Starting: "Inawasha kibadilishaji…",
+      mp4Converting: "Inabadilisha kuwa MP4 kwenye kifaa hiki… {pct}%. Acha kichupo hiki wazi.",
+      mp4Done: "✓ Imebadilishwa kuwa MP4. Bonyeza Pakua.",
+      mp4Failed: "Imeshindwa kubadilisha: {message} Media Convert kwenye MigaBuilder pia inaweza kuibadilisha kuwa MP4.",
       sampleLoaded: "Mfano umepakiwa. Bonyeza Onyesho la awali uisikie ikiongea, kisha jaribu picha yako.",
       sampleFailed: "Picha ya mfano haikuweza kupakiwa. Angalia muunganisho wako ujaribu tena.",
       placeManuallyLabel: '+ Weka kwa mkono',
@@ -1764,6 +1844,14 @@
       autoDetectBtnLabel: "🔍 Hitta ansikten automatiskt",
       sampleBtnLabel: "✨ Prova med ett exempelfoto",
       sampleLine: "Hej! Jag är ett pratande foto. Skriv dina egna ord här och tryck sedan på Förhandsvisa.",
+      mp4ReadyNote: "✓ Sparad som MP4: klar för TikTok, Instagram, YouTube, WhatsApp och iPhone.",
+      webmNote: "Den här webbläsaren sparar videor som WebM, som många telefoner, TikTok, Instagram och WhatsApp inte tar emot. Gör om den till MP4 först:",
+      mp4ConvertBtn: "📱 Gör om till MP4 (för telefoner och sociala appar)",
+      mp4Downloading: "Laddar ner konverteraren (en gång, cirka 31 MB)… {pct}%",
+      mp4Starting: "Startar konverteraren…",
+      mp4Converting: "Gör om till MP4 på den här enheten… {pct}%. Håll fliken öppen.",
+      mp4Done: "✓ Klar som MP4. Tryck på Ladda ner.",
+      mp4Failed: "Det gick inte att göra om den: {message} Media Convert på MigaBuilder kan också göra om den till MP4.",
       sampleLoaded: "Exemplet är laddat. Tryck på Förhandsvisa för att höra det prata, och prova sedan ditt eget foto.",
       sampleFailed: "Exempelfotot kunde inte laddas. Kontrollera anslutningen och försök igen.",
       placeManuallyLabel: "+ Placera manuellt",
@@ -1848,6 +1936,14 @@
       autoDetectBtnLabel: "🔍 Gesichter automatisch erkennen",
       sampleBtnLabel: "✨ Mit Beispielfoto ausprobieren",
       sampleLine: "Hallo! Ich bin ein sprechendes Foto. Tippe hier deine eigenen Worte ein und drück dann auf Vorschau.",
+      mp4ReadyNote: "✓ Als MP4 gespeichert: bereit für TikTok, Instagram, YouTube, WhatsApp und iPhone.",
+      webmNote: "Dieser Browser speichert Videos als WebM, das viele Handys, TikTok, Instagram und WhatsApp nicht annehmen. Wandle es zuerst in MP4 um:",
+      mp4ConvertBtn: "📱 In MP4 umwandeln (für Handys und soziale Apps)",
+      mp4Downloading: "Konverter wird geladen (einmalig, etwa 31 MB)… {pct}%",
+      mp4Starting: "Konverter startet…",
+      mp4Converting: "Wird auf diesem Gerät in MP4 umgewandelt… {pct}%. Lass diesen Tab offen.",
+      mp4Done: "✓ In MP4 umgewandelt. Drück auf Herunterladen.",
+      mp4Failed: "Umwandeln hat nicht geklappt: {message} Media Convert auf MigaBuilder kann es auch in MP4 umwandeln.",
       sampleLoaded: "Beispiel geladen. Drück auf Vorschau, um es sprechen zu hören, und probier dann dein eigenes Foto.",
       sampleFailed: "Das Beispielfoto konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal.",
       placeManuallyLabel: "+ Manuell setzen",
@@ -1932,6 +2028,14 @@
       autoDetectBtnLabel: "🔍 Detectar rostos automaticamente",
       sampleBtnLabel: "✨ Testar com uma foto de exemplo",
       sampleLine: "Olá! Eu sou uma foto que fala. Digite suas próprias palavras aqui e aperte Prévia.",
+      mp4ReadyNote: "✓ Salvo como MP4: pronto para TikTok, Instagram, YouTube, WhatsApp e iPhone.",
+      webmNote: "Este navegador salva vídeos como WebM, que muitos celulares, TikTok, Instagram e WhatsApp não aceitam. Converta para MP4 primeiro:",
+      mp4ConvertBtn: "📱 Converter para MP4 (para celulares e redes sociais)",
+      mp4Downloading: "Baixando o conversor (uma vez, cerca de 31 MB)… {pct}%",
+      mp4Starting: "Iniciando o conversor…",
+      mp4Converting: "Convertendo para MP4 neste aparelho… {pct}%. Mantenha esta aba aberta.",
+      mp4Done: "✓ Convertido para MP4. Toque em Baixar.",
+      mp4Failed: "Não foi possível converter: {message} O Media Convert no MigaBuilder também pode convertê-lo para MP4.",
       sampleLoaded: "Exemplo carregado. Aperte Prévia para ouvi-lo falar e depois teste sua própria foto.",
       sampleFailed: "Não foi possível carregar a foto de exemplo. Verifique sua conexão e tente de novo.",
       placeManuallyLabel: "+ Marcar manualmente",
@@ -2016,6 +2120,14 @@
       autoDetectBtnLabel: "🔍 Détecter les visages automatiquement",
       sampleBtnLabel: "✨ Essayer avec une photo d’exemple",
       sampleLine: "Bonjour ! Je suis une photo qui parle. Tapez vos propres mots ici, puis appuyez sur Aperçu.",
+      mp4ReadyNote: "✓ Enregistré en MP4 : prêt pour TikTok, Instagram, YouTube, WhatsApp et iPhone.",
+      webmNote: "Ce navigateur enregistre les vidéos en WebM, que beaucoup de téléphones, TikTok, Instagram et WhatsApp refusent. Convertissez-la d’abord en MP4 :",
+      mp4ConvertBtn: "📱 Convertir en MP4 (pour téléphones et réseaux sociaux)",
+      mp4Downloading: "Téléchargement du convertisseur (une seule fois, environ 31 Mo)… {pct} %",
+      mp4Starting: "Démarrage du convertisseur…",
+      mp4Converting: "Conversion en MP4 sur cet appareil… {pct} %. Gardez cet onglet ouvert.",
+      mp4Done: "✓ Converti en MP4. Appuyez sur Télécharger.",
+      mp4Failed: "Conversion impossible : {message} Media Convert sur MigaBuilder peut aussi la convertir en MP4.",
       sampleLoaded: "Exemple chargé. Appuyez sur Aperçu pour l’entendre parler, puis essayez votre propre photo.",
       sampleFailed: "La photo d’exemple n’a pas pu être chargée. Vérifiez votre connexion et réessayez.",
       placeManuallyLabel: "+ Placer manuellement",

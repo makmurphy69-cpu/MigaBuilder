@@ -278,6 +278,15 @@ table.mini th{background:#f6f4ee}
     <div id="songList">
       <p class="muted2">Every song is traditional or in the public domain. Each one shows the sheet music and the tab together and teaches a piece of theory. Pick one, choose your instrument above, then play along.</p>
       <div class="songgrid" id="songGrid"></div>
+      <div class="cardx" id="myTr"><h3>🎸 Transpose my own song</h3>
+        <p class="muted2">Paste a song with chords (chords on their own line above the words, or in brackets like [G]). Move it up or down to suit your voice, and see where to put the capo so you can play it with easy chords.</p>
+        <textarea id="myTrIn" rows="7" style="width:100%;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace" placeholder="G        C        G&#10;Amazing grace, how sweet the sound&#10;[Em]That saved a [D]wretch like me"></textarea>
+        <div class="row" style="margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap"><span class="tr">Key <button type="button" id="myTrDown">−</button><span id="myTrVal">0</span><button type="button" id="myTrUp">+</button></span>
+          <label><input type="checkbox" id="myTrFlat"> Use flats (B♭, E♭)</label>
+          <button type="button" class="secondary sm" id="myTrCopy">📋 Copy</button></div>
+        <p id="myTrCapo" class="muted2" style="font-weight:600"></p>
+        <pre id="myTrOut" style="white-space:pre-wrap;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#f6f7f9;border-radius:6px;padding:10px;margin:0;max-height:420px;overflow:auto"></pre>
+      </div>
     </div>
     <div id="songView" class="hidden">
       <div class="songhead"><div><button type="button" class="secondary sm no-print" id="songBack">← All songs</button><h2 id="songTitle"></h2><div class="muted2" id="songMeta"></div></div></div>
@@ -1051,6 +1060,53 @@ window.__theoryForge={state:S,engine:TE,openSong,buildSong:()=>buildSong(),chord
 renderSongList();drawInst();
 const hash=(location.hash||'').slice(1);
 if(hash.startsWith('song=')){showTab('songs');openSong(hash.slice(5))}else showTab(TABS.includes(hash)?hash:S.tab);
+})();
+</script>
+<script>
+/* Transpose my own song: moves every chord in pasted text, keeps the chords above the right words, and suggests a capo. */
+(function () {
+  const $ = id => document.getElementById(id); if (!$('myTrIn')) return;
+  const SH = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], FL = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const CH = /^([A-G])([#b♯♭]?)((?:maj|min|m|dim|aug|sus|add|M|\+|°|ø)?[0-9]*(?:(?:sus|add|maj|b|#)[0-9]+)*)(?:\/([A-G])([#b♯♭]?))?$/;
+  const pcOf = (l, a) => (PC[l] + (a === '#' || a === '♯' ? 1 : a === 'b' || a === '♭' ? -1 : 0) + 12) % 12;
+  const isChord = w => CH.test(w);
+  const chordLine = l => { const w = l.trim().split(/\s+/).filter(Boolean); return w.length > 0 && w.every(x => isChord(x) || /^[|\-x\d/.]+$/.test(x)) && w.some(isChord); };
+  function tr(sym, n, flat) {
+    const m = CH.exec(sym); if (!m) return sym; const N = flat ? FL : SH;
+    return N[(pcOf(m[1], m[2]) + n + 120) % 12] + m[3] + (m[4] ? '/' + N[(pcOf(m[4], m[5]) + n + 120) % 12] : '');
+  }
+  function line(l, n, flat) {
+    if (chordLine(l)) { // keep each chord over the same word
+      let out = ''; l.replace(/\S+/g, (w, at) => { const t = isChord(w) ? tr(w, n, flat) : w; if (out.length && out.length >= at) out += ' '; else out = out.padEnd(at); out += t; return w; }); return out;
+    }
+    return l.replace(/\[([^\]\s]+)\]/g, (x, c) => isChord(c) ? '[' + tr(c, n, flat) + ']' : x);
+  }
+  const chordsIn = text => { const s = []; text.split('\n').forEach(l => { if (chordLine(l)) l.trim().split(/\s+/).filter(isChord).forEach(c => s.push(c)); else (l.match(/\[([^\]\s]+)\]/g) || []).forEach(x => { x = x.slice(1, -1); if (isChord(x)) s.push(x); }); }); return s; };
+  // Open-position guitar shapes most players know.
+  const EASY = new Set(['C', 'D', 'E', 'G', 'A', 'Am', 'Em', 'Dm', 'C7', 'D7', 'E7', 'G7', 'A7', 'B7', 'Am7', 'Em7', 'Dm7', 'Cmaj7', 'Fmaj7', 'Gmaj7', 'Dsus4', 'Asus4', 'Esus4', 'Dsus2', 'Asus2', 'Cadd9']);
+  const base = c => { const m = CH.exec(c); return m ? m[1] + m[2] + m[3] : c; };
+  function capo(chords, n, flat) {
+    if (!chords.length) return null; let best = null;
+    for (let k = 0; k <= 7; k++) {
+      const shapes = chords.map(c => base(tr(c, n - k, false))), easy = shapes.filter(s => EASY.has(s)).length;
+      if (!best || easy > best.easy) best = { k, easy, shapes: [...new Set(shapes)] };
+    }
+    return best;
+  }
+  let n = 0;
+  function render() {
+    const text = $('myTrIn').value, flat = $('myTrFlat').checked;
+    $('myTrVal').textContent = (n > 0 ? '+' : '') + n;
+    $('myTrOut').textContent = text.split('\n').map(l => line(l, n, flat)).join('\n');
+    const ch = chordsIn(text), c = capo(ch, n, flat), T = s => (window.I18N && I18N.t ? I18N.t(s, s) : s);
+    $('myTrCapo').textContent = !c ? '' : c.k === 0 ? '🎸 ' + T('No capo needed:') + ' ' + c.shapes.join(' ') : '🎸 ' + T('Capo on fret {0}, then play these shapes:').replace('{0}', c.k) + ' ' + c.shapes.join(' ');
+  }
+  $('myTrUp').onclick = () => { n = n >= 11 ? 0 : n + 1; render(); };
+  $('myTrDown').onclick = () => { n = n <= -11 ? 0 : n - 1; render(); };
+  $('myTrIn').oninput = render; $('myTrFlat').onchange = render;
+  $('myTrCopy').onclick = async () => { try { await navigator.clipboard.writeText($('myTrOut').textContent); $('myTrCopy').textContent = '✓'; setTimeout(() => $('myTrCopy').textContent = '📋 Copy', 1500); } catch (e) {} };
+  window.TheoryTranspose = { line, capo, chordsIn, set: k => { n = k; render(); } };
 })();
 </script>
 <script src="tutorials.js" defer></script>

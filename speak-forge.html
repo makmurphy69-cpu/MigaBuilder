@@ -62,6 +62,7 @@ textarea.own{width:100%;min-height:90px;padding:10px;border:1px solid rgba(22,32
   <button type="button" data-tab="practice" class="on" role="tab">🗣️ Practise</button>
   <button type="button" data-tab="ear" role="tab">👂 Train your ear</button>
   <button type="button" data-tab="own" role="tab">✍️ Your own text</button>
+  <button type="button" data-tab="role" role="tab">🎭 Role-play</button>
 </div>
 <section class="panel">
   <div id="noRec" class="warn hidden">⚠️ This browser has no speech recognition, so it cannot score you. You can still listen, record yourself and compare by ear. For scores, open this page in Chrome, Edge or Safari.</div>
@@ -108,6 +109,14 @@ textarea.own{width:100%;min-height:90px;padding:10px;border:1px solid rgba(22,32
     </div>
   </div>
 
+  <div id="roleTab" class="hidden">
+    <h2>🎭 Role-play a real conversation</h2>
+    <p class="muted">The other person speaks first. Then say your line — you get a score for each line and for the whole conversation.</p>
+    <label>Situation <select id="rpSel"></select></label>
+    <div id="rpChat" style="margin:12px 0;display:flex;flex-direction:column;gap:8px"></div>
+    <p id="rpHeard" class="muted" role="status"></p>
+    <div class="actions"><button class="primary" type="button" id="rpGo">▶ Start</button><button class="primary mic" type="button" id="rpSay" hidden>🎙️ Say my line</button><button class="secondary" type="button" id="rpSkip" hidden>Skip line</button></div>
+  </div>
   <div id="ownTab" class="hidden">
     <div class="card2">
       <h3>Practise anything</h3>
@@ -377,14 +386,51 @@ $('pairSay').onclick = async () => {
 /* ================================================================ tabs + start */
 function setTab(t) {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  ['practice', 'ear', 'own'].forEach(k => $(k + 'Tab').classList.toggle('hidden', k !== t));
+  ['practice', 'ear', 'own', 'role'].forEach(k => $(k + 'Tab').classList.toggle('hidden', k !== t));
+  if (t === 'role' && window.SpeakRole) window.SpeakRole.fill();
   $('setWrap').classList.toggle('hidden', t !== 'practice');
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 fillSets(); openItem(0); setupPairs();
-window.SpeakForge = { score, setTab, LANGS };
+window.SpeakForge = { score, setTab, LANGS, listen, speak, get lang() { return lang; } };
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){const $=id=>document.getElementById(id),SF=()=>window.SpeakForge;
+// [them, me] pairs. Lines are short, everyday phrases a traveller needs.
+const D={en:{'☕ Ordering at a café':[["Hi! What can I get you?","A coffee with milk, please."],["Small or large?","A large one, please."],["Anything to eat?","Yes, a cheese sandwich, please."],["That's six fifty.","Can I pay by card?"],["Of course. Here you go.","Thank you very much!"]],
+ '🏨 Checking in at a hotel':[["Good evening, welcome. Do you have a booking?","Yes, my name is Alex Morgan."],["For how many nights?","For three nights, please."],["Could I see your passport?","Here you are."],["Breakfast is from seven to ten.","Is the wifi free?"],["Yes, the password is on your key card.","Great, thank you."]],
+ '🧭 Asking for directions':[["Hello, can I help you?","Excuse me, where is the train station?"],["Go straight on and turn left at the bank.","Is it far from here?"],["About ten minutes on foot.","Can I take a bus?"],["Yes, the number five stops right there.","Thanks for your help!"]]},
+es:{'☕ Pedir en una cafetería':[["¡Hola! ¿Qué te pongo?","Un café con leche, por favor."],["¿Algo de comer?","Sí, un bocadillo de queso."],["Son seis euros con cincuenta.","¿Puedo pagar con tarjeta?"],["Claro. Aquí tienes.","¡Muchas gracias!"]],
+ '🏨 Llegar al hotel':[["Buenas noches. ¿Tiene una reserva?","Sí, a nombre de Alex Morgan."],["¿Para cuántas noches?","Para tres noches, por favor."],["¿Me deja su pasaporte?","Aquí tiene."],["El desayuno es de siete a diez.","¿El wifi es gratis?"]],
+ '🧭 Preguntar el camino':[["Hola, ¿le puedo ayudar?","Perdone, ¿dónde está la estación de tren?"],["Siga recto y gire a la izquierda en el banco.","¿Está lejos de aquí?"],["Unos diez minutos a pie.","¡Gracias por su ayuda!"]]},
+fr:{'☕ Commander au café':[["Bonjour ! Qu'est-ce que je vous sers ?","Un café au lait, s'il vous plaît."],["Quelque chose à manger ?","Oui, un sandwich au fromage."],["Ça fait six euros cinquante.","Je peux payer par carte ?"],["Bien sûr. Voilà.","Merci beaucoup !"]],
+ "🏨 Arriver à l'hôtel":[["Bonsoir. Vous avez une réservation ?","Oui, au nom d'Alex Morgan."],["Pour combien de nuits ?","Pour trois nuits, s'il vous plaît."],["Le petit-déjeuner est de sept à dix heures.","Le wifi est gratuit ?"]],
+ '🧭 Demander son chemin':[["Bonjour, je peux vous aider ?","Excusez-moi, où est la gare ?"],["Allez tout droit et tournez à gauche à la banque.","C'est loin d'ici ?"],["Dix minutes à pied.","Merci de votre aide !"]]},
+de:{'☕ Im Café bestellen':[["Hallo! Was darf es sein?","Einen Kaffee mit Milch, bitte."],["Etwas zu essen?","Ja, ein Käsebrot, bitte."],["Das macht sechs fünfzig.","Kann ich mit Karte zahlen?"],["Natürlich. Bitte schön.","Vielen Dank!"]],
+ '🏨 Im Hotel einchecken':[["Guten Abend. Haben Sie reserviert?","Ja, auf den Namen Alex Morgan."],["Für wie viele Nächte?","Für drei Nächte, bitte."],["Frühstück gibt es von sieben bis zehn.","Ist das WLAN kostenlos?"]],
+ '🧭 Nach dem Weg fragen':[["Hallo, kann ich helfen?","Entschuldigung, wo ist der Bahnhof?"],["Geradeaus und an der Bank links.","Ist es weit von hier?"],["Etwa zehn Minuten zu Fuß.","Danke für Ihre Hilfe!"]]},
+sv:{'☕ Beställa på ett kafé':[["Hej! Vad får det vara?","En kaffe med mjölk, tack."],["Något att äta?","Ja, en ostsmörgås, tack."],["Det blir sextiofem kronor.","Kan jag betala med kort?"],["Visst. Varsågod.","Tack så mycket!"]],
+ '🏨 Checka in på hotellet':[["God kväll. Har du en bokning?","Ja, på Alex Morgan."],["Hur många nätter?","Tre nätter, tack."],["Frukosten serveras sju till tio.","Är wifi gratis?"]],
+ '🧭 Fråga om vägen':[["Hej, kan jag hjälpa till?","Ursäkta, var ligger tågstationen?"],["Gå rakt fram och sväng vänster vid banken.","Är det långt härifrån?"],["Ungefär tio minuter till fots.","Tack för hjälpen!"]]},
+pt:{'☕ Pedir num café':[["Olá! O que vai ser?","Um café com leite, por favor."],["Alguma coisa para comer?","Sim, um sanduíche de queijo."],["São seis e cinquenta.","Posso pagar com cartão?"],["Claro. Aqui está.","Muito obrigado!"]],
+ '🧭 Pedir informações':[["Olá, posso ajudar?","Com licença, onde fica a estação de trem?"],["Siga em frente e vire à esquerda no banco.","É longe daqui?"],["Uns dez minutos a pé.","Obrigado pela ajuda!"]]}};
+let conv=null,step=0,scores=[],busy=false;
+const L=()=>SF().lang.slice(0,2);
+function fill(){const d=D[L()];$('rpSel').innerHTML=d?Object.keys(d).map(k=>'<option>'+k+'</option>').join(''):'<option value="">—</option>';$('rpGo').disabled=!d;$('rpChat').innerHTML=d?'':'<p class="muted">Role-plays are ready in English, Spanish, French, German, Swedish and Portuguese. Choose one of these languages above.</p>';$('rpSay').hidden=$('rpSkip').hidden=true;$('rpHeard').textContent=''}
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function bubble(t,me,extra){const b=document.createElement('div');b.style.cssText='max-width:85%;padding:9px 13px;border-radius:14px;'+(me?'align-self:flex-end;background:#e3f1ff;color:#0E2A47':'align-self:flex-start;background:#fff;color:#16202b;border:1px solid #ccd');b.lang=SF().lang;b.innerHTML=(me?'🙂 ':'🧑‍💼 ')+esc(t)+(extra||'');$('rpChat').appendChild(b);b.scrollIntoView({block:'nearest',behavior:'smooth'});return b}
+function next(){if(step>=conv.length){const avg=Math.round(scores.reduce((a,b)=>a+b,0)/Math.max(1,scores.length));$('rpSay').hidden=$('rpSkip').hidden=true;$('rpGo').textContent='↻ Again';$('rpHeard').innerHTML='<b>Conversation score: '+avg+'</b> '+(avg>=90?'⭐⭐⭐ Excellent!':avg>=70?'⭐⭐ Good — people will understand you.':avg>=40?'⭐ Keep practising the red lines.':'Try again slowly, line by line.');return}
+  const [them,me]=conv[step];bubble(them,false);SF().speak(them,SF().lang,.9);const mine=bubble(me,true,' <small style="opacity:.6">(your line)</small>');mine.style.opacity='.55';mine.id='rpMine';$('rpSay').hidden=false;$('rpSkip').hidden=false;$('rpHeard').textContent='Listen, then press 🎙️ Say my line.'}
+$('rpGo').onclick=()=>{const d=D[L()];if(!d)return;conv=d[$('rpSel').value];step=0;scores=[];$('rpChat').innerHTML='';$('rpGo').textContent='↻ Start again';next()};
+$('rpSkip').onclick=()=>{const m=$('rpMine');if(m){m.removeAttribute('id');m.style.opacity='.4'}scores.push(0);step++;next()};
+$('rpSay').onclick=async()=>{if(busy||!conv)return;busy=true;$('rpSay').disabled=true;$('rpHeard').textContent='🎙️ Listening…';const target=conv[step][1];
+  const alts=await SF().listen(SF().lang,t=>{$('rpHeard').textContent='🎙️ '+t});busy=false;$('rpSay').disabled=false;
+  if(alts===null){$('rpHeard').textContent='Speech recognition is not available here. Use Chrome or Edge and allow the microphone.';return}
+  if(!alts.length){$('rpHeard').textContent='I did not hear anything — try again, a little louder.';return}
+  const best=alts.map(a=>SF().score(target,a.text,SF().lang)).sort((a,b)=>b.score-a.score)[0],m=$('rpMine');
+  if(m){m.removeAttribute('id');m.style.opacity='1';m.innerHTML='🙂 '+best.T.map((w,i)=>'<span style="color:'+(best.marks[i]?'#1b7a3a':'#b3261e')+'">'+esc(w)+'</span>').join(' ')+' <b>'+best.score+'</b>'}
+  $('rpHeard').textContent='I heard: “'+alts[0].text.trim()+'”';scores.push(best.score);step++;setTimeout(next,900)};
+$('langSel').addEventListener('change',()=>setTimeout(fill,0));fill();window.SpeakRole={fill,D}})();</script>
 </body>
 </html>

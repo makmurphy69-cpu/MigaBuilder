@@ -37,3 +37,86 @@ I18N.phrases({
   "Backup restored in this browser.": { es: "Copia de seguridad restaurada en este navegador.", ar: "تمت استعادة النسخة الاحتياطية في هذا المتصفح.", zh: "备份已在此浏览器中恢复。", sw: "Nakala imerejeshwa kwenye kivinjari hiki.", sv: "Säkerhetskopian har återställts i den här webbläsaren.", de: "Sicherung in diesem Browser wiederhergestellt.", pt: "Backup restaurado neste navegador.", fr: "Sauvegarde restaurée dans ce navigateur." },
   "Could not import that backup.": { es: "No se pudo importar esa copia de seguridad.", ar: "تعذّر استيراد تلك النسخة الاحتياطية.", zh: "无法导入该备份。", sw: "Imeshindwa kuleta nakala hiyo.", sv: "Kunde inte importera säkerhetskopian.", de: "Diese Sicherung konnte nicht importiert werden.", pt: "Não foi possível importar esse backup.", fr: "Impossible d'importer cette sauvegarde." }
 });
+/* Round 2: send to other tools, polls, moving work. */
+I18N.phrases({
+ "📱 Move my work to another device": {
+  "es": "📱 Pasar mi trabajo a otro dispositivo",
+  "ar": "📱 انقل عملي إلى جهاز آخر",
+  "zh": "📱 把我的作品转到另一台设备",
+  "sw": "📱 Hamisha kazi yangu kwenye kifaa kingine",
+  "sv": "📱 Flytta mitt arbete till en annan enhet",
+  "de": "📱 Meine Arbeit auf ein anderes Gerät übertragen",
+  "pt": "📱 Levar meu trabalho para outro aparelho",
+  "fr": "📱 Transférer mon travail vers un autre appareil"
+ },
+ "Open this link or scan the code on your new phone or computer. Your saved work goes straight to it — nothing is stored on a server. API keys are not sent.": {
+  "es": "Abre este enlace o escanea el código en tu nuevo teléfono u ordenador. Tu trabajo guardado va directo allí; no se guarda nada en un servidor. Las claves de API no se envían.",
+  "ar": "افتح هذا الرابط أو امسح الرمز على هاتفك أو حاسوبك الجديد. يذهب عملك المحفوظ إليه مباشرة، ولا يُخزَّن شيء على خادم. لا تُرسل مفاتيح API.",
+  "zh": "在新手机或电脑上打开此链接或扫描二维码。你保存的作品会直接传过去，不会存到服务器上。不会发送 API 密钥。",
+  "sw": "Fungua kiungo hiki au changanua msimbo kwenye simu au kompyuta mpya. Kazi yako iliyohifadhiwa inaenda moja kwa moja — hakuna kinachohifadhiwa kwenye seva. Funguo za API hazitumwi.",
+  "sv": "Öppna länken eller skanna koden på din nya telefon eller dator. Ditt sparade arbete går direkt dit — inget sparas på en server. API-nycklar skickas inte.",
+  "de": "Öffne diesen Link oder scanne den Code auf deinem neuen Handy oder Computer. Deine gespeicherte Arbeit geht direkt dorthin — nichts wird auf einem Server gespeichert. API-Schlüssel werden nicht gesendet.",
+  "pt": "Abra este link ou escaneie o código no novo celular ou computador. Seu trabalho salvo vai direto para lá — nada fica num servidor. Chaves de API não são enviadas.",
+  "fr": "Ouvrez ce lien ou scannez le code sur votre nouveau téléphone ou ordinateur. Votre travail enregistré y va directement — rien n’est stocké sur un serveur. Les clés API ne sont pas envoyées."
+ },
+ "Waiting for the other device…": {
+  "es": "Esperando al otro dispositivo…",
+  "ar": "بانتظار الجهاز الآخر…",
+  "zh": "正在等待另一台设备…",
+  "sw": "Inasubiri kifaa kingine…",
+  "sv": "Väntar på den andra enheten…",
+  "de": "Warte auf das andere Gerät…",
+  "pt": "Aguardando o outro aparelho…",
+  "fr": "En attente de l’autre appareil…"
+ },
+ "Connecting to the other device…": {
+  "es": "Conectando con el otro dispositivo…",
+  "ar": "جارٍ الاتصال بالجهاز الآخر…",
+  "zh": "正在连接另一台设备…",
+  "sw": "Inaunganisha na kifaa kingine…",
+  "sv": "Ansluter till den andra enheten…",
+  "de": "Verbinde mit dem anderen Gerät…",
+  "pt": "Conectando ao outro aparelho…",
+  "fr": "Connexion à l’autre appareil…"
+ },
+ "Connected — receiving…": {
+  "es": "Conectado: recibiendo…",
+  "ar": "متصل — جارٍ الاستلام…",
+  "zh": "已连接，正在接收…",
+  "sw": "Imeunganishwa — inapokea…",
+  "sv": "Ansluten — tar emot…",
+  "de": "Verbunden — empfange…",
+  "pt": "Conectado — recebendo…",
+  "fr": "Connecté — réception…"
+ },
+ "There is nothing saved in this browser to move yet.": {
+  "es": "Todavía no hay nada guardado en este navegador para pasar.",
+  "ar": "لا يوجد شيء محفوظ في هذا المتصفح لنقله بعد.",
+  "zh": "此浏览器中还没有可转移的内容。",
+  "sw": "Bado hakuna kilichohifadhiwa kwenye kivinjari hiki cha kuhamisha.",
+  "sv": "Det finns inget sparat i den här webbläsaren att flytta än.",
+  "de": "In diesem Browser ist noch nichts gespeichert, das übertragen werden kann.",
+  "pt": "Ainda não há nada salvo neste navegador para levar.",
+  "fr": "Rien n’est encore enregistré dans ce navigateur."
+ },
+ "Your work has moved to this device.": {
+  "es": "Tu trabajo ya está en este dispositivo.",
+  "ar": "انتقل عملك إلى هذا الجهاز.",
+  "zh": "你的作品已转到这台设备。",
+  "sw": "Kazi yako imehamia kwenye kifaa hiki.",
+  "sv": "Ditt arbete har flyttats till den här enheten.",
+  "de": "Deine Arbeit ist jetzt auf diesem Gerät.",
+  "pt": "Seu trabalho veio para este aparelho.",
+  "fr": "Votre travail est maintenant sur cet appareil."
+ },
+ "Nothing was saved.": {
+  "es": "No se guardó nada.",
+  "ar": "لم يُحفظ شيء.",
+  "zh": "没有保存任何内容。",
+  "sw": "Hakuna kilichohifadhiwa.",
+  "sv": "Inget sparades.",
+  "de": "Es wurde nichts gespeichert.",
+  "pt": "Nada foi salvo.",
+  "fr": "Rien n’a été enregistré."
+ }
+});

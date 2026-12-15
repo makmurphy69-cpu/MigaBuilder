@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#081826"><script src="/sw-register.js" defer></script><script src="/web-analytics.js" defer></script><script src="usage-counter.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free online calendar with reminders, holidays and printing — Calendar Forge | MigaBuilder</title>
+<meta name="description" content="Free online calendar in your browser: month, week, agenda and year views, repeating events, birthdays with ages, reminders, countdowns, public holidays and week numbers. Import and export .ics, print a wall calendar, share a calendar by link and sync with your phone. No signup.">
+<link rel="canonical" href="https://migabuilder.com/calendar-forge.html">
+<meta property="og:image" content="https://videos.migabuilder.com/calendar-forge.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Calendar Forge — free online calendar with reminders and printing | MigaBuilder">
+<meta property="og:description" content="Plan your days with repeating events, birthdays, reminders, holidays and week numbers. Print a wall calendar, share by link and sync with your phone — free, no account.">
+<meta property="og:url" content="https://migabuilder.com/calendar-forge.html"><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css">
+<style>
+.hidden{display:none!important}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.panel{padding:16px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nav h2{margin:0 6px;font:700 22px 'Space Grotesk';min-width:9ch}
+.nav button,.views button{border:1px solid rgba(22,32,43,.22);background:#fff;border-radius:6px;padding:8px 12px;font-weight:700;cursor:pointer;color:var(--ink);min-height:40px}
+.views{display:flex;gap:4px;flex-wrap:wrap}
+.views button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.quick{display:flex;gap:6px;margin:0 0 10px}
+.quick input{flex:1;min-width:0;padding:10px;border:1px solid rgba(22,32,43,.28);border-radius:4px;background:#fff}
+.quick button{white-space:nowrap}
+.todayline{font-size:13px;color:rgba(22,32,43,.75);margin:-4px 0 10px}
+/* month */
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid rgba(22,32,43,.15);border-left:1px solid rgba(22,32,43,.15)}
+.month.wk{grid-template-columns:30px repeat(7,minmax(0,1fr))}
+.month .hd{font:700 12px 'Space Grotesk';text-transform:uppercase;text-align:center;padding:6px 2px;background:#e4e0d3;border-right:1px solid rgba(22,32,43,.15);border-bottom:1px solid rgba(22,32,43,.15)}
+.month .wn{font:500 11px 'IBM Plex Mono';color:rgba(22,32,43,.6);text-align:center;padding-top:6px;background:#e9e6db;border-right:1px solid rgba(22,32,43,.15);border-bottom:1px solid rgba(22,32,43,.15)}
+.day{min-height:92px;background:#fff;border-right:1px solid rgba(22,32,43,.15);border-bottom:1px solid rgba(22,32,43,.15);padding:3px;cursor:pointer;position:relative;min-width:0;overflow:hidden}
+.day.out{background:#f6f4ee;color:rgba(22,32,43,.45)}
+.day.we{background:#fbfaf6}.day.out.we{background:#f3f1ea}
+.day .n{font:600 13px 'IBM Plex Mono';display:inline-block;min-width:22px;text-align:center;border-radius:99px;padding:1px 3px}
+.day.today .n{background:var(--amber);color:#4A3410}
+.day.sel{box-shadow:inset 0 0 0 2px var(--navy)}
+.day .hol{font-size:10.5px;color:#a2460f;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:block;font-size:11.5px;line-height:1.3;border-radius:3px;padding:1px 4px;margin-top:2px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border:0;width:100%;text-align:left}
+.chip.timed{background:transparent!important;color:var(--ink);padding-left:2px}
+.chip.timed i{display:inline-block;width:7px;height:7px;border-radius:99px;margin-right:3px;vertical-align:1px}
+.more{font-size:11px;color:rgba(22,32,43,.7);margin-top:2px}
+@media(max-width:620px){.day{min-height:58px;padding:2px}.chip{font-size:10px;padding:0 2px}.chip.timed b{display:none}.day .hol{font-size:9px}.month .hd{font-size:10px}.month.wk{grid-template-columns:22px repeat(7,minmax(0,1fr))}}
+/* lists */
+.dlist{margin-top:12px}
+.dlist h3{font:700 15px 'Space Grotesk';margin:12px 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.dlist h3 small{font:500 12px 'IBM Plex Sans';color:rgba(22,32,43,.65)}
+.ev{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid rgba(22,32,43,.12);border-left:5px solid var(--c,#2f7bd8);border-radius:4px;padding:8px 10px;margin-bottom:6px;cursor:pointer;width:100%;text-align:left;color:var(--ink);font:inherit}
+.ev .t{font:600 13px 'IBM Plex Mono';min-width:86px;color:rgba(22,32,43,.8)}
+.ev .x{flex:1;min-width:0}.ev .x b{display:block;overflow-wrap:anywhere}.ev .x small{color:rgba(22,32,43,.68);overflow-wrap:anywhere}
+.ev.holi{border-left-color:#c2601a;cursor:default;background:#fff8f0}
+.empty{color:rgba(22,32,43,.6);font-size:14px;padding:6px 2px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.week .col{background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:4px;padding:6px;min-height:200px;min-width:0}
+.week .col.today{border-color:var(--amber);box-shadow:inset 0 3px 0 var(--amber)}
+.week .col h4{margin:0 0 6px;font:700 13px 'Space Grotesk';display:flex;justify-content:space-between;cursor:pointer}
+.week .ev{padding:5px 6px;flex-direction:column;gap:2px}.week .ev .t{min-width:0;font-size:12px}
+@media(max-width:760px){.week{grid-template-columns:1fr}.week .col{min-height:0}}
+.year{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.mini{background:#fff;border:1px solid rgba(22,32,43,.12);border-radius:4px;padding:8px}
+.mini h4{margin:0 0 4px;font:700 14px 'Space Grotesk';cursor:pointer}
+.mini .g{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;font:500 11.5px 'IBM Plex Mono';text-align:center}
+.mini .g span{padding:3px 0;border-radius:3px;cursor:pointer;position:relative}
+.mini .g .h{font-weight:700;color:rgba(22,32,43,.55);cursor:default}
+.mini .g .o{visibility:hidden}
+.mini .g .ev1{background:#dbe8fb}.mini .g .hl{color:#c2601a;font-weight:700}.mini .g .td{background:var(--amber);color:#4A3410}
+.search{width:100%;padding:9px;border:1px solid rgba(22,32,43,.28);border-radius:4px;margin-bottom:8px;background:#fff}
+/* side */
+.side h3{font:700 15px 'Space Grotesk';margin:14px 0 6px}.side h3:first-child{margin-top:0}
+.cals{list-style:none;margin:0;padding:0}
+.cals li{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.cals input[type=color]{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer}
+.cals .nm{flex:1;min-width:0;border:1px solid transparent;background:transparent;padding:4px;border-radius:3px;font-weight:600}
+.cals .nm:focus{border-color:rgba(22,32,43,.3);background:#fff}
+.cals button{border:0;background:none;cursor:pointer;font-size:15px;color:rgba(22,32,43,.6)}
+.side .btns{display:flex;flex-direction:column;gap:6px}
+.side .btns button,.side .btns label.secondary{text-align:left;width:100%}
+.side select{width:100%;padding:8px;border:1px solid rgba(22,32,43,.28);border-radius:3px;background:#fff}
+.side .chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.count{background:#fff;border:1px solid rgba(22,32,43,.12);border-left:5px solid var(--c);border-radius:4px;padding:6px 9px;margin-bottom:6px;font-size:14px}
+.count b{font:700 20px 'Space Grotesk'}
+.banner{background:#fff3cd;color:#5c4200;border-radius:6px;padding:10px 12px;margin-bottom:12px}
+.banner .actions{margin-top:8px}
+/* dialog */
+dialog{border:0;border-radius:8px;padding:0;width:min(560px,96vw);max-height:92vh;color:var(--ink);background:var(--paper)}
+dialog::backdrop{background:rgba(8,24,38,.55)}
+dialog form{padding:16px 18px}
+dialog h2{font:700 20px 'Space Grotesk';margin:0 0 10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:480px){.row2{grid-template-columns:1fr}}
+.days7{display:flex;gap:4px;flex-wrap:wrap;margin:-4px 0 12px}
+.days7 label{border:1px solid rgba(22,32,43,.25);border-radius:5px;padding:5px 8px;background:#fff;font-size:13px;cursor:pointer}
+.days7 input{margin:0 4px 0 0}
+.dchk{display:flex;gap:8px;align-items:center;margin:0 0 12px;font-size:14px}
+.dlg-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:6px;position:sticky;bottom:-16px;background:var(--paper);padding:10px 0 12px;border-top:1px solid rgba(22,32,43,.12)}
+dialog{overflow:auto}
+.qhint{font-size:12.5px;color:rgba(22,32,43,.7);margin:-4px 0 10px}
+.dlg-actions div{display:flex;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:8px;padding:10px 14px;z-index:2000;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:92vw;font-size:14px;display:flex;gap:12px;align-items:center}
+.toast button{background:var(--amber);color:#4A3410;border:0;border-radius:5px;padding:5px 10px;font-weight:700;cursor:pointer}
+.linkbox{margin-top:8px}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Calendar Forge a free online calendar?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free, needs no account and keeps your events only in this browser. You get month, week, agenda and year views, repeating events, birthdays, reminders, countdowns, public holidays and week numbers."}}, {"@type": "Question", "name": "Can I get reminders?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, while Calendar Forge is open in a tab it plays a sound and shows a notification before an event. For reminders when the page is closed, download the calendar as .ics and open it in your phone's calendar app: the reminders come along."}}, {"@type": "Question", "name": "Can I print a wall calendar?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Print this month, this week, or the whole year with one month per page, with or without your events and holidays, or save it as PDF."}}, {"@type": "Question", "name": "Can I share a calendar or use it on my phone too?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Share one calendar as a link — for example a team's training times — and the other person can add it with one tap. Or sync with another device: scan the code with your phone and both devices end up with the same events, sent straight from one device to the other."}}, {"@type": "Question", "name": "Can I import my Google or Outlook calendar?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Export your calendar as an .ics file from Google Calendar, Outlook or Apple Calendar and open it here. You can also download your events as .ics to add them to those apps."}}]}</script>
+</head>
+<body>
+<nav class="tool-nav"><a href="index.html">← All tools</a><span>Calendar Forge</span></nav>
+<header class="masthead"><div><h1>Calendar Forge</h1><p>A calendar for your family, school, club or work — repeating events, birthdays, reminders, holidays, printing and sharing.</p></div></header>
+<main>
+<div id="shareBanner" class="banner hidden"></div>
+<div class="layout">
+  <section class="panel" id="calPanel">
+    <div class="top">
+      <div class="nav"><button type="button" id="prevBtn" aria-label="Previous">◀</button><button type="button" id="todayBtn">Today</button><button type="button" id="nextBtn" aria-label="Next">▶</button><h2 id="title"></h2></div>
+      <div class="views" role="tablist"><button type="button" data-view="month">Month</button><button type="button" data-view="week">Week</button><button type="button" data-view="agenda">Agenda</button><button type="button" data-view="year">Year</button></div>
+    </div>
+    <div class="todayline" id="todayLine"></div>
+    <form class="quick" id="quickForm" autocomplete="off">
+      <input id="quick" aria-label="Quick add" placeholder="Quick add: Dentist Tuesday 14:30">
+      <button class="secondary" type="submit">Add</button>
+      <button class="primary" type="button" id="newBtn">+ Event</button>
+    </form>
+    <p class="qhint">Try “Football every Saturday 10am”, “Anna’s birthday 3 March”, “Team meeting tomorrow 9-10am” or “Trip 2027-07-10”.</p>
+    <div id="view"></div>
+    <div id="dayList" class="dlist"></div>
+  </section>
+  <aside class="panel side" id="sidePanel">
+    <h3>⏳ Countdowns</h3>
+    <div id="counts"><p class="empty">Tick “Show a countdown” on an event to count the days to it.</p></div>
+    <h3>📅 Calendars</h3>
+    <ul class="cals" id="cals"></ul>
+    <button class="secondary" type="button" id="addCal" style="width:100%">+ Add a calendar</button>
+    <h3>🎉 Public holidays</h3>
+    <select id="holCountry" aria-label="Public holidays">
+      <option value="">None</option><option value="US">United States</option><option value="GB">United Kingdom (England &amp; Wales)</option><option value="CA">Canada</option><option value="SE">Sweden</option><option value="DE">Germany</option><option value="FR">France</option><option value="ES">Spain</option><option value="PT">Portugal</option><option value="KE">Kenya</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="weekNo"> Show week numbers</label>
+    <label class="chk"><input type="checkbox" id="sunFirst"> Weeks start on Sunday</label>
+    <h3>🔔 Reminders</h3>
+    <p class="muted" id="remindInfo">Reminders sound and pop up while this page is open.</p>
+    <button class="secondary" type="button" id="notifyBtn" style="width:100%">Allow pop-up reminders</button>
+    <h3>💾 Save, print and share</h3>
+    <div class="btns">
+      <button class="secondary" type="button" id="printBtn">🖨 Print a calendar</button>
+      <button class="secondary" type="button" id="icsBtn">⬇ Download (.ics for phone, Google, Outlook)</button>
+      <label class="secondary" for="icsFile" style="cursor:pointer">📂 Import an .ics file<input type="file" id="icsFile" accept=".ics,text/calendar" hidden></label>
+      <button class="secondary" type="button" id="csvBtn">⬇ Spreadsheet (CSV)</button>
+      <button class="secondary" type="button" id="shareBtn">🔗 Share a calendar as a link</button>
+      <button class="secondary" type="button" id="syncBtn">📱 Sync with my phone or another device</button>
+    </div>
+    <div id="syncBox" class="linkbox"></div>
+    <p class="privacy" style="margin-top:12px">🔒 Your events are saved only in this browser. Share links carry the events inside the link itself, and device sync goes straight from one device to the other.</p>
+  </aside>
+</div>
+
+<section class="panel" id="planPanel" style="margin-top:16px">
+  <div class="pl-tabs" role="tablist"><button type="button" class="pl-tab on" data-pl="shift">🔁 Shift pattern</button><button type="button" class="pl-tab" data-pl="chores">🧹 Chores rota</button><button type="button" class="pl-tab" data-pl="find">🗳 Find a time</button></div>
+  <div class="pl" id="pl-shift">
+    <p class="muted">Add a whole rota in one go. Each letter is one day: <b>D</b> day shift, <b>E</b> evening, <b>N</b> night, <b>-</b> day off.</p>
+    <div class="pl-grid">
+      <div class="field"><label for="shPreset">Pattern</label><select id="shPreset"><option value="D D D D - - - -">4 on, 4 off</option><option value="D D - - D D D - - D D - - D">2-2-3 (Panama)</option><option value="D D N N - - - -">2 days, 2 nights, 4 off</option><option value="D D D D D - -">Monday to Friday</option><option value="D D D D D - - E E E E E - - N N N N N - -">3-week rota (days, evenings, nights)</option><option value="">My own…</option></select></div>
+      <div class="field"><label for="shPat">Letters</label><input id="shPat" value="D D D D - - - -"></div>
+      <div class="field"><label for="shStart">First day of the pattern</label><input id="shStart" type="date"></div>
+      <div class="field"><label for="shWeeks">For how many weeks</label><input id="shWeeks" type="number" min="1" max="104" value="12"></div>
+      <div class="field"><label for="shD">Day shift</label><input id="shD" value="07:00-15:00"></div>
+      <div class="field"><label for="shE">Evening shift</label><input id="shE" value="15:00-23:00"></div>
+      <div class="field"><label for="shN">Night shift</label><input id="shN" value="23:00-07:00"></div>
+      <div class="field"><label for="shCal">Calendar</label><select id="shCal"></select></div>
+    </div>
+    <div class="actions"><button class="primary" type="button" id="shAdd">Add the shifts</button><button class="secondary" type="button" id="shUndo">Remove the last pattern I added</button></div>
+    <p id="shNote" class="muted" aria-live="polite"></p>
+    <details id="shHoursBox"><summary>⏱ Hours and pay with this pattern</summary>
+      <div class="pl-grid"><div class="field"><label for="shWage">Pay per hour (optional)</label><input id="shWage" type="number" min="0" step="0.01" placeholder="for example 15.50"></div>
+        <div class="field"><label for="shNightX">Extra for night hours (22:00–06:00), %</label><input id="shNightX" type="number" min="0" max="300" value="0"></div>
+        <div class="field"><label for="shWkndX">Extra for weekend hours, %</label><input id="shWkndX" type="number" min="0" max="300" value="0"></div>
+        <div class="field"><label for="shTax">Tax taken off, % (optional)</label><input id="shTax" type="number" min="0" max="80" step="0.1" placeholder="from your last payslip"></div>
+        <div class="field"><label for="shPension">Pension and other deductions, % (optional)</label><input id="shPension" type="number" min="0" max="50" step="0.1" placeholder="for example 5"></div></div>
+      <p class="muted" style="margin:4px 0">Take-home pay is only an estimate from the percentages you type: divide the tax on your last payslip by its gross pay to find yours.</p>
+      <p id="shHoursSum" style="font-weight:700"></p><div style="overflow:auto"><table id="shHours" class="pl-table"></table></div>
+      <details id="shSlipBox" style="margin-top:8px"><summary>🧾 Check a payslip</summary>
+        <p class="muted" style="margin:4px 0">Type what the payslip says for one month. It is compared with the shifts above, so you can spot missing hours or extras.</p>
+        <div class="pl-grid"><div class="field"><label for="shSlipMonth">Month</label><select id="shSlipMonth"></select></div>
+          <div class="field"><label for="shSlipHours">Hours on the payslip</label><input id="shSlipHours" type="number" min="0" step="0.25"></div>
+          <div class="field"><label for="shSlipGross">Gross pay on the payslip</label><input id="shSlipGross" type="number" min="0" step="0.01"></div></div>
+        <p id="shSlipNote" aria-live="polite" style="font-weight:600"></p>
+        <div class="pl-actions"><button class="secondary" type="button" id="shSlipSave">💾 Keep this month</button><button class="secondary" type="button" id="shSlipCsv">⬇ Year (CSV)</button></div>
+        <p class="muted" style="margin:4px 0">Kept months stay on this device. The year view shows what was paid against what was planned — handy for a holiday-pay or tax claim.</p>
+        <div style="overflow:auto"><table id="shSlipYear" class="pl-table"></table></div></details></details>
+  </div>
+  <div class="pl" id="pl-chores" hidden>
+    <p class="muted">Everyone takes a turn: each week the jobs move one person along.</p>
+    <div class="pl-grid">
+      <div class="field"><label for="chPeople">People (one per line)</label><textarea id="chPeople" rows="4">Maya
+Leo
+Sam</textarea></div>
+      <div class="field"><label for="chJobs">Jobs (one per line)</label><textarea id="chJobs" rows="4">Dishes
+Bins
+Hoovering</textarea></div>
+      <div class="field"><label for="chStart">First week starts</label><input id="chStart" type="date"></div>
+      <div class="field"><label for="chWeeks">Weeks</label><input id="chWeeks" type="number" min="1" max="52" value="8"></div>
+    </div>
+    <div style="overflow:auto"><table id="chTable" class="pl-table"></table></div>
+    <div class="actions"><button class="primary" type="button" id="chAdd">Add to the Family calendar</button><button class="secondary" type="button" id="chPrint">🖨 Print the rota</button></div>
+    <p id="chNote" class="muted" aria-live="polite"></p>
+  </div>
+  <div class="pl" id="pl-find" hidden>
+    <div id="fdMake">
+      <p class="muted">Pick the days that could work and send the link. Everyone ticks the days that suit them and sends their answer back; paste the answers here to see the best day. Nothing is stored on a server.</p>
+      <div class="pl-grid">
+        <div class="field"><label for="fdTitle">What is it?</label><input id="fdTitle" value="Team dinner" maxlength="60"></div>
+        <div class="field"><label for="fdFrom">From</label><input id="fdFrom" type="date"></div>
+        <div class="field"><label for="fdTo">To</label><input id="fdTo" type="date"></div>
+        <div class="field"><label for="fdDays">Which days</label><select id="fdDays"><option value="all">Every day</option><option value="wk">Monday–Friday</option><option value="we">Weekends</option></select></div>
+        <div class="field"><label for="fdTimes">Times on each day (optional)</label><input id="fdTimes" placeholder="for example 10:00, 14:00, 18:30"></div>
+        <div class="field"><label for="fdBy">Answer by (optional)</label><input id="fdBy" type="date"></div>
+        <div class="field"><label for="fdCap">People per time (optional)</label><input id="fdCap" type="number" min="1" max="50" placeholder="no limit — find one time for everyone"></div>
+      </div>
+      <p class="muted" style="margin:4px 0">With a number of people per time (for example 1 for parent–teacher talks), everyone ticks every time they could do and the calendar shares them out so each person gets a time.</p>
+      <div class="actions"><button class="primary" type="button" id="fdLink">Make the link</button></div>
+      <textarea id="fdUrl" readonly hidden style="width:100%;min-height:60px;font:12px 'IBM Plex Mono'"></textarea>
+      <div class="field" style="margin-top:12px"><label for="fdReplies">Answers people sent back (paste them all here)</label><textarea id="fdReplies" rows="4" placeholder="Paste the answer links or codes, one per line"></textarea><p class="muted" style="margin:4px 0 0">Answers sent as a link add themselves when you open the link on this device.</p></div>
+      <div id="fdResult"></div>
+    </div>
+    <div id="fdAnswer" hidden>
+      <h3 id="fdQ" style="margin-top:0"></h3><p id="fdByNote" class="muted" style="font-weight:700" hidden></p>
+      <div class="field"><label for="fdName">Your name</label><input id="fdName" maxlength="40"></div>
+      <div class="field" id="fdEmailBox" hidden><label for="fdEmail">Your email, for a reminder the day before (optional)</label><input id="fdEmail" type="email" maxlength="80" placeholder="name@example.com"></div>
+      <p class="muted" id="fdTick">Tick every day that suits you.</p>
+      <div id="fdBoxes" class="fd-boxes"></div>
+      <div class="actions"><button class="primary" type="button" id="fdSend">Make my answer link</button></div>
+      <textarea id="fdMine" readonly hidden style="width:100%;min-height:60px;font:12px 'IBM Plex Mono'"></textarea>
+      <p class="muted" id="fdMineNote"></p>
+    </div>
+  </div>
+</section>
+<style>.pl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.pl-tab{padding:8px 12px;border-radius:999px;border:1px solid rgba(22,32,43,.25);background:#fff;font:inherit;cursor:pointer}.pl-tab.on{background:#16202b;color:#fff}.pl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.pl-grid input,.pl-grid select,.pl-grid textarea{width:100%;box-sizing:border-box}.pl-table{border-collapse:collapse;font-size:14px;margin:8px 0}.pl-table th,.pl-table td{border:1px solid rgba(0,0,0,.12);padding:5px 8px;text-align:left}.fd-boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}.fd-boxes label{display:flex;gap:6px;align-items:center;padding:8px;border:1px solid rgba(0,0,0,.15);border-radius:8px;background:#fff}.fd-bar{height:10px;background:#2f9e6b;border-radius:5px}.fd-may{margin-left:auto;font:inherit;font-size:12px;padding:3px 8px;border:1px solid rgba(0,0,0,.25);border-radius:999px;background:#fff;cursor:pointer;color:#555}.fd-may[aria-pressed=true]{background:#f3c54a;border-color:#b58a00;color:#16202b;font-weight:700}</style>
+<dialog id="evDlg">
+  <form method="dialog" id="evForm" autocomplete="off">
+    <h2 id="evHead">New event</h2>
+    <div class="field"><label for="fTitle">What</label><input id="fTitle" required maxlength="140" placeholder="Dentist, football practice, Anna’s birthday…"></div>
+    <div class="row2">
+      <div class="field"><label for="fCal">Calendar</label><select id="fCal"></select></div>
+      <div class="field"><label for="fRemind">Reminder</label><select id="fRemind"><option value="">None</option><option value="0">At the start</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="120">2 hours before</option><option value="1440">1 day before</option><option value="2880">2 days before</option><option value="10080">1 week before</option></select></div>
+    </div>
+    <label class="dchk"><input type="checkbox" id="fAllDay"> All day</label>
+    <div class="row2">
+      <div class="field"><label for="fDate">Date</label><input type="date" id="fDate" required></div>
+      <div class="field" id="endDateBox"><label for="fEndDate">Last day (for trips, holidays)</label><input type="date" id="fEndDate"></div>
+    </div>
+    <div class="row2" id="timeBox">
+      <div class="field"><label for="fTime">Starts</label><input type="time" id="fTime"></div>
+      <div class="field"><label for="fEnd">Ends</label><input type="time" id="fEnd"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="fRepeat">Repeat</label><select id="fRepeat"><option value="none">Does not repeat</option><option value="day">Every day</option><option value="weekday">Every weekday (Mon–Fri)</option><option value="week">Every week</option><option value="week2">Every 2 weeks</option><option value="month">Every month (same date)</option><option value="monthnth">Every month (same weekday)</option><option value="year">Every year</option></select></div>
+      <div class="field" id="untilBox"><label for="fUntil">Until (optional)</label><input type="date" id="fUntil"></div>
+    </div>
+    <div class="days7" id="fDays"></div>
+    <div class="field hidden" id="bornBox"><label for="fBorn">Birth year (shows the age, optional)</label><input type="number" id="fBorn" min="1900" max="2100" placeholder="1986"></div>
+    <div class="field"><label for="fLoc">Where (optional)</label><input id="fLoc" maxlength="200"></div>
+    <div class="field"><label for="fNotes">Notes (optional)</label><textarea id="fNotes" maxlength="2000" style="min-height:70px"></textarea></div>
+    <label class="dchk"><input type="checkbox" id="fCount"> Show a countdown to this</label>
+    <div class="dlg-actions">
+      <div><button class="primary" type="submit" id="fSave" value="save">Save</button><button class="secondary" type="button" id="fCancel">Cancel</button></div>
+      <div id="fExtra"><button class="secondary" type="button" id="fDup">Duplicate</button><button class="secondary" type="button" id="fGoogle">Google Calendar</button><button class="secondary" type="button" id="fIcs">⬇ .ics</button><button class="danger" type="button" id="fDel">Delete</button></div>
+    </div>
+    <div id="delChoice" class="banner hidden" style="margin-top:10px">This event repeats. <div class="actions"><button class="danger" type="button" id="delOne">Delete only this day</button><button class="danger" type="button" id="delFuture">This and later ones</button><button class="danger" type="button" id="delAll">Delete all</button></div></div>
+  </form>
+</dialog>
+
+<dialog id="printDlg">
+  <form method="dialog">
+    <h2>🖨 Print a calendar</h2>
+    <div class="field"><label for="pWhat">What to print</label><select id="pWhat"><option value="month">This month (one page)</option><option value="week">This week as a list</option><option value="agenda">The next 30 days as a list</option><option value="year">The whole year (one month per page)</option><option value="yearone">The whole year on one page</option></select></div>
+    <label class="dchk"><input type="checkbox" id="pEvents" checked> With my events</label>
+    <label class="dchk"><input type="checkbox" id="pHol" checked> With public holidays</label>
+    <div class="field"><label for="pTitle">Title on the page (optional)</label><input id="pTitle" maxlength="80" placeholder="The Smith family, Class 4B, Lions FC…"></div>
+    <div class="dlg-actions"><div><button class="primary" type="button" id="pGo">Open the printable page</button><button class="secondary" type="button" id="pCancel">Cancel</button></div></div>
+  </form>
+</dialog>
+
+<dialog id="shareDlg">
+  <form method="dialog">
+    <h2>🔗 Share a calendar as a link</h2>
+    <p class="muted" style="font-size:14px">The events are put inside the link itself — nothing is stored on a server. The other person sees them and can add them to their own Calendar Forge with one tap, or download them for their phone.</p>
+    <div class="field"><label for="sCal">Which calendar</label><select id="sCal"></select></div>
+    <label class="dchk"><input type="checkbox" id="sPast"> Include events that are already over</label>
+    <div class="field"><label for="sUrl">Link</label><textarea id="sUrl" readonly style="min-height:70px;font:12px 'IBM Plex Mono'"></textarea></div>
+    <div class="dlg-actions"><div><button class="primary" type="button" id="sCopy">Copy link</button><button class="secondary" type="button" id="sNative">Share…</button><button class="secondary" type="button" id="sClose">Close</button></div></div>
+    <p class="muted" id="sInfo"></p>
+  </form>
+</dialog>
+</main>
+
+<section class="miga-about" aria-labelledby="miga-about-h">
+  <h2 id="miga-about-h">About Calendar Forge</h2>
+  <p>Calendar Forge is a free online calendar that runs in your browser. Plan appointments, school terms, training times, shifts and birthdays with repeating events, see them by month, week, agenda or year, add public holidays and week numbers, get reminders, count down to big days, print a wall calendar and share a calendar with your family, class or team by link.</p>
+  <h3>How to use Calendar Forge</h3>
+  <ol><li>Type something like “Dentist Tuesday 14:30” or “Football every Saturday 10am” in Quick add, or press “+ Event” and fill in the details.</li><li>Choose a calendar (Personal, Work, Family, Birthdays or your own), a reminder, and whether it repeats.</li><li>Switch between Month, Week, Agenda and Year, print it, download it for your phone, or share a calendar as a link.</li></ol>
+  <h3>Is Calendar Forge a free online calendar?</h3>
+  <p>Yes. It is free, needs no account and keeps your events only in this browser. You get month, week, agenda and year views, repeating events, birthdays, reminders, countdowns, public holidays and week numbers.</p>
+  <h3>Can I get reminders?</h3>
+  <p>Yes, while Calendar Forge is open in a tab it plays a sound and shows a notification before an event. For reminders when the page is closed, download the calendar as .ics and open it in your phone's calendar app: the reminders come along.</p>
+  <h3>Can I print a wall calendar?</h3>
+  <p>Yes. Print this month, this week, or the whole year with one month per page, with or without your events and holidays, or save it as PDF.</p>
+  <h3>Can I share a calendar or use it on my phone too?</h3>
+  <p>Yes. Share one calendar as a link — for example a team's training times — and the other person can add it with one tap. Or sync with another device: scan the code with your phone and both devices end up with the same events, sent straight from one device to the other.</p>
+  <h3>Can I import my Google or Outlook calendar?</h3>
+  <p>Yes. Export your calendar as an .ics file from Google Calendar, Outlook or Apple Calendar and open it here. You can also download your events as .ics to add them to those apps.</p>
+</section>
+
+<footer>Part of <a href="index.html">MigaBuilder</a>. Calendar Forge runs entirely in your browser. <a href="feedback.html">Found a bug or have an idea? Send feedback →</a></footer>
+<script src="miga-link.js"></script>
+<script src="miga-holidays.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='calendar-forge-v1';
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const P=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const addDays=(s,n)=>{const d=P(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diffDays=(a,b)=>Math.round((P(b)-P(a))/864e5);
+const todayStr=()=>ymd(new Date());
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function isoWeek(s){const d=P(s);const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)}
+const fmtDay=s=>{const d=P(s);return DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
+const fmtShort=s=>{const d=P(s);return DAYS[d.getDay()].slice(0,3)+' '+d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)};
+
+// ---------- state ----------
+const DEFAULT_CALS=[{id:'personal',name:'Personal',color:'#2f7bd8',on:true},{id:'work',name:'Work',color:'#d8602f',on:true},{id:'family',name:'Family',color:'#2f9e6b',on:true},{id:'birthdays',name:'Birthdays',color:'#b04fc4',on:true}];
+let S;
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+  if(!S||!Array.isArray(S.events))S={cals:DEFAULT_CALS.map(c=>Object.assign({},c)),events:[],gone:[],view:'month',hol:guessCountry(),weekNo:guessCountry()==='SE'||guessCountry()==='DE',sun:guessCountry()==='US'||guessCountry()==='CA',fired:{}};
+  S.gone=S.gone||[];S.fired=S.fired||{};if(!S.cals.length)S.cals=DEFAULT_CALS.map(c=>Object.assign({},c));}
+function guessCountry(){const l=(navigator.language||'en-US').toUpperCase();const m=l.match(/-([A-Z]{2})/);const c=m?m[1]:'';return ['US','GB','CA','SE','DE','FR','ES','PT','KE'].includes(c)?c:(/^SV/.test(l)?'SE':/^DE/.test(l)?'DE':/^FR/.test(l)?'FR':/^ES/.test(l)?'ES':/^PT/.test(l)?'PT':/^SW/.test(l)?'KE':'')}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save — the browser storage is full or blocked.')}}
+load();
+let cur=todayStr(), sel=todayStr();
+const calOf=id=>S.cals.find(c=>c.id===id)||S.cals[0];
+
+// ---------- repeating events ----------
+// ev: {id,cal,title,date,end?(last day, all-day),allDay,time,endTime,rep:{f,n,days,until},skip:[],remind,loc,notes,count,born,u}
+function occurrences(ev,from,to){
+  const out=[];const span=ev.allDay&&ev.end&&ev.end>ev.date?diffDays(ev.date,ev.end):0;
+  const r=ev.rep||{f:'none'};const until=r.until||'9999-12-31';const skip=new Set(ev.skip||[]);
+  const push=s=>{if(s>until||skip.has(s))return;const e=addDays(s,span);if(e>=from&&s<=to)out.push(s)};
+  const lo=addDays(from,-span);
+  if(!r.f||r.f==='none'){push(ev.date);return out}
+  const start=P(ev.date);
+  if(r.f==='day'){const n=r.n||1;let k=Math.max(0,Math.floor(diffDays(ev.date,lo)/n));for(let i=0;i<5000;i++,k++){const s=addDays(ev.date,k*n);if(s>to||s>until)break;push(s)}return out}
+  if(r.f==='week'){const n=r.n||1;const days=(r.days&&r.days.length?r.days:[start.getDay()]);
+    const mon=addDays(ev.date,-((start.getDay()+6)%7));let w=Math.max(0,Math.floor(diffDays(mon,lo)/7));w-=w%n;
+    for(let i=0;i<3000;i++,w+=n){const wk=addDays(mon,w*7);if(wk>to||wk>until)break;
+      for(const d of days){const s=addDays(wk,(d+6)%7);if(s>=ev.date)push(s)}}
+    return out.sort()}
+  if(r.f==='month'||r.f==='monthnth'){const n=r.n||1;const dom=start.getDate();const nth=Math.ceil(dom/7);const wd=start.getDay();
+    const lastWeek=dom+7>new Date(start.getFullYear(),start.getMonth()+1,0).getDate();
+    const fy=P(lo);let k=Math.max(0,(fy.getFullYear()-start.getFullYear())*12+fy.getMonth()-start.getMonth()-1);k-=k%n;
+    for(let i=0;i<1200;i++,k+=n){const y=start.getFullYear(),m=start.getMonth()+k;const first=new Date(y,m,1,12);if(ymd(first)>to||ymd(first)>until)break;
+      let d;if(r.f==='month'){d=new Date(y,m,dom,12);if(d.getMonth()!==first.getMonth())continue}
+      else{const dim=new Date(y,m+1,0,12).getDate();const off=(wd-first.getDay()+7)%7;let day=1+off+(nth-1)*7;if(lastWeek||nth>=5){while(day+7<=dim)day+=7}if(day>dim)continue;d=new Date(y,m,day,12)}
+      const s=ymd(d);if(s>=ev.date)push(s)}
+    return out}
+  if(r.f==='year'){const fy=P(lo).getFullYear();for(let y=Math.max(start.getFullYear(),fy);y<=P(to).getFullYear();y++){let d=new Date(y,start.getMonth(),start.getDate(),12);if(d.getMonth()!==start.getMonth())d=new Date(y,start.getMonth()+1,0,12);const s=ymd(d);if(s>=ev.date)push(s)}return out}
+  return out;
+}
+// Everything happening between two dates: {ev, date (start of this occurrence), day (the day shown)}
+function between(from,to,opts){
+  const res=[];const vis=new Set(S.cals.filter(c=>c.on||(opts&&opts.all)).map(c=>c.id));
+  for(const ev of S.events){if(!vis.has(ev.cal)&&!(opts&&opts.cal===ev.cal))continue;if(opts&&opts.cal&&ev.cal!==opts.cal)continue;
+    const span=ev.allDay&&ev.end&&ev.end>ev.date?diffDays(ev.date,ev.end):0;
+    for(const s of occurrences(ev,from,to)){for(let i=0;i<=span;i++){const day=addDays(s,i);if(day>=from&&day<=to)res.push({ev,date:s,day,i,span})}}}
+  return res.sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:(a.ev.allDay?0:1)-(b.ev.allDay?0:1)||String(a.ev.time||'').localeCompare(String(b.ev.time||''))||a.ev.title.localeCompare(b.ev.title));
+}
+// A weekly event that starts on a day it does not repeat on starts on the first day it does.
+function firstDay(e){const r=e.rep;if(r&&r.f==='week'&&r.days&&r.days.length){for(let i=0;i<7&&!r.days.includes(P(e.date).getDay());i++)e.date=addDays(e.date,1)}return e}
+function label(o){const ev=o.ev;let t=ev.title;if(ev.born&&ev.rep&&ev.rep.f==='year'){const age=P(o.date).getFullYear()-ev.born;if(age>0&&age<150)t+=' ('+age+')'}if(o.span)t+=' ('+(o.i+1)+'/'+(o.span+1)+')';return t}
+const timeText=ev=>ev.allDay?'All day':(ev.time||'')+(ev.endTime?'–'+ev.endTime:'');
+
+// ---------- public holidays (worked out on the device) ----------
+const holidays=(c,y)=>window.MigaHolidays?MigaHolidays.get(c,y):{};
+const holOn=s=>S.hol?(holidays(S.hol,+s.slice(0,4))[s]||[]):[];
+
+// ---------- drawing ----------
+const weekStart=s=>{const d=P(s);const back=S.sun?d.getDay():(d.getDay()+6)%7;return addDays(s,-back)};
+function chipHtml(o){const c=calOf(o.ev.cal).color;const t=label(o);
+  if(o.ev.allDay)return '<button type="button" class="chip" style="background:'+c+'" data-ev="'+o.ev.id+'" data-date="'+o.date+'" title="'+esc(t)+'">'+esc(t)+'</button>';
+  return '<button type="button" class="chip timed" data-ev="'+o.ev.id+'" data-date="'+o.date+'" title="'+esc(o.ev.time+' '+t)+'"><i style="background:'+c+'"></i><b>'+esc(o.ev.time)+'</b> '+esc(t)+'</button>'}
+function evRow(o,withDay){const ev=o.ev;const c=calOf(ev.cal);const sub=[c.name,ev.loc,ev.rep&&ev.rep.f!=='none'?'↻ '+repText(ev):'',ev.remind!=null&&ev.remind!==''?'🔔':''].filter(Boolean).join(' · ');
+  return '<button type="button" class="ev" style="--c:'+c.color+'" data-ev="'+ev.id+'" data-date="'+o.date+'"><span class="t">'+(withDay?esc(fmtShort(o.day))+'<br>':'')+esc(timeText(ev))+'</span><span class="x"><b>'+esc(label(o))+'</b><small>'+esc(sub)+'</small>'+(ev.notes?'<small style="display:block">'+esc(ev.notes.slice(0,140))+'</small>':'')+'</span></button>'}
+function holRows(s){return holOn(s).map(n=>'<div class="ev holi"><span class="t">Holiday</span><span class="x"><b>'+esc(n)+'</b></span></div>').join('')}
+function repText(ev){const r=ev.rep||{};const d=r.days&&r.days.length?' on '+r.days.map(x=>DAYS[x].slice(0,3)).join(', '):'';
+  return ({day:'every day',weekday:'weekdays',week:(r.n===2?'every 2 weeks':'every week')+d,month:'every month',monthnth:'every month (same weekday)',year:'every year'}[r.f==='week'&&r.days&&r.days.join()==='1,2,3,4,5'&&r.n!==2?'weekday':r.f]||'')+(r.until?' until '+fmtShort(r.until):'')}
+
+function render(){
+  document.querySelectorAll('.views button').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
+  const d=P(cur);const t=todayStr();
+  $('todayLine').textContent='Today: '+fmtDay(t)+' · week '+isoWeek(t)+' · day '+(diffDays(t.slice(0,4)+'-01-01',t)+1)+' of the year';
+  const v=$('view');$('dayList').innerHTML='';
+  if(S.view==='month'){
+    $('title').textContent=MONTHS[d.getMonth()]+' '+d.getFullYear();
+    const first=ymd(new Date(d.getFullYear(),d.getMonth(),1,12));const start=weekStart(first);const end=addDays(start,41);
+    const occ=between(start,end);const by={};occ.forEach(o=>(by[o.day]=by[o.day]||[]).push(o));
+    const names=[];for(let i=0;i<7;i++)names.push(DAYS[(i+(S.sun?0:1))%7]);
+    let h='<div class="month'+(S.weekNo?' wk':'')+'">'+(S.weekNo?'<div class="hd" title="Week">Wk</div>':'')+names.map(n=>'<div class="hd">'+n.slice(0,3)+'</div>').join('');
+    const mob=matchMedia('(max-width:620px)').matches;const maxN=mob?2:3;
+    for(let i=0;i<42;i++){const s=addDays(start,i);const dd=P(s);
+      if(i%7===0){if(i>=35&&s.slice(0,7)!==first.slice(0,7))break;if(S.weekNo)h+='<div class="wn">'+isoWeek(addDays(s,S.sun?1:0))+'</div>'}
+      const list=by[s]||[];const hol=holOn(s);
+      h+='<div class="day'+(s.slice(0,7)!==first.slice(0,7)?' out':'')+(dd.getDay()%6===0?' we':'')+(s===t?' today':'')+(s===sel?' sel':'')+'" data-day="'+s+'" role="button" tabindex="0" aria-label="'+esc(fmtDay(s)+(list.length?', '+list.length+' events':''))+'"><span class="n">'+dd.getDate()+'</span>'+
+        (hol.length?'<div class="hol" title="'+esc(hol.join(', '))+'">'+esc(hol[0])+'</div>':'')+list.slice(0,maxN).map(chipHtml).join('')+(list.length>maxN?'<div class="more">+'+(list.length-maxN)+' more</div>':'')+'</div>'}
+    v.innerHTML=h+'</div>';drawDay(sel);
+  }else if(S.view==='week'){
+    const ws=weekStart(cur);const we=addDays(ws,6);
+    $('title').textContent='Week '+isoWeek(addDays(ws,S.sun?1:0))+' · '+fmtShort(ws)+' – '+fmtShort(we);
+    const occ=between(ws,we);let h='<div class="week">';
+    for(let i=0;i<7;i++){const s=addDays(ws,i);const list=occ.filter(o=>o.day===s);
+      h+='<div class="col'+(s===t?' today':'')+'"><h4 data-day="'+s+'"><span>'+fmtShort(s)+'</span><span aria-label="Add">＋</span></h4>'+holRows(s)+(list.map(o=>evRow(o)).join('')||'')+'</div>'}
+    v.innerHTML=h+'</div>';
+  }else if(S.view==='agenda'){
+    $('title').textContent='From '+fmtShort(cur);
+    const q=(($('agendaQ')||{}).value||'').trim().toLowerCase();
+    const from=q?addDays(cur,-366):cur,to=addDays(cur,q?730:90);
+    let occ=between(from,to);if(q)occ=occ.filter(o=>(o.ev.title+' '+(o.ev.loc||'')+' '+(o.ev.notes||'')).toLowerCase().includes(q));
+    const seen=new Set();occ=occ.filter(o=>{if(o.i&&o.day!==from&&!q)return false;const k=o.ev.id+o.date;if(seen.has(k))return false;seen.add(k);return true});
+    let h='<input class="search" id="agendaQ" type="search" placeholder="Search events (title, place, notes)" value="'+esc(q)+'">';
+    let last='';const hols=[];if(!q&&S.hol){for(let s=from;s<=to;s=addDays(s,1))holOn(s).forEach(n=>hols.push({day:s,n}))}
+    const items=occ.map(o=>({day:o.day,o})).concat(hols).sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:(a.n?-1:1));
+    for(const it of items){if(it.day!==last){h+='<div class="dlist"><h3>'+esc(fmtDay(it.day))+(it.day===t?' <small>today</small>':'')+'</h3></div>';last=it.day}
+      h+=it.n?'<div class="ev holi"><span class="t">Holiday</span><span class="x"><b>'+esc(it.n)+'</b></span></div>':evRow(it.o)}
+    if(!items.length)h+='<p class="empty">'+(q?'Nothing matches “'+esc(q)+'”.':'Nothing planned in the next 90 days. Add something with Quick add above.')+'</p>';
+    v.innerHTML=h;const qi=$('agendaQ');qi.oninput=()=>{clearTimeout(qi._t);qi._t=setTimeout(()=>{const pos=qi.selectionStart;render();const n=$('agendaQ');n.focus();n.setSelectionRange(pos,pos)},250)};
+  }else{
+    const y=d.getFullYear();$('title').textContent=String(y);
+    const occ=between(y+'-01-01',y+'-12-31');const has=new Set(occ.map(o=>o.day));
+    let h='<div class="year">';
+    for(let m=0;m<12;m++){const first=ymd(new Date(y,m,1,12));const off=S.sun?P(first).getDay():(P(first).getDay()+6)%7;const dim=new Date(y,m+1,0).getDate();
+      h+='<div class="mini"><h4 data-month="'+first+'">'+MONTHS[m]+'</h4><div class="g">'+[0,1,2,3,4,5,6].map(i=>'<span class="h">'+DAYS[(i+(S.sun?0:1))%7][0]+'</span>').join('');
+      for(let i=0;i<off;i++)h+='<span class="o"></span>';
+      for(let dd=1;dd<=dim;dd++){const s=y+'-'+pad(m+1)+'-'+pad(dd);const hol=holOn(s);h+='<span data-day="'+s+'" class="'+(s===t?'td ':'')+(has.has(s)?'ev1 ':'')+(hol.length?'hl':'')+'" title="'+esc(fmtDay(s)+(hol.length?' — '+hol.join(', '):''))+'">'+dd+'</span>'}
+      h+='</div></div>'}
+    v.innerHTML=h+'</div>';
+  }
+  drawCounts();
+}
+function drawDay(s){const list=between(s,s);
+  $('dayList').innerHTML='<h3><span>'+esc(fmtDay(s))+'</span><button class="secondary" type="button" data-new="'+s+'">+ Add on this day</button></h3>'+holRows(s)+(list.map(o=>evRow(o)).join('')||(holOn(s).length?'':'<p class="empty">Nothing planned. Tap “+ Add on this day”.</p>'))}
+function drawCals(){
+  $('cals').innerHTML=S.cals.map(c=>'<li><input type="checkbox" data-on="'+c.id+'" '+(c.on?'checked':'')+' aria-label="Show '+esc(c.name)+'"><input type="color" data-color="'+c.id+'" value="'+c.color+'" aria-label="Colour"><input class="nm" data-name="'+c.id+'" value="'+esc(c.name)+'" maxlength="40" aria-label="Name"><button type="button" data-delcal="'+c.id+'" title="Delete this calendar">✕</button></li>').join('');
+  const opts=S.cals.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');$('fCal').innerHTML=opts;$('sCal').innerHTML=opts;
+  if(window.MigaHolidays){const MH=MigaHolidays,o=t=>String(t).replace(/&/g,'&amp;');$('holCountry').innerHTML='<option value="">None</option>'+MH.countries.map(c=>'<option value="'+c[0]+'">'+o(c[1])+'</option>').join('')+Object.keys(MH.regions).map(k=>'<optgroup label="'+o((MH.countries.find(c=>c[0]===k)||[k,k])[1].replace(/ \(.*/,''))+' — regions">'+MH.regions[k].map(r=>'<option value="'+r[0]+'">'+o(r[1])+'</option>').join('')+'</optgroup>').join('')}
+  $('holCountry').value=S.hol||'';$('weekNo').checked=!!S.weekNo;$('sunFirst').checked=!!S.sun;
+}
+function drawCounts(){const t=todayStr();const items=[];
+  for(const ev of S.events){if(!ev.count)continue;const o=occurrences(ev,t,addDays(t,800))[0];if(o)items.push({ev,date:o,n:diffDays(t,o)})}
+  items.sort((a,b)=>a.n-b.n);
+  $('counts').innerHTML=items.length?items.slice(0,6).map(x=>'<div class="count" style="--c:'+calOf(x.ev.cal).color+'"><b>'+(x.n===0?'Today!':x.n===1?'1 day':x.n+' days')+'</b> '+(x.n?'to ':'')+esc(x.ev.title)+'<br><small class="muted">'+esc(fmtDay(x.date))+'</small></div>').join(''):'<p class="empty">Tick “Show a countdown” on an event to count the days to it.</p>'}
+
+// ---------- the event form ----------
+let editing=null, editDate=null;
+const dayBoxes=()=>Array.from($('fDays').querySelectorAll('input'));
+$('fDays').innerHTML=[1,2,3,4,5,6,0].map(i=>'<label><input type="checkbox" value="'+i+'">'+DAYS[i].slice(0,3)+'</label>').join('');
+function formVis(){const all=$('fAllDay').checked;$('timeBox').classList.toggle('hidden',all);$('endDateBox').classList.toggle('hidden',!all);
+  const r=$('fRepeat').value;$('fDays').classList.toggle('hidden',!(r==='week'||r==='week2'));$('untilBox').classList.toggle('hidden',r==='none');
+  $('bornBox').classList.toggle('hidden',r!=='year');$('fRemind').querySelector('[value="0"]').textContent=all?'On the day at 9:00':'At the start'}
+['fAllDay','fRepeat'].forEach(id=>$(id).onchange=()=>{if(id==='fRepeat'&&($('fRepeat').value==='week'||$('fRepeat').value==='week2')&&!dayBoxes().some(b=>b.checked)){const wd=P($('fDate').value||todayStr()).getDay();dayBoxes().forEach(b=>b.checked=+b.value===wd)}formVis()});
+$('fCal').onchange=()=>{if(calOf($('fCal').value).name.toLowerCase().includes('birthday')&&$('fRepeat').value==='none'){$('fRepeat').value='year';$('fAllDay').checked=true;formVis()}};
+function openForm(ev,date,preset){
+  editing=ev;editDate=date||null;const e=ev||Object.assign({title:'',cal:S.lastCal||S.cals[0].id,date:date||sel||todayStr(),allDay:false,time:nextHour(),endTime:'',rep:{f:'none'},remind:'',loc:'',notes:'',count:false},preset||{});
+  $('evHead').textContent=ev?'Edit event':'New event';$('fTitle').value=e.title;$('fCal').value=calOf(e.cal).id;$('fAllDay').checked=!!e.allDay;$('fDate').value=e.date;$('fEndDate').value=e.end||'';
+  $('fTime').value=e.time||'';$('fEnd').value=e.endTime||'';const r=e.rep||{f:'none'};
+  $('fRepeat').value=r.f==='week'?(r.n===2?'week2':(r.days&&r.days.join()==='1,2,3,4,5'?'weekday':'week')):(r.f||'none');
+  dayBoxes().forEach(b=>b.checked=(r.days||[]).includes(+b.value));$('fUntil').value=r.until||'';$('fBorn').value=e.born||'';
+  $('fRemind').value=e.remind==null?'':String(e.remind);$('fLoc').value=e.loc||'';$('fNotes').value=e.notes||'';$('fCount').checked=!!e.count;
+  $('fExtra').classList.toggle('hidden',!ev);$('delChoice').classList.add('hidden');formVis();
+  $('evDlg').showModal();setTimeout(()=>{if(!ev)$('fTitle').focus()},30);
+}
+function nextHour(){const d=new Date();return pad(Math.min(23,d.getHours()+1))+':00'}
+function readForm(){const f=$('fRepeat').value;let rep={f:'none'};
+  if(f==='weekday')rep={f:'week',n:1,days:[1,2,3,4,5]};else if(f==='week'||f==='week2'){const days=dayBoxes().filter(b=>b.checked).map(b=>+b.value);rep={f:'week',n:f==='week2'?2:1,days:days.length?days:[P($('fDate').value).getDay()]}}
+  else if(f!=='none')rep={f,n:1};if(f!=='none'&&$('fUntil').value)rep.until=$('fUntil').value;
+  const all=$('fAllDay').checked;const date=$('fDate').value;
+  return {title:$('fTitle').value.trim(),cal:$('fCal').value,allDay:all,date,end:all&&$('fEndDate').value>date?$('fEndDate').value:'',time:all?'':($('fTime').value||'09:00'),endTime:all?'':$('fEnd').value,rep,
+    remind:$('fRemind').value===''?null:+$('fRemind').value,loc:$('fLoc').value.trim(),notes:$('fNotes').value.trim(),count:$('fCount').checked,born:f==='year'&&+$('fBorn').value?+$('fBorn').value:null}}
+$('evForm').onsubmit=e=>{e.preventDefault();const data=readForm();firstDay(data);if(!data.title||!data.date)return;
+  if(editing){Object.assign(editing,data,{u:Date.now()})}else{S.events.push(Object.assign({id:uid(),u:Date.now()},data))}
+  S.lastCal=data.cal;if(data.remind!=null)askNotify(true);save();$('evDlg').close();sel=data.date;if(!editing)cur=data.date;render();toast((editing?'Saved: ':'Added: ')+data.title+' — '+fmtShort(data.date)+(data.allDay?'':' '+data.time))};
+$('fCancel').onclick=()=>$('evDlg').close();
+$('fDup').onclick=()=>{const d=readForm();$('evDlg').close();openForm(null,d.date,d)};
+$('fDel').onclick=()=>{if(editing.rep&&editing.rep.f!=='none'&&editDate){$('delChoice').classList.remove('hidden');return}removeEv(editing)};
+$('delOne').onclick=()=>{editing.skip=(editing.skip||[]).concat(editDate);editing.u=Date.now();save();$('evDlg').close();render();toast('Removed '+fmtShort(editDate)+' only')};
+$('delFuture').onclick=()=>{if(editDate<=editing.date)return removeEv(editing);editing.rep.until=addDays(editDate,-1);editing.u=Date.now();save();$('evDlg').close();render();toast('Removed from '+fmtShort(editDate)+' on')};
+$('delAll').onclick=()=>removeEv(editing);
+function removeEv(ev){const i=S.events.indexOf(ev);if(i<0)return;S.events.splice(i,1);S.gone.push({id:ev.id,u:Date.now()});save();$('evDlg').close();render();
+  toast('Deleted: '+ev.title,'Undo',()=>{S.events.push(ev);S.gone=S.gone.filter(g=>g.id!==ev.id);ev.u=Date.now();save();render()})}
+$('fGoogle').onclick=()=>{const ev=readForm();const dt=ev.allDay?ev.date.replace(/-/g,'')+'/'+addDays(ev.end||ev.date,1).replace(/-/g,''):ev.date.replace(/-/g,'')+'T'+ev.time.replace(':','')+'00/'+ev.date.replace(/-/g,'')+'T'+(ev.endTime||addMin(ev.time,60)).replace(':','')+'00';
+  window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(ev.title)+'&dates='+dt+(ev.loc?'&location='+encodeURIComponent(ev.loc):'')+(ev.notes?'&details='+encodeURIComponent(ev.notes):''),'_blank','noopener')};
+$('fIcs').onclick=()=>download(toIcs([editing]),slug(editing.title)+'.ics','text/calendar');
+const addMin=(t,m)=>{const [h,mm]=(t||'09:00').split(':').map(Number);const x=Math.min(23*60+59,h*60+mm+m);return pad(Math.floor(x/60))+':'+pad(x%60)};
+
+// ---------- quick add ("Dentist Tuesday 14:30") ----------
+const MON_RE='jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+const monIdx=s=>['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(s.slice(0,3).toLowerCase());
+const WD_RE='mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?';
+const wdIdx=s=>['sun','mon','tue','wed','thu','fri','sat'].indexOf(s.slice(0,3).toLowerCase());
+function parseQuick(text,base){
+  let s=' '+text+' ';const t=base||todayStr();const out={allDay:true,rep:{f:'none'},date:null,time:'',endTime:''};let m;
+  const cut=re=>{s=s.replace(re,' ')};
+  const hm=(h,mi,ap)=>{h=+h;mi=+(mi||0);if(ap){ap=ap.toLowerCase();if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0}return h<24&&mi<60?pad(h)+':'+pad(mi):''};
+  // times: 14:30, 2pm, 2:15pm, 14.30, 9-10am, 14:00-15:30
+  if((m=s.match(/\s(?:at\s+|from\s+|kl\.?\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*(?:-|–|to|until)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?(?=\s)/i))&&(m[2]||m[3]||m[5]||m[6])){out.time=hm(m[1],m[2],m[3]||m[6]);out.endTime=hm(m[4],m[5],m[6]);cut(m[0])}
+  else if((m=s.match(/\s(?:at\s+|kl\.?\s*)?(\d{1,2})[:.](\d{2})\s*(am|pm)?(?=\s)/i))||(m=s.match(/\s(?:at\s+)?(\d{1,2})()\s*(am|pm)(?=\s)/i))||(m=s.match(/\sat\s+(\d{1,2})()()(?=\s)/i))){out.time=hm(m[1],m[2],m[3]);cut(m[0])}
+  if(out.time)out.allDay=false;
+  // repeats
+  if((m=s.match(new RegExp('\\s(?:every|each)\\s+((?:(?:'+WD_RE+')s?(?:\\s*(?:,|and|&)\\s*)?)+)(?=\\s)','i')))){const days=[...m[1].matchAll(new RegExp(WD_RE,'ig'))].map(x=>wdIdx(x[0]));out.rep={f:'week',n:1,days:[...new Set(days)].sort()};cut(m[0]);if(!out.date){const wd=out.rep.days;let d=t;for(let i=0;i<7;i++){if(wd.includes(P(d).getDay()))break;d=addDays(d,1)}out.date=d}}
+  else if((m=s.match(/\s(every\s+weekday|weekdays|mon(?:day)?\s*-\s*fri(?:day)?)(?=\s)/i))){out.rep={f:'week',n:1,days:[1,2,3,4,5]};cut(m[0])}
+  else if((m=s.match(/\s(every\s+(?:other|2(?:nd)?)\s+week|fortnightly|biweekly)(?=\s)/i))){out.rep={f:'week',n:2,days:null};cut(m[0])}
+  else if((m=s.match(/\s(every\s+day|daily)(?=\s)/i))){out.rep={f:'day',n:1};cut(m[0])}
+  else if((m=s.match(/\s(every\s+week|weekly)(?=\s)/i))){out.rep={f:'week',n:1,days:null};cut(m[0])}
+  else if((m=s.match(/\s(every\s+month|monthly)(?=\s)/i))){out.rep={f:'month',n:1};cut(m[0])}
+  else if((m=s.match(/\s(every\s+year|yearly|annually)(?=\s)/i))){out.rep={f:'year',n:1};cut(m[0])}
+  if(/\sbirthday\s|\sbday\s|\sb-day\s/i.test(s)&&out.rep.f==='none')out.rep={f:'year',n:1};
+  // dates
+  const setDate=d=>{if(!out.date)out.date=d};
+  if((m=s.match(/\s(\d{4})-(\d{1,2})-(\d{1,2})(?=\s)/))){setDate(m[1]+'-'+pad(m[2])+'-'+pad(m[3]));cut(m[0])}
+  if((m=s.match(new RegExp('\\s(?:on\\s+)?(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?('+MON_RE+')\\.?(?:\\s+(\\d{4}))?(?=\\s)','i')))||(m=s.match(new RegExp('\\s(?:on\\s+)?('+MON_RE+')\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?(?=\\s)','i')))){
+    const dn=/^\d/.test(m[1])?+m[1]:+m[2];const mo=monIdx(/^\d/.test(m[1])?m[2]:m[1]);let y=m[3]?+m[3]:P(t).getFullYear();let d=y+'-'+pad(mo+1)+'-'+pad(dn);if(!m[3]&&d<t)d=(y+1)+d.slice(4);setDate(d);cut(m[0])}
+  if((m=s.match(/\s(?:on\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?=\s)/))){const a=+m[1],b=+m[2];const us=a>12?false:b>12?true:S.sun;const day=us?b:a,mo=us?a:b;let y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):P(t).getFullYear();let d=y+'-'+pad(mo)+'-'+pad(day);if(!m[3]&&d<t)d=(y+1)+d.slice(4);if(mo>=1&&mo<=12){setDate(d);cut(m[0])}}
+  if((m=s.match(/\s(today|tonight)(?=\s)/i))){setDate(t);cut(m[0])}
+  if((m=s.match(/\s(tomorrow|tmrw)(?=\s)/i))){setDate(addDays(t,1));cut(m[0])}
+  if((m=s.match(/\s(?:day after tomorrow)(?=\s)/i))){setDate(addDays(t,2));cut(m[0])}
+  if((m=s.match(/\sin\s+(\d+)\s+(day|week|month)s?(?=\s)/i))){const n=+m[1];setDate(m[2].toLowerCase()==='day'?addDays(t,n):m[2].toLowerCase()==='week'?addDays(t,7*n):(()=>{const d=P(t);d.setMonth(d.getMonth()+n);return ymd(d)})());cut(m[0])}
+  if((m=s.match(/\snext\s+week(?=\s)/i))){setDate(addDays(weekStart(t),7));cut(m[0])}
+  if((m=s.match(new RegExp('\\s(?:on\\s+)?(next\\s+|this\\s+)?('+WD_RE+')(?=\\s)','i')))){const wd=wdIdx(m[2]);let n=(wd-P(t).getDay()+7)%7;if(m[1]&&/next/i.test(m[1])&&n===0)n=7;setDate(addDays(t,n));if(out.rep.f==='week'&&!out.rep.days)out.rep.days=[wd];cut(m[0])}
+  if((m=s.match(/\s(?:on\s+)?the\s+(\d{1,2})(?:st|nd|rd|th)(?=\s)/i))){const d=P(t);let x=new Date(d.getFullYear(),d.getMonth(),+m[1],12);if(ymd(x)<t)x=new Date(d.getFullYear(),d.getMonth()+1,+m[1],12);setDate(ymd(x));cut(m[0])}
+  if(!out.date)out.date=t;
+  if(out.rep.f==='week'&&!out.rep.days)out.rep.days=[P(out.date).getDay()];
+  firstDay(out);
+  out.title=s.replace(/\s+(at|on|from|kl)\s*$/i,' ').replace(/\s+/g,' ').trim().replace(/^[-–,:]+|[-–,:]+$/g,'').trim();
+  if(!out.title)out.title='Event';out.title=out.title.charAt(0).toUpperCase()+out.title.slice(1);
+  return out;
+}
+$('quickForm').onsubmit=e=>{e.preventDefault();const txt=$('quick').value.trim();if(!txt)return;const q=parseQuick(txt);
+  let cal=S.lastCal&&calOf(S.lastCal).id||S.cals[0].id;if(q.rep.f==='year'&&/birthday|bday/i.test(txt)){const b=S.cals.find(c=>/birthday/i.test(c.name));if(b)cal=b.id;q.title=q.title.replace(/\s*(birthday|bday|b-day)$/i,"’s birthday").replace(/’s’s/,'’s')}
+  const ev=Object.assign({id:uid(),u:Date.now(),cal,remind:null,loc:'',notes:'',count:false},q);S.events.push(ev);save();$('quick').value='';cur=sel=ev.date;render();
+  toast('Added: '+ev.title+' — '+fmtShort(ev.date)+(ev.allDay?'':' '+ev.time)+(ev.rep.f!=='none'?' · '+repText(ev):''),'Edit',()=>openForm(ev,ev.date))};
+
+// ---------- clicks ----------
+document.addEventListener('click',e=>{const t=e.target.closest('[data-ev],[data-day],[data-new],[data-month],[data-view],[data-delcal]');if(!t)return;
+  if(t.dataset.ev){e.stopPropagation();const ev=S.events.find(x=>x.id===t.dataset.ev);if(ev)openForm(ev,t.dataset.date);return}
+  if(t.dataset.new){openForm(null,t.dataset.new);return}
+  if(t.dataset.view){S.view=t.dataset.view;save();render();return}
+  if(t.dataset.month){cur=t.dataset.month;S.view='month';save();render();return}
+  if(t.dataset.delcal){const c=calOf(t.dataset.delcal);const n=S.events.filter(x=>x.cal===c.id).length;if(S.cals.length<2)return toast('Keep at least one calendar.');
+    if(n&&!confirm('Delete the calendar “'+c.name+'” and its '+n+' events?'))return;const gone=S.events.filter(x=>x.cal===c.id);S.events=S.events.filter(x=>x.cal!==c.id);gone.forEach(x=>S.gone.push({id:x.id,u:Date.now()}));S.cals=S.cals.filter(x=>x.id!==c.id);save();drawCals();render();return}
+  if(t.dataset.day){const s=t.dataset.day;if(S.view==='year'){cur=sel=s;S.view='month';save();render();return}
+    if(S.view==='week'){openForm(null,s);return}
+    if(sel===s&&!between(s,s).length&&e.detail>0){openForm(null,s);return}sel=s;if(s.slice(0,7)!==cur.slice(0,7))cur=s;render();$('dayList').scrollIntoView({block:'nearest',behavior:'smooth'})}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.day&&e.target.classList.contains('day'))e.target.click()});
+$('view').addEventListener('dblclick',e=>{const d=e.target.closest('.day');if(d&&!e.target.closest('[data-ev]'))openForm(null,d.dataset.day)});
+function step(n){const d=P(cur);if(S.view==='month'){d.setDate(1);d.setMonth(d.getMonth()+n)}else if(S.view==='week'||S.view==='agenda'){d.setDate(d.getDate()+n*(S.view==='week'?7:30))}else d.setFullYear(d.getFullYear()+n);cur=ymd(d);render()}
+$('prevBtn').onclick=()=>step(-1);$('nextBtn').onclick=()=>step(1);$('todayBtn').onclick=()=>{cur=sel=todayStr();render()};
+$('newBtn').onclick=()=>openForm(null,sel);
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,dialog'))return;if(e.key==='ArrowLeft')step(-1);else if(e.key==='ArrowRight')step(1);else if(e.key==='t'){cur=sel=todayStr();render()}else if(e.key==='n'){e.preventDefault();openForm(null,sel)}});
+let tx=null;$('view').addEventListener('touchstart',e=>{tx=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+$('view').addEventListener('touchend',e=>{if(!tx||S.view==='agenda')return;const dx=e.changedTouches[0].clientX-tx[0],dy=e.changedTouches[0].clientY-tx[1];if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1);tx=null});
+
+// calendars and settings
+$('cals').addEventListener('change',e=>{const t=e.target;const c=calOf(t.dataset.on||t.dataset.color||t.dataset.name);if(!c)return;
+  if(t.dataset.on)c.on=t.checked;if(t.dataset.color)c.color=t.value;if(t.dataset.name)c.name=t.value.trim()||c.name;c.u=Date.now();save();drawCals();render()});
+$('addCal').onclick=()=>{const cols=['#2f7bd8','#d8602f','#2f9e6b','#b04fc4','#c9a227','#1f9fb0','#d64570','#6b6f2f'];const c={id:uid(),name:'New calendar',color:cols[S.cals.length%cols.length],on:true,u:Date.now()};S.cals.push(c);save();drawCals();const n=document.querySelector('[data-name="'+c.id+'"]');n.focus();n.select()};
+$('holCountry').onchange=()=>{S.hol=$('holCountry').value;save();render()};
+$('weekNo').onchange=()=>{S.weekNo=$('weekNo').checked;save();render()};
+$('sunFirst').onchange=()=>{S.sun=$('sunFirst').checked;save();render()};
+
+// ---------- reminders ----------
+let actx=null;
+function chime(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[880,1175,1568].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,t+i*.18);g.gain.linearRampToValueAtTime(.25,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.18+.6);o.connect(g).connect(actx.destination);o.start(t+i*.18);o.stop(t+i*.18+.7)})}catch(e){}}
+function askNotify(auto){if(!('Notification' in window)){$('notifyBtn').classList.add('hidden');return}
+  if(Notification.permission==='default'&&!auto)Notification.requestPermission().then(drawNotify);drawNotify()}
+function drawNotify(){if(!('Notification' in window)){$('notifyBtn').classList.add('hidden');return}const p=Notification.permission;
+  $('notifyBtn').classList.toggle('hidden',p!=='default');$('remindInfo').textContent=p==='granted'?'Reminders pop up and sound while this page is open, even in another tab. For reminders when it is closed, download .ics and open it in your phone’s calendar.':p==='denied'?'Pop-ups are blocked in this browser, so reminders only sound and show on this page while it is open.':'Reminders sound and show on this page while it is open. Allow pop-ups to see them in other tabs too.'}
+$('notifyBtn').onclick=()=>askNotify(false);
+function startOf(o){const [h,m]=(o.ev.allDay?'09:00':(o.ev.time||'09:00')).split(':').map(Number);const d=P(o.date);d.setHours(h,m,0,0);return d}
+function checkReminders(){const now=new Date();const t=todayStr();const list=between(addDays(t,-1),addDays(t,8),{all:true}).filter(o=>!o.i&&o.ev.remind!=null&&o.ev.remind!=='');
+  for(const o of list){const st=startOf(o);const at=new Date(st-o.ev.remind*60000);const k=o.ev.id+'@'+o.date;if(S.fired[k])continue;
+    if(now>=at&&now-st<3600000){S.fired[k]=1;save();const when=o.ev.allDay?fmtDay(o.date):(o.date===t?'today':fmtShort(o.date))+' at '+o.ev.time;
+      chime();toast('🔔 '+label(o)+' — '+when,'Open',()=>openForm(o.ev,o.date),15000);
+      try{if('Notification' in window&&Notification.permission==='granted')new Notification('🔔 '+label(o),{body:when+(o.ev.loc?' · '+o.ev.loc:''),tag:k})}catch(e){}}}
+  const keys=Object.keys(S.fired);if(keys.length>400){keys.slice(0,200).forEach(k=>delete S.fired[k]);save()}}
+setInterval(checkReminders,20000);setTimeout(checkReminders,1500);
+let lastDay=todayStr();setInterval(()=>{if(todayStr()!==lastDay){lastDay=todayStr();render()}},60000);
+
+// ---------- .ics export and import ----------
+const icsEsc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+const fold=l=>{const out=[];while(l.length>74){out.push(l.slice(0,74));l=' '+l.slice(74)}out.push(l);return out.join('\r\n')};
+const BYDAY=['SU','MO','TU','WE','TH','FR','SA'];
+function toIcs(evs,name){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MigaBuilder//Calendar Forge//EN','CALSCALE:GREGORIAN'];if(name)L.push('X-WR-CALNAME:'+icsEsc(name));
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  for(const ev of evs){L.push('BEGIN:VEVENT','UID:'+ev.id+'@calendar-forge.migabuilder.com','DTSTAMP:'+stamp,'SUMMARY:'+icsEsc(ev.title));
+    const d=ev.date.replace(/-/g,'');
+    if(ev.allDay){L.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+addDays(ev.end||ev.date,1).replace(/-/g,''))}
+    else{L.push('DTSTART:'+d+'T'+ev.time.replace(':','')+'00');L.push('DTEND:'+d+'T'+(ev.endTime&&ev.endTime>ev.time?ev.endTime:addMin(ev.time,60)).replace(':','')+'00')}
+    const r=ev.rep||{};if(r.f&&r.f!=='none'){let rr='FREQ='+({day:'DAILY',week:'WEEKLY',month:'MONTHLY',monthnth:'MONTHLY',year:'YEARLY'}[r.f]);if(r.n>1)rr+=';INTERVAL='+r.n;
+      if(r.f==='week'&&r.days)rr+=';BYDAY='+r.days.map(x=>BYDAY[x]).join(',');if(r.f==='monthnth'){const sd=P(ev.date);const nth=Math.ceil(sd.getDate()/7);rr+=';BYDAY='+(nth>=5||sd.getDate()+7>new Date(sd.getFullYear(),sd.getMonth()+1,0).getDate()?-1:nth)+BYDAY[sd.getDay()]}
+      if(r.until)rr+=';UNTIL='+r.until.replace(/-/g,'')+(ev.allDay?'':'T235959');L.push('RRULE:'+rr);
+      if(ev.skip&&ev.skip.length)L.push('EXDATE'+(ev.allDay?';VALUE=DATE:'+ev.skip.map(s=>s.replace(/-/g,'')).join(','):':'+ev.skip.map(s=>s.replace(/-/g,'')+'T'+ev.time.replace(':','')+'00').join(',')))}
+    if(ev.loc)L.push('LOCATION:'+icsEsc(ev.loc));if(ev.notes)L.push('DESCRIPTION:'+icsEsc(ev.notes));L.push('CATEGORIES:'+icsEsc(calOf(ev.cal).name));
+    if(ev.remind!=null&&ev.remind!==''){const m=ev.allDay?ev.remind-540:ev.remind;L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(ev.title),'TRIGGER:'+(m<0?'PT'+(-m)+'M':'-PT'+m+'M'),'END:VALARM')}
+    L.push('END:VEVENT')}
+  L.push('END:VCALENDAR');return L.map(fold).join('\r\n')+'\r\n'}
+function parseIcs(text){const lines=text.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'').split(/\r?\n/);const evs=[];let cur=null,inAlarm=false,calName='';
+  const un=v=>v.replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1');
+  const dt=(v,params)=>{const m=v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/);if(!m)return null;
+    if(!m[4])return {date:m[1]+'-'+m[2]+'-'+m[3],allDay:true};
+    let d=new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);if(m[7])d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));
+    else if(params.TZID){try{const asUtc=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);const f=new Intl.DateTimeFormat('en-US',{timeZone:params.TZID,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(asUtc));const g=t=>+f.find(p=>p.type===t).value;const shown=Date.UTC(g('year'),g('month')-1,g('day'),g('hour')%24,g('minute'));d=new Date(asUtc-(shown-asUtc))}catch(e){}}
+    return {date:ymd(d),time:pad(d.getHours())+':'+pad(d.getMinutes()),allDay:false}};
+  for(const raw of lines){const i=raw.indexOf(':');if(i<0)continue;const head=raw.slice(0,i),val=raw.slice(i+1);const parts=head.split(';');const name=parts[0].toUpperCase();const params={};parts.slice(1).forEach(p=>{const [k,v]=p.split('=');params[k.toUpperCase()]=(v||'').replace(/"/g,'')});
+    if(name==='X-WR-CALNAME'&&!cur)calName=un(val);
+    if(name==='BEGIN'&&val==='VEVENT'){cur={rep:{f:'none'},remind:null,skip:[]};continue}
+    if(!cur)continue;
+    if(name==='BEGIN'&&val==='VALARM'){inAlarm=true;continue}if(name==='END'&&val==='VALARM'){inAlarm=false;continue}
+    if(inAlarm){if(name==='TRIGGER'&&cur.remind==null){const m=val.match(/(-)?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/);if(m){const mins=(+m[2]||0)*10080+(+m[3]||0)*1440+(+m[4]||0)*60+(+m[5]||0);cur.remind=m[1]?-mins:mins}}continue}
+    if(name==='END'&&val==='VEVENT'){if(cur.date){evs.push(cur)}cur=null;continue}
+    if(name==='SUMMARY')cur.title=un(val);else if(name==='LOCATION')cur.loc=un(val);else if(name==='DESCRIPTION')cur.notes=un(val).slice(0,2000);else if(name==='UID')cur.uid=val;
+    else if(name==='DTSTART'){const d=dt(val,params);if(d)Object.assign(cur,d)}
+    else if(name==='DTEND'){const d=dt(val,params);if(d){if(d.allDay)cur._endDay=d.date;else{cur._endDate=d.date;cur._endTime=d.time}}}
+    else if(name==='EXDATE'){val.split(',').forEach(v=>{const d=dt(v,params);if(d)cur.skip.push(d.date)})}
+    else if(name==='RRULE'){const r={};val.split(';').forEach(p=>{const [k,v]=p.split('=');r[k]=v});const f={DAILY:'day',WEEKLY:'week',MONTHLY:'month',YEARLY:'year'}[r.FREQ];
+      if(f){const rep={f,n:+r.INTERVAL||1};if(f==='week'){rep.days=r.BYDAY?r.BYDAY.split(',').map(x=>BYDAY.indexOf(x.slice(-2))).filter(x=>x>=0):null}
+        if(f==='month'&&r.BYDAY)rep.f='monthnth';if(r.UNTIL){const d=dt(r.UNTIL,{});if(d)rep.until=d.date}
+        if(r.COUNT)rep._count=+r.COUNT;cur.rep=rep}}}
+  for(const e of evs){if(e.allDay){const last=e._endDay?addDays(e._endDay,-1):e.date;e.end=last>e.date?last:''}else{e.endTime=e._endDate===e.date&&e._endTime>e.time?e._endTime:''}
+    if(e.rep.f==='week'&&!e.rep.days)e.rep.days=[P(e.date).getDay()];
+    if(e.rep._count){const occ=occurrences(Object.assign({},e,{rep:Object.assign({},e.rep,{until:''})}),e.date,addDays(e.date,366*30)).slice(0,e.rep._count);if(occ.length)e.rep.until=occ[occ.length-1];delete e.rep._count}
+    e.title=e.title||'(no title)';delete e._endDay;delete e._endDate;delete e._endTime;if(e.remind!=null)e.remind=e.allDay?Math.max(0,540-e.remind):Math.max(0,-e.remind);firstDay(e);}
+  return {name:calName,events:evs}}
+$('icsBtn').onclick=()=>{const evs=S.events.filter(e=>calOf(e.cal).on);if(!evs.length)return toast('No events to download yet.');download(toIcs(evs,'Calendar Forge'),'calendar-forge.ics','text/calendar');toast('Downloaded '+evs.length+' events. Open the file on your phone or import it into Google, Outlook or Apple Calendar.')};
+$('icsFile').onchange=async()=>{const f=$('icsFile').files[0];if(!f)return;const r=parseIcs(await f.text());$('icsFile').value='';
+  if(!r.events.length)return toast('No events found in that file.');
+  const name=(r.name||f.name.replace(/\.ics$/i,'')).slice(0,40);let cal=S.cals.find(c=>c.name===name);if(!cal){cal={id:uid(),name,color:'#1f9fb0',on:true,u:Date.now()};S.cals.push(cal)}
+  const have=new Set(S.events.map(e=>e.uid).filter(Boolean));let n=0;
+  for(const e of r.events){if(e.uid&&have.has(e.uid))continue;S.events.push(Object.assign({id:uid(),u:Date.now(),cal:cal.id,loc:'',notes:'',count:false},e));n++}
+  save();drawCals();if(r.events[0])cur=sel=r.events.map(e=>e.date).filter(d=>d>=todayStr()).sort()[0]||r.events[0].date;render();toast('Imported '+n+' events into “'+cal.name+'”.')};
+$('csvBtn').onclick=()=>{const q=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=[['title','date','last day','all day','start','end','repeats','calendar','where','notes','reminder (minutes before)']].concat(S.events.slice().sort((a,b)=>a.date<b.date?-1:1).map(e=>[e.title,e.date,e.end||'',e.allDay?'yes':'no',e.time||'',e.endTime||'',e.rep&&e.rep.f!=='none'?repText(e):'',calOf(e.cal).name,e.loc||'',e.notes||'',e.remind==null?'':e.remind]));
+  download('\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n'),'calendar-forge.csv','text/csv')};
+function download(text,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'event';
+
+// ---------- printing ----------
+$('printBtn').onclick=()=>$('printDlg').showModal();$('pCancel').onclick=()=>$('printDlg').close();
+$('pGo').onclick=()=>{const html=printHtml($('pWhat').value,$('pEvents').checked,$('pHol').checked,$('pTitle').value.trim());$('printDlg').close();
+  const w=window.open('','_blank');if(!w){alert('Your browser blocked the print window. Allow pop-ups for this site and try again.');return}w.document.open();w.document.write(html);w.document.close()};
+function printHtml(what,withEv,withHol,title){const d=P(cur);const y=d.getFullYear();
+  const hol=s=>withHol?holOn(s):[];const evs=(a,b)=>withEv?between(a,b):[];
+  const monthPage=(yy,mm,big)=>{const first=ymd(new Date(yy,mm,1,12));const start=weekStart(first);const occ=evs(start,addDays(start,41));const by={};occ.forEach(o=>(by[o.day]=by[o.day]||[]).push(o));
+    let h='<section class="pg'+(big?'':' small')+'"><h1>'+(title?esc(title)+' — ':'')+MONTHS[mm]+' '+yy+'</h1><table><thead><tr>'+(S.weekNo?'<th class="w">Wk</th>':'')+[0,1,2,3,4,5,6].map(i=>'<th>'+DAYS[(i+(S.sun?0:1))%7]+'</th>').join('')+'</tr></thead><tbody>';
+    const off=diffDays(start,first),rows=Math.ceil((off+new Date(yy,mm+1,0).getDate())/7);
+    for(let r=0;r<rows;r++){const rs=addDays(start,r*7);
+      h+='<tr>'+(S.weekNo?'<td class="w">'+isoWeek(addDays(rs,S.sun?1:0))+'</td>':'');
+      for(let i=0;i<7;i++){const s=addDays(rs,i);const out=s.slice(0,7)!==first.slice(0,7);h+='<td class="'+(out?'out':'')+'"><b>'+P(s).getDate()+'</b>'+(out?'':hol(s).map(n=>'<div class="hol">'+esc(n)+'</div>').join('')+(by[s]||[]).map(o=>'<div class="e"><i style="background:'+calOf(o.ev.cal).color+'"></i>'+(o.ev.allDay?'':esc(o.ev.time)+' ')+esc(label(o))+'</div>').join(''))+'</td>'}
+      h+='</tr>'}
+    return h+'</tbody></table></section>'};
+  const listPage=(a,b,head)=>{let h='<section class="pg list"><h1>'+(title?esc(title)+' — ':'')+esc(head)+'</h1>';const occ=evs(a,b);
+    for(let s=a;s<=b;s=addDays(s,1)){const l=occ.filter(o=>o.day===s);const hs=hol(s);if(!l.length&&!hs.length&&what!=='week')continue;
+      h+='<h2>'+esc(fmtDay(s))+'</h2>'+hs.map(n=>'<p class="hol">🎉 '+esc(n)+'</p>').join('')+l.map(o=>'<p><span class="t">'+esc(timeText(o.ev))+'</span> <i style="background:'+calOf(o.ev.cal).color+'"></i>'+esc(label(o))+(o.ev.loc?' <small>· '+esc(o.ev.loc)+'</small>':'')+'</p>').join('')+(!l.length&&!hs.length?'<p class="blank">&nbsp;</p>':'')}
+    return h+'</section>'};
+  let body='',orient='landscape';
+  if(what==='month')body=monthPage(y,d.getMonth(),true);
+  else if(what==='year'){for(let m=0;m<12;m++)body+=monthPage(y,m,true)}
+  else if(what==='week'){const ws=weekStart(cur);body=listPage(ws,addDays(ws,6),'Week '+isoWeek(addDays(ws,S.sun?1:0))+', '+fmtShort(ws)+' – '+fmtShort(addDays(ws,6)));orient='portrait'}
+  else if(what==='agenda'){body=listPage(cur,addDays(cur,29),'The next 30 days');orient='portrait'}
+  else{orient='portrait';body='<section class="pg one"><h1>'+(title?esc(title)+' — ':'')+y+'</h1><div class="yr">';
+    for(let m=0;m<12;m++){const first=ymd(new Date(y,m,1,12));const off=S.sun?P(first).getDay():(P(first).getDay()+6)%7;const dim=new Date(y,m+1,0).getDate();const has=new Set(evs(first,y+'-'+pad(m+1)+'-'+pad(dim)).map(o=>o.day));
+      body+='<div class="mm"><h3>'+MONTHS[m]+'</h3><div class="g">'+[0,1,2,3,4,5,6].map(i=>'<span class="h">'+DAYS[(i+(S.sun?0:1))%7][0]+'</span>').join('')+'<span></span>'.repeat(off);
+      for(let dd=1;dd<=dim;dd++){const s=y+'-'+pad(m+1)+'-'+pad(dd);body+='<span class="'+(hol(s).length?'hl ':'')+(has.has(s)?'ev':'')+'">'+dd+'</span>'}body+='</div></div>'}
+    body+='</div></section>'}
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title||'Calendar')+'</title><style>@page{size:A4 '+orient+';margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#16202B;background:#ddd}'+
+    '.bar{position:sticky;top:0;z-index:1;background:#081826;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}.bar button{background:#E2A63B;color:#4A3410;border:0;border-radius:4px;padding:8px 14px;font-weight:700;cursor:pointer}'+
+    '.pg{background:#fff;margin:14px auto;padding:10mm;width:'+(orient==='landscape'?'277mm':'190mm')+';max-width:calc(100vw - 16px);page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}'+
+    'h1{font-size:26px;margin:0 0 8px}table{width:100%;border-collapse:collapse;table-layout:fixed}th{font-size:12px;text-transform:uppercase;background:#eee;padding:4px;border:1px solid #999}td{border:1px solid #999;vertical-align:top;height:28mm;padding:3px;font-size:11px;overflow:hidden}td b{font-size:14px}td.out{background:#f4f4f4;color:#aaa}th.w,td.w{width:9mm;text-align:center;color:#777;font-size:10px;background:#f7f7f7}'+
+    '.e{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.e i,p i{display:inline-block;width:8px;height:8px;border-radius:9px;margin-right:3px}.hol{color:#a2460f;font-weight:700;font-size:10px}'+
+    '.list h2{font-size:15px;margin:12px 0 4px;border-bottom:1px solid #ccc;padding-bottom:2px}.list p{margin:3px 0;font-size:13px}.list .t{display:inline-block;min-width:90px;font-family:monospace}.list .blank{border-bottom:1px dotted #bbb;height:16px}'+
+    '.yr{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}.mm h3{margin:0 0 4px;font-size:14px}.mm .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;gap:1px}.mm .h{font-weight:700;color:#777}.mm .hl{color:#a2460f;font-weight:700}.mm .ev{background:#dbe8fb;border-radius:3px}'+
+    '@media print{body{background:#fff}.bar{display:none}.pg{margin:0;width:auto;max-width:none;padding:0}}@media(max-width:700px){td{height:16mm;font-size:8px}td b{font-size:11px}.e{font-size:8px}h1{font-size:18px}}</style></head><body>'+
+    '<div class="bar"><button onclick="print()">🖨 Print or save as PDF</button><span>Tip: choose “Save as PDF” as the printer to keep a copy.</span></div>'+body+'</body></html>'}
+
+// ---------- share a calendar as a link ----------
+async function packB64(obj){const txt=JSON.stringify(obj);let bytes=new TextEncoder().encode(txt),z='0';
+  if(window.CompressionStream){try{bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());z='1'}catch(e){bytes=new TextEncoder().encode(txt)}}
+  let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return z+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function unpackB64(str){const z=str[0];const b=atob(str.slice(1).replace(/-/g,'+').replace(/_/g,'/'));let bytes=Uint8Array.from(b,c=>c.charCodeAt(0));
+  if(z==='1')bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());return JSON.parse(new TextDecoder().decode(bytes))}
+const slim=e=>{const o={t:e.title,d:e.date};if(e.end)o.e=e.end;if(e.allDay)o.a=1;else{o.s=e.time;if(e.endTime)o.f=e.endTime}if(e.rep&&e.rep.f!=='none')o.r=e.rep;if(e.skip&&e.skip.length)o.x=e.skip;if(e.loc)o.l=e.loc;if(e.notes)o.n=e.notes;if(e.born)o.b=e.born;if(e.remind!=null)o.m=e.remind;return o};
+const fat=o=>({title:String(o.t||'').slice(0,140),date:o.d,end:o.e||'',allDay:!!o.a,time:o.s||'',endTime:o.f||'',rep:o.r||{f:'none'},skip:o.x||[],loc:o.l||'',notes:o.n||'',born:o.b||null,remind:o.m==null?null:o.m,count:false});
+async function makeShare(){const c=calOf($('sCal').value);const t=todayStr();let evs=S.events.filter(e=>e.cal===c.id);
+  if(!$('sPast').checked)evs=evs.filter(e=>(e.rep&&e.rep.f!=='none'&&(!e.rep.until||e.rep.until>=t))||(e.end||e.date)>=t);
+  const data={v:1,name:c.name,color:c.color,ev:evs.map(slim)};const url=location.origin+location.pathname+'#cal='+await packB64(data);
+  $('sUrl').value=url;$('sInfo').textContent=evs.length+' events in the link ('+Math.round(url.length/100)/10+' thousand characters)'+(url.length>8000?'. That is long — some chat apps cut long links, so you may prefer to send the .ics file.':'.');return url}
+$('shareBtn').onclick=async()=>{$('shareDlg').showModal();await makeShare()};$('sCal').onchange=makeShare;$('sPast').onchange=makeShare;$('sClose').onclick=()=>$('shareDlg').close();
+$('sCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('sUrl').value);toast('Link copied.')}catch(e){$('sUrl').select();document.execCommand('copy');toast('Link copied.')}};
+$('sNative').onclick=()=>{if(navigator.share)navigator.share({title:calOf($('sCal').value).name+' — Calendar Forge',url:$('sUrl').value}).catch(()=>{});else $('sCopy').click()};
+async function readShare(){const m=location.hash.match(/#cal=([\w-]+)/);if(!m)return;let data;try{data=await unpackB64(m[1])}catch(e){toast('This share link is broken or cut off.');return}
+  const evs=(data.ev||[]).map(fat).filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date));const name=String(data.name||'Shared calendar').slice(0,40);
+  const b=$('shareBanner');b.classList.remove('hidden');
+  const next=evs.map(e=>({e,o:occurrences(e,todayStr(),addDays(todayStr(),400))[0]})).filter(x=>x.o).sort((a,b)=>a.o<b.o?-1:1).slice(0,5);
+  b.innerHTML='<b>Someone shared the calendar “'+esc(name)+'” with you</b> — '+evs.length+' events.'+(next.length?'<br><small>Next: '+next.map(x=>esc(fmtShort(x.o)+' '+x.e.title)).join(' · ')+'</small>':'')+'<div class="actions"><button class="primary" type="button" id="shAdd">Add it to my calendar</button><button class="secondary" type="button" id="shIcs">⬇ Download for my phone (.ics)</button><button class="secondary" type="button" id="shNo">No thanks</button></div>';
+  const tmpCal={id:'shared',name,color:data.color||'#1f9fb0'};
+  $('shIcs').onclick=()=>{const saved=S.cals;S.cals=[tmpCal].concat(saved);download(toIcs(evs.map((e,i)=>Object.assign({id:'s'+i+slug(e.title),cal:'shared'},e)),name),slug(name)+'.ics','text/calendar');S.cals=saved};
+  $('shNo').onclick=()=>{b.classList.add('hidden');history.replaceState(null,'',location.pathname)};
+  $('shAdd').onclick=()=>{let cal=S.cals.find(c=>c.name===name);if(!cal){cal={id:uid(),name,color:/^#[0-9a-f]{6}$/i.test(data.color||'')?data.color:'#1f9fb0',on:true,u:Date.now()};S.cals.push(cal)}
+    const key=e=>e.title+'|'+e.date+'|'+e.time;const have=new Set(S.events.filter(e=>e.cal===cal.id).map(key));let n=0;
+    evs.forEach(e=>{if(have.has(key(e)))return;S.events.push(Object.assign({id:uid(),u:Date.now(),cal:cal.id},e));n++});save();drawCals();
+    b.classList.add('hidden');history.replaceState(null,'',location.pathname);if(next[0])cur=sel=next[0].o;render();toast('Added '+n+' events to “'+name+'”.')}}
+
+// ---------- sync with another device ----------
+let link=null;
+function syncData(){return {cals:S.cals,events:S.events,gone:S.gone}}
+function merge(d){let added=0,changed=0;const gone=new Map(S.gone.map(g=>[g.id,g.u]));(d.gone||[]).forEach(g=>{if(!gone.has(g.id)||gone.get(g.id)<g.u){gone.set(g.id,g.u)}});
+  S.gone=[...gone].map(([id,u])=>({id,u})).slice(-2000);
+  for(const c of d.cals||[]){const mine=S.cals.find(x=>x.id===c.id);if(!mine)S.cals.push(c);else if((c.u||0)>(mine.u||0))Object.assign(mine,c)}
+  const byId=new Map(S.events.map(e=>[e.id,e]));
+  for(const e of d.events||[]){if(gone.has(e.id)&&gone.get(e.id)>=(e.u||0))continue;const mine=byId.get(e.id);if(!mine){S.events.push(e);added++}else if((e.u||0)>(mine.u||0)){Object.assign(mine,e);changed++}}
+  S.events=S.events.filter(e=>!(gone.has(e.id)&&gone.get(e.id)>=(e.u||0)));save();drawCals();render();return {added,changed}}
+const linkHandlers=()=>({onStatus:t=>{const s=$('syncStatus');if(s)s.textContent=t},onOpen:()=>{const s=$('syncStatus');if(s)s.textContent='Connected — swapping events…';link.send({t:'sync',d:syncData()})},
+  onMessage:m=>{if(m&&m.t==='sync'){const r=merge(m.d);const s=$('syncStatus');if(s)s.textContent='✓ Both devices now have the same '+S.events.length+' events ('+r.added+' new here, '+r.changed+' updated).';toast('Synced: '+r.added+' new, '+r.changed+' updated.');if(!m.reply)link.send({t:'sync',d:syncData(),reply:1})}},
+  onClose:()=>{const s=$('syncStatus');if(s&&!/✓/.test(s.textContent))s.textContent='The connection closed.'}});
+$('syncBtn').onclick=()=>{if(!window.MigaLink)return toast('Could not load the connection code. Check your internet connection.');if(link)try{link.close()}catch(e){}
+  const box=$('syncBox');box.innerHTML='<p class="muted" style="font-size:13px">Open this link or scan the code on your other device. Both devices then get every event from the other one — nothing is stored on a server.</p><div id="syncInvite"></div><p class="muted" id="syncStatus" style="font-size:13px">Waiting for the other device…</p>';
+  link=MigaLink.host(linkHandlers());MigaLink.invite($('syncInvite'),location.origin+location.pathname+'?sync='+link.code,link.code,'Sync my calendar')};
+(function(){const code=new URLSearchParams(location.search).get('sync');if(!code||!window.MigaLink)return;
+  $('syncBox').innerHTML='<p class="muted" id="syncStatus" style="font-size:13px">Connecting to the other device…</p>';link=MigaLink.join(code,linkHandlers());history.replaceState(null,'',location.pathname);
+  setTimeout(()=>$('sidePanel').scrollIntoView({block:'start'}),300)})();
+
+// ---------- toast ----------
+let toastT=null;
+function toast(msg,btn,fn,ms){let t=document.querySelector('.toast');if(t)t.remove();t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=msg;
+  if(btn){const b=document.createElement('button');b.type='button';b.textContent=btn;b.onclick=()=>{t.remove();fn()};t.appendChild(b)}document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),ms||5000)}
+
+// ---------- start ----------
+if(!S.events.length&&!localStorage.getItem(KEY)){const t=todayStr();const sat=addDays(t,(6-P(t).getDay()+7)%7||7);
+  S.events.push({id:uid(),u:Date.now(),cal:'personal',title:'Welcome! Tap me to edit or delete',date:t,allDay:true,time:'',endTime:'',rep:{f:'none'},remind:null,loc:'',notes:'Try Quick add above: “Dentist Tuesday 14:30” or “Swimming every Wednesday 5pm”.',count:false},
+    {id:uid(),u:Date.now(),cal:'family',title:'Weekend!',date:sat,allDay:true,time:'',endTime:'',rep:{f:'none'},remind:null,loc:'',notes:'',count:true});save()}
+drawCals();render();drawNotify();readShare();
+window.addEventListener('hashchange',readShare);
+window.addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(S.view==='month')render()},200)});
+
+// For automatic tests and the explanation video.
+window.CalendarForge={get state(){return S},save,render,uid,parseQuick,occurrences,between,toIcs,parseIcs,holidays,printHtml,isoWeek,packB64,unpackB64,merge,checkReminders,go(d){cur=sel=d;render()},setView(v){S.view=v;render()}};
+})();
+</script>
+<script src="tutorials.js" defer></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},C=window.CalendarForge;if(!C)return;
+  function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+  function P(v){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?new Date(+m[1],m[2]-1,+m[3]):null}
+  function addD(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
+  function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  var fmt=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short'});
+  document.querySelectorAll('.pl-tab').forEach(function(b){b.onclick=function(){document.querySelectorAll('.pl-tab').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('.pl').forEach(function(x){x.hidden=x.id!=='pl-'+b.dataset.pl})}});
+  var today=new Date(),mon=addD(today,(8-today.getDay())%7||7);
+  $('shStart').value=iso(mon);$('chStart').value=iso(mon);$('fdFrom').value=iso(addD(today,7));$('fdTo').value=iso(addD(today,20));
+  function fillCals(){$('shCal').innerHTML=C.state.cals.map(function(c){return'<option value="'+esc(c.id)+'"'+(c.id==='work'?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}fillCals();
+  /* ---- shift pattern ---- */
+  $('shPreset').onchange=function(){if(this.value)$('shPat').value=this.value;else $('shPat').focus()};
+  function shifts(){var pat=$('shPat').value.toUpperCase().replace(/[^DENO\-X]/g,'').split(''),st=P($('shStart').value),w=Math.max(1,Math.min(104,+$('shWeeks').value||1)),out=[];if(!pat.length||!st)return out;
+    for(var i=0;i<w*7;i++){var c=pat[i%pat.length];if(c==='-'||c==='O'||c==='X')continue;var tm=($('sh'+c)||{}).value||'',m=/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/.exec(tm);out.push({date:iso(addD(st,i)),kind:c,time:m?m[1].padStart(5,'0'):'',end:m?m[2].padStart(5,'0'):''})}return out}
+  function mins(a,b){var p=function(t){var m=/(\d+):(\d+)/.exec(t);return m?+m[1]*60+ +m[2]:0},x=p(a),y=p(b);return y>x?y-x:y+1440-x}
+  /* Pay for one shift, minute by minute: night (22–06) and weekend extras do not add up, the bigger one counts. */
+  function shiftPay(x,wage,nx,wx){if(!wage||!x.time)return 0;var st=P(x.date),m0=+x.time.slice(0,2)*60+ +x.time.slice(3),len=mins(x.time,x.end),pay=0;
+    for(var i=0;i<len;i++){var t=m0+i,day=addD(st,Math.floor(t/1440)).getDay(),hh=Math.floor((t%1440)/60),night=hh>=22||hh<6,wk=day===0||day===6;pay+=wage/60*(1+Math.max(night?nx:0,wk?wx:0)/100)}return pay}
+  function hours(){var l=shifts(),wk={},mo={},mp={},tot=0,pay=0,wage=+$('shWage').value||0,nx=+$('shNightX').value||0,wx=+$('shWkndX').value||0;l.forEach(function(x){if(!x.time)return;var h=mins(x.time,x.end)/60,d=P(x.date),w=addD(d,-((d.getDay()+6)%7)),py=shiftPay(x,wage,nx,wx);tot+=h;pay+=py;wk[iso(w)]=(wk[iso(w)]||0)+h;var m=x.date.slice(0,7);mo[m]=(mo[m]||0)+h;mp[m]=(mp[m]||0)+py});
+    var ws=Object.keys(wk),wv=ws.map(function(k){return wk[k]});return{tax:Math.min(80,+$('shTax').value||0),pen:Math.min(50,+$('shPension').value||0),total:tot,pay:pay,wage:wage,shifts:l.length,weeks:ws.length,avg:ws.length?tot/ws.length:0,max:wv.length?Math.max.apply(null,wv):0,min:wv.length?Math.min.apply(null,wv):0,months:mo,monthPay:mp}}
+  function drawHours(){var h=hours(),r=function(x){return Math.round(x*10)/10};
+    if(!h.shifts){$('shHoursSum').textContent='';$('shHours').innerHTML='';return}
+    var money=function(v){return v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})};
+    var net=function(v){return v*(1-h.tax/100)*(1-h.pen/100)},hasNet=h.wage&&(h.tax||h.pen);
+    $('shHoursSum').textContent=r(h.total)+' hours in '+h.shifts+' shifts · on average '+r(h.avg)+' hours a week (between '+r(h.min)+' and '+r(h.max)+')'+(h.wage?' · expected pay '+money(h.pay)+' before tax':'')+(hasNet?' · about '+money(net(h.pay))+' take-home':'');
+    var mf=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'});
+    $('shHours').innerHTML='<tr><th>Month</th><th>Hours</th>'+(h.wage?'<th>Pay before tax</th>':'')+(hasNet?'<th>Take-home (estimate)</th>':'')+'</tr>'+Object.keys(h.months).sort().map(function(m){return'<tr><td>'+mf.format(P(m+'-01'))+'</td><td>'+r(h.months[m])+'</td>'+(h.wage?'<td>'+money(h.monthPay[m])+'</td>':'')+(hasNet?'<td>'+money(net(h.monthPay[m]))+'</td>':'')+'</tr>'}).join('');
+    var ms=Object.keys(h.months).sort(),sel=$('shSlipMonth'),cur=sel.value;sel.innerHTML=ms.map(function(m){return'<option value="'+m+'">'+mf.format(P(m+'-01'))+'</option>'}).join('');if(ms.indexOf(cur)>=0)sel.value=cur;slip()}
+  /* Payslip check: compare one month's hours and gross pay with the planned shifts. */
+  function slip(){var h=hours(),m=$('shSlipMonth').value,sh=+$('shSlipHours').value,sg=+$('shSlipGross').value,o=$('shSlipNote');if(!m||(!sh&&!sg)){o.textContent='';return}
+    var r=function(x){return Math.round(x*100)/100},money=function(v){return v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})},ph=h.months[m]||0,pp=h.monthPay[m]||0,out=[];
+    if(sh){var dh=r(ph-sh);out.push(Math.abs(dh)<.01?'✓ The hours match ('+r(ph)+').':dh>0?'⚠️ The plan has '+r(ph)+' hours, the payslip '+r(sh)+': '+dh+' hours may be missing'+(h.wage?' (about '+money(dh*h.wage)+' at the base rate)':'')+'.':'ℹ️ The payslip has '+r(-dh)+' hours more than the plan ('+r(ph)+') — overtime or an extra shift?')}
+    if(sg&&h.wage){var dp=r(pp-sg);out.push(Math.abs(dp)<.5?'✓ The gross pay matches ('+money(pp)+').':dp>0?'⚠️ The plan comes to '+money(pp)+' before tax, the payslip '+money(sg)+': '+money(dp)+' less. '+(sh&&Math.abs(ph-sh)<.01?'The hours match, so ask whether the night or weekend extras were paid.':'Ask your employer to explain the difference.'):'ℹ️ The payslip is '+money(-dp)+' more than the plan — a bonus, holiday pay or overtime?')}
+    else if(sg)out.push('Type your pay per hour above to compare the gross pay.');
+    o.textContent=out.join(' ')}
+  ['shSlipMonth','shSlipHours','shSlipGross'].forEach(function(i){$(i).addEventListener('input',slip);$(i).addEventListener('change',slip)});
+  /* Kept payslip checks: one row per month, so a whole year can be added up. */
+  function slips(){try{return JSON.parse(localStorage.getItem('calPayslips')||'{}')}catch(e){return{}}}
+  function yearRows(){var k=slips(),ms=Object.keys(k).sort(),t={ph:0,sh:0,pp:0,sg:0};ms.forEach(function(m){var x=k[m];t.ph+=x.ph||0;t.sh+=x.sh||0;t.pp+=x.pp||0;t.sg+=x.sg||0});return{k:k,ms:ms,t:t}}
+  function drawYear(){var y=yearRows(),money=function(v){return(+v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})},r=function(x){return Math.round((+x||0)*100)/100},mf=new Intl.DateTimeFormat(undefined,{month:'short',year:'numeric'});
+    if(!y.ms.length){$('shSlipYear').innerHTML='';return}
+    var row=function(lab,x,b){var dh=r(x.ph-x.sh),dp=r(x.pp-x.sg);return'<tr'+(b?' style="font-weight:700"':'')+'><td>'+lab+'</td><td>'+r(x.ph)+'</td><td>'+r(x.sh)+'</td><td>'+money(x.pp)+'</td><td>'+money(x.sg)+'</td><td style="color:'+(dp>0.5||dh>0.01?'#b3261e':'inherit')+'">'+(dp>0.5?money(dp)+' less':dp<-0.5?money(-dp)+' more':'✓')+'</td>'+(b?'<td></td>':'<td><button type="button" class="secondary" data-slipdel="'+lab.m+'" aria-label="Remove">✕</button></td>')+'</tr>'};
+    $('shSlipYear').innerHTML='<tr><th>Month</th><th>Hours planned</th><th>Hours paid</th><th>Pay planned</th><th>Pay on payslip</th><th>Difference</th><th></th></tr>'+y.ms.map(function(m){var l=new String(mf.format(P(m+'-01')));l.m=m;return row(l,y.k[m])}).join('')+row('Total ('+y.ms.length+' month'+(y.ms.length>1?'s':'')+')',y.t,1);
+    $('shSlipYear').querySelectorAll('[data-slipdel]').forEach(function(b){b.onclick=function(){var k=slips();delete k[b.dataset.slipdel];localStorage.setItem('calPayslips',JSON.stringify(k));drawYear()}})}
+  $('shSlipSave').onclick=function(){var h=hours(),m=$('shSlipMonth').value,sh=+$('shSlipHours').value,sg=+$('shSlipGross').value;if(!m||(!sh&&!sg)){$('shSlipNote').textContent='Type the hours or the gross pay from the payslip first.';return}
+    var k=slips();k[m]={ph:h.months[m]||0,pp:h.monthPay[m]||0,sh:sh,sg:sg};try{localStorage.setItem('calPayslips',JSON.stringify(k))}catch(e){}drawYear();this.textContent='✓ Kept';var b=this;setTimeout(function(){b.textContent='💾 Keep this month'},1500)};
+  $('shSlipCsv').onclick=function(){var y=yearRows();if(!y.ms.length){$('shSlipNote').textContent='Keep at least one month first.';return}var q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'},f=function(x){return(Math.round((+x||0)*100)/100).toFixed(2)};
+    var csv=['month,hours planned,hours paid,pay planned,pay on payslip,difference (planned - paid)'].concat(y.ms.map(function(m){var x=y.k[m];return[m,f(x.ph),f(x.sh),f(x.pp),f(x.sg),f(x.pp-x.sg)].join(',')}),[[q('total'),f(y.t.ph),f(y.t.sh),f(y.t.pp),f(y.t.sg),f(y.t.pp-y.t.sg)].join(',')]).join('\n');
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='payslips-'+y.ms[0].slice(0,4)+'.csv';document.body.appendChild(a);a.click();a.remove()};
+  drawYear();
+  try{var sp=JSON.parse(localStorage.getItem('calShiftPay')||'{}');['shWage','shNightX','shWkndX','shTax','shPension'].forEach(function(i){if(sp[i]!=null)$(i).value=sp[i]})}catch(e){}
+  ['shWage','shNightX','shWkndX','shTax','shPension'].forEach(function(i){$(i).addEventListener('input',function(){var o={};['shWage','shNightX','shWkndX','shTax','shPension'].forEach(function(k){o[k]=$(k).value});try{localStorage.setItem('calShiftPay',JSON.stringify(o))}catch(e){}drawHours()})});
+  ['shPreset','shPat','shStart','shWeeks','shD','shE','shN'].forEach(function(i){$(i).addEventListener('input',drawHours);$(i).addEventListener('change',drawHours)});drawHours();
+  $('shAdd').onclick=function(){var l=shifts();if(!l.length){$('shNote').textContent='Type the letters and pick the first day.';return}var b='sh'+Date.now().toString(36),names={D:'Day shift',E:'Evening shift',N:'Night shift'};
+    l.forEach(function(x){C.state.events.push({id:C.uid(),u:Date.now(),cal:$('shCal').value,title:names[x.kind],date:x.date,allDay:!x.time,time:x.time,endTime:x.end,rep:{f:'none'},batch:b})});
+    C.state.lastBatch=b;C.save();C.render();$('shNote').textContent='✓ Added '+l.length+' shifts from '+fmt.format(P(l[0].date))+' to '+fmt.format(P(l[l.length-1].date))+'.'};
+  $('shUndo').onclick=function(){var b=C.state.lastBatch;if(!b){$('shNote').textContent='Nothing to remove.';return}var n=C.state.events.length;C.state.events=C.state.events.filter(function(e){return e.batch!==b});delete C.state.lastBatch;C.save();C.render();$('shNote').textContent='Removed '+(n-C.state.events.length)+' events.'};
+  /* ---- chores rota ---- */
+  function lines(id){return $(id).value.split('\n').map(function(s){return s.trim()}).filter(Boolean)}
+  function rota(){var pe=lines('chPeople'),jb=lines('chJobs'),st=P($('chStart').value),w=Math.max(1,Math.min(52,+$('chWeeks').value||1)),out=[];if(!pe.length||!jb.length||!st)return out;
+    for(var k=0;k<w;k++){var row={date:iso(addD(st,7*k)),who:{}};jb.forEach(function(j,ji){var p=pe[(ji+k)%pe.length];(row.who[p]=row.who[p]||[]).push(j)});out.push(row)}return out}
+  function chTable(){var r=rota(),pe=lines('chPeople');$('chTable').innerHTML=r.length?'<tr><th>Week of</th>'+pe.map(function(p){return'<th>'+esc(p)+'</th>'}).join('')+'</tr>'+r.map(function(x){return'<tr><td>'+fmt.format(P(x.date))+'</td>'+pe.map(function(p){return'<td>'+esc((x.who[p]||['—']).join(', '))+'</td>'}).join('')+'</tr>'}).join(''):''}
+  ['chPeople','chJobs','chStart','chWeeks'].forEach(function(i){$(i).addEventListener('input',chTable)});chTable();
+  $('chAdd').onclick=function(){var r=rota();if(!r.length)return;var b='ch'+Date.now().toString(36),cal=C.state.cals.some(function(c){return c.id==='family'})?'family':C.state.cals[0].id;
+    r.forEach(function(x){C.state.events.push({id:C.uid(),u:Date.now(),cal:cal,title:'Chores: '+Object.keys(x.who).map(function(p){return p+' — '+x.who[p].join(', ')}).join(' · '),date:x.date,allDay:true,time:'',endTime:'',rep:{f:'none'},batch:b})});
+    C.state.lastBatch=b;C.save();C.render();$('chNote').textContent='✓ Added '+r.length+' weeks to the calendar. “Remove the last pattern I added” under Shift pattern takes them out again.'};
+  $('chPrint').onclick=function(){var w=window.open('','_blank');if(!w)return;w.document.write('<!doctype html><meta charset="utf-8"><title>Chores rota</title><style>body{font:16px system-ui;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:8px;text-align:left}h1{font-size:26px}</style><h1>🧹 Chores rota</h1><table>'+$('chTable').innerHTML+'</table>');w.document.close();setTimeout(function(){w.print()},300)};
+  /* ---- find a time (all data inside the link) ---- */
+  function b64(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  function unb64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(s+'==='.slice((s.length+3)%4)))))}
+  function times(){return($('fdTimes').value.match(/\b\d{1,2}[:.]\d{2}\b/g)||[]).map(function(t){return t.replace('.',':').padStart(5,'0')}).filter(function(t,i,a){return a.indexOf(t)===i}).sort().slice(0,6)}
+  function cands(){var a=P($('fdFrom').value),z=P($('fdTo').value),k=$('fdDays').value,ts=times(),out=[];if(!a||!z)return out;for(var d=new Date(a);d<=z&&out.length<62;d=addD(d,1)){var w=d.getDay();if(k==='wk'&&(w===0||w===6))continue;if(k==='we'&&w>0&&w<6)continue;if(ts.length)ts.forEach(function(t){out.push(iso(d)+' '+t)});else out.push(iso(d))}return out.slice(0,90)}
+  function slot(d){return fmt.format(P(d.slice(0,10)))+(d.length>10?' '+d.slice(11):'')}
+  function storedAns(){try{return JSON.parse(localStorage.getItem('calFindAnswers'))||[]}catch(e){return[]}}
+  $('fdLink').onclick=function(){var c=cands();if(!c.length){$('fdResult').textContent='Pick a date range first.';return}try{localStorage.removeItem('calFindFix')}catch(e){}var poll={t:$('fdTitle').value.trim()||'Meeting',d:c};if($('fdBy').value)poll.by=$('fdBy').value;var cap=Math.floor(+$('fdCap').value||0);if(cap>0)poll.cap=Math.min(50,cap);var old;try{old=localStorage.getItem('calFindPoll')}catch(e){}if(old!==JSON.stringify(poll)){localStorage.removeItem('calFindAnswers');$('fdReplies').value=''}localStorage.setItem('calFindPoll',JSON.stringify(poll));
+    var u=location.origin+location.pathname+'?find='+b64(poll);
+    if(poll.by&&!C.state.events.some(function(e){return e.pollBy===u})){C.state.events.push({id:C.uid(),u:Date.now(),cal:C.state.cals[0].id,title:'Answers due: '+poll.t,date:poll.by,allDay:true,time:'',endTime:'',rep:{f:'none'},remind:0,pollBy:u});C.save();C.render()}
+    $('fdUrl').hidden=false;$('fdUrl').value=u;$('fdUrl').select();if(navigator.clipboard)navigator.clipboard.writeText(u).catch(function(){});tally()};
+  function tally(){var poll;try{poll=JSON.parse(localStorage.getItem('calFindPoll'))}catch(e){}if(!poll)return;var ans=[];$('fdReplies').value.split(/\s+/).concat(storedAns()).forEach(function(x){var m=/(?:answer=|findans=|^)([A-Za-z0-9_-]{10,})$/.exec(String(x).trim());if(!m)return;try{var a=unb64(m[1]);if(a&&a.n&&Array.isArray(a.y)){a.m=Array.isArray(a.m)?a.m:[];ans.push(a)}}catch(e){}});
+    var by={};ans.forEach(function(a){by[a.n.toLowerCase()]=a});ans=Object.keys(by).map(function(k){return by[k]});
+    if(!ans.length){$('fdResult').innerHTML='<p class="muted">No answers yet. Paste them above as they come in.</p>';return}
+    if(poll.cap)return shareOut(poll,ans);
+    var rows=poll.d.map(function(d){var who=ans.filter(function(a){return a.y.indexOf(d)>=0}).map(function(a){return a.n}),may=ans.filter(function(a){return a.m.indexOf(d)>=0}).map(function(a){return a.n});return{d:d,who:who,may:may,sc:who.length+may.length/2}}).sort(function(a,b){return b.sc-a.sc||(a.d<b.d?-1:1)});
+    var best=rows[0],today=iso(new Date()),due=poll.by?(poll.by<today?' <span style="color:#b3261e">The answer deadline ('+fmt.format(P(poll.by))+') has passed — time to choose.</span>':' Answers are due '+fmt.format(P(poll.by))+'.'):'';
+    $('fdResult').innerHTML='<p><b>'+ans.length+' answer'+(ans.length>1?'s':'')+'.</b>'+due+' Best '+(best.d.length>10?'time':'day')+': <b>'+slot(best.d)+'</b> — '+best.who.length+' of '+ans.length+' can come'+(best.may.length?', '+best.may.length+' maybe':'')+'.</p><button class="secondary" type="button" id="fdAddBest">Add “'+esc(poll.t)+'” on that day</button><table class="pl-table">'+rows.slice(0,12).map(function(r){return'<tr><td>'+slot(r.d)+'</td><td style="min-width:90px"><div class="fd-bar" style="width:'+(r.who.length/ans.length*100)+'%"></div></td><td>'+r.who.length+(r.may.length?' <span class="muted">+'+r.may.length+'?</span>':'')+'</td><td>'+esc(r.who.join(', '))+(r.may.length?' <span class="muted">(maybe: '+esc(r.may.join(', '))+')</span>':'')+'</td></tr>'}).join('')+'</table>';
+    $('fdAddBest').onclick=async function(){var dd=best.d.slice(0,10),tm=best.d.slice(11);C.state.events.push({id:C.uid(),u:Date.now(),cal:C.state.cals[0].id,title:poll.t,date:dd,allDay:!tm,time:tm,endTime:'',rep:{f:'none'}});C.save();C.go&&C.go(dd);this.textContent='✓ Added';
+      // one link that puts the chosen time into everyone else's calendar
+      var ev={t:poll.t,d:dd};if(tm)ev.s=tm;else ev.a=1;ev.m=tm?60:0;var link=location.origin+location.pathname+'#cal='+await C.packB64({v:1,name:poll.t,color:'#1f9fb0',ev:[ev]});
+      var box=document.createElement('div');box.id='fdInvite';box.innerHTML='<p style="margin:10px 0 4px"><b>Send this link to everyone</b> — it adds “'+esc(poll.t)+'” on '+esc(slot(best.d))+' to their calendar (or downloads it for their phone):</p><textarea readonly style="width:100%;min-height:54px;font:12px \'IBM Plex Mono\'"></textarea><div class="actions"><button class="secondary" type="button">📋 Copy link</button>'+(navigator.share?'<button class="secondary" type="button">📤 Share</button>':'')+'</div>';
+      box.querySelector('textarea').value=link;var bs=box.querySelectorAll('button');bs[0].onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(link).catch(function(){});bs[0].textContent='✓ Copied'};if(bs[1])bs[1].onclick=function(){navigator.share({title:poll.t,url:link}).catch(function(){})};
+      var old=$('fdInvite');if(old)old.remove();this.insertAdjacentElement('afterend',box)}}
+  /* Sign-up mode: each time takes at most poll.cap people. People with the fewest choices are placed first; a "yes" beats a "maybe". */
+  function fixes(){try{return JSON.parse(localStorage.getItem('calFindFix'))||{}}catch(e){return{}}}
+  function assign(poll,ans,fix){fix=fix||{};var left={},plan={};poll.d.forEach(function(d){left[d]=poll.cap;plan[d]=[]});
+    /* times the organiser moved by hand are placed first */
+    ans=ans.filter(function(a){var f=fix[a.n.toLowerCase()];if(f&&left[f]>0&&a.y.concat(a.m).indexOf(f)>=0){plan[f].push(a.n);left[f]--;return false}return true});
+    var order=ans.slice().sort(function(a,b){return(a.y.length+a.m.length)-(b.y.length+b.m.length)||(a.n<b.n?-1:1)}),none=[];
+    order.forEach(function(a){var pick=a.y.concat(a.m).filter(function(d){return left[d]>0}).sort(function(x,y){var ix=a.y.indexOf(x)<0,iy=a.y.indexOf(y)<0;return ix-iy||left[x]-left[y]||(x<y?-1:1)})[0];if(pick){plan[pick].push(a.n);left[pick]--}else none.push(a.n)});return{plan:plan,none:none}}
+  /* Move someone to another time they ticked; if it is full, swap with a person there who can take their time. */
+  function moveTo(poll,ans,name,to){var r=assign(poll,ans,fixes()),from=null,fx=fixes(),by={};ans.forEach(function(a){by[a.n]=a});
+    poll.d.forEach(function(d){if(r.plan[d].indexOf(name)>=0)from=d});if(!from||from===to)return'';
+    poll.d.forEach(function(d){r.plan[d].forEach(function(n){fx[n.toLowerCase()]=d})});
+    if(r.plan[to].length<poll.cap){fx[name.toLowerCase()]=to;localStorage.setItem('calFindFix',JSON.stringify(fx));return'✓ '+name+' moved to '+slot(to)+'.'}
+    var other=r.plan[to].filter(function(n){var a=by[n];return a&&a.y.concat(a.m).indexOf(from)>=0})[0];
+    if(!other)return'⚠️ '+slot(to)+' is full and nobody there can take '+slot(from)+'.';
+    fx[name.toLowerCase()]=to;fx[other.toLowerCase()]=from;localStorage.setItem('calFindFix',JSON.stringify(fx));return'✓ '+name+' and '+other+' swapped times.'}
+  function shareOut(poll,ans,msg){var r=assign(poll,ans,fixes()),by={};ans.forEach(function(a){by[a.n]=a});var used=poll.d.filter(function(d){return r.plan[d].length}),today=iso(new Date());
+    $('fdResult').innerHTML='<p><b>'+ans.length+' answer'+(ans.length>1?'s':'')+'.</b> '+(poll.by&&poll.by<today?'<span style="color:#b3261e">The answer deadline has passed.</span> ':'')+'Up to '+poll.cap+' per time: '+(ans.length-r.none.length)+' of '+ans.length+' have a time'+(r.none.length?' · <span style="color:#b3261e">no free time for '+esc(r.none.join(', '))+'</span>':' ✅')+'</p>'+(msg?'<p style="font-weight:700">'+esc(msg)+'</p>':'')+
+      '<div class="actions"><button class="secondary" type="button" id="fdAddAll">Add the '+used.length+' booked time'+(used.length===1?'':'s')+' to my calendar</button><button class="secondary" type="button" id="fdMails">✉ Reminder emails</button>'+(Object.keys(fixes()).length?'<button class="secondary" type="button" id="fdUnfix">Undo my moves</button>':'')+'</div><div id="fdMailList"></div>'+
+      '<p class="muted" style="margin:4px 0">Someone needs another time? Pick it next to their name — if that time is full, they swap with someone there who can take theirs.</p><table class="pl-table">'+used.map(function(d){return'<tr><td>'+slot(d)+'</td><td>'+r.plan[d].map(function(n){var a=by[n],opts=a?a.y.concat(a.m).filter(function(x,i,l){return l.indexOf(x)===i}).sort():[];return'<span class="fd-person">'+esc(n)+(opts.length>1?' <select class="fd-move" data-n="'+esc(n)+'" aria-label="Move '+esc(n)+'">'+opts.map(function(o){return'<option value="'+o+'"'+(o===d?' selected':'')+'>'+slot(o)+'</option>'}).join('')+'</select>':'')+'</span>'}).join(' ')+'</td></tr>'}).join('')+'</table>';
+    $('fdResult').querySelectorAll('.fd-move').forEach(function(sel){sel.onchange=function(){shareOut(poll,ans,moveTo(poll,ans,sel.dataset.n,sel.value))}});
+    if($('fdUnfix'))$('fdUnfix').onclick=function(){localStorage.removeItem('calFindFix');shareOut(poll,ans,'Back to the automatic plan.')};
+    $('fdMails').onclick=async function(){var rows=[];for(var i=0;i<used.length;i++){var d=used[i],tm=d.slice(11),ev={t:poll.t,d:d.slice(0,10),m:1440};if(tm)ev.s=tm;else ev.a=1;
+        var link=location.origin+location.pathname+'#cal='+await C.packB64({v:1,name:poll.t,color:'#1f9fb0',ev:[ev]});
+        r.plan[d].forEach(function(n){var a=by[n]||{},body='Hello '+n+',\n\nYour time for “'+poll.t+'” is '+slot(d)+'.\n\nThis link puts it in your calendar with a reminder the day before (on a phone, choose “Download for my phone”):\n'+link+'\n\nIf the time no longer suits you, just reply and say which other time works.\n';
+          rows.push('<a class="secondary" style="display:inline-block;margin:3px;padding:6px 10px;border-radius:8px;border:1px solid rgba(22,32,43,.25);text-decoration:none;color:inherit" href="mailto:'+encodeURIComponent(a.e||'').replace('%40','@')+'?subject='+encodeURIComponent(poll.t+': '+slot(d))+'&body='+encodeURIComponent(body)+'">✉ '+esc(n)+' — '+esc(slot(d))+(a.e?'':' <span class="muted">(no email given)</span>')+'</a>')})}
+      $('fdMailList').innerHTML='<p class="muted" style="margin:6px 0">Each opens your email app with their time and a calendar link that reminds them the day before.</p>'+rows.join('')};
+    $('fdAddAll').onclick=function(){used.forEach(function(d){var tm=d.slice(11);C.state.events.push({id:C.uid(),u:Date.now(),cal:C.state.cals[0].id,title:poll.t+': '+r.plan[d].join(', '),date:d.slice(0,10),allDay:!tm,time:tm,endTime:'',rep:{f:'none'}})});C.save();C.render();if(used[0]&&C.go)C.go(used[0].slice(0,10));this.textContent='✓ Added '+used.length}}
+  $('fdReplies').addEventListener('input',tally);tally();
+  var qa=new URLSearchParams(location.search).get('findans');
+  if(qa){try{var a0=unb64(qa),have=storedAns();if(a0&&a0.n){if(have.indexOf(qa)<0){have.push(qa);localStorage.setItem('calFindAnswers',JSON.stringify(have))}
+    document.querySelector('.pl-tab[data-pl=find]').click();history.replaceState(null,'',location.pathname);tally();
+    var hasPoll=!!localStorage.getItem('calFindPoll');$('fdResult').insertAdjacentHTML('afterbegin','<p class="cf-ok" style="font-weight:700">✓ '+esc(a0.n)+'’s answer was added.'+(hasPoll?'':' Open this link on the device where you made the poll.')+'</p>');
+    setTimeout(function(){$('planPanel').scrollIntoView({block:'start'})},300)}}catch(e){}}
+  var q=new URLSearchParams(location.search).get('find');
+  if(q){try{var poll=unb64(q);var hasT=poll.d.some(function(d){return d.length>10});document.querySelector('.pl-tab[data-pl=find]').click();$('fdMake').hidden=true;$('fdAnswer').hidden=false;$('fdQ').textContent='🗳 '+poll.t+' — which '+(hasT?'times':'days')+' suit you?';if(hasT)$('fdTick').textContent='Tick every time that suits you.';if(poll.by){var late=poll.by<iso(new Date());$('fdByNote').hidden=false;$('fdByNote').textContent=late?'The answer deadline ('+fmt.format(P(poll.by))+') has passed, but you can still answer.':'Please answer by '+fmt.format(P(poll.by))+'.'}
+    if(poll.cap){$('fdEmailBox').hidden=false;$('fdByNote').hidden=false;$('fdByNote').textContent=($('fdByNote').textContent?$('fdByNote').textContent+' ':'')+'Each time is for '+(poll.cap===1?'one person':'up to '+poll.cap+' people')+': tick every time you could do, and you will be given one of them.'}
+    $('fdBoxes').innerHTML=poll.d.map(function(d){return'<label><input type="checkbox" value="'+d+'"> '+slot(d)+' <button type="button" class="fd-may" data-d="'+d+'" aria-pressed="false" title="Maybe">maybe</button></label>'}).join('');
+    $('fdBoxes').querySelectorAll('.fd-may').forEach(function(b){b.onclick=function(e){e.preventDefault();var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));if(on)b.parentNode.querySelector('input').checked=false}});
+    $('fdBoxes').querySelectorAll('input').forEach(function(c){c.addEventListener('change',function(){if(c.checked)c.parentNode.querySelector('.fd-may').setAttribute('aria-pressed','false')})});
+    $('fdSend').onclick=function(){var n=$('fdName').value.trim();if(!n){$('fdName').focus();return}var y=Array.from($('fdBoxes').querySelectorAll('input:checked')).map(function(c){return c.value});
+      var m=Array.from($('fdBoxes').querySelectorAll('.fd-may[aria-pressed=true]')).map(function(b){return b.dataset.d}),o={n:n,y:y};if(m.length)o.m=m;var em=$('fdEmail').value.trim();if(poll.cap&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))o.e=em;var code=b64(o),link=location.origin+location.pathname+'?findans='+code;$('fdMine').hidden=false;$('fdMine').value=link;$('fdMine').select();if(navigator.clipboard)navigator.clipboard.writeText(link).catch(function(){});
+      $('fdMineNote').textContent='Copied. Send this link back to the person who asked (by message or email) — when they open it, your answer is added for them. You ticked '+y.length+' '+(hasT?'time':'day')+(y.length===1?'':'s')+(m.length?' and '+m.length+' maybe':'')+'.';if(navigator.share)navigator.share({title:poll.t,text:'My answer for “'+poll.t+'”',url:link}).catch(function(){})};
+    setTimeout(function(){$('planPanel').scrollIntoView({block:'start'})},300)}catch(e){}}
+  window.CalPlan={shifts:shifts,rota:rota,b64:b64,unb64:unb64,tally:tally,hours:hours,cands:cands,assign:assign,moveTo:moveTo,fixes:fixes};
+})();
+</script>
+</body>
+</html>

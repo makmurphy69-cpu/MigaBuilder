@@ -219,6 +219,11 @@ table.major{border-collapse:collapse;font-size:13px}table.major td{border:1px so
   </div>
   <p class="privacy">🔒 Trainers run only in this browser. Nothing is uploaded.</p>
 </section>
+<section class="panel" id="deckPanel"><h2>🃏 Memorise a deck of cards</h2><p class="muted">The memory-sport classic. Look at the shuffled cards one by one as fast as you can, then put them back in order. Tip: turn each card into a picture (a person, an action) and walk them along a route you know.</p>
+<div class="actions"><label>Cards <select id="dkN"><option value="13">13</option><option value="26">26</option><option value="52">52 (a full deck)</option></select></label><button class="primary" id="dkGo" type="button">Shuffle and start</button></div>
+<div id="dkStage" hidden style="text-align:center;margin:14px 0"><div id="dkTimer" style="font:700 22px ui-monospace,monospace"></div><div id="dkCard" style="font:700 clamp(60px,18vw,110px)/1.1 system-ui;margin:10px auto;width:min(200px,60vw);aspect-ratio:5/7;border:2px solid #16202b;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center"></div><div id="dkPos" class="muted"></div><div class="actions" style="justify-content:center"><button class="secondary" id="dkPrev" type="button">← Back</button><button class="primary" id="dkNext" type="button">Next →</button><button class="secondary" id="dkDone" type="button">I'm ready to recall</button></div></div>
+<div id="dkRecall" hidden><p id="dkAsk"></p><div id="dkPick" style="display:grid;grid-template-columns:repeat(13,1fr);gap:3px;max-width:640px"></div><div class="actions"><button class="secondary" id="dkUndo" type="button">↶ Undo</button><button class="primary" id="dkCheck" type="button">Check</button></div></div>
+<p id="dkOut" role="status"></p></section>
 </main>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Memory Forge</h2>
@@ -634,5 +639,20 @@ renderAll();
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){const $=id=>document.getElementById(id);const SU=[['♠','#16202b'],['♥','#c62828'],['♦','#c62828'],['♣','#16202b']],RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+let deck=[],i=0,t0=0,tm=0,memT=0,ans=[];const lab=c=>RK[c%13]+SU[c>>4?0:Math.floor(c/13)][0],col=c=>SU[Math.floor(c/13)][1],L=c=>RK[c%13]+SU[Math.floor(c/13)][0];
+function show(){const c=deck[i];$('dkCard').textContent=L(c);$('dkCard').style.color=col(c);$('dkPos').textContent=(i+1)+' / '+deck.length}
+function fmt(ms){const s=ms/1000;return Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0')}
+$('dkGo').onclick=()=>{const n=+$('dkN').value,all=[...Array(52).keys()];for(let k=51;k>0;k--){const j=Math.floor(Math.random()*(k+1));[all[k],all[j]]=[all[j],all[k]]}deck=all.slice(0,n);i=0;ans=[];$('dkStage').hidden=false;$('dkRecall').hidden=true;$('dkOut').textContent='';show();t0=performance.now();clearInterval(tm);tm=setInterval(()=>$('dkTimer').textContent=fmt(performance.now()-t0),100)};
+$('dkNext').onclick=()=>{if(i<deck.length-1){i++;show()}else $('dkDone').click()};$('dkPrev').onclick=()=>{if(i>0){i--;show()}};
+document.addEventListener('keydown',e=>{if($('dkStage').hidden)return;if(e.key==='ArrowRight'){e.preventDefault();$('dkNext').click()}if(e.key==='ArrowLeft'){e.preventDefault();$('dkPrev').click()}});
+function pick(){$('dkAsk').innerHTML='Tap the cards in the order you saw them: card <b>'+Math.min(ans.length+1,deck.length)+'</b> of '+deck.length+(ans.length?' · so far: '+ans.map(L).join(' '):'');
+  $('dkPick').innerHTML=[...Array(52).keys()].map(c=>'<button type="button" data-c="'+c+'" '+(ans.includes(c)?'disabled':'')+' style="padding:6px 0;font:700 clamp(10px,2.6vw,15px) system-ui;color:'+col(c)+';background:#fff;border:1px solid #ccd;border-radius:4px;opacity:'+(ans.includes(c)?.25:1)+'">'+L(c)+'</button>').join('')}
+$('dkDone').onclick=()=>{memT=performance.now()-t0;clearInterval(tm);$('dkStage').hidden=true;$('dkRecall').hidden=false;pick()};
+$('dkPick').onclick=e=>{const b=e.target.closest('[data-c]');if(!b||ans.length>=deck.length)return;ans.push(+b.dataset.c);pick()};$('dkUndo').onclick=()=>{ans.pop();pick()};
+$('dkCheck').onclick=()=>{let run=0;while(run<deck.length&&ans[run]===deck[run])run++;const right=deck.filter((c,k)=>ans[k]===c).length,key='memoryForgeDeck'+deck.length;let best=null;try{best=JSON.parse(localStorage.getItem(key))}catch(e){}
+  const perfect=run===deck.length;if(perfect&&(!best||memT<best))try{localStorage.setItem(key,JSON.stringify(memT))}catch(e){}
+  $('dkOut').innerHTML=(perfect?'🎉 <b>Perfect!</b> ':'')+'Memorised in <b>'+fmt(memT)+'</b>. <b>'+run+'</b> in a row before the first slip, '+right+' of '+deck.length+' in the right place.'+(perfect&&(!best||memT<best)?' 🏆 New best time!':best?' Your best for '+deck.length+' cards: '+fmt(best)+'.':'')+'<br><span class="muted">The deck was: '+deck.map(L).join(' ')+'</span>';$('dkRecall').hidden=true};
+window.CardDeck={get deck(){return deck}}})();</script>
 </body>
 </html>

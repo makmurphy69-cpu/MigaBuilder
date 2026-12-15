@@ -1,0 +1,107 @@
+/**
+ * Connection handshake relay for MigaBuilder's device-to-device features:
+ * Screen Share Forge, playing Chess/Go on two devices, and Slide Forge's phone remote.
+ *
+ * WebRTC needs the two browsers to swap a one-time "offer" and "answer" before they
+ * can talk directly. This Worker keeps that mailbox for 10 minutes per code; after the
+ * swap, everything goes straight between the two devices and never passes through here.
+ *
+ * Why a Durable Object and not KV: KV's free plan allows 1,000 writes a day for the
+ * whole account, and the visit counter uses most of them, so handshakes failed
+ * (error 1101) once the day's writes were gone. A SQLite-backed Durable Object has its
+ * own, much larger free allowance and lets a GET wait until the answer arrives
+ * (?wait=20), so a waiting device makes one request every 20 s instead of one a second.
+ *
+ * Deploy: Workers & Pages → Create Worker "migabuilder-link" → paste this file, then
+ * add a Durable Object binding LINK → class LinkBox (SQLite storage). See README.md.
+ *
+ *   PUT    /<code>/offer|answer   {type, sdp}
+ *   GET    /<code>/offer|answer[?wait=20]   → {type, sdp} or 404
+ *   DELETE /<code>/offer|answer
+ */
+
+const TTL_MS = 10 * 60 * 1000;
+const MAX_BODY_BYTES = 128 * 1024;
+const MAX_WAIT_S = 25;
+const ORIGINS = [/^https:\/\/(www\.)?migabuilder\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+
+function cors(origin) {
+  const ok = ORIGINS.some(r => r.test(origin || ''));
+  return {
+    'Access-Control-Allow-Origin': ok ? origin : 'https://migabuilder.com',
+    'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin'
+  };
+}
+function json(data, status, origin) {
+  return new Response(JSON.stringify(data), { status: status || 200, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, cors(origin)) });
+}
+const validCode = c => typeof c === 'string' && /^[2-9A-HJ-KMNP-Z]{6,16}$/.test(c);
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get('Origin') || '';
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
+    const url = new URL(request.url);
+    const [code, kind, extra] = url.pathname.split('/').filter(Boolean);
+    if (extra !== undefined || !validCode(code) || (kind !== 'offer' && kind !== 'answer')) return json({ error: 'Not found' }, 404, origin);
+    if (!['GET', 'PUT', 'DELETE'].includes(request.method)) return json({ error: 'Method not allowed' }, 405, origin);
+    if (!env.LINK) return json({ error: 'Worker is missing the LINK Durable Object binding.' }, 500, origin);
+    let body = null;
+    if (request.method === 'PUT') {
+      const len = Number(request.headers.get('Content-Length'));
+      if (Number.isFinite(len) && len > MAX_BODY_BYTES) return json({ error: 'Too large' }, 413, origin);
+      const text = await request.text();
+      if (text.length > MAX_BODY_BYTES) return json({ error: 'Too large' }, 413, origin);
+      try { body = JSON.parse(text); } catch (e) { return json({ error: 'Invalid JSON body' }, 400, origin); }
+      if (!body || body.type !== kind || typeof body.sdp !== 'string' || !/^v=0(?:\r?\n|$)/.test(body.sdp)) return json({ error: 'Body must be a valid ' + kind + '.' }, 400, origin);
+      body = { type: body.type, sdp: body.sdp };
+    }
+    const wait = Math.max(0, Math.min(MAX_WAIT_S, parseInt(url.searchParams.get('wait') || '0', 10) || 0));
+    const stub = env.LINK.get(env.LINK.idFromName(code));
+    const r = await stub.fetch('https://box/' + kind + '?wait=' + wait, { method: request.method, body: body ? JSON.stringify(body) : undefined });
+    const out = await r.text();
+    return new Response(out, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, cors(origin)) });
+  }
+};
+
+/* One mailbox per code. Values live in memory and in the object's storage, and an alarm wipes them after 10 minutes. */
+export class LinkBox {
+  constructor(state) {
+    this.state = state;
+    this.waiters = { offer: [], answer: [] };
+  }
+  async read(kind) {
+    const v = await this.state.storage.get(kind);
+    if (!v) return null;
+    if (v.exp < Date.now()) { await this.state.storage.delete(kind); return null; }
+    return v;
+  }
+  async fetch(request) {
+    const url = new URL(request.url);
+    const kind = url.pathname.slice(1);
+    const ok = (d, s) => new Response(JSON.stringify(d), { status: s || 200 });
+    if (request.method === 'PUT') {
+      const v = Object.assign(await request.json(), { exp: Date.now() + TTL_MS });
+      await this.state.storage.put(kind, v);
+      await this.state.storage.setAlarm(Date.now() + TTL_MS);
+      const w = this.waiters[kind]; this.waiters[kind] = [];
+      w.forEach(res => res(v));
+      return ok({ ok: true });
+    }
+    if (request.method === 'DELETE') { await this.state.storage.delete(kind); return ok({ ok: true }); }
+    let v = await this.read(kind);
+    const wait = parseInt(url.searchParams.get('wait') || '0', 10) || 0;
+    if (!v && wait > 0) {
+      v = await new Promise(res => {
+        const t = setTimeout(() => { this.waiters[kind] = this.waiters[kind].filter(f => f !== done); res(null); }, wait * 1000);
+        const done = val => { clearTimeout(t); res(val); };
+        this.waiters[kind].push(done);
+      });
+    }
+    return v ? ok({ type: v.type, sdp: v.sdp }) : ok({ error: 'Not ready yet' }, 404);
+  }
+  async alarm() { await this.state.storage.deleteAll(); }
+}

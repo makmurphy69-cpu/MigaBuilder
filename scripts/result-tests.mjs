@@ -53,6 +53,22 @@ async function downloadOf(page, action, timeout) {
   return { name: dl.suggestedFilename(), buf: fs.readFileSync(file) };
 }
 // Answer AI requests (Gemini proxy) with canned text chosen by the request.
+/* A stand-in for MigaBuilder's device-link service (cloudflare-worker/link-signal.js), so two pages
+   in one browser can connect through miga-link.js without the internet. */
+const linkBox = new Map(); // shared, so two browser contexts (two "devices") can meet
+async function fakeLink(ctx) {
+  const box = linkBox, h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+  await ctx.addInitScript(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test'; });
+  await ctx.route('https://signal.test/**', async r => {
+    const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
+    if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+    if (m === 'PUT') { box.set(k, r.request().postData()); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
+    if (m === 'DELETE') { box.delete(k); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
+    if (!box.has(k) && u.searchParams.get('wait')) await new Promise(res => setTimeout(res, 400));
+    return box.has(k) ? r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: box.get(k) }) : r.fulfill({ status: 404, headers: h, body: '{}' });
+  });
+}
+
 async function fakeAi(ctx, answer) {
   await ctx.route(/migabuilder-gemini/, async route => {
     const body = JSON.parse(route.request().postData() || '{}');
@@ -63,7 +79,7 @@ async function fakeAi(ctx, answer) {
 
 // Letter Forge: what the page sent to the AI, and a canned explanation that uses the labels.
 const letterSent = [];
-const LETTER_ANSWER = { type: 'Council Tax final notice', from: 'Riverside Borough Council, Council Tax Department', summary: '[NAME 1], you missed two Council Tax payments of £142.00. You now owe £284.00 on account [REF 1].', urgency: 'now', urgency_reason: 'You have 7 days, until 27 October 2026.', deadlines: [{ date: '2026-10-27', what: 'Pay £284.00 for account [REF 1] to keep paying in instalments' }], money: [{ amount: '£284.00', what: 'Overdue now' }, { amount: '£1,136.00', what: 'The whole year if you do not pay the £284.00 in time' }], actions: ['Pay £284.00 by 27 October 2026, quoting [REF 1].', 'If you cannot pay, call them and ask about a payment plan and Council Tax Reduction.'], if_ignored: 'They will ask a court for a liability order and up to £95.00 in costs can be added.', terms: [{ term: 'liability order', meaning: 'A court decision that you owe the money, so the council can collect it.' }], scam: { risk: 'low', signs: [], check: 'Call the number on the council website.' }, questions: ['Can I pay the overdue amount over a few weeks?'], help: 'Citizens Advice can help for free.', unclear: [] };
+const LETTER_ANSWER = { type: 'Council Tax final notice', from: 'Riverside Borough Council, Council Tax Department', summary: '[NAME 1], you missed two Council Tax payments of £142.00. You now owe £284.00 on account [REF 1].', urgency: 'now', urgency_reason: 'You have 7 days, until 27 October 2026.', deadlines: [{ date: '2026-10-27', what: 'Pay £284.00 for account [REF 1] to keep paying in instalments' }], money: [{ amount: '£284.00', what: 'Overdue now' }, { amount: '£1,136.00', what: 'The whole year if you do not pay the £284.00 in time' }], actions: ['Pay £284.00 by 27 October 2026, quoting [REF 1].', 'If you cannot pay, call them and ask about a payment plan and Council Tax Reduction.'], if_ignored: 'They will ask a court for a liability order and up to £95.00 in costs can be added.', terms: [{ term: 'liability order', meaning: 'A court decision that you owe the money, so the council can collect it.' }], scam: { risk: 'low', signs: [], check: 'Call the number on the council website.' }, questions: ['Can I pay the overdue amount over a few weeks?'], bring: ['Your Council Tax account number [REF 1]', 'Your last two bank statements'], help: 'Citizens Advice can help for free.', unclear: [] };
 
 const TESTS = [];
 const test = (name, file, run, opts) => TESTS.push(Object.assign({ name, file, run }, opts || {}));
@@ -556,6 +572,82 @@ test('file-forge: before/after compare shows the new size, and file names are sh
   expect(await page.evaluate(() => !window.__hacked && document.querySelector('.file-name').textContent.includes('<img')), 'the file name was turned into HTML');
 });
 
+test('invoice-forge: the PDF shows the invoice (not a blank page), a quote turns into an invoice, and a SEPA QR code is added', 'invoice-forge.html', async (page) => {
+  await page.fill('#bizName', 'Kim Design'); await page.fill('#clientName', 'Acme AB');
+  await page.selectOption('#docType', 'Quote'); await page.click('#quoteToInv');
+  expect(await page.inputValue('#docType') === 'Invoice' && /Based on quote Q-/.test(await page.inputValue('#notes')), 'Quote → invoice did not switch or add the note');
+  await page.selectOption('#currency', 'EUR'); await page.selectOption('#qrKind', 'sepa'); await page.fill('#qrId', 'DE89 3704 0044 0532 0130 00');
+  await page.waitForFunction(() => window.InvoiceExtras.qr.length > 1000, null, { timeout: 20000 });
+  expect(/^BCD\n002\n1\nSCT\n\nKim Design\nDE89370400440532013000\nEUR\d+\.\d\d\n\n\nINV-/.test(await page.evaluate(() => window.InvoiceExtras.qrPayload())), 'the SEPA QR text is wrong');
+  const out = await downloadOf(page, () => page.click('#pdfBtn'));
+  expect(ascii(out.buf, 0, '%PDF'), 'not a PDF');
+  // the page picture: a blank white A4 JPEG is a few KB, a real invoice with a QR code is much bigger
+  expect(out.buf.length > 40000, 'the PDF looks blank (' + out.buf.length + ' bytes)');
+});
+
+test('contract-forge: Sign it makes a PDF of the agreement and opens it in Sign Documents', 'contract-forge.html', async (page) => {
+  await page.fill('#otherParty', 'Acme AB'); await page.fill('#scope', 'Design a logo and a website.');
+  await page.click('#signBtn'); await page.waitForURL(/pdf-edit-forge/, { timeout: 60000 });
+  await page.waitForFunction(() => /\.pdf · 1 page/.test(document.getElementById('docInfo').textContent), null, { timeout: 30000 });
+  const size = await page.evaluate(() => document.getElementById('doc').files[0].size);
+  expect(size > 30000, 'the agreement PDF looks blank (' + size + ' bytes)');
+});
+
+test('pdf-forge: "blank" in the page box adds an empty page', 'pdf-forge.html', async (page) => {
+  await page.setInputFiles('#files', path.join(FIX, 'three-pages.pdf'));
+  await page.fill('#pages', '1, blank, 3');
+  const out = await downloadOf(page, () => page.click('#merge'));
+  const n = await page.evaluate(async (b64) => (await PDFLib.PDFDocument.load(Uint8Array.from(atob(b64), c => c.charCodeAt(0)))).getPageCount(), out.buf.toString('base64'));
+  expect(n === 3, 'expected 3 pages (1, blank, 3), got ' + n);
+});
+
+// Page objects stored in a PDF, used or not: a removed page that is still stored keeps its text in the file.
+const storedPageObjects = (page, buf) => page.evaluate(async (b64) => { const d = await PDFLib.PDFDocument.load(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); let n = 0;
+  for (const [, o] of d.context.enumerateIndirectObjects()) { const t = o && o.get && o.get(PDFLib.PDFName.of('Type')); if (t && t.toString() === '/Page') n++; } return [n, d.getPageCount()]; }, buf.toString('base64'));
+
+test('pdf-edit-forge: a black-out box really removes the text under it', 'pdf-edit-forge.html', async (page) => {
+  await page.setInputFiles('#doc', path.join(FIX, 'three-pages.pdf'));
+  await page.waitForFunction(() => /3 pages/.test(document.getElementById('docInfo').textContent), null, { timeout: 30000 });
+  await page.click('#addRedact');
+  await page.waitForFunction(() => window.PdfRedact && PdfRedact.items().length === 1);
+  await page.evaluate(() => { const it = PdfRedact.items()[0]; it.fx = 0; it.fy = 0; it.fw = 1; it.fh = 1; });
+  const out = await downloadOf(page, () => page.click('#download'));
+  const text = await page.evaluate(async (b64) => { const pdf = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)) }).promise; const t = []; for (let i = 1; i <= pdf.numPages; i++) t.push((await (await pdf.getPage(i)).getTextContent()).items.map(x => x.str).join(' ')); return { n: pdf.numPages, t }; }, out.buf.toString('base64'));
+  expect(text.n === 3, 'pages lost: ' + text.n);
+  expect(!/PAGE ONE/.test(text.t[0]), 'the hidden text can still be copied: ' + text.t[0]);
+  expect(/PAGE TWO/.test(text.t[1]), 'other pages lost their text');
+  const [stored, pages] = await storedPageObjects(page, out.buf);
+  expect(stored === pages, 'the removed page is still stored in the file (' + stored + ' page objects for ' + pages + ' pages)');
+});
+
+test('document-forge: mail merge makes one letter per row', 'document-forge.html', async (page) => {
+  await page.fill('#mmTpl', 'Dear {{Name}}, your seat is {{Seat}}.');
+  await page.fill('#mmCsv', 'Name;Seat\n"Ana, Jr";12A\nBen;14C\n');
+  const z = await downloadOf(page, () => page.click('#mmZip'));
+  const names = await page.evaluate(async (b64) => { const zip = await JSZip.loadAsync(b64, { base64: true }); const out = []; for (const n of Object.keys(zip.files)) { const inner = await JSZip.loadAsync(await zip.file(n).async('uint8array')); out.push(n + ':' + (await inner.file('word/document.xml').async('string')).replace(/<[^>]+>/g, '')); } return out; }, z.buf.toString('base64'));
+  expect(names.length === 2, 'expected 2 Word letters, got ' + names.length);
+  expect(names.some(x => /Dear Ana, Jr, your seat is 12A\./.test(x)) && names.some(x => /Dear Ben, your seat is 14C\./.test(x)), 'letters not filled in: ' + names.join(' / '));
+  const pdf = await downloadOf(page, () => page.click('#mmPdf'));
+  expect(pdf.buf.slice(0, 4).toString() === '%PDF' && pdf.buf.length > 1000, 'merged PDF missing');
+});
+
+test('form-forge: rating, tick-boxes and a question that only shows after Yes reach the answer file', 'form-forge.html', async (page) => {
+  await page.fill('#title', 'Feedback');
+  await page.fill('#questions', 'How was it? | rating\nWhat did you like? | multi | Staff, Price\nMay we contact you? | yesno\nYour email | email | if 3 = Yes');
+  await page.click('#preview');
+  const f = page.frameLocator('#frame');
+  expect(await f.locator('#w3').isHidden(), 'the email question shows before Yes');
+  await f.locator('.rate span').nth(3).click(); await f.locator('input[value=Staff]').check(); await f.locator('input[value=Price]').check();
+  await f.locator('input[value=No]').check();
+  let out = await downloadOf(page, () => f.locator('button').click());
+  let a = JSON.parse(out.buf.toString('utf8')).answers;
+  expect(a['How was it?'] === '4' && a['What did you like?'] === 'Staff, Price' && !('Your email' in a), 'answers wrong after No: ' + JSON.stringify(a));
+  await f.locator('input[value=Yes]').check(); await f.locator('input[name=q3]').fill('ana@example.com');
+  out = await downloadOf(page, () => f.locator('button').click());
+  a = JSON.parse(out.buf.toString('utf8')).answers;
+  expect(a['Your email'] === 'ana@example.com', 'email missing after Yes: ' + JSON.stringify(a));
+});
+
 test('invoice-forge: download holds the business and client names', 'invoice-forge.html', async (page) => {
   await page.fill('#bizName', 'Sunrise Bakery');
   await page.fill('#clientName', 'Kilimani Cafe');
@@ -939,6 +1031,20 @@ test('app-forge: a broken app is fixed automatically and downloads as an install
   expect(JSON.parse(files['manifest.json']).name === 'Tally', 'manifest has the wrong name');
 }, { expectErrors: /missingFunction/, setup: (() => { let calls = 0; return ctx => { calls = 0; return fakeAi(ctx, () => APP(++calls === 1)); }; })() });
 
+test('app-forge: Try it on my phone sends the app to a phone, which runs it', 'app-forge.html', async (page, ctx) => {
+  await page.fill('#appName', 'Tally'); await page.fill('#appBrief', 'A counter with one big button.');
+  await page.click('#generateBtn');
+  await page.waitForFunction(() => !document.querySelector('#phoneBtn').disabled, null, { timeout: 60000 });
+  await page.click('#phoneBtn'); await page.waitForSelector('#phoneInvite input', { timeout: 20000 });
+  const url = await page.inputValue('#phoneInvite input');
+  const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c);
+  const p = await c.newPage(); await p.goto(url);
+  await p.waitForFunction(() => /Tally/.test((document.getElementById('tryFrame') || {}).srcdoc || ''), null, { timeout: 40000 });
+  const fr = p.frameLocator('#tryFrame'); await fr.locator('#inc').click(); await fr.locator('#inc').click();
+  expect(await fr.locator('#n').textContent() === '2', 'the app should run on the phone');
+  await c.close();
+}, { setup: async ctx => { await fakeLink(ctx); await fakeAi(ctx, () => APP(false)); }, timeout: 120000 });
+
 test('utility-forge: the JSON viewer finds the broken line, formats and downloads; Base64, JWT and lorem ipsum work', 'utility-forge.html', async (page) => {
   await page.fill('#jsonInput', '{"name": "Alex",\n "tags": ["a", "b",]\n}');
   await page.click('#jsonFormat');
@@ -1155,6 +1261,389 @@ test('chess-forge: lessons and puzzles are solvable, the coach answers and the g
   expect(/\[White "You"\]/.test(pgn) && /1\. e4 /.test(pgn), 'the PGN is missing the header or the first move: ' + pgn.slice(0, 200));
   const back = await page.evaluate(t => { const c = new window.Chess(); return c.load_pgn(t) ? c.history().length : -1; }, pgn);
   expect(back >= 2, 'the PGN cannot be read back');
+});
+
+test('timer-forge: presets build the right plan and cues, a sped-up Tabata finishes, and stopwatch laps download as CSV', 'timer-forge.html', async (page) => {
+  await page.click('[data-preset=tabata]');
+  const tab = await page.evaluate(() => ({ total: TimerForge.plan.total, work: TimerForge.plan.segs.filter(s => s.kind === 'work').length, ticks: TimerForge.cues.filter(c => c.type === 'tick').length }));
+  expect(tab.total === 240 && tab.work === 8, 'Tabata should be 8 rounds in 4:00 with 10 s to get ready: ' + JSON.stringify(tab));
+  expect(tab.ticks === 48, 'every part longer than 5 s should end with 3-2-1 ticks: ' + tab.ticks);
+  await page.click('[data-preset=study45]');
+  const study = await page.evaluate(() => TimerForge.cues.filter(c => c.type === 'minute').map(c => c.t));
+  expect(JSON.stringify(study) === '[900,1800]', 'Study 45 min should beep at 15 and 30 minutes: ' + JSON.stringify(study));
+  await page.click('[data-preset=tabata]');
+  await page.click('#startBtn');
+  await page.evaluate(() => TimerForge.speed(60));
+  await page.waitForFunction(() => TimerForge.finished, null, { timeout: 15000 });
+  expect(/Done/.test(await page.textContent('#phase')), 'no Done screen');
+  await page.click('#mode-stopwatch');
+  await page.click('#startBtn');
+  for (let i = 0; i < 3; i++) { await page.waitForTimeout(300); await page.click('#lapBtn'); }
+  const csv = await downloadOf(page, () => page.click('#lapCsvBtn'));
+  const lines = csv.buf.toString().trim().split('\n');
+  expect(csv.name === 'timer-forge-laps.csv' && lines.length === 4 && lines[0].startsWith('lap,'), 'the laps CSV is wrong: ' + csv.buf.toString());
+  // Race, one Finish button: 3 runners, 3 presses, then name the winner.
+  await page.click('#resetBtn'); await page.click('#mode-race'); await page.click('#raceOne');
+  await page.fill('#runners', 'Anna\nBen\nCarlos'); await page.dispatchEvent('#runners', 'change');
+  await page.click('#startBtn');
+  for (let i = 0; i < 3; i++) { await page.waitForTimeout(150); await page.click('#finishBtn'); }
+  expect(!(await page.evaluate(() => TimerForge.running)), 'the clock should stop when every runner has finished');
+  await page.selectOption('select[data-fin="0"]', '2');
+  // Race, a button per runner: Ben, then Anna, Carlos is still out.
+  await page.click('#resetBtn'); await page.click('#raceEach'); await page.click('#startBtn');
+  await page.waitForTimeout(150); await page.click('#runnerBtns [data-runner="1"]'); await page.waitForTimeout(150); await page.click('#runnerBtns [data-runner="0"]'); await page.click('#startBtn');
+  const race = await downloadOf(page, () => page.click('#raceCsvBtn'));
+  const rl = race.buf.toString().trim().split('\n');
+  expect(race.name === 'timer-forge-race.csv' && /^1,Ben,\d+:\d\d\.\d\d,/.test(rl[1]) && /^2,Anna,/.test(rl[2]) && rl[3].startsWith('DNF,Carlos,'), 'the race CSV is wrong: ' + race.buf.toString().replace(/\n/g, ' / '));
+  await page.evaluate(() => TimerForge.speed(1));
+  // Relay: two teams of two, tap each team twice.
+  await page.click('[data-preset=relay]'); await page.fill('#teams', 'Red: Anna, Ben\nBlue: Cleo, Dan'); await page.dispatchEvent('#teams', 'change');
+  await page.click('#startBtn');
+  for (const i of [0, 1, 1, 0]) { await page.waitForTimeout(120); await page.click('#runnerBtns [data-runner="' + i + '"]'); }
+  const relay = await page.evaluate(() => TimerForge.raceRows().rows.map(r => r.name + ':' + r.splits.length));
+  expect(JSON.stringify(relay) === '["Blue:2","Red:2"]', 'relay results are wrong: ' + JSON.stringify(relay));
+  // Head starts: the later runners get their own start cues and a net time.
+  await page.click('[data-preset=handicap]');
+  const starts = await page.evaluate(() => TimerForge.cues.filter(c => c.type === 'go').map(c => c.t));
+  expect(JSON.stringify(starts) === '[0,5,10,15]', 'head-start cues are wrong: ' + JSON.stringify(starts));
+  // Circuit: 6 stations, everyone moves 5 times.
+  await page.click('[data-preset=circuit]');
+  expect(await page.evaluate(() => TimerForge.plan.segs.filter(s => s.name === 'Move').length) === 5, 'the circuit should have 5 moves');
+  // Chess clock: the increment is added after a move.
+  await page.click('[data-preset=blitz]'); await page.click('#chessB'); await page.waitForTimeout(300); await page.click('#chessA');
+  const ch = await page.evaluate(() => ({ a: TimerForge.chess.a[0], act: TimerForge.chess.act }));
+  expect(ch.act === 1 && ch.a > 302 && ch.a < 303, 'the chess clock is wrong: ' + JSON.stringify(ch));
+  // Turn timer: Next passes the turn on.
+  await page.click('[data-preset=board]'); await page.click('#turnNext'); await page.click('#turnNext');
+  expect(await page.textContent('#turnWho') === 'Player 2', 'the turn timer did not move to Player 2');
+});
+
+test('chess-forge: two friends on one device with a chess clock, and the game downloads as PGN', 'chess-forge.html', async (page) => {
+  await page.click('[data-tab="play"]');
+  await page.selectOption('#gOpp', 'friend'); await page.selectOption('#gClock', '180+2'); await page.click('#newGame');
+  expect(!(await page.isVisible('#levelLab')), 'the computer level should be hidden in a friend game');
+  for (const m of ['e4', 'e5', 'Qh5', 'Nc6', 'Bc4', 'Nf6', 'Qxf7']) expect(await page.evaluate(m => window.ChessForge.move(m), m), 'move ' + m + ' was refused');
+  const g = await page.evaluate(() => ({ r: window.ChessForge.game.result, c: window.ChessForge.clock.state(), user: window.ChessForge.game.user }));
+  expect(/White won by checkmate/.test(g.r), 'Scholar’s mate should end the game: ' + g.r);
+  expect(g.c.started && g.c.done && g.c.t.w > 184000 && g.c.t.w < 186500, 'White should have 3 min plus three 2-second increments: ' + JSON.stringify(g.c));
+  const out = await downloadOf(page, () => page.click('#pgnBtn'));
+  expect(/Qxf7#/.test(out.buf.toString('utf8')), 'the PGN is missing the mate');
+  // Running out of time ends the game.
+  await page.click('#newGame'); await page.evaluate(() => window.ChessForge.move('d4'));
+  await page.evaluate(() => { const c = window.ChessForge.clock, s = c.state(); s.t.b = 300; c.load(s); c.resume(); });
+  await page.waitForFunction(() => /ran out of time/.test(window.ChessForge.game.result || ''), null, { timeout: 5000 });
+});
+
+test('go-forge: two friends play a capture game with a clock', 'go-forge.html', async (page) => {
+  await page.click('[data-tab="play"]');
+  await page.selectOption('#gOpp', 'friend'); await page.selectOption('#gMode', 'capture'); await page.selectOption('#gClock', '300+5'); await page.uncheck('#optWarn');
+  await page.click('#newGame');
+  for (const m of ['E5', 'E6', 'D6', 'A1', 'F6', 'A2', 'E7']) await page.evaluate(m => window.__goForge.playUser(m), m);
+  const g = await page.evaluate(() => ({ over: window.__goForge.game.over, r: window.__goForge.game.result, c: window.__goForge.clock.state(), n: window.__goForge.game.moves.length }));
+  expect(g.n === 7 && g.over && /Black captured 1 stone/.test(g.r), 'Black should win the capture game: ' + JSON.stringify(g));
+  expect(g.c.done && g.c.t[1] > 309000, 'Black should have 5 min plus three 5-second increments: ' + JSON.stringify(g.c.t));
+  const sgf = await downloadOf(page, () => page.click('#sgfBtn'));
+  expect(/;B\[/.test(sgf.buf.toString('utf8')), 'the SGF has no moves');
+});
+
+test('meet-forge: raised hands join the speaker queue, the talk timer runs and the speakers download as CSV', 'meet-forge.html', async (page) => {
+  await page.fill('#displayName', 'Teacher');
+  await page.click('#newMeeting'); await page.waitForTimeout(300);
+  await page.click('#speakBtn');
+  await page.fill('#spAddName', 'Carla'); await page.press('#spAddName', 'Enter');
+  await page.evaluate(() => window.fakeJitsi.listeners.raiseHandUpdated({ id: 'a1', handRaised: true }));
+  await page.click('#spEveryone');
+  const q = await page.evaluate(() => window.MeetSpeakers.state.queue.map(x => x.name));
+  expect(JSON.stringify(q) === '["Carla","Ana","Teacher","Ben"]', 'the queue is wrong: ' + JSON.stringify(q));
+  await page.check('#spChat'); await page.selectOption('#spTalk', '60');
+  await page.click('#spNext'); await page.waitForTimeout(1200);
+  const now = await page.evaluate(() => window.MeetSpeakers.current);
+  expect(now.name === 'Carla' && now.left < 59.5 && now.left > 55, 'Carla should be speaking with about a minute left: ' + JSON.stringify(now));
+  await page.click('#spNext');
+  expect((await page.evaluate(() => window.fakeJitsi.chat)).length === 2, 'two "now speaking" chat messages should be sent');
+  await page.click('.sp-log summary');
+  const csv = await downloadOf(page, () => page.click('#spCsv'));
+  const lines = csv.buf.toString().trim().split('\n');
+  expect(csv.name === 'speakers.csv' && lines.length === 2 && /^"Carla",1,60,/.test(lines[1]), 'the speakers CSV is wrong: ' + csv.buf.toString());
+}, { setup: ctx => ctx.route(/meet\.jit\.si\/external_api/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.JitsiMeetExternalAPI=function(){const me=this;window.fakeJitsi={listeners:{},chat:[]};me.addListener=(n,f)=>{window.fakeJitsi.listeners[n]=f};me.getParticipantsInfo=()=>[{participantId:"a1",displayName:"Ana"},{participantId:"b2",displayName:"Ben"}];me.executeCommand=(c,m)=>{if(c==="sendChatMessage")window.fakeJitsi.chat.push(m)};me.dispose=()=>{}}' })) });
+
+test('meet-forge: breakout rooms open with topics, share everyone out and the timer calls them back', 'meet-forge.html', async (page) => {
+  await page.fill('#displayName', 'Teacher');
+  await page.click('#newMeeting'); await page.waitForTimeout(300);
+  await page.click('#breakBtn');
+  await page.selectOption('#brRooms', '2'); await page.selectOption('#brMins', '3');
+  await page.fill('#brTopics', 'Party ideas\nBudget');
+  await page.click('#brStart');
+  await page.waitForFunction(() => window.MeetBreakout.running, null, { timeout: 5000 });
+  const rooms = await page.evaluate(() => Object.values(window.fakeJitsi.rooms).filter(r => !r.isMainRoom).map(r => r.name + ':' + Object.keys(r.participants).length));
+  expect(JSON.stringify(rooms) === '["Party ideas:2","Budget:1"]', 'the rooms or the sharing out are wrong: ' + JSON.stringify(rooms));
+  const left = await page.evaluate(() => window.MeetBreakout.running.left);
+  expect(left > 170 && left <= 180, 'the room timer should start at 3 minutes: ' + left);
+  await page.click('#brMore');
+  expect((await page.evaluate(() => window.MeetBreakout.running.left)) > 230, '+1 min did not add a minute');
+  await page.evaluate(() => window.MeetBreakout.callBack('back'));
+  const main = await page.evaluate(() => Object.keys(window.fakeJitsi.rooms.main.participants).length);
+  expect(main === 3 && !(await page.evaluate(() => window.MeetBreakout.running)), 'everyone should be back in the main room: ' + main);
+}, { setup: ctx => ctx.route(/meet\.jit\.si\/external_api/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.JitsiMeetExternalAPI=function(){const me=this;const F=window.fakeJitsi={listeners:{},cmds:[],rooms:{main:{id:"main",jid:"main@x",name:"Main",isMainRoom:true,participants:{a:{displayName:"Ana"},b:{displayName:"Ben"},c:{displayName:"Cy"}}}}};let k=0;me.addListener=(n,f)=>{F.listeners[n]=f};me.getParticipantsInfo=()=>[];me.listBreakoutRooms=()=>Promise.resolve(F.rooms);me.executeCommand=(c,a)=>{F.cmds.push([c,a]);if(c==="addBreakoutRoom"){k++;F.rooms["r"+k]={id:"r"+k,jid:"r"+k+"@x",name:a,isMainRoom:false,participants:{}}}if(c==="autoAssignToBreakoutRooms"){const ps=Object.entries(F.rooms.main.participants);F.rooms.main.participants={};const rs=Object.values(F.rooms).filter(r=>!r.isMainRoom);ps.forEach(([id,p],i)=>{rs[i%rs.length].participants[id]=p})}if(c==="closeBreakoutRoom"){const r=F.rooms[a];Object.assign(F.rooms.main.participants,r.participants);r.participants={}}if(c==="removeBreakoutRoom"){for(const key in F.rooms)if(F.rooms[key].jid===a)delete F.rooms[key]}};me.dispose=()=>{}}' })) });
+
+test('calendar-forge: shift hours per week and month, and find-a-time answers with times come back as links', 'calendar-forge.html', async (page, ctx) => {
+  await page.evaluate(() => { document.getElementById('shHoursBox').open = true; });
+  await page.selectOption('#shPreset', { index: 0 }); await page.fill('#shStart', '2027-01-04'); await page.fill('#shWeeks', '8');
+  const sum = await page.textContent('#shHoursSum');
+  expect(/^224 hours in 28 shifts/.test(sum) && /28 hours a week/.test(sum) && /128/.test(await page.textContent('#shHours')), 'hours: ' + sum);
+  await page.click('.pl-tab[data-pl=find]'); await page.fill('#fdFrom', '2027-01-11'); await page.fill('#fdTo', '2027-01-13'); await page.fill('#fdTimes', '18:00, 9.30'); await page.click('#fdLink');
+  const link = await page.inputValue('#fdUrl');
+  const answer = async (name, picks) => { const q = await ctx.newPage(); await q.goto(link); const bx = await q.$$('#fdBoxes input');
+    expect(bx.length === 6, 'should be 3 days x 2 times, got ' + bx.length); await q.fill('#fdName', name); for (const i of picks) await bx[i].check(); await q.click('#fdSend'); const v = await q.inputValue('#fdMine'); await q.close(); return v; };
+  const a1 = await answer('Ana', [3, 5]), a2 = await answer('Bo', [3]);
+  expect(/\?findans=/.test(a1), 'the answer is not a link: ' + a1);
+  await page.goto(a1); await page.goto(a2); await page.waitForTimeout(300);
+  const res = await page.textContent('#fdResult');
+  expect(/Bo’s answer was added/.test(res) && /2 answers/.test(res) && /Best time: .*12.* 18:00 — 2 of 2/.test(res), 'result: ' + res);
+  await page.click('#fdAddBest');
+  const ev = await page.evaluate(() => window.CalendarForge.state.events.slice(-1)[0]);
+  expect(ev.date === '2027-01-12' && ev.time === '18:00' && !ev.allDay, 'event: ' + JSON.stringify(ev));
+});
+
+test('calendar-forge: quick add, repeats, .ics export and import, CSV, print, share link and device sync', 'calendar-forge.html', async (page, ctx) => {
+  await page.evaluate(() => window.CalendarForge.go('2026-12-12'));
+  for (const q of ['Dentist 2026-12-15 14:30', 'Football every Saturday 10am', 'Anna birthday 3 January']) { await page.fill('#quick', q); await page.press('#quick', 'Enter'); }
+  const evs = await page.evaluate(() => window.CalendarForge.state.events.map(e => [e.title, e.date, e.time, e.rep.f, e.cal].join('|')));
+  expect(evs.some(e => e.startsWith('Dentist|2026-12-15|14:30|none')) && evs.some(e => /^Football\|\d{4}-\d\d-\d\d\|10:00\|week\|/.test(e)) && evs.some(e => /^Anna’s birthday\|\d{4}-01-03\|\|year\|birthdays$/.test(e)), 'quick add made the wrong events: ' + evs.join(' / '));
+  // a reminder on the dentist, then export
+  await page.click('[data-view=agenda]'); await page.fill('#agendaQ', 'Dentist'); await page.waitForTimeout(400);
+  await page.click('.ev[data-ev] b:text-is("Dentist")'); await page.selectOption('#fRemind', '30'); await page.fill('#fLoc', 'Main St 4'); await page.click('#fSave');
+  const ics = await downloadOf(page, () => page.click('#icsBtn'));
+  const t = ics.buf.toString();
+  expect(ics.name === 'calendar-forge.ics' && /SUMMARY:Dentist\r\nDTSTART:20261215T143000/.test(t) && /RRULE:FREQ=WEEKLY;BYDAY=SA/.test(t) && /TRIGGER:-PT30M/.test(t) && /LOCATION:Main St 4/.test(t) && /RRULE:FREQ=YEARLY/.test(t), 'the .ics file is wrong: ' + JSON.stringify(t.slice(0, 1600)));
+  // import a school calendar (all-day, multi-day, time zone, COUNT, alarm)
+  await page.setInputFiles('#icsFile', path.join(ROOT, 'scripts/fixtures/calendar.ics')); await page.waitForTimeout(400);
+  const imp = await page.evaluate(() => { const S = window.CalendarForge.state; const cal = S.cals.find(c => c.name === 'School'); return cal && S.events.filter(e => e.cal === cal.id).map(e => [e.title, e.date, e.end, e.time, e.endTime, e.rep.f, e.rep.until || '', e.remind, e.loc].join('|')).sort(); });
+  expect(JSON.stringify(imp) === JSON.stringify(['Chess club|2027-01-13||15:30|16:30|week|2027-02-17|30|Room 12', 'Half-term break|2027-02-15|2027-02-19|||none|||', 'Spring term, first day|2027-01-11||||none|||']), 'the .ics import is wrong: ' + JSON.stringify(imp));
+  const club = await page.evaluate(() => window.CalendarForge.between('2027-01-01', '2027-03-31').filter(o => o.ev.title === 'Chess club').length);
+  expect(club === 6, 'Chess club should happen 6 times, not ' + club);
+  const csv = await downloadOf(page, () => page.click('#csvBtn'));
+  expect(csv.name === 'calendar-forge.csv' && /Chess club,2027-01-13,,no,15:30,16:30,every week on Wed until Wed 17 Feb,School,Room 12/.test(csv.buf.toString()), 'the CSV is wrong: ' + csv.buf.toString().slice(0, 600));
+  // printable year
+  await page.evaluate(() => window.CalendarForge.go('2026-12-12'));
+  await page.click('#printBtn'); await page.selectOption('#pWhat', 'year'); await page.fill('#pTitle', 'Class 4B');
+  const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('#pGo')]);
+  await pop.waitForLoadState();
+  const pages = await pop.evaluate(() => [document.querySelectorAll('.pg').length, document.body.innerText.includes('Class 4B — December 2026'), document.body.innerText.includes('Dentist')]);
+  expect(pages[0] === 12 && pages[1] && pages[2], 'the printable year is wrong: ' + JSON.stringify(pages));
+  await pop.close();
+  // share the School calendar as a link and open it in a fresh browser
+  await page.click('#shareBtn'); await page.selectOption('#sCal', { label: 'School' }); await page.check('#sPast'); await page.waitForTimeout(400);
+  const url = await page.inputValue('#sUrl'); await page.click('#sClose');
+  const other = await ctx.browser().newContext(); await fakeLink(other);
+  const p2 = await other.newPage(); await p2.goto(url); await p2.click('#shAdd'); await p2.waitForTimeout(300);
+  const got = await p2.evaluate(() => window.CalendarForge.state.events.filter(e => /Chess club|Half-term|Spring term/.test(e.title)).length);
+  expect(got === 3, 'the share link should add the 3 school events, got ' + got);
+  // sync the two devices: each ends up with the other's events
+  await page.click('#syncBtn'); await page.waitForSelector('#syncInvite input');
+  const p3 = await other.newPage(); await p3.goto(await page.inputValue('#syncInvite input'));
+  await page.waitForFunction(() => /✓/.test(document.getElementById('syncStatus').textContent), null, { timeout: 20000 });
+  await p3.waitForFunction(() => /✓/.test((document.getElementById('syncStatus') || {}).textContent || ''), null, { timeout: 20000 });
+  const [a, b] = [await page.evaluate(() => window.CalendarForge.state.events.map(e => e.id).sort().join()), await p3.evaluate(() => window.CalendarForge.state.events.map(e => e.id).sort().join())];
+  expect(a === b && a.split(',').length >= 10, 'after syncing both devices should have the same events');
+  await other.close();
+}, { setup: fakeLink });
+
+test('idea-atlas: a class game — two phones join by code, answer, and the results download as CSV', 'idea-atlas.html', async (page, ctx) => {
+  await page.click('#classQuiz'); await page.waitForSelector('.mc-code', { timeout: 20000 });
+  const code = (await page.textContent('.mc-code')).replace(/\s/g, '');
+  const phones = [];
+  for (const name of ['Ana', 'Ben']) {
+    const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c);
+    const p = await c.newPage(); await p.goto(page.url().replace(/[a-z-]+\.html.*/, 'class.html?c=' + code));
+    await p.fill('#mcName', name); await p.click('#mcGo'); phones.push(p);
+  }
+  await page.waitForFunction(() => window.MigaClass.current.room.students.size === 2, null, { timeout: 40000 });
+  await page.click('[data-x=start]');
+  for (const p of phones) await p.waitForSelector('.mc-opt[data-c]', { timeout: 15000 });
+  const right = await page.evaluate(() => { const c = window.MigaClass.current; return c.questions ? c.questions[0].a : null; });
+  await phones[0].click('[data-c="' + (right == null ? 0 : right) + '"]'); await phones[1].click('[data-c="' + (right === 0 ? 1 : 0) + '"]');
+  await page.waitForFunction(() => window.MigaClass.current.phase === 'reveal', null, { timeout: 10000 });
+  await page.click('[data-x=end]').catch(async () => { await page.evaluate(() => window.MigaClass.current.end()); });
+  const csv = await downloadOf(page, () => page.click('[data-x=csv]'));
+  const t = csv.buf.toString();
+  expect(csv.name === 'class-game-results.csv' && /Ana/.test(t) && /Ben/.test(t), 'the class results CSV is wrong: ' + t.slice(0, 300));
+  for (const p of phones) await p.context().close();
+}, { setup: fakeLink, timeout: 150000 });
+
+test('slide-forge: slides arrive from Markdown Forge and Mind Map, and a live poll collects phone votes', 'markdown-forge.html', async (page, ctx) => {
+  await page.fill('#mdInput', '# Club plan\n\n## Why\n- fun\n- cheap\n\n## When\nEvery Friday at five.\n\n## Next steps\n1. book a room\n2. tell friends');
+  await page.evaluate(() => document.getElementById('mdSlides').click());
+  await page.waitForURL(/slide-forge\.html/); await page.waitForTimeout(600);
+  const deck = await page.evaluate(() => [window.SlideForgeDeck.title, window.SlideForgeDeck.slides.map(s => s.title + ':' + s.bullets.join('/')).join('|')]);
+  expect(deck[0] === 'Club plan' && deck[1] === 'Why:fun/cheap|When:Every Friday at five.|Next steps:book a room/tell friends', 'Markdown → slides is wrong: ' + JSON.stringify(deck));
+  await page.goto(page.url().replace('slide-forge.html', 'mind-map.html')); await page.waitForTimeout(600);
+  await page.click('#toSlides'); await page.waitForURL(/slide-forge\.html/); await page.waitForTimeout(600);
+  const n = await page.evaluate(() => window.SlideForgeDeck.slides.length);
+  expect(n >= 2, 'Mind Map → slides should give a slide per branch, got ' + n);
+  // live poll
+  await page.click('#pollBtn'); await page.fill('#pollText', 'Pizza or pasta?\nPizza\nPasta'); await page.click('#pollStart');
+  await page.waitForSelector('.mc-code', { timeout: 20000 });
+  const code = (await page.textContent('.mc-code')).replace(/\s/g, '');
+  const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c);
+  const p = await c.newPage(); await p.goto(page.url().replace(/[a-z-]+\.html.*/, 'class.html?c=' + code)); await p.fill('#mcName', 'Kim'); await p.click('#mcGo');
+  await page.waitForFunction(() => window.MigaClass.current.room.students.size === 1, null, { timeout: 40000 });
+  await page.click('[data-x=start]'); await p.waitForSelector('.mc-opt[data-c]', { timeout: 15000 }); await p.click('[data-c="1"]');
+  await page.waitForFunction(() => window.MigaClass.current.phase === 'reveal', null, { timeout: 10000 });
+  const shown = await page.evaluate(() => document.querySelector('.mclass').innerText);
+  expect(/Pasta\s*1/.test(shown.replace(/\n/g, ' ')) || /Pasta[\s\S]{0,40}1/.test(shown), 'the poll should show 1 vote for Pasta: ' + shown.slice(0, 300));
+  await c.close();
+}, { setup: fakeLink, timeout: 150000 });
+
+test('random-forge: teams split everyone, a bracket crowns a champion, and a secret Santa link shows only that person\'s match', 'random-forge.html', async (page, ctx) => {
+  await page.fill('#drawNames', 'Ana\nBen\nChloe\nDavid\nEmil\nFatima');
+  await page.fill('#drawTeamN', '2');
+  await page.click('#drawTeams');
+  const teams = await page.evaluate(() => document.getElementById('drawOut').innerText);
+  expect(['Ana', 'Ben', 'Chloe', 'David', 'Emil', 'Fatima'].every(n => teams.includes(n)), 'every name should be in a team: ' + teams);
+  await page.click('#drawBracket');
+  for (let i = 0; i < 8; i++) { const b = await page.$('#drawOut .br-match:not(:has(.br-win)):not(:has(button[disabled])) button'); if (!b) break; await b.click(); await page.waitForTimeout(80); if (/🏆/.test(await page.textContent('#drawOut'))) break; }
+  expect(/🏆/.test(await page.textContent('#drawOut')), 'clicking winners should end with a champion');
+  await page.click('#drawSanta'); await page.fill('#santaBudget', '20 €'); await page.waitForTimeout(200);
+  const links = await page.$$eval('#santaList [data-copy]', bs => bs.map(b => b.dataset.copy));
+  expect(links.length === 6, 'one secret Santa link per person, got ' + links.length);
+  const p2 = await (await ctx.browser().newContext()).newPage(); await p2.goto(links[0]);
+  await p2.waitForSelector('#santaReveal'); const before = await p2.textContent('body');
+  expect(!/→/.test(await p2.textContent('#santaWho')) && /20 €/.test(before), 'the match should stay hidden until the button, and the budget show');
+  await p2.click('#santaReveal'); const who = (await p2.textContent('#santaWho')).replace('→', '').trim();
+  expect(['Ana', 'Ben', 'Chloe', 'David', 'Emil', 'Fatima'].includes(who) && !before.includes('→ ' + who), 'the reveal should show one name, got ' + who);
+  await p2.context().close();
+});
+
+test('jam-forge: the song sheet scrolls on the leader and on a band member\'s phone together', 'jam-forge.html', async (page, ctx) => {
+  await page.fill('#sheetText', 'Verse\nG       C\nHello there my friend\n[D]We play this [G]song');
+  await page.fill('#sheetDur', '30'); await page.click('#sheetBand'); await page.waitForSelector('#sheetQr input', { timeout: 20000 });
+  const url = await page.inputValue('#sheetQr input');
+  const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c);
+  const p = await c.newPage(); await p.goto(url); await p.waitForSelector('.js-view', { timeout: 40000 });
+  expect(/Hello there my friend/.test(await p.textContent('.js-view')), 'the phone should show the song');
+  await page.click('#sheetPlay'); await page.click('.js-play'); await page.waitForTimeout(3000);
+  const [a, b] = [await page.evaluate(() => window.JamSheet.pos), await p.evaluate(() => window.JamSheet.pos)];
+  expect(a > 0.03 && Math.abs(a - b) < 0.05 && await p.evaluate(() => window.JamSheet.playing), 'leader and phone should scroll together: ' + a + ' / ' + b);
+  await c.close();
+}, { setup: fakeLink, timeout: 120000 });
+
+test('bot-forge: Test my bot lists weak answers first, and the widget still works with quotes and </script> in the facts', 'bot-forge.html', async (page) => {
+  await page.fill('#knowledge', 'We are "open" Mon-Fri 8am-6pm.\nCall-outs $150. </scr' + 'ipt> test');
+  await page.fill('#handoff', 'hello@example.com');
+  await page.evaluate(() => document.getElementById('testBotBtn').click()); await page.waitForSelector('.bot-test');
+  const items = await page.$$eval('.bot-test li', ls => ls.map(l => l.textContent));
+  expect(items.length === 2 && /cards/.test(items[0]) && /Payment methods/.test(items[0]), 'the missing answer should come first with its tip: ' + JSON.stringify(items));
+}, { setup: ctx => fakeAi(ctx, () => JSON.stringify([{ q: 'When are you open?', a: 'Mon-Fri 8-6.', grade: 'good' }, { q: 'Do you take cards?', a: 'Not sure.', grade: 'missing', add: 'Payment methods' }])) });
+
+test('theory-forge: my own song moves up two semitones with the chords kept over the words, and a capo is suggested', 'theory-forge.html', async (page) => {
+  await page.click('#tab-songs');
+  await page.fill('#myTrIn', 'G        C        G\nAmazing grace, how sweet the sound\n[Em]That saved a [D/F#]wretch like me');
+  await page.click('#myTrUp'); await page.click('#myTrUp');
+  const out = await page.textContent('#myTrOut');
+  expect(out.split('\n')[0] === 'A        D        A' && /\[F#m\]That saved a \[E\/G#\]wretch/.test(out), 'transposed wrongly: ' + out);
+  await page.click('#myTrDown'); await page.click('#myTrDown'); await page.click('#myTrDown');
+  expect(/Capo on fret \d/.test(await page.textContent('#myTrCapo')), 'a song in F# should suggest a capo: ' + await page.textContent('#myTrCapo'));
+});
+
+test('noise-forge: wake-up birds start ten minutes before the alarm time and the sound plays', 'noise-forge.html', async (page) => {
+  await page.clock.install(); await page.reload();
+  const t = await page.evaluate(() => { const d = new Date(Date.now() + 11 * 60000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
+  await page.fill('#wakeAt', t); await page.dispatchEvent('#wakeAt', 'change'); await page.clock.runFor(1500);
+  expect(/Birds start in/.test(await page.textContent('#wakeLeft')), 'the alarm should count down');
+  await page.clock.runFor(2 * 60000);
+  expect(await page.evaluate(() => window.NoiseWake.fired) && /Pause/.test(await page.textContent('#playBtn')), 'the birds should be playing');
+});
+
+test('chess-forge: two devices play one game through a game link, with the clock and resign', 'chess-forge.html', async (page, ctx) => {
+  await page.click('[data-tab=play]');
+  await page.selectOption('#gOpp', 'link'); await page.selectOption('#gColor', 'w'); await page.selectOption('#gClock', '300+3');
+  await page.click('#newGame');
+  await page.waitForSelector('.mlink input');
+  const guest = await ctx.newPage(); await guest.goto(await page.inputValue('.mlink input'));
+  await page.waitForFunction(() => !window.ChessForge.game.waiting, null, { timeout: 20000 });
+  await guest.waitForFunction(() => window.ChessForge.game && window.ChessForge.game.remote, null, { timeout: 20000 });
+  expect(await guest.evaluate(() => window.ChessForge.game.user) === 'b', 'the guest should play black');
+  for (const [p, m] of [[page, 'e4'], [guest, 'e5'], [page, 'Qh5'], [guest, 'Nc6'], [page, 'Bc4'], [guest, 'Nf6'], [page, 'Qxf7']]) { await p.evaluate(m => window.ChessForge.move(m), m); await p.waitForTimeout(250); }
+  expect(/won by checkmate/.test(await page.textContent('#turnInfo')) && /opponent won/.test(await guest.textContent('#turnInfo')), 'both devices should see the checkmate: ' + await guest.textContent('#turnInfo'));
+  await guest.click('#againBtn'); await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.ChessForge.game.user) === 'b' && await guest.evaluate(() => window.ChessForge.game.user) === 'w', 'Play again should swap colours on both devices');
+  page.once('dialog', d => d.accept());
+  await page.click('#resignBtn'); await guest.waitForTimeout(400);
+  expect(/resigned — you win/.test(await guest.textContent('#turnInfo')), 'the guest should win when the host resigns');
+}, { setup: fakeLink });
+
+test('go-forge: two devices play through a game link and agree on the count', 'go-forge.html', async (page, ctx) => {
+  await page.click('[data-tab=play]');
+  await page.selectOption('#gOpp', 'link'); await page.selectOption('#gColor', '1');
+  await page.click('#newGame');
+  await page.waitForSelector('.mlink input');
+  const guest = await ctx.newPage(); await guest.goto(await page.inputValue('.mlink input'));
+  await page.waitForFunction(() => !window.__goForge.game.waiting, null, { timeout: 20000 });
+  await guest.waitForFunction(() => window.__goForge.game && window.__goForge.game.remote, null, { timeout: 20000 });
+  for (const [a, b] of [['C3', 'G7'], ['C4', 'G6'], ['C5', 'G5']]) { await page.evaluate(m => window.__goForge.playUser(m), a); await guest.waitForTimeout(250); await guest.evaluate(m => window.__goForge.playUser(m), b); await page.waitForTimeout(250); }
+  await page.click('#passBtn'); await guest.waitForTimeout(300); await guest.click('#passBtn');
+  await page.waitForFunction(() => window.__goForge.game.over, null, { timeout: 20000 }); await guest.waitForFunction(() => window.__goForge.game.over, null, { timeout: 20000 });
+  const [a, b] = [await page.evaluate(() => window.__goForge.game.result), await guest.evaluate(() => window.__goForge.game.result)];
+  expect(a && a === b, 'both devices should show the same result: ' + a + ' / ' + b);
+}, { setup: fakeLink });
+
+test('slide-forge: a phone remote moves the slides and shows the notes', 'slide-forge.html', async (page, ctx) => {
+  await page.evaluate(() => window.SlideForgeDeck.load('Bakery plan', [{ title: 'Why bread', bullets: ['Fresh'], notes: 'Ask who had toast today.' }, { title: 'Hours', bullets: ['6–14'], notes: '' }]));
+  await page.click('#presentBtn'); await page.click('#spvPhone');
+  await page.waitForSelector('.spv-phone .mlink input');
+  const phone = await ctx.newPage(); await phone.goto(await page.inputValue('.spv-phone .mlink input'));
+  await phone.waitForFunction(() => /^Slide 1/.test(document.getElementById('sprPos').textContent), null, { timeout: 20000 });
+  await phone.click('#sprNext'); await phone.waitForFunction(() => /^Slide 2/.test(document.getElementById('sprPos').textContent));
+  expect((await page.evaluate(() => window.SlidePresent.state.i)) === 1, 'the laptop did not move to slide 2');
+  expect(/Ask who had toast/.test(await phone.textContent('#sprMain')), 'the phone does not show the notes');
+  await phone.click('#sprPause'); await page.waitForTimeout(300);
+  expect(/Continue/.test(await page.textContent('#spvPause')), 'pause on the phone should pause the laptop');
+}, { setup: fakeLink });
+
+test('timer-forge: field event results rank the best attempts, add team points and print certificates', 'timer-forge.html', async (page) => {
+  await page.click('#mode-race');
+  await page.evaluate(() => { document.getElementById('fieldBox').open = true; document.getElementById('certBox').open = true; });
+  await page.fill('#fieldEvent', 'Long jump');
+  await page.fill('#fieldText', 'Anna [Red] 3.42 3.55 x\nBen [Blue] 3.10 3,61\nCarlos [Red] 2.95\nDina [Green] x x\nEli [Blue] 3.55');
+  await page.dispatchEvent('#fieldText', 'input');
+  const csv = await downloadOf(page, () => page.click('#fieldCsvBtn'));
+  const lines = csv.buf.toString().trim().split('\n');
+  expect(csv.name === 'timer-forge-field.csv' && lines[1] === '1,Ben,Blue,3.61,3.10 3,61'.replace('3.10 3,61', '"3.10 3,61"') && lines[2] === '2,Anna,Red,3.55,3.42 3.55 x' && lines[3] === '2,Eli,Blue,3.55,3.55' && lines[5] === ',Dina,Green,,x x', 'the field CSV is wrong: ' + lines.join(' / '));
+  await page.click('#fieldAddBtn');
+  const board = await downloadOf(page, () => page.click('#boardCsvBtn'));
+  expect(board.buf.toString().split('\n')[1] === '1,Blue,9,9' && board.buf.toString().split('\n')[2] === '2,Red,6,6', 'the field points are wrong: ' + board.buf.toString());
+  await page.fill('#certOrg', 'Hillside School'); await page.dispatchEvent('#certOrg', 'change');
+  const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('#fieldCertBtn')]);
+  await pop.waitForLoadState();
+  const certs = await pop.locator('.c').allInnerTexts();
+  expect(certs.length === 3 && /Gold — 1st place/.test(certs[0]) && /Ben/.test(certs[0]) && /Hillside School/i.test(certs[0]) && /Silver/.test(certs[2]) && /Eli/.test(certs[2]), 'the certificates are wrong: ' + certs.join(' // '));
+});
+
+test('slide-forge: rehearse mode paces the talk and the slide times download as CSV', 'slide-forge.html', async (page) => {
+  await page.evaluate(() => window.SlideForgeDeck.load('Bakery plan', [{ title: 'Why bread', bullets: ['Fresh', 'Local flour'], notes: 'Ask who had toast today.' }, { title: 'Hours', bullets: ['6–14'], notes: '' }]));
+  await page.click('#presentBtn');
+  await page.selectOption('#spvTarget', '3');
+  const st = await page.evaluate(() => window.SlidePresent.state);
+  expect(st.n === 3 && Math.abs(st.planned.reduce((a, b) => a + b, 0) - 180000) < 5, 'three slides should share 3 minutes: ' + JSON.stringify(st.planned));
+  await page.click('#spvNext');
+  expect(/Ask who had toast/.test(await page.textContent('.spv-notes')), 'the speaker notes are not shown');
+  expect(/left on this slide/.test(await page.textContent('#spvSlide')), 'no time left for the slide');
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+  expect((await page.evaluate(() => window.SlidePresent.state.done)), 'Finish should end the rehearsal');
+  const csv = await downloadOf(page, () => page.click('#spvCsv'));
+  const lines = csv.buf.toString().trim().split('\n');
+  expect(csv.name === 'rehearsal-times.csv' && lines.length === 4 && lines[2].startsWith('2,"Why bread",'), 'the rehearsal CSV is wrong: ' + csv.buf.toString());
+});
+
+test('timer-forge: sports-day team scoreboard adds up points over races and downloads as CSV', 'timer-forge.html', async (page) => {
+  await page.click('#mode-race'); await page.click('#raceEach');
+  await page.fill('#runners', 'Anna [Red]\nBen [Blue]\nCarlos [Red]\nDina [Green]'); await page.dispatchEvent('#runners', 'change');
+  const race = async order => { await page.click('#resetBtn'); await page.click('#startBtn'); for (const i of order) { await page.waitForTimeout(60); await page.click('#runnerBtns [data-runner="' + i + '"]'); } await page.click('#boardBox summary').catch(() => {}); await page.evaluate(() => { document.getElementById('boardBox').open = true; }); await page.click('#boardAddBtn'); };
+  await race([1, 0, 3, 2]); await race([0, 2, 1, 3]);
+  const csv = await downloadOf(page, () => page.click('#boardCsvBtn'));
+  const lines = csv.buf.toString().trim().split('\n');
+  expect(csv.name === 'timer-forge-scoreboard.csv' && lines[1] === '1,Red,15,6,9' && lines[2] === '2,Blue,8,5,3' && lines[3] === '3,Green,5,3,2', 'the scoreboard is wrong: ' + lines.join(' / '));
 });
 
 test('build-forge: all 100 puzzles can be solved, a wrong part is caught, and the board downloads as PNG', 'build-forge.html', async (page) => {
@@ -1523,7 +2012,7 @@ test('plane-forge: a trainer flies like a real one, a heavier load and a tail-he
   const heavy = await read();
   expect(heavy.to > tr.to * 1.3 && heavy.roc < tr.roc - 150, 'a heavier plane did not take off longer and climb slower: ' + JSON.stringify([tr, heavy]));
   await page.$eval('#p_cg', e => { e.value = 58; e.dispatchEvent(new Event('input')); });
-  await page.waitForFunction(() => window.PlaneForge.P.cg === 58);
+  await page.waitForFunction(() => window.PlaneForge.P.cg === 58 && window.PlaneForge.G.sm < 0);
   expect(/neutral point/.test(await page.textContent('#checks')) && (await read()).sm < 0, 'a tail-heavy plane was not called unstable');
   // A glider glides far and a business jet flies high and fast.
   await page.click('#preset-glider');
@@ -1657,8 +2146,8 @@ test('site-checkup: skipped heading levels are found even with text between them
   await page.fill('#htmlInput', '<!doctype html><html><head></head><body><h1>Shop</h1><p>Hi</p><h3>Cakes</h3><h2>About</h2><h4>Team</h4><form><label for="n">Name</label><input id="n"><input type="email"><label>City <input></label><input aria-label="Phone"></form></body></html>');
   await page.click('#audit'); await page.waitForTimeout(300);
   const r = (await page.textContent('#results')).replace(/\s+/g, ' ');
-  expect(/Fix: Heading order2 heading\(s\) skip a level/.test(r), 'skipped headings not found: ' + r.slice(0, 300));
-  expect(/Fix: Form labels1 form field/.test(r), 'the unlabelled field was not found: ' + r.slice(0, 400));
+  expect(/\d\. Heading order Medium[^]*?2 heading\(s\) skip a level/.test(r), 'skipped headings not found: ' + r.slice(0, 300));
+  expect(/\d\. Form labels Medium[^]*?1 form field/.test(r) && r.indexOf('Mobile viewport') < r.indexOf('Form labels'), 'the unlabelled field was not found: ' + r.slice(0, 400));
   await page.click('#fix'); await page.waitForTimeout(500);
   expect((await page.inputValue('#htmlInput')).match(/<h\d/g).join(' ') === '<h1 <h2 <h2 <h3', 'the headings were not renumbered: ' + (await page.inputValue('#htmlInput')).match(/<h\d/g).join(' '));
 });
@@ -1729,6 +2218,20 @@ test('paint-forge: the whole canvas can be painted on a laptop-sized screen, and
   expect(painted > 100, 'the stroke near the left edge is missing from the export (' + painted + ' pixels)');
 });
 
+test('paint-forge: pixel art in bead colours downloads as a bead pattern PDF with a shopping list', 'paint-forge.html', async (page) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.check('#pixMode'); await page.click('[data-bead="#c8202f"]');
+  const c = page.locator('#viewCanvas'); await c.scrollIntoViewIfNeeded(); const bb = await c.boundingBox();
+  await page.mouse.move(bb.x + 60, bb.y + 60); await page.mouse.down(); await page.mouse.move(bb.x + 300, bb.y + 70, { steps: 20 }); await page.mouse.up();
+  await page.click('[data-bead="#233a8b"]');
+  await page.mouse.move(bb.x + 60, bb.y + 150); await page.mouse.down(); await page.mouse.move(bb.x + 200, bb.y + 160, { steps: 20 }); await page.mouse.up();
+  const pdf = await downloadOf(page, () => page.click('#beadPdf'));
+  expect(pdf.name === 'bead-pattern.pdf' && ascii(pdf.buf, 0, '%PDF'), 'not a PDF: ' + pdf.name);
+  const text = (await pdfPageTexts(page, pdf.buf)).join(' ');
+  expect(/Bead pattern/.test(text) && /Red\s+x \d+/.test(text) && /Dark blue\s+x \d+/.test(text) && /in 2 colours/.test(text), 'the PDF text: ' + text.slice(0, 300));
+  expect(/beads in 2 colours on 1 pegboard/.test(await page.textContent('#beadNote')), 'note: ' + await page.textContent('#beadNote'));
+});
+
 test('small fixes: Name Forge splits keywords, Contract Forge keeps one number, Merge and Video Forge keep the file order', 'name-forge.html', async (page) => {
   await page.fill('#keywordInput', 'bakery, cardamom, fresh');
   await page.click('#generateBtn');
@@ -1780,11 +2283,142 @@ test('letter-forge: personal details never reach the AI, and come back in the do
   const shown = await page.textContent('#out');
   expect(shown.includes('Sam Rivera') && shown.includes('50128847') && !shown.includes('[NAME 1]'), 'the real details were not put back on the page: ' + shown.slice(0, 200));
   const txt = (await downloadOf(page, () => page.click('#dlTxt'))).buf.toString('utf8');
-  expect(/^LETTER EXPLAINED — Council Tax final notice/.test(txt) && txt.includes('Urgency: Act now') && txt.includes('27 October') && txt.includes('Sam Rivera') && txt.includes('50128847'), 'the explanation download is wrong: ' + txt.slice(0, 300));
+  expect(/^LETTER EXPLAINED — Council Tax final notice/.test(txt) && txt.includes('Urgency: Act now') && txt.includes('27 October') && txt.includes('Sam Rivera') && txt.includes('50128847') && /HAVE THESE READY[\s\S]*number 50128847/.test(txt), 'the explanation download is wrong: ' + txt.slice(0, 300));
   const ics = await downloadOf(page, () => page.click('#dlIcs'));
   const cal = ics.buf.toString('utf8');
   expect(ics.name === 'letter-deadlines.ics' && /BEGIN:VCALENDAR/.test(cal) && /DTSTART;VALUE=DATE:20261027/.test(cal) && cal.includes('50128847'), 'the calendar file is wrong: ' + cal.slice(0, 300));
 }, { setup: ctx => fakeAi(ctx, body => { letterSent.push(body.userPrompt); return JSON.stringify(LETTER_ANSWER); }) });
+
+test('species-atlas: the life list of sightings downloads as a CSV', 'species-atlas.html', async (page) => {
+  await page.evaluate(() => { localStorage.setItem('speciesLifeList', JSON.stringify([{ id: 1, common: 'Robin, European', name: 'Erithacus rubecula', date: '2026-05-01', place: 'Park "north"' }])); location.reload(); });
+  await page.waitForSelector('#lifeCsv', { state: 'attached' });
+  const csv = await downloadOf(page, () => page.evaluate(() => document.getElementById('lifeCsv').click()));
+  const txt = csv.buf.toString('utf8');
+  expect(csv.name === 'my-life-list.csv', 'file name ' + csv.name);
+  expect(txt.includes('"Robin, European","Erithacus rubecula",2026-05-01,"Park ""north"""'), 'row: ' + txt);
+});
+
+test('qr-forge: a list of links downloads as an A4 PDF sheet of labelled codes', 'qr-forge.html', async (page) => {
+  await page.fill('#bulkList', Array.from({ length: 14 }, (_, i) => 'Table ' + (i + 1) + ' | https://example.com/menu?t=' + (i + 1)).join('\n'));
+  const pdf = await downloadOf(page, () => page.click('#bulkPdf'));
+  expect(pdf.name === 'qr-codes-sheet.pdf' && pdf.buf.slice(0, 4).toString() === '%PDF', 'not a PDF: ' + pdf.name);
+  expect((pdf.buf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length === 2, '14 codes at 12 per page should make 2 pages');
+  expect(/14 codes on 2 pages/.test(await page.textContent('#bulkNote')), 'note: ' + await page.textContent('#bulkNote'));
+});
+
+test('qr-forge: price tags with name and price print on an Avery L7160 label sheet', 'qr-forge.html', async (page) => {
+  await page.fill('#bulkList', Array.from({ length: 22 }, (_, i) => 'Blue mug ' + (i + 1) + ' | ' + (i + 10) + '.50 € | https://example.com/p' + (i + 1)).join('\n'));
+  await page.selectOption('#bulkGrid', 'L7160');
+  const pdf = await downloadOf(page, () => page.click('#bulkPdf'));
+  expect(pdf.name === 'qr-codes-sheet.pdf' && ascii(pdf.buf, 0, '%PDF'), 'not a PDF: ' + pdf.name);
+  expect((pdf.buf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length === 2, '22 labels at 21 per sheet should make 2 pages');
+  expect(/\/MediaBox\s*\[0 0 595\.2/.test(pdf.buf.toString('latin1')), 'the page is not A4');
+  expect(/22 labels on 2 sheets/.test(await page.textContent('#bulkNote')), 'note: ' + await page.textContent('#bulkNote'));
+});
+
+test('model-forge: the key ring maker downloads a printable STL with raised letters', 'model-forge.html', async (page) => {
+  await page.fill('#tagText', 'SAM');
+  const stl = await downloadOf(page, () => page.click('#tagStl'));
+  const tris = stl.buf.readUInt32LE(80);
+  expect(stl.name === 'sam-ring.stl', 'file name ' + stl.name);
+  expect(stl.buf.length === 84 + tris * 50 && tris > 500, 'binary STL has ' + tris + ' triangles, ' + stl.buf.length + ' bytes');
+  let zmax = 0; for (let i = 0; i < tris; i++) for (let v = 0; v < 3; v++) zmax = Math.max(zmax, stl.buf.readFloatLE(84 + i * 50 + 12 + v * 12 + 8));
+  expect(Math.abs(zmax - 3.2) < 0.01, 'letters should top out at 2 + 1.2 mm, got ' + zmax);
+});
+
+test('model-forge: a class list of names becomes one STL plate of tags that fits the print bed', 'model-forge.html', async (page) => {
+  await page.evaluate(() => { document.getElementById('tagClassBox').open = true; });
+  await page.selectOption('#tagKind', 'tag');
+  await page.fill('#tagNames', 'MAYA\nLEO\nSAM\nNOOR\nALEXANDRA\nBEN\nZOE\nKAI');
+  const stl = await downloadOf(page, () => page.click('#tagClassStl'));
+  const tris = stl.buf.readUInt32LE(80);
+  expect(stl.name === 'class-tags.stl' && stl.buf.length === 84 + tris * 50 && tris > 3000, stl.name + ': ' + tris + ' triangles');
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < tris; i++) for (let v = 0; v < 3; v++) { const o = 84 + i * 50 + 12 + v * 12, x = stl.buf.readFloatLE(o), y = stl.buf.readFloatLE(o + 4); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  expect(x0 >= 3.9 && x1 <= 216.1 && y0 >= 3.9 && y1 <= 216.1 && y1 - y0 > 30, 'the plate should sit inside a 220 mm bed with several rows: x ' + x0.toFixed(1) + '–' + x1.toFixed(1) + ', y ' + y0.toFixed(1) + '–' + y1.toFixed(1));
+  expect(/8 name tags on 1 print bed/.test(await page.textContent('#tagClassNote')), 'note: ' + await page.textContent('#tagClassNote'));
+  expect(await page.inputValue('#tagText') === 'MAYA', 'the single name field should be left as it was');
+});
+
+test('image-studio: the privacy tab finds the GPS location and downloads a clean JPG without it', 'image-studio.html', async (page) => {
+  await page.click('.tab[data-mode=privacy]');
+  await page.setInputFiles('#images', path.join(FIX, 'gps-photo.jpg'));
+  await page.waitForFunction(() => /Location/.test(document.getElementById('exifBox').textContent));
+  expect(/59\.33000, 18\.06867/.test(await page.textContent('#exifBox')), 'GPS not read: ' + await page.textContent('#exifBox'));
+  const jpg = await downloadOf(page, () => page.click('#cleanJpg'));
+  expect(jpg.name === 'gps-photo-clean.jpg' && jpg.buf[0] === 0xff && jpg.buf[1] === 0xd8, 'not a JPG: ' + jpg.name);
+  expect(!jpg.buf.includes(Buffer.from('Exif')), 'the clean copy still has EXIF data');
+});
+
+test('image-studio: several photos are cleaned at once into one ZIP with no hidden data', 'image-studio.html', async (page) => {
+  await page.click('.tab[data-mode=privacy]');
+  await page.setInputFiles('#images', [path.join(FIX, 'gps-photo.jpg'), path.join(FIX, 'small-photo.png'), path.join(FIX, 'passport-portrait.png')]);
+  const z = await downloadOf(page, () => page.click('#cleanZip'));
+  expect(z.name === 'clean-photos.zip', 'file name ' + z.name);
+  const files = await page.evaluate(async b64 => { const zip = await JSZip.loadAsync(b64, { base64: true }); const o = {}; for (const n of Object.keys(zip.files)) { const u = await zip.file(n).async('uint8array'); o[n] = [u[0], u[1], new TextDecoder('latin1').decode(u.slice(0, 4000)).includes('Exif')]; } return o; }, z.buf.toString('base64'));
+  expect(Object.keys(files).sort().join(',') === 'gps-photo-clean.jpg,passport-portrait-clean.jpg,small-photo-clean.jpg', 'files: ' + Object.keys(files).join(','));
+  expect(Object.values(files).every(f => f[0] === 0xff && f[1] === 0xd8 && !f[2]), 'every file should be a JPG without EXIF: ' + JSON.stringify(files));
+  expect(/3 clean photos in the ZIP/.test(await page.textContent('#batchNote')), 'note: ' + await page.textContent('#batchNote'));
+});
+
+test('redact-forge: an email in a PDF is burnt into a picture page and a Word file has it replaced', 'redact-forge.html', async (page) => {
+  const pdf = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-letter.pdf')), 60000);
+  expect(pdf.name === 'redact-letter.redacted.pdf' && pdf.buf.slice(0, 4).toString() === '%PDF', 'not a PDF: ' + pdf.name);
+  expect(/1 item hidden on 1 page/.test(await page.textContent('#docNote')), 'note: ' + await page.textContent('#docNote'));
+  const [stored, pages] = await storedPageObjects(page, pdf.buf);
+  expect(stored === pages && pages === 2, 'the removed page is still stored in the file (' + stored + ' page objects for ' + pages + ' pages)');
+  const docx = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-letter.docx')), 60000);
+  expect(docx.name === 'redact-letter.redacted.docx' && docx.buf[0] === 0x50 && docx.buf[1] === 0x4b, 'not a docx: ' + docx.name);
+  const xml = await page.evaluate(async b64 => { const z = await JSZip.loadAsync(b64, { base64: true }); return z.file('word/document.xml').async('string'); }, docx.buf.toString('base64'));
+  expect(!/anna\.|berg@example/.test(xml) && xml.includes('[EMAIL_1]'), 'the Word file still has the email: ' + xml.slice(0, 300));
+});
+
+test('redact-forge: Word tracked changes are accepted and comments removed, and a scanned PDF is read and blacked out', 'redact-forge.html', async (page) => {
+  const docx = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-tracked.docx')), 60000);
+  const parts = await page.evaluate(async b64 => { const z = await JSZip.loadAsync(b64, { base64: true }); return [await z.file('word/document.xml').async('string'), await z.file('word/comments.xml').async('string')]; }, docx.buf.toString('base64'));
+  expect(!/3 900|delText|w:del\b|w:ins\b|commentReference|commentRange/.test(parts[0]) && /4 500 EUR/.test(parts[0]) && /Delivery in March/.test(parts[0]), 'document.xml: ' + parts[0]);
+  expect(!/lower|Kim Ross/.test(parts[1]), 'comments.xml still has the comment: ' + parts[1]);
+  expect(/2 tracked changes accepted/.test(await page.textContent('#docNote')) && /1 comment removed/.test(await page.textContent('#docNote')), 'note: ' + await page.textContent('#docNote'));
+  const pdf = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-scan.pdf')), 180000);
+  expect(pdf.name === 'redact-scan.redacted.pdf' && ascii(pdf.buf, 0, '%PDF'), 'not a PDF: ' + pdf.name);
+  const note = await page.textContent('#docNote'), found = await page.textContent('#docFound');
+  expect(/1 item hidden on 1 page \(1 scanned/.test(note) && /jonas\.lind@example\.com/.test(found), 'note: ' + note + ' / ' + found);
+  // the black box covers the address: the line with the address is mostly dark in the middle
+  const dark = await page.evaluate(async b64 => { const doc = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)) }).promise, pg = await doc.getPage(1), vp = pg.getViewport({ scale: 1 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    const k = vp.width / 1240, d = c.getContext('2d').getImageData(Math.round(560 * k), Math.round(272 * k), Math.round(300 * k), 4).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 60) n++; return n / (d.length / 4); }, pdf.buf.toString('base64'));
+  expect(dark > 0.9, 'the email in the scan is not covered (' + Math.round(dark * 100) + '% dark)');
+});
+
+test('regex-forge: many example lines are checked as pass or fail and download as CSV', 'regex-forge.html', async (page) => {
+  await page.fill('#pattern', '\\d{4}-\\d{2}-\\d{2}');
+  await page.fill('#suiteYes', '2026-12-13\n1999-01-31');
+  await page.fill('#suiteNo', '13/12/2026\n2026-12-13x');
+  expect(/All 4 right/.test(await page.textContent('#suiteSum')), 'summary: ' + await page.textContent('#suiteSum'));
+  const csv = await downloadOf(page, () => page.click('#suiteCsv'));
+  const txt = csv.buf.toString('utf8');
+  expect(csv.name === 'regex-tests.csv' && txt.includes('"2026-12-13x",no match,no match,yes'), 'csv: ' + txt);
+});
+
+test('meet-forge: the attendance list records joins and leaves and downloads as CSV', 'meet-forge.html', async (page) => {
+  await page.evaluate(() => { const ls = {}; window.dispatchEvent(new CustomEvent('meetforge:api', { detail: { addListener: (k, f) => { ls[k] = f; } } }));
+    ls.videoConferenceJoined({ id: 'me', displayName: 'Teacher' }); ls.participantJoined({ id: 'a', displayName: 'Ali' }); ls.participantLeft({ id: 'a' }); });
+  const csv = await downloadOf(page, () => page.evaluate(() => document.getElementById('attCsv').click()));
+  const lines = csv.buf.toString('utf8').replace(/^﻿/, '').split('\r\n');
+  expect(/^attendance-/.test(csv.name) && lines[0] === 'name,date,joined,left,minutes' && lines.length === 3, 'csv: ' + lines.join(' | '));
+  expect(/^"Ali",\d{4}-\d\d-\d\d,[^,]+,[^,]+,/.test(lines[2]) && /^"Teacher",[^,]+,[^,]+,,/.test(lines[1]), 'rows: ' + lines.join(' | '));
+});
+
+test('meet-forge: a class list shows who never joined and they are in the attendance CSV', 'meet-forge.html', async (page) => {
+  await page.evaluate(() => { const ls = {}; window.dispatchEvent(new CustomEvent('meetforge:api', { detail: { addListener: (k, f) => { ls[k] = f; } } }));
+    ls.videoConferenceJoined({ id: 'me', displayName: 'Teacher' }); ls.participantJoined({ id: 'a', displayName: 'ali' }); ls.participantJoined({ id: 'b', displayName: 'Bea Lund' }); });
+  await page.evaluate(() => { document.getElementById('attBtn').click(); document.getElementById('attClassBox').open = true; });
+  await page.evaluate(() => { const t = document.getElementById('attClass'); t.value = 'Ali Hassan\nBea Lund\nChris Ode\nDana Park'; t.dispatchEvent(new Event('input')); });
+  const txt = await page.textContent('#attMissing');
+  expect(/2 of 4 on the list joined/.test(txt) && /Chris Ode/.test(txt) && /Dana Park/.test(txt) && !/Bea Lund/.test(txt), 'missing list: ' + txt);
+  const csv = await downloadOf(page, () => page.evaluate(() => document.getElementById('attCsv').click()));
+  const body = csv.buf.toString('utf8');
+  expect(/"Chris Ode",[^,]+,never joined/.test(body) && /"Dana Park",[^,]+,never joined/.test(body), 'csv: ' + body);
+});
 
 test('visit-forge: the example summary downloads as a PDF with the reason and the top questions', 'visit-forge.html', async (page) => {
   await page.click('#exampleBtn');
@@ -1872,6 +2506,17 @@ test('typing-test: a timed test scores net WPM, the job tests score KPH and accu
   expect(rep.name === 'typing-results.txt' && /Typing test: 38 net WPM/.test(txt) && /10-key: [\d,]+ KPH/.test(txt) && /Proofreading: 100%/.test(txt), 'results report is wrong: ' + txt.slice(0, 300));
 });
 
+test('passport-photo: light glare over the eyes is flagged, a plain face is not', 'passport-photo.html', async (page) => {
+  const checks = async (file) => { await page.setInputFiles('#file', path.join(FIX, file));
+    await page.waitForFunction(() => window.__passport.face && window.__passport.face.ears, null, { timeout: 60000 }); await page.waitForTimeout(500);
+    return (await page.evaluate(() => window.__passport.checks)).map(c => c.join(' ')); };
+  const plain = await checks('passport-portrait.png');
+  expect(plain.some(c => /^ok Mouth closed/.test(c)) && !plain.some(c => /glare/.test(c)) && !plain.some(c => /Eyes look/.test(c)), 'plain face: ' + plain.join(' | '));
+  await page.evaluate(() => { window.__passport.face.ears = null; });
+  const glare = await checks('passport-glare.png');
+  expect(glare.some(c => /^warn Bright glare over the eyes/.test(c)), 'glare not found: ' + glare.join(' | '));
+});
+
 test('passport-photo: a head placed by hand is sized to the US rules, and the 4×6 sheet, photo and digital file download at 300 dpi', 'passport-photo.html', async (page) => {
   await page.selectOption('#preset', 'us');
   await page.setInputFiles('#file', path.join(FIX, 'passport-portrait.png'));
@@ -1907,6 +2552,331 @@ test('passport-photo: a head placed by hand is sized to the US rules, and the 4�
   const uk = await downloadOf(page, () => page.click('#dlOne'));
   const us = jpegSize(uk.buf);
   expect(us && us.w === 413 && us.h === 531, 'the UK photo is not 35×45 mm at 300 dpi: ' + JSON.stringify(us));
+});
+
+// ---------- Round 4 ----------
+test('everyday-forge: working days follow a German state’s holidays, and a half day off counts as half', 'everyday-forge.html', async (page) => {
+  await page.click('.tab[data-mode="dates"]');
+  await page.selectOption('#dtCountry', 'DE');
+  expect(await page.isVisible('#dtRegion'), 'Germany should offer its states');
+  await page.selectOption('#dtRegion', 'DE-BY');
+  await page.fill('#dtA', '2027-10-25'); await page.fill('#dtB', '2027-11-08'); await page.dispatchEvent('#dtB', 'change');
+  const out = await page.textContent('#dtOut');
+  expect(/(^|\D)9\s*working days/.test(out) && /Allerheiligen|All Saints/.test(await page.textContent('#dtHolNote')), 'Bavaria 25 Oct–8 Nov 2027: ' + out + ' / ' + await page.textContent('#dtHolNote'));
+  await page.selectOption('#dtCountry', 'SE');
+  expect(!(await page.isVisible('#dtRegion')), 'Sweden has no regions to choose');
+  await page.evaluate(() => { document.querySelector('#dtHol').closest('details').open = true; });
+  await page.fill('#dtHol', '2027-10-29 half'); await page.dispatchEvent('#dtHol', 'input');
+  expect(/9[.,]5\s*working days/.test(await page.textContent('#dtOut')), 'a half day off: ' + await page.textContent('#dtOut'));
+  const sub = await page.evaluate(() => Object.keys(MigaHolidays.get('GB-SCT', 2027)).filter(d => /^2027-(01-0[1-4]|12-2[5-8])/.test(d)).join(','));
+  expect(/2027-01-04/.test(sub) && /2027-12-27/.test(sub) && /2027-12-28/.test(sub), 'Scotland 2027 substitute days: ' + sub);
+});
+
+test('calendar-forge: shift pay with night and weekend extras, an answer deadline, and an invite link for the chosen time', 'calendar-forge.html', async (page, ctx) => {
+  await page.evaluate(() => { document.getElementById('shHoursBox').open = true; });
+  await page.selectOption('#shPreset', { index: 2 }); await page.dispatchEvent('#shPreset', 'change');
+  await page.fill('#shStart', '2027-01-04'); await page.fill('#shWeeks', '8');
+  await page.fill('#shWage', '20'); await page.fill('#shNightX', '25'); await page.fill('#shWkndX', '50');
+  const tbl = await page.textContent('#shHours');
+  expect(/Pay before tax/.test(tbl) && /\d[\d,. ]*\d{2}/.test(await page.textContent('#shHoursSum')), 'pay: ' + await page.textContent('#shHoursSum') + ' / ' + tbl.slice(0, 200));
+  await page.click('.pl-tab[data-pl=find]'); await page.fill('#fdTitle', 'Team dinner').catch(() => {});
+  await page.fill('#fdFrom', '2027-01-11'); await page.fill('#fdTo', '2027-01-12'); await page.fill('#fdBy', '2027-01-05'); await page.click('#fdLink');
+  const link = await page.inputValue('#fdUrl');
+  const due = await page.evaluate(() => CalendarForge.state.events.filter(e => /Answers due/.test(e.title)).map(e => e.date));
+  expect(due.join() === '2027-01-05', 'the deadline should be in the calendar: ' + due.join());
+  const q = await ctx.newPage(); await q.goto(link);
+  expect(/5|Jan/.test(await q.textContent('#fdByNote')), 'the answer page does not say when answers are due: ' + await q.textContent('#fdByNote'));
+  await q.fill('#fdName', 'Ana'); await q.locator('#fdBoxes input').nth(1).check(); await q.click('#fdSend');
+  const ans = await q.inputValue('#fdMine'); await q.close();
+  await page.goto(ans); await page.waitForTimeout(300); await page.click('#fdAddBest'); await page.waitForTimeout(200);
+  const inv = await page.inputValue('#fdInvite textarea');
+  expect(/#cal=/.test(inv), 'no invite link: ' + inv);
+  const r = await (await page.context().browser().newContext()).newPage(); await r.goto(inv); await r.waitForTimeout(600); await r.click('#shAdd');
+  const got = await r.evaluate(() => CalendarForge.state.events.map(e => e.date));
+  expect(got.includes('2027-01-12'), 'the invite did not add the event: ' + got.join());
+  await r.context().close();
+});
+
+test('qr-forge: a price list CSV becomes sale price tags with the old price and the chosen currency', 'qr-forge.html', async (page) => {
+  await page.selectOption('#bulkCur', '€|after');
+  await page.setInputFiles('#bulkCsv', path.join(FIX, 'price-list.csv')); await page.waitForTimeout(300);
+  const items = await page.evaluate(() => QrSheet.parse(document.getElementById('bulkList').value));
+  expect(items.length === 2 && items[0].label === 'Blue mug, large' && items[0].was, 'imported: ' + JSON.stringify(items));
+  expect(await page.evaluate(() => QrSheet.money('15')) === '15,00 €', 'currency: ' + await page.evaluate(() => QrSheet.money('15')));
+  await page.selectOption('#bulkGrid', 'L7160');
+  const pdf = await downloadOf(page, () => page.click('#bulkPdf'));
+  expect(pdf.name === 'qr-codes-sheet.pdf' && ascii(pdf.buf, 0, '%PDF'), 'not a PDF: ' + pdf.name);
+  expect(/2 labels on 1 sheet/.test(await page.textContent('#bulkNote')), 'note: ' + await page.textContent('#bulkNote'));
+});
+
+test('model-forge: a magnet hole in the back, and two colours as a ZIP of plate and letters', 'model-forge.html', async (page) => {
+  const zr = buf => { const n = buf.readUInt32LE(80); let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) for (let v = 0; v < 3; v++) { const z = buf.readFloatLE(84 + i * 50 + 12 + v * 12 + 8); lo = Math.min(lo, z); hi = Math.max(hi, z); } return [lo, hi]; };
+  await page.selectOption('#tagBack', 'magnet');
+  const stl = await downloadOf(page, () => page.click('#tagStl'));
+  const [lo, hi] = zr(stl.buf);
+  expect(Math.abs(lo) < 0.01 && hi > 4 && hi < 5, 'with a magnet hole the base gets thicker: z ' + lo + '–' + hi);
+  await page.check('#tagSplit');
+  const zip = await downloadOf(page, () => page.click('#tagStl'));
+  const parts = await page.evaluate(async b64 => { const z = await JSZip.loadAsync(b64, { base64: true }); const o = {}; for (const n of Object.keys(z.files)) o[n] = (await z.file(n).async('uint8array')).length; return o; }, zip.buf.toString('base64'));
+  expect(/\.zip$/.test(zip.name) && Object.keys(parts).length === 2 && Object.keys(parts).some(n => /plate/.test(n)) && Object.keys(parts).some(n => /letters/.test(n)), 'ZIP: ' + JSON.stringify(parts));
+});
+
+test('meet-forge: saved class lists and a term register count who came to each lesson', 'meet-forge.html', async (page) => {
+  page.on('dialog', d => d.accept('Class 4B'));
+  const lesson = who => page.evaluate(who => { const ls = {}; window.dispatchEvent(new CustomEvent('meetforge:api', { detail: { addListener: (k, f) => { ls[k] = f; } } })); ls.videoConferenceJoined({ id: 'me', displayName: 'Teacher' }); who.forEach((n, i) => ls.participantJoined({ id: 'p' + i, displayName: n })); }, who);
+  await page.evaluate(() => { document.getElementById('attPanel').hidden = false; document.getElementById('meeting').classList.add('show'); document.getElementById('attClassBox').open = true; });
+  await page.click('#attListNew'); await page.fill('#attClass', 'Ali Hassan\nBea Lund\nChris Ode');
+  await lesson(['Ali', 'Bea Lund']); await page.click('#regAdd');
+  await lesson(['Ali']); await page.click('#regAdd');
+  const csv = await downloadOf(page, () => page.click('#regCsv'));
+  const body = csv.buf.toString('utf8').replace(/^﻿/, '');
+  expect(/register-class-4b/i.test(csv.name), 'file name ' + csv.name);
+  expect(/Ali Hassan.*,2,100/.test(body) && /Bea Lund.*,1,50/.test(body) && /Chris Ode.*,0,0/.test(body), 'register: ' + body);
+  expect((await page.$$eval('#attListSel option', o => o.map(x => x.textContent))).includes('Class 4B'), 'the list was not saved by name');
+});
+
+test('paint-forge: a photo becomes a bead pattern in a few colours, printed at real bead size over several pages', 'paint-forge.html', async (page) => {
+  await page.check('#pixMode'); await page.evaluate(() => { document.getElementById('beadPhotoBox').open = true; });
+  await page.fill('#beadWidth', '40'); await page.selectOption('#beadLimit', '6');
+  await page.setInputFiles('#beadPhoto', path.join(FIX, 'passport-portrait.png'));
+  await page.waitForFunction(() => /colour/.test(document.getElementById('beadNote').textContent));
+  const g = await page.evaluate(() => { const g = PaintBeads.grid(); const s = new Set(); g.forEach(r => r.forEach(c => c && s.add(c))); return [g[0].length, s.size]; });
+  expect(g[0] >= 38 && g[0] <= 42 && g[1] <= 6 && g[1] >= 2, 'grid ' + g.join(' wide, ') + ' colours');
+  await page.selectOption('#beadSize', '10'); await page.check('#beadReal');
+  const pdf = await downloadOf(page, () => page.click('#beadPdf'));
+  const pages = await pdfPageTexts(page, pdf.buf);
+  expect(pages.length > 2 && /Part 1 of/.test(pages.join(' ')) && /Bead size/.test(pages.join(' ')), pages.length + ' pages: ' + pages.join(' ').slice(0, 200));
+});
+
+test('redact-forge: an email inside a picture in a Word file is blacked out, and Check first lets one hit stay', 'redact-forge.html', async (page) => {
+  const docx = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-picture.docx')), 180000);
+  expect(/picture/i.test(await page.textContent('#docNote')) && /jonas\.lind@example\.com/.test(await page.textContent('#docFound')), 'note: ' + await page.textContent('#docNote') + ' / ' + await page.textContent('#docFound'));
+  const media = await page.evaluate(async b64 => { const z = await JSZip.loadAsync(b64, { base64: true }); const n = Object.keys(z.files).find(n => /^word\/media\//.test(n)); return n && Array.from(await z.file(n).async('uint8array')).slice(0, 4); }, docx.buf.toString('base64'));
+  expect(media && media[0] === 0x89, 'the picture should still be in the file (as a new PNG): ' + media);
+  await page.check('#docReview');
+  await page.setInputFiles('#docFile', path.join(FIX, 'redact-letter.docx'));
+  await page.waitForSelector('#docReviewBox:not([hidden])');
+  const boxes = page.locator('#docReviewList input');
+  expect(await boxes.count() >= 1, 'nothing to review');
+  const kept = (await page.textContent('#docReviewList')).match(/[\w.]+@example\.com/)[0];
+  await page.locator('#docReviewList label', { hasText: kept }).locator('input').uncheck();
+  const out = await downloadOf(page, () => page.click('#docReviewGo'));
+  const xml = await page.evaluate(async b64 => { const z = await JSZip.loadAsync(b64, { base64: true }); return z.file('word/document.xml').async('string'); }, out.buf.toString('base64'));
+  const plain = xml.replace(/<[^>]+>/g, '');
+  expect(plain.includes(kept) && /\[PHONE_1\]/.test(plain), 'the unticked email should stay and the phone go: ' + plain.slice(0, 300));
+});
+
+test('regex-forge: a line that does not match says where it stops matching', 'regex-forge.html', async (page) => {
+  await page.fill('#pattern', '\\d{3}-\\d{4}');
+  await page.fill('#suiteYes', '952-712'); await page.fill('#suiteNo', '');
+  const t = await page.textContent('#suiteTable');
+  expect(/Why it does not match/.test(t) && /4 digits|digit/.test(t), 'table: ' + t.slice(0, 300));
+  const w = (await page.evaluate(() => RegexSuite.why('[A-Z]{2}\\d{4}', '', 'qp1172', true))).replace(/<[^>]+>/g, '');
+  expect(/capital|A–Z|A-Z/i.test(w), 'why: ' + w);
+});
+
+test('image-studio: a face marked Keep is remembered and kept when a batch of photos is cleaned with faces hidden', 'image-studio.html', async (page) => {
+  await page.click('.tab[data-mode=privacy]');
+  await page.setInputFiles('#images', path.join(FIX, 'passport-portrait.png')); await page.waitForTimeout(500);
+  await page.click('#pickFaces'); await page.waitForSelector('#faceList button', { timeout: 90000 });
+  await page.click('#faceList button >> nth=0'); await page.click('#applyFaces');
+  await page.click('#rememberFaces');
+  await page.waitForFunction(() => /Remembered|Could not/.test(document.getElementById('status').textContent), null, { timeout: 120000 });
+  expect(/Remembered/.test(await page.textContent('#status')), 'status: ' + await page.textContent('#status'));
+  await page.setInputFiles('#images', [path.join(FIX, 'passport-portrait.png'), path.join(FIX, 'gps-photo.jpg')]); await page.check('#batchFaces');
+  const z = await downloadOf(page, () => page.click('#cleanZip'));
+  expect(z.name === 'clean-photos.zip' && /1 remembered face kept/.test(await page.textContent('#batchNote')), 'note: ' + await page.textContent('#batchNote'));
+}, { timeout: 240000 });
+
+// ---------- Round 5 ----------
+test('meet-forge: an excused absence is not counted and the register CSV and parent emails show it', 'meet-forge.html', async (page) => {
+  page.on('dialog', d => d.accept('Class 4B'));
+  const lesson = who => page.evaluate(who => { const ls = {}; window.dispatchEvent(new CustomEvent('meetforge:api', { detail: { addListener: (k, f) => { ls[k] = f; } } })); ls.videoConferenceJoined({ id: 'me', displayName: 'Teacher' }); who.forEach((n, i) => ls.participantJoined({ id: 'p' + i, displayName: n })); }, who);
+  await page.evaluate(() => { document.getElementById('attPanel').hidden = false; document.getElementById('meeting').classList.add('show'); document.getElementById('attClassBox').open = true; });
+  await page.click('#attListNew'); await page.fill('#attClass', 'Ali Hassan\nBea Lund, bea.parent@example.com\nChris Ode');
+  await lesson(['Ali', 'Bea Lund']); await page.click('#regAdd'); await lesson(['Ali']); await page.click('#regAdd'); await lesson(['Ali']); await page.click('#regAdd');
+  await page.click('.regCell[data-n="Bea Lund"][data-i="1"]');
+  const st = await page.evaluate(() => MeetRegister.stats('Bea Lund'));
+  expect(st.c === 1 && st.due === 2 && st.pc === 50, 'stats ' + JSON.stringify(st));
+  const mail = await page.$$eval('#regMail a', a => a.map(x => x.href));
+  expect(mail.some(h => decodeURIComponent(h).startsWith('mailto:bea.parent@example.com')), 'mail ' + mail);
+  const csv = (await downloadOf(page, () => page.click('#regCsv'))).buf.toString();
+  expect(/excused/.test(csv) && /Bea Lund[^\n]*excused[^\n]*50/.test(csv), csv);
+});
+
+test('qr-forge: a size column gives the price per kg/litre and shelf-edge strips download', 'qr-forge.html', async (page) => {
+  await page.selectOption('#bulkCur', '€|after');
+  await page.fill('#bulkList', 'Coffee beans | 4.99 | 500 g | https://example.com/coffee\nOlive oil | 7.50 | 750 ml | https://example.com/oil');
+  const units = await page.evaluate(() => QrSheet.parse(document.getElementById('bulkList').value).map(i => i.unit));
+  expect(/9,98 € per kg/.test(units[0]) && /10 € per l|10,00 € per l/.test(units[1]), 'units ' + units);
+  await page.selectOption('#bulkGrid', 'strip');
+  const d = await downloadOf(page, () => page.click('#bulkPdf'));
+  expect(d.buf.slice(0, 4).toString() === '%PDF' && /shelf/i.test(await page.textContent('#bulkNote')), await page.textContent('#bulkNote'));
+});
+
+test('calendar-forge: take-home pay is estimated and a payslip with missing hours is caught', 'calendar-forge.html', async (page) => {
+  await page.evaluate(() => { document.getElementById('shHoursBox').open = true; document.getElementById('shSlipBox').open = true; });
+  await page.selectOption('#shPreset', { index: 2 }); await page.dispatchEvent('#shPreset', 'change'); await page.fill('#shStart', '2027-01-04'); await page.fill('#shWeeks', '8');
+  await page.fill('#shWage', '20'); await page.fill('#shTax', '30'); await page.fill('#shPension', '5');
+  expect(/take-home/.test(await page.textContent('#shHoursSum')), await page.textContent('#shHoursSum'));
+  await page.selectOption('#shSlipMonth', '2027-01'); await page.fill('#shSlipHours', '100'); await page.fill('#shSlipGross', '2000');
+  expect(/hours? (fewer|less|missing)|missing/i.test(await page.textContent('#shSlipNote')), await page.textContent('#shSlipNote'));
+});
+
+test('calendar-forge: find-a-time with one family per time shares the times out', 'calendar-forge.html', async (page) => {
+  const r = await page.evaluate(() => { const A = 'a', B = 'b', C = 'c'; return CalPlan.assign({ d: [A, B, C], cap: 1 }, [{ n: 'Ali', y: [A, B, C], m: [] }, { n: 'Bea', y: [A], m: [] }, { n: 'Cy', y: [A, B], m: [] }, { n: 'Dan', y: [A], m: [] }]); });
+  expect(r.plan.a.length === 1 && r.plan.b[0] === 'Cy' && r.plan.c[0] === 'Ali' && r.none.length === 1, JSON.stringify(r));
+});
+
+test('everyday-forge: long weekends are found from Swedish, Australian and US state holidays', 'everyday-forge.html', async (page) => {
+  await page.click('.tab[data-mode="dates"]');
+  await page.selectOption('#dtCountry', 'SE'); await page.selectOption('#brYear', '2027'); await page.selectOption('#brMax', '3');
+  expect(/days? off|in a row/i.test(await page.textContent('#brOut')), await page.textContent('#brOut'));
+  const h = await page.evaluate(() => [Object.keys(MigaHolidays.get('AU', 2027, 'AU-VIC')).length, Object.keys(MigaHolidays.get('US', 2027, 'US-CA')).length, Object.keys(MigaHolidays.get('PL', 2027)).length]);
+  expect(h.every(n => n >= 9), 'holidays ' + h);
+});
+
+test('model-forge: a Braille name tag and a lanyard badge with a scannable QR download as STL', 'model-forge.html', async (page) => {
+  await page.selectOption('#tagExtra', 'braille'); await page.fill('#tagText', 'LEO');
+  expect(/Braille/.test(await page.textContent('#tagInfo')), await page.textContent('#tagInfo'));
+  let d = await downloadOf(page, () => page.click('#tagStl'));
+  const tris = d.buf.readUInt32LE(80); expect(/\.stl$/.test(d.name) && tris > 500, d.name + ' ' + tris);
+  await page.selectOption('#tagExtra', 'qr'); await page.fill('#tagQr', 'https://migabuilder.com/x'); await page.selectOption('#tagKind', 'lan'); await page.waitForTimeout(2000);
+  d = await downloadOf(page, () => page.click('#tagStl'));
+  expect(d.buf.readUInt32LE(80) > tris && /QR/.test(await page.textContent('#tagInfo')), await page.textContent('#tagInfo'));
+});
+
+test('paint-forge: bead pattern steps through rows and the PDF ends with ironing instructions', 'paint-forge.html', async (page) => {
+  await page.check('#pixMode'); await page.evaluate(() => { document.getElementById('beadPhotoBox').open = true; }); await page.fill('#beadWidth', '30'); await page.selectOption('#beadLimit', '6');
+  await page.setInputFiles('#beadPhoto', path.join(FIX, 'passport-portrait.png')); await page.waitForTimeout(1500);
+  await page.click('#beadSteps'); await page.click('#bsNext');
+  expect(/2/.test(await page.textContent('#bsTitle')) && /\d/.test(await page.textContent('#bsSay')), await page.textContent('#bsTitle'));
+  await page.click('#bsClose');
+  const d = await downloadOf(page, () => page.click('#beadPdf'));
+  expect(d.buf.slice(0, 4).toString() === '%PDF' && d.buf.length > 5000, 'pdf ' + d.buf.length);
+});
+
+test('image-studio: Hide text finds the name tag and school name and blurs them', 'image-studio.html', async (page) => {
+  await page.click('.tab[data-mode=privacy]'); await page.setInputFiles('#images', path.join(FIX, 'name-tag-photo.jpg')); await page.waitForTimeout(600);
+  await page.click('#hideText');
+  await page.waitForFunction(() => /hidden|No readable|could not/i.test(document.getElementById('status').textContent), null, { timeout: 150000 });
+  const w = await page.evaluate(() => (window.__hiddenWords || []).join(' '));
+  expect(/LUCAS/i.test(w) && /SCHOO|MARY/i.test(w), 'hid: ' + w);
+}, { timeout: 200000 });
+
+test('redact-forge: a value kept for one case stays visible in its next file but not in another case', 'redact-forge.html', async (page) => {
+  await page.fill('#docCase', 'Berg v. Lund'); await page.check('#docReview'); await page.setInputFiles('#docFile', path.join(FIX, 'redact-letter.docx')); await page.waitForSelector('#docReviewBox:not([hidden])');
+  await page.locator('#docReviewList label', { hasText: '+46' }).locator('input').uncheck();
+  await downloadOf(page, () => page.click('#docReviewGo'));
+  await page.uncheck('#docReview');
+  const keep = await page.evaluate(() => JSON.parse(localStorage.getItem('redactKeep') || '{}'));
+  expect(Object.values(keep).flat().some(v => /\+46/.test(v)), JSON.stringify(keep));
+  const a = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-letter.docx')));
+  await page.fill('#docCase', 'Other');
+  const b = await downloadOf(page, () => page.setInputFiles('#docFile', path.join(FIX, 'redact-letter.docx')));
+  expect(a.buf.length !== b.buf.length || !a.buf.equals(b.buf), 'the two cases gave the same file');
+});
+
+test('regex-forge: Fix it for me suggests a change that makes every test line right, and the i flag is used', 'regex-forge.html', async (page) => {
+  await page.fill('#pattern', 'colou?r'); await page.fill('#suiteYes', 'color\ncolour\nColour'); await page.fill('#suiteNo', 'colr'); await page.waitForTimeout(200);
+  await page.click('#suiteFix'); await page.waitForSelector('[data-fix="0"]');
+  await page.click('[data-fix="0"]'); await page.waitForTimeout(300);
+  expect(/All 4 right/.test(await page.textContent('#suiteSum')), await page.textContent('#suiteSum'));
+});
+
+// ---------- Round 6 ----------
+test('calendar-forge: kept payslip checks add up to a year view and download as CSV', 'calendar-forge.html', async (page) => {
+  await page.evaluate(() => { document.getElementById('shHoursBox').open = true; document.getElementById('shSlipBox').open = true; });
+  await page.selectOption('#shPreset', { index: 2 }); await page.dispatchEvent('#shPreset', 'change'); await page.fill('#shStart', '2027-01-04'); await page.fill('#shWeeks', '8'); await page.fill('#shWage', '20');
+  await page.selectOption('#shSlipMonth', '2027-01'); await page.fill('#shSlipHours', '120'); await page.fill('#shSlipGross', '2400'); await page.click('#shSlipSave');
+  await page.selectOption('#shSlipMonth', '2027-02'); await page.fill('#shSlipHours', '96'); await page.fill('#shSlipGross', '1920'); await page.click('#shSlipSave');
+  expect(/Total \(2 months\)/.test(await page.textContent('#shSlipYear')), await page.textContent('#shSlipYear'));
+  const csv = (await downloadOf(page, () => page.click('#shSlipCsv'))).buf.toString();
+  expect(/^"total",224\.00,216\.00,4480\.00,4320\.00,160\.00$/m.test(csv), csv);
+});
+
+test('calendar-forge: people per time can be swapped and each person gets a reminder email with a calendar link', 'calendar-forge.html', async (page, ctx) => {
+  await page.click('.pl-tab[data-pl=find]'); await page.fill('#fdFrom', '2027-01-11'); await page.fill('#fdTo', '2027-01-11'); await page.fill('#fdTimes', '16:00, 16:15, 16:30'); await page.fill('#fdCap', '1'); await page.click('#fdLink');
+  const link = await page.inputValue('#fdUrl');
+  const ans = async (n, yes, em) => { const q = await ctx.newPage(); await q.goto(link); await q.fill('#fdName', n); if (em) await q.fill('#fdEmail', em); for (const i of yes) await q.locator('#fdBoxes input').nth(i).check(); await q.click('#fdSend'); const v = await q.inputValue('#fdMine'); await q.close(); return v; };
+  for (const l of [await ans('Ali', [0, 1, 2], 'ali@example.com'), await ans('Bea', [0, 1]), await ans('Cy', [1, 2])]) await page.goto(l);
+  const before = await page.evaluate(() => { const o = {}; document.querySelectorAll('.fd-move').forEach(s => { o[s.dataset.n] = s.value; }); return o; });
+  await page.selectOption('.fd-move[data-n="Cy"]', before.Ali);
+  const after = await page.evaluate(() => { const o = {}; document.querySelectorAll('.fd-move').forEach(s => { o[s.dataset.n] = s.value; }); return o; });
+  expect(after.Cy === before.Ali && after.Ali === before.Cy, JSON.stringify([before, after]));
+  await page.click('#fdMails'); await page.waitForSelector('#fdMailList a');
+  const hrefs = await page.$$eval('#fdMailList a', a => a.map(x => decodeURIComponent(x.href)));
+  expect(hrefs.some(h => h.startsWith('mailto:ali@example.com') && /#cal=/.test(h)), hrefs[0]);
+});
+
+test('everyday-forge: school holidays from a calendar file line up with long weekends', 'everyday-forge.html', async (page) => {
+  await page.click('.tab[data-mode="dates"]'); await page.selectOption('#dtCountry', 'SE'); await page.selectOption('#brYear', '2027'); await page.selectOption('#brMax', '5');
+  await page.evaluate(() => { document.getElementById('brSchoolBox').open = true; });
+  await page.setInputFiles('#brSchoolIcs', { name: 'school.ics', mimeType: 'text/calendar', buffer: Buffer.from('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20270222\r\nDTEND;VALUE=DATE:20270227\r\nSUMMARY:Sportlov\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20270310\r\nDTEND;VALUE=DATE:20270311\r\nSUMMARY:Parents evening\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n') });
+  await page.waitForFunction(() => /added|No holidays/.test(document.getElementById('brSchoolNote').textContent));
+  expect(/1 school holiday added/.test(await page.textContent('#brSchoolNote')), await page.textContent('#brSchoolNote'));
+  await page.check('#brSchoolOnly');
+  expect(/9 days off in a row[\s\S]*Sportlov/.test(await page.textContent('#brOut')), await page.textContent('#brOut'));
+});
+
+test('qr-forge: only the labels whose price changed since the last sheet are printed', 'qr-forge.html', async (page) => {
+  await page.fill('#bulkList', 'Coffee | 4.99 | https://e.com/c\nTea | 2.50 | https://e.com/t\nMilk | 1.20 | https://e.com/m');
+  await downloadOf(page, () => page.click('#bulkPdf'));
+  await page.fill('#bulkList', 'Coffee | 5.49 | https://e.com/c\nTea | 2.50 | https://e.com/t\nMilk | 1.20 | https://e.com/m');
+  await page.check('#bulkChanged');
+  const d = await downloadOf(page, () => page.click('#bulkPdf'));
+  expect(d.name === 'qr-codes-changed-prices.pdf' && /✓ 1 code/.test(await page.textContent('#bulkNote')), d.name + ' ' + await page.textContent('#bulkNote'));
+});
+
+test('model-forge: Braille flash cards for the alphabet download as one STL', 'model-forge.html', async (page) => {
+  await page.evaluate(() => { document.getElementById('tagBrBox').open = true; }); await page.fill('#tagH', '8');
+  const d = await downloadOf(page, () => page.click('#tagBrStl'));
+  expect(d.name === 'braille-cards.stl' && d.buf.readUInt32LE(80) > 5000 && /26 Braille cards/.test(await page.textContent('#tagBrNote')), d.name + ' ' + await page.textContent('#tagBrNote'));
+});
+
+test('meet-forge: a pupil who missed the last two lessons is flagged before falling under 75 %', 'meet-forge.html', async (page) => {
+  page.on('dialog', d => d.accept('Class 4B'));
+  const lesson = who => page.evaluate(who => { const ls = {}; window.dispatchEvent(new CustomEvent('meetforge:api', { detail: { addListener: (k, f) => { ls[k] = f; } } })); ls.videoConferenceJoined({ id: 'me', displayName: 'T' }); who.forEach((n, i) => ls.participantJoined({ id: 'p' + i, displayName: n })); }, who);
+  await page.evaluate(() => { document.getElementById('attPanel').hidden = false; document.getElementById('meeting').classList.add('show'); document.getElementById('attClassBox').open = true; });
+  await page.click('#attListNew'); await page.fill('#attClass', 'Ali Hassan\nBea Lund, bea.parent@example.com');
+  for (const w of [...Array(8).fill(['Ali', 'Bea Lund']), ['Ali'], ['Ali']]) { await lesson(w); await page.click('#regAdd'); }
+  const t = await page.textContent('#regMail');
+  expect(/Missed the last lessons in a row/.test(t) && /Bea Lund \(2 in a row\)/.test(t), t);
+});
+
+test('paint-forge: rows ticked off in step mode count down the beads left per colour', 'paint-forge.html', async (page) => {
+  await page.check('#pixMode'); await page.evaluate(() => { document.getElementById('beadPhotoBox').open = true; }); await page.fill('#beadWidth', '20'); await page.selectOption('#beadLimit', '6');
+  await page.setInputFiles('#beadPhoto', path.join(FIX, 'passport-portrait.png')); await page.waitForTimeout(1500);
+  await page.click('#beadSteps'); const n0 = +(/Beads left: (\d+)/.exec(await page.textContent('#bsLeft b')) || [])[1];
+  await page.click('#bsNext'); await page.click('#bsTick');
+  const n1 = +(/Beads left: (\d+)/.exec(await page.textContent('#bsLeft b')) || [])[1];
+  expect(n0 === 480 && n1 === 440 && /2 done/.test(await page.textContent('#bsTitle')), n0 + ' → ' + n1 + ' ' + await page.textContent('#bsTitle'));
+});
+
+test('image-studio: a badge marked once is found and hidden in other photos of a batch', 'image-studio.html', async (page) => {
+  await page.click('.tab[data-mode=privacy]'); await page.setInputFiles('#images', path.join(FIX, 'badge-photo-1.jpg')); await page.waitForTimeout(700);
+  await page.evaluate(() => ImageLogos.mark(396, 196, 68, 80));
+  await page.setInputFiles('#images', [path.join(FIX, 'badge-photo-1.jpg'), path.join(FIX, 'badge-photo-2.jpg'), path.join(FIX, 'gps-photo.jpg')]);
+  expect(await page.isChecked('#batchLogos'), 'the logo box should be ticked');
+  await downloadOf(page, () => page.click('#cleanZip'));
+  expect(/2 marked logos hidden/.test(await page.textContent('#batchNote')), await page.textContent('#batchNote'));
+});
+
+test('redact-forge: a keep list shared as a file is added on another device', 'redact-forge.html', async (page, ctx, base) => {
+  await page.evaluate(() => localStorage.setItem('redactKeep', JSON.stringify({ 'Berg v. Lund': ['+46 70 123 45 67'] }))); await page.reload();
+  await page.fill('#docCase', 'Berg v. Lund');
+  const d = await downloadOf(page, () => page.click('#docCaseExport'));
+  await page.evaluate(() => localStorage.removeItem('redactKeep')); await page.reload();
+  await page.setInputFiles('#docCaseImport', { name: d.name, mimeType: 'application/json', buffer: d.buf });
+  await page.waitForFunction(() => document.getElementById('docCaseIo').textContent.length > 0);
+  expect(/1 case added/.test(await page.textContent('#docCaseIo')) && await page.inputValue('#docCase') === 'Berg v. Lund' && /\+46 70/.test(await page.textContent('#docCaseNote')), await page.textContent('#docCaseNote'));
+});
+
+test('regex-forge: a suggested fix shows before and after and says which lines it puts right', 'regex-forge.html', async (page) => {
+  await page.fill('#pattern', '\\d{3}-\\d{4}'); await page.fill('#suiteYes', '555-1234\n555 1234'); await page.fill('#suiteNo', '5551234x\nabc'); await page.waitForTimeout(200);
+  await page.click('#suiteFix'); await page.waitForSelector('.fix-why');
+  const t = await page.textContent('#suiteFixOut');
+  expect(/before/.test(t) && /after/.test(t) && /“555 1234” now matches/.test(t) && await page.locator('#suiteFixOut ins').count() > 0, t);
 });
 
 // ---------- runner ----------

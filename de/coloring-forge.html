@@ -158,7 +158,7 @@ I love you</textarea></div>
 
 <div><div class="pv-wrap" id="pvWrap"><div class="pv-empty" id="pvEmpty">Your page appears here. Choose what to make on the left and press the button.</div></div>
   <div class="pv-nav" id="pvNav" hidden><button type="button" class="secondary" id="pvPrev">‹</button><span id="pvInfo"></span><button type="button" class="secondary" id="pvNext">›</button></div>
-  <div class="actions" style="justify-content:center"><button class="primary" id="addBtn" type="button" disabled>➕ Add to book</button><button class="secondary" id="pngBtn" type="button" disabled>Download page (PNG)</button><button class="secondary" id="pdfOneBtn" type="button" disabled>Download as PDF</button><button class="secondary" id="printOne" type="button" disabled>🖨 Print</button></div>
+  <div class="actions" style="justify-content:center"><button class="primary" id="addBtn" type="button" disabled>➕ Add to book</button><button class="secondary" id="pngBtn" type="button" disabled>Download page (PNG)</button><button class="secondary" id="pdfOneBtn" type="button" disabled>Download as PDF</button><button class="secondary" id="printOne" type="button" disabled>🖨 Print</button><button class="secondary" id="dotsBtn" type="button" disabled title="Turn the outline of this picture into numbered dots to join">🔢 Make it connect-the-dots</button></div>
 </div></div>
 </section>
 
@@ -216,7 +216,7 @@ function pictureBox(p,alt){const top=p.M+($('nameLine').checked?80:0),bottom=p.H
 
 /* ---------------- preview, pages and book ---------------- */
 let pages=[],idx=0,book=[];
-function show(list,msg){pages=list;idx=0;draw();['addBtn','pngBtn','pdfOneBtn','printOne'].forEach(id=>$(id).disabled=!pages.length);if(msg)status(msg)}
+function show(list,msg){pages=list;idx=0;draw();['addBtn','pngBtn','pdfOneBtn','printOne','dotsBtn'].forEach(id=>$(id).disabled=!pages.length);if(msg)status(msg)}
 function draw(){const w=$('pvWrap');if(!pages.length){w.replaceChildren($('pvEmpty'));$('pvNav').hidden=true;return}const c=pages[idx].cv;c.setAttribute('aria-label',pages[idx].label||'Page preview');w.replaceChildren(c);$('pvNav').hidden=pages.length<2;$('pvInfo').textContent='Page '+(idx+1)+' of '+pages.length}
 $('pvPrev').onclick=()=>{if(idx>0){idx--;draw()}};$('pvNext').onclick=()=>{if(idx<pages.length-1){idx++;draw()}};
 const toBlob=(cv,type,q)=>new Promise(ok=>cv.toBlob(ok,type||'image/jpeg',q||.92));
@@ -236,6 +236,37 @@ $('pdfBtn').onclick=async()=>{if(!book.length)return status('The book is empty. 
 $('pdfOneBtn').onclick=async()=>{try{const items=[];for(const p of pages)items.push({blob:await toBlob(p.cv),w:p.cv.width,h:p.cv.height});await makePdf(items,baseName()+'.pdf');status('PDF saved.')}catch(e){status(e.message)}};
 function printUrls(urls){const area=$('printArea');let st=$('pageSize');if(!st){st=document.createElement('style');st.id='pageSize';document.head.appendChild(st)}st.textContent='@page{size:'+($('paper').value==='a4'?'A4':'letter')+' portrait;margin:0}';
   area.innerHTML=urls.map(u=>'<img src="'+u+'" alt="">').join('');Promise.all([...area.querySelectorAll('img')].map(i=>i.decode().catch(()=>{}))).then(()=>window.print())}
+
+/* Connect-the-dots: find the picture's outer outline, then replace it with numbered dots. */
+function dotsCount(){const a=$('colorAge')?$('colorAge').value:'';return /3|4|toddler|small/i.test(a)?18:/5|6|7/.test(a)?30:45}
+function toDots(src,n){const W=src.width,H=src.height,k=Math.max(1,Math.round(W/360)),w=Math.floor(W/k),h=Math.floor(H/k),sm=document.createElement('canvas');sm.width=w;sm.height=h;const sg=sm.getContext('2d');sg.drawImage(src,0,0,w,h);const d=sg.getImageData(0,0,w,h).data,dark=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++)dark[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)<150?1:0;
+  // remove page frames: dark components that span almost the whole page
+  const lab=new Int32Array(w*h).fill(-1),comps=[];for(let i=0;i<w*h;i++){if(!dark[i]||lab[i]>=0)continue;const st=[i],c={x0:w,x1:0,y0:h,y1:0,px:[]};lab[i]=comps.length;while(st.length){const q=st.pop(),x=q%w,y=(q/w)|0;c.px.push(q);if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;for(const nb of[q-1,q+1,q-w,q+w])if(nb>=0&&nb<w*h&&dark[nb]&&lab[nb]<0&&Math.abs((nb%w)-x)<=1){lab[nb]=comps.length;st.push(nb)}}comps.push(c)}
+  comps.forEach(c=>{if(c.x1-c.x0>w*.9&&c.y1-c.y0>h*.6)c.px.forEach(q=>dark[q]=0)});
+  // outside = reachable from the border without crossing a line
+  const out=new Uint8Array(w*h),st=[];for(let x=0;x<w;x++){st.push(x,(h-1)*w+x)}for(let y=0;y<h;y++){st.push(y*w,y*w+w-1)}while(st.length){const q=st.pop();if(q<0||q>=w*h||out[q]||dark[q])continue;out[q]=1;const x=q%w;if(x>0)st.push(q-1);if(x<w-1)st.push(q+1);st.push(q-w,q+w)}
+  // largest solid shape
+  const seen=new Uint8Array(w*h);let best=null;for(let i=0;i<w*h;i++){if(out[i]||seen[i])continue;const s2=[i],px=[];seen[i]=1;while(s2.length){const q=s2.pop();px.push(q);const x=q%w;for(const nb of[x>0?q-1:-1,x<w-1?q+1:-1,q-w,q+w])if(nb>=0&&nb<w*h&&!out[nb]&&!seen[nb]){seen[nb]=1;s2.push(nb)}}if(!best||px.length>best.length)best=px}
+  if(!best||best.length<200)return null;const shape=new Uint8Array(w*h);best.forEach(q=>shape[q]=1);
+  // trace its outline (Moore neighbour)
+  let start=best.reduce((m,q)=>q<m?q:m,Infinity);const DX=[1,1,0,-1,-1,-1,0,1],DY=[0,1,1,1,0,-1,-1,-1],inS=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&shape[y*w+x];let x=start%w,y=(start/w)|0,dir=7;const path=[[x,y]];
+  for(let it=0;it<w*h*2;it++){let found=false;for(let k=0;k<8;k++){const dd=(dir+6+k)%8,nx=x+DX[dd],ny=y+DY[dd];if(inS(nx,ny)){x=nx;y=ny;dir=dd;found=true;break}}if(!found||(x===path[0][0]&&y===path[0][1]&&path.length>2))break;path.push([x,y])}
+  if(path.length<20)return null;
+  // evenly spaced dots, nudged to corners
+  const L=[0];for(let i=1;i<path.length;i++)L.push(L[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));const tot=L[L.length-1],dots=[];let j=0;for(let i=0;i<n;i++){const t=tot*i/n;while(j<L.length-1&&L[j+1]<t)j++;dots.push([path[j][0]*k,path[j][1]*k])}
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.drawImage(src,0,0);
+  // erase the outline: the dark line next to the outside, as thick as the drawing's lines; the inside details stay to colour
+  const mx=dots.reduce((s2,q)=>s2+q[0],0)/n/k,my=dots.reduce((s2,q)=>s2+q[1],0)/n/k,th=[];for(let i=0;i<path.length;i+=Math.max(1,Math.floor(path.length/80))){const[px,py]=path[i],dl=Math.hypot(mx-px,my-py)||1;let c=0;for(let t=1;t<60;t++){const qx=Math.round(px+(mx-px)*t/dl),qy=Math.round(py+(my-py)*t/dl);if(qx<0||qy<0||qx>=w||qy>=h||!dark[qy*w+qx])break;c++}th.push(c)}th.sort((p1,p2)=>p1-p2);const T=Math.min(40,(th[th.length>>1]||2)+2);
+  const dist=new Int16Array(w*h);let fr=[];for(let i=0;i<w*h;i++){if(!dark[i]||!shape[i])continue;const x2=i%w;if((x2>0&&out[i-1])||(x2<w-1&&out[i+1])||(i>=w&&out[i-w])||(i<w*h-w&&out[i+w])){dist[i]=1;fr.push(i)}}
+  for(let dd=2;dd<=T&&fr.length;dd++){const nx=[];for(const q of fr){const x2=q%w;for(const nb of[x2>0?q-1:-1,x2<w-1?q+1:-1,q-w,q+w])if(nb>=0&&nb<w*h&&dark[nb]&&shape[nb]&&!dist[nb]){dist[nb]=dd;nx.push(nb)}}fr=nx}
+  g.fillStyle='#fff';const pad=Math.ceil(k*.8)+1;for(let i=0;i<w*h;i++)if(dist[i])g.fillRect((i%w)*k-pad,((i/w)|0)*k-pad,k+2*pad,k+2*pad);
+  const r=Math.max(6,W/180),fs=Math.round(Math.max(20,W/55));g.font='600 '+fs+'px "Andika", sans-serif';g.textBaseline='middle';
+  const cx=dots.reduce((s,p)=>s+p[0],0)/n,cy=dots.reduce((s,p)=>s+p[1],0)/n;
+  dots.forEach(([px,py],i)=>{g.fillStyle=i?'#16202b':'#c62828';g.beginPath();g.arc(px,py,i?r:r*1.6,0,7);g.fill();const a=Math.atan2(py-cy,px-cx),tx=px+Math.cos(a)*fs*1.1,ty=py+Math.sin(a)*fs*1.1;g.fillStyle='#16202b';g.textAlign=Math.cos(a)>.3?'left':Math.cos(a)<-.3?'right':'center';g.fillText(String(i+1),tx,ty)});
+  g.font='600 '+Math.round(fs*1.1)+'px "Andika", sans-serif';g.textAlign='left';g.fillStyle='#c62828';g.textBaseline='top';g.fillText('★ Start at 1 and join the dots in order',W*.05,H*.015);return cv}
+$('dotsBtn').onclick=()=>{if(!pages.length)return;const cv=toDots(pages[idx].cv,dotsCount());if(!cv)return status('This picture has no clear outline to turn into dots — try another picture.');pages.push({cv,label:'Connect the dots'});idx=pages.length-1;draw();status('Connect-the-dots page made — it is the last page in the preview. Press ➕ Add to book, Print or Download.')};
+window.ColorDots={toDots};
 $('printOne').onclick=()=>printUrls(pages.map(p=>p.cv.toDataURL('image/jpeg',.92)));
 $('printBook').onclick=()=>{if(!book.length)return status('The book is empty. Make a page and press “Add to book” first.');printUrls(book.map(b=>b.url))};
 
@@ -378,13 +409,16 @@ $('libBook').onclick=async()=>{if(!libTiles.length)return status('No pictures in
   catch(e){colorJob.fail(e,['Check your internet connection and try again.'])}};
 loadLib().then(libFilter).catch(e=>{$('libCount').textContent=e.message});
 
+/* A picture sent from Picture Forge ("Make a coloring page") becomes a photo coloring page straight away. */
+let sentPhoto=null;
+if(/[?&]from=picture-forge\b/.test(location.search)&&window.indexedDB){const rq=indexedDB.open('miga-handoff',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('files',{keyPath:'id'});rq.onsuccess=()=>{const d=rq.result,t=d.transaction('files','readwrite'),st=t.objectStore('files'),g=st.get('image');g.onsuccess=()=>{const it=g.result;st.delete('image');if(!it||!it.blob)return;sentPhoto=it.blob;const r=document.querySelector('#colorSrc input[value="photo"]');r.checked=true;$('colorSrc').onchange();$('colorPhoto').closest('.field').insertAdjacentHTML('afterend','<p class="muted">Using your picture from Picture Forge.</p>');setTimeout(()=>{makeColor(false);$('colorMake').scrollIntoView({block:'center'})},300)};t.oncomplete=()=>d.close()}}
 $('colorMake').onclick=()=>makeColor(false);$('colorAgain').onclick=()=>makeColor(true);
 async function makeColor(again){const src=csrc();await fontsReady('700 60px "Fredoka"');await fontsReady('40px "Andika"');
   if(src==='library'){try{await loadLib()}catch(e){return status(e.message)}if(again||!libPick)libRandomPick();if(!libPick)return status('No pictures match the search. Clear it to see them all.');
     try{show([await libPage(libPick)],'Ready. Press “Add to book”, or tap another picture.')}catch(e){console.warn(e);status(e.message||'This picture could not be made.')}return}
   if(src==='mandala'){if(again)seed++;const p=newPage(),b=pictureBox(p);mandala(p.ctx,p.W/2,b.y+b.h/2,Math.min(b.w,b.h)/2-6,+$('mandalaFold').value,+$('mandalaRings').value,rng(seed));show([finishColorPage(p,'Mandala')],'Mandala ready. Press “New design” for another one.');return}
   if(src==='letters'){const t=$('letterText').value.trim();if(!t)return status('Type a letter, word or name.');show([/^[A-Za-z]$/.test(t)?alphabetPage(t.toUpperCase()):namePage(t)]);return}
-  if(src==='photo'){const f=$('colorPhoto').files[0];if(!f)return status('Choose a photo first.');try{const bmp=await createImageBitmap(f);const art=photoToLines(bmp,+$('colorDetail').value,+$('colorLine').value);const p=newPage();placeLineArt(p,art,pictureBox(p));show([finishColorPage(p,'Photo coloring page')],'Too many lines? Lower the detail. Too few? Raise it.')}catch(e){console.warn(e);status('This file could not be opened as a picture.')}return}
+  if(src==='photo'){const f=$('colorPhoto').files[0]||sentPhoto;if(!f)return status('Choose a photo first.');try{const bmp=await createImageBitmap(f);const art=photoToLines(bmp,+$('colorDetail').value,+$('colorLine').value);const p=newPage();placeLineArt(p,art,pictureBox(p));show([finishColorPage(p,'Photo coloring page')],'Too many lines? Lower the detail. Too few? Raise it.')}catch(e){console.warn(e);status('This file could not be opened as a picture.')}return}
   const desc=$('colorPrompt').value.trim();if(!desc)return status('Describe what should be on the page.');aiCtrl=new AbortController();colorJob.start('Gemini is drawing your coloring page…');$('colorMake').disabled=$('colorAgain').disabled=true;
   try{const bmp=await aiPicture(desc,$('colorAge').value,aiCtrl.signal);const p=newPage();placeLineArt(p,bmp,pictureBox(p));show([finishColorPage(p,desc)]);colorJob.done('Your coloring page is ready. Not quite right? Press “New design”.')}
   catch(e){if(e.name==='AbortError')colorJob.fail(new Error('Cancelled.'),[]);else colorJob.fail(e,['Try again in a minute.','Describe one clear subject, like “a smiling elephant”.','Make a mandala, alphabet page or photo page instead — no AI needed.'])}

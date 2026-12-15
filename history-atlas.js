@@ -52,7 +52,7 @@
       '<div class="field"><label for="qCount">Number of questions</label><select id="qCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>' +
       '<div class="field"><label for="qMode">Mode</label><select id="qMode"><option value="challenge">Challenge — timed, points &amp; streaks</option><option value="practice">Practice — no timer</option></select></div></div>' +
       '<div class="checks" id="qTypes"><label><input type="checkbox" value="pic" checked> Name the picture</label><label><input type="checkbox" value="which" checked> Which one is described</label><label><input type="checkbox" value="when" checked> When</label>' + (cfg.noWho ? '' : '<label><input type="checkbox" value="who" checked> ' + esc(cfg.whoLabel || 'Who') + '</label>') + '<label><input type="checkbox" value="first" checked> Which came first</label><label><input type="checkbox" value="fact" checked> Did you know</label><label><input type="checkbox" value="kind"> Which group</label></div>' +
-      '<div class="actions"><button class="primary" id="makeQuiz" data-primary>Generate quiz</button><button class="secondary" id="printQuiz">⬇ Printable quiz + answers</button></div>' +
+      '<div class="actions"><button class="primary" id="makeQuiz" data-primary>Generate quiz</button><button class="secondary" id="printQuiz">⬇ Printable quiz + answers</button><button class="secondary" id="classQuiz" type="button">🎓 Play as a class game</button></div>' +
       '<p class="muted" id="bestLine" style="margin-top:10px"></p>' +
       '<div id="quizArea" class="hidden" style="margin-top:14px"><div class="hud"><span id="qProg"></span><span id="qStreak"></span><span id="qScore"></span></div><div class="timer" id="timerBar"><i id="timerFill"></i></div><div class="quiz-q" id="qText"></div><div class="quiz-pic hidden" id="qPic"></div><div class="opts" id="qOpts"></div><div class="explain hidden" id="qExplain"></div>' +
       '<div class="actions" style="margin-top:10px"><button class="primary hidden" id="qNext">Next question →</button><button class="secondary" id="qQuit">End quiz</button></div></div>' +
@@ -227,6 +227,7 @@
       $('retryWrong').classList.toggle('hidden', !missed.length); showBest();
     }
     $('makeQuiz').onclick = () => start(generate()); $('newQuiz').onclick = () => start(generate());
+    $('classQuiz').onclick = () => { const qs = generate(); if (qs && window.MigaClassGame) MigaClassGame(qs, { title: (cfg.title || document.title.split(/ [—|]/)[0]) + ' quiz', pic: x => x.pic && BY[x.pic] && BY[x.pic].p ? AtlasArt.svg(BY[x.pic].p, '') : '' }); };
     $('retryWrong').onclick = () => start(missed.map(qq => Object.assign({}, qq, { ok: undefined, given: undefined, opts: shuffle(qq.opts.slice()) })));
     function showBest() { const b = store.get(cfg.key + 'Best', null); $('bestLine').textContent = b ? 'Your best: ' + b.points + ' points in challenge mode · ' + b.pct + '% accuracy' : ''; }
     showBest();

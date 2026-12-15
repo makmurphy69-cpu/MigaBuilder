@@ -42,7 +42,9 @@
 <button class="card mode" data-mode="time"><strong>Unix timestamp</strong><small>Convert between timestamps and dates.</small></button>
 <button class="card mode" data-mode="csvjson"><strong>CSV ↔ JSON</strong><small>Convert structured data in either direction.</small></button>
 <button class="card mode" data-mode="combine"><strong>Combine text files</strong><small>Join TXT, CSV, Markdown or log files.</small></button>
-<button class="card mode" data-mode="hash"><strong>Checksums</strong><small>SHA-256 of a file or text, without uploading it.</small></button></div></section>
+<button class="card mode" data-mode="hash"><strong>Checksums</strong><small>SHA-256 of a file or text, without uploading it.</small></button>
+<button class="card mode" data-mode="yaml"><strong>YAML ↔ JSON</strong><small>Convert config files in either direction.</small></button>
+<button class="card mode" data-mode="hmac"><strong>HMAC signature</strong><small>Sign or check a webhook message with a secret.</small></button></div></section>
 
 <section class="panel" id="json"><h2>JSON viewer, formatter and validator</h2><p>Paste JSON or open a .json file. Format it, check it, and click through it as a tree. Click a key to copy its path.</p>
 <div class="field"><label for="jsonInput">JSON</label><textarea id="jsonInput" class="mono" spellcheck="false" style="min-height:200px" placeholder='{"name":"Alex","tags":["admin","editor"],"active":true}'></textarea></div>
@@ -72,6 +74,26 @@
 <section class="panel" id="csvjson" hidden><h2>CSV ↔ JSON</h2><div class="field"><label for="direction">Conversion</label><select id="direction"><option value="csv-json">CSV to JSON</option><option value="json-csv">JSON to CSV</option></select></div><div class="field"><label for="dataInput">Paste data</label><textarea id="dataInput" placeholder="name,email&#10;Alex,alex@example.com"></textarea></div><div class="actions"><button class="primary" id="convert">Convert</button><button class="secondary" id="downloadData">Download result</button><button class="secondary" id="viewData">Open result in JSON viewer</button></div><div class="field" style="margin-top:14px"><label for="dataOutput">Result</label><textarea id="dataOutput" readonly></textarea></div><div class="status" id="dataStatus"></div></section>
 <section class="panel" id="combine" hidden><h2>Combine text files</h2><div class="field"><label for="textFiles">Text files</label><input id="textFiles" type="file" accept=".txt,.md,.csv,.json,.log,text/*" multiple></div><div class="field"><label for="separator">Separator between files</label><input id="separator" value="\n\n---\n\n"></div><div class="actions"><button class="primary" id="combineBtn">Combine and download</button></div><div class="status" id="combineStatus"></div></section>
 <section class="panel" id="hash" hidden><h2>SHA-256 checksum</h2><div class="field"><label for="hashFile">Choose a file</label><input id="hashFile" type="file"></div><div class="actions"><button class="primary" id="hashBtn">Calculate checksum</button><button class="secondary" id="copyHash">Copy</button></div><div class="field" style="margin-top:14px"><label for="hashText">…or type text</label><textarea id="hashText" class="mono" style="min-height:70px"></textarea></div><div class="row"><div class="field"><label for="hashAlgo">Algorithm</label><select id="hashAlgo"><option>SHA-256</option><option>SHA-384</option><option>SHA-512</option><option>SHA-1</option></select></div><div class="actions" style="align-items:flex-end;margin-bottom:13px"><button class="secondary" id="hashTextBtn">Hash the text</button></div></div><div class="result" id="hashResult" data-no-i18n style="min-height:60px;word-break:break-all"></div><div class="status" id="hashStatus"></div></section>
+<section class="panel" id="yaml" hidden><h2>YAML ↔ JSON</h2><p>Paste YAML (for example a docker-compose, GitHub Actions or Kubernetes file) or JSON. It is converted on this device.</p>
+<div class="field"><label for="yDir">Conversion</label><select id="yDir"><option value="y2j">YAML to JSON</option><option value="j2y">JSON to YAML</option></select></div>
+<div class="field"><label for="yIn">Input</label><textarea id="yIn" class="mono" rows="10" spellcheck="false">name: build
+on:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test</textarea></div>
+<div class="actions"><button class="primary" id="yGo">Convert</button><button class="secondary" id="yCopy">Copy result</button><button class="secondary" id="yDl">Download</button></div>
+<div class="status" id="yNote" aria-live="polite"></div>
+<div class="field"><label for="yOut">Result</label><textarea id="yOut" class="mono" rows="10" readonly spellcheck="false"></textarea></div></section>
+<section class="panel" id="hmac" hidden><h2>HMAC signature</h2><p>Make the signature a webhook sender (Stripe, GitHub, Shopify, Slack…) puts in its header, or check that one is right. The secret never leaves this device.</p>
+<div class="field"><label for="hmMsg">Message (the exact request body)</label><textarea id="hmMsg" class="mono" rows="5" spellcheck="false">{"event":"order.paid","id":123}</textarea></div>
+<div class="row"><div class="field"><label for="hmKey">Secret key</label><input id="hmKey" class="mono" value="my-webhook-secret" autocomplete="off" spellcheck="false"></div><div class="field"><label for="hmAlg">Algorithm</label><select id="hmAlg"><option>SHA-256</option><option>SHA-1</option><option>SHA-384</option><option>SHA-512</option></select></div></div>
+<div class="field"><label for="hmCheck">Signature to check (optional — hex or Base64, a “sha256=” prefix is fine)</label><input id="hmCheck" class="mono" spellcheck="false"></div>
+<div id="hmOut" class="status show" aria-live="polite" style="word-break:break-all"></div></section>
 </main>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Utility Forge</h2>
@@ -92,7 +114,7 @@
 </section>
 <footer>Part of <a href="/sv/">MigaBuilder</a>. No account and no customer-file storage.</footer>
 <script>
-const $=id=>document.getElementById(id), modes=['json','encode','lorem','time','csvjson','combine','hash'];
+const $=id=>document.getElementById(id), modes=['json','encode','lorem','time','csvjson','combine','hash','yaml','hmac'];
 function show(m){if(!modes.includes(m))return;modes.forEach(x=>$(x).hidden=x!==m);document.querySelectorAll('.card.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===m))}
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{show(b.dataset.mode);history.replaceState(null,'','#'+b.dataset.mode)});
 show(location.hash.slice(1)||'json');addEventListener('hashchange',()=>show(location.hash.slice(1)));
@@ -193,4 +215,27 @@ const hex=buf=>[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).j
 $('hashBtn').onclick=async()=>{const f=$('hashFile').files[0];if(!f)return status('hashStatus','Choose a file first.');if(!crypto.subtle)return status('hashStatus','Secure checksum support is unavailable in this browser.');const algo=$('hashAlgo').value;$('hashResult').textContent=hex(await crypto.subtle.digest(algo,await f.arrayBuffer()));status('hashStatus',algo+' calculated locally for '+f.name+'.')};
 $('hashTextBtn').onclick=async()=>{if(!crypto.subtle)return status('hashStatus','Secure checksum support is unavailable in this browser.');const algo=$('hashAlgo').value;$('hashResult').textContent=hex(await crypto.subtle.digest(algo,new TextEncoder().encode($('hashText').value)));status('hashStatus',algo+' of the text (UTF-8).'+(algo==='SHA-1'?' SHA-1 is fine for checking files, but not for security.':''))};
 $('copyHash').onclick=async()=>{if(!$('hashResult').textContent)return status('hashStatus','Calculate a checksum first.');await copy($('hashResult').textContent,'hashStatus','Checksum copied.')};
-</script><script src="tutorials.js" defer></script></body></html>
+</script><script src="tutorials.js" defer></script><script>
+(function(){
+  var $=function(i){return document.getElementById(i)},lib=null;
+  function yamlLib(){return lib||(lib=window.jsyaml?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js';sc.onload=ok;sc.onerror=function(){lib=null;no(new Error('The YAML reader could not load. Check the internet connection.'))};document.head.appendChild(sc)}))}
+  function note(t,bad){var n=$('yNote');n.textContent=t;n.classList.add('show');n.style.color=bad?'#b3261e':''}
+  async function convert(){try{await yamlLib();var v=$('yIn').value;if($('yDir').value==='y2j'){var docs=jsyaml.loadAll(v);var d=docs.length===1?docs[0]:docs;$('yOut').value=JSON.stringify(d,null,2);note('✓ Valid YAML'+(docs.length>1?' — '+docs.length+' documents, shown as a list':''))}
+      else{$('yOut').value=jsyaml.dump(JSON.parse(v),{lineWidth:-1,noRefs:true});note('✓ Valid JSON')}}
+    catch(e){$('yOut').value='';var m=e.mark?' (line '+(e.mark.line+1)+', column '+(e.mark.column+1)+')':'';note('✗ '+(e.reason||e.message)+m,true)}}
+  $('yGo').onclick=convert;$('yDir').onchange=function(){var o=$('yOut').value;if(o){$('yIn').value=o;$('yOut').value=''}};
+  $('yCopy').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText($('yOut').value);note('Copied.')};
+  $('yDl').onclick=function(){if(!$('yOut').value)return;var j=$('yDir').value==='y2j',a=document.createElement('a'),u=URL.createObjectURL(new Blob([$('yOut').value],{type:j?'application/json':'text/yaml'}));a.href=u;a.download=j?'converted.json':'converted.yaml';a.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)};
+  var enc=new TextEncoder();
+  function hex(b){return Array.from(new Uint8Array(b),function(x){return('0'+x.toString(16)).slice(-2)}).join('')}
+  function b64(b){var s='';new Uint8Array(b).forEach(function(x){s+=String.fromCharCode(x)});return btoa(s)}
+  async function sign(msg,key,alg){var k=await crypto.subtle.importKey('raw',enc.encode(key),{name:'HMAC',hash:alg},false,['sign']);return crypto.subtle.sign('HMAC',k,enc.encode(msg))}
+  async function hm(){if(!(window.crypto&&crypto.subtle)){$('hmOut').textContent='This browser cannot make signatures here (it needs a secure https page).';return}
+    var sig=await sign($('hmMsg').value,$('hmKey').value,$('hmAlg').value),h=hex(sig),b=b64(sig),c=$('hmCheck').value.trim().replace(/^(sha\d*|v\d)=/i,''),res='';
+    if(c){var ok=c.toLowerCase()===h||c===b;res='<p style="font-weight:700;color:'+(ok?'#2f7a52':'#b3261e')+'">'+(ok?'✓ The signature matches — the message is genuine.':'✗ The signature does not match. Check the secret, the algorithm, and that the message is byte-for-byte the same (spaces and line ends count).')+'</p>'}
+    $('hmOut').innerHTML=res+'<b>Hex</b><br><code>'+h+'</code><br><b>Base64</b><br><code>'+b+'</code>'}
+  ['hmMsg','hmKey','hmAlg','hmCheck'].forEach(function(i){$(i).addEventListener('input',hm);$(i).addEventListener('change',hm)});hm();
+  window.UtilityExtra={sign:sign,hex:hex,convert:convert};
+})();
+</script>
+</body></html>

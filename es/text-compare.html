@@ -70,7 +70,13 @@ textarea.src{min-height:240px;font:13px/1.5 'IBM Plex Mono',monospace}
   <h2>Differences</h2>
   <div class="summary" id="sum"></div>
   <div class="diff" id="diff"></div>
-  <div class="actions" style="margin-top:10px"><button class="secondary" id="dl">⬇ Download as HTML report</button><button class="secondary" id="patch">Copy unified diff</button></div>
+  <div class="actions" style="margin-top:10px"><button class="secondary" id="dl">⬇ Download as HTML report</button><button class="secondary" id="patch">Copy unified diff</button><button class="secondary" id="mergeBtn">🔀 Pick changes and make one text</button></div>
+  <div id="mergeBox" hidden style="margin-top:12px">
+    <p class="hint">For each change, keep the original or the changed version. Then copy or download the merged text.</p>
+    <div class="actions" style="margin-bottom:8px"><button class="secondary" id="mAllA">Keep all original</button><button class="secondary" id="mAllB">Keep all changed</button></div>
+    <div id="mergeList"></div>
+    <div class="actions" style="margin-top:8px"><button class="primary" id="mDl">⬇ Download merged text</button><button class="secondary" id="mCopy">📋 Copy merged text</button></div>
+  </div>
 </section>
 </main>
 <section class="miga-about" aria-labelledby="miga-about-h">
@@ -115,21 +121,28 @@ const eqL=(a,b)=>norm(a)===norm(b);
 function words(s){return s.match(/\s+|[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]/gu)||[]}
 function inline(a,b){const ops=diff(words(a),words(b),(x,y)=>norm(x)===norm(y));let L='',R='';
   ops.forEach(([o,x,y])=>{if(o===' '){L+=esc(x);R+=esc(y)}else if(o==='-')L+='<del>'+esc(x)+'</del>';else R+='<ins>'+esc(y)+'</ins>'});return [L,R]}
-let lastOps=null;
+let lastOps=null,lastRows=null,groups=[];
+/* Merge: the changes come in groups of neighbouring changed lines; each group keeps one side. */
+function buildGroups(){groups=[];let g=null;(lastRows||[]).forEach(r=>{if(r.t==='same'){g=null;return}if(!g){g={a:[],b:[],pick:'b'};groups.push(g)}if(r.a!=null)g.a.push(r.a);if(r.b!=null)g.b.push(r.b)})}
+function merged(){const out=[];let gi=-1,inG=false;(lastRows||[]).forEach(r=>{if(r.t==='same'){inG=false;out.push(r.b);return}if(!inG){inG=true;gi++;const g=groups[gi];out.push(...(g.pick==='a'?g.a:g.b))}});return out.join('\n')}
+function renderMerge(){$('mergeList').innerHTML=groups.map((g,i)=>'<div class="mg" style="border:1px solid rgba(22,32,43,.15);border-radius:6px;padding:8px;margin-bottom:6px;background:#fff"><b>'+(i+1)+'.</b> '+
+  '<label style="display:block;margin-top:4px"><input type="radio" name="mg'+i+'" value="a"'+(g.pick==='a'?' checked':'')+'> Original: <span class="s-del" style="white-space:pre-wrap">'+(g.a.length?esc(g.a.join('\n')):'<i>(nothing)</i>')+'</span></label>'+
+  '<label style="display:block;margin-top:4px"><input type="radio" name="mg'+i+'" value="b"'+(g.pick==='b'?' checked':'')+'> Changed: <span class="s-add" style="white-space:pre-wrap">'+(g.b.length?esc(g.b.join('\n')):'<i>(nothing)</i>')+'</span></label></div>').join('')||'<p class="hint">No changes.</p>';
+  $('mergeList').querySelectorAll('input[type=radio]').forEach(x=>x.onchange=()=>{groups[+x.name.slice(2)].pick=x.value})}
 function compare(){
   let A=$('a').value.replace(/\r\n?/g,'\n'),B=$('b').value.replace(/\r\n?/g,'\n');if(!A&&!B)return;
   let note='';if($('json').checked){const ja=A.trim()?prettyJSON(A,true):'',jb=B.trim()?prettyJSON(B,true):'';
     if(ja==null||jb==null)note='<span class="s-del">'+(ja==null&&jb==null?'Neither side is':ja==null?'The original is not':'The changed version is not')+' valid JSON, so it is compared as plain text</span>';else{A=ja;B=jb;note='<span class="s-same">JSON formatted, keys sorted</span>'}}
   const view=document.querySelector('[name=view]:checked').value;$('out').classList.remove('hidden');
   if(view==='prose'){const ops=diff(words(A),words(B),(x,y)=>norm(x)===norm(y));let h='',ad=0,dl=0;ops.forEach(([o,x,y])=>{if(o===' ')h+=esc(y);else if(o==='-'){h+='<del>'+esc(x)+'</del>';if(x.trim())dl++}else{h+='<ins>'+esc(y)+'</ins>';if(y.trim())ad++}});
-    $('sum').innerHTML='<span class="s-add">+'+ad+' words added</span><span class="s-del">−'+dl+' words removed</span>'+note;$('diff').innerHTML='<div class="prose">'+h+'</div>';lastOps=null;return}
+    $('sum').innerHTML='<span class="s-add">+'+ad+' words added</span><span class="s-del">−'+dl+' words removed</span>'+note;$('diff').innerHTML='<div class="prose">'+h+'</div>';lastOps=null;lastRows=null;$('mergeBox').hidden=true;return}
   const la=A.split('\n'),lb=B.split('\n');if(la.length*lb.length>5e7&&Math.abs(la.length-lb.length)>20000){alert('These texts are too different and too long to compare line by line.');return}
   let ops=diff(la,lb,eqL);
   // pair up adjacent deletions and additions as "changed" lines for word-level highlighting
   const rows=[];for(let i=0;i<ops.length;){if(ops[i][0]==='-'){const dels=[],adds=[];while(i<ops.length&&ops[i][0]==='-')dels.push(ops[i++]);while(i<ops.length&&ops[i][0]==='+')adds.push(ops[i++]);
       for(let k=0;k<Math.max(dels.length,adds.length);k++)rows.push({t:dels[k]&&adds[k]?'chg':dels[k]?'del':'add',a:dels[k]&&dels[k][1],b:adds[k]&&adds[k][2]})}
     else{rows.push({t:ops[i][0]==='+'?'add':'same',a:ops[i][1],b:ops[i][2]});i++}}
-  let na=0,nb=0;rows.forEach(r=>{if(r.a!=null)r.na=++na;if(r.b!=null)r.nb=++nb});
+  let na=0,nb=0;rows.forEach(r=>{if(r.a!=null)r.na=++na;if(r.b!=null)r.nb=++nb});lastRows=rows;$('mergeBox').hidden=true;
   const c={add:0,del:0,chg:0,same:0};rows.forEach(r=>c[r.t]++);
   $('sum').innerHTML='<span class="s-add">+'+c.add+' added</span><span class="s-del">−'+c.del+' removed</span><span class="s-chg">~'+c.chg+' changed</span><span class="s-same">'+c.same+' unchanged</span>'+(c.add+c.del+c.chg===0?'<span class="s-same">✓ The texts are identical'+($('ic').checked||$('iw').checked?' (with your ignore settings)':'')+'</span>':'')+note;
   const only=$('only').checked;let shown=rows;if(only){const keep=new Set();rows.forEach((r,i)=>{if(r.t!=='same')for(let k=i-2;k<=i+2;k++)keep.add(k)});shown=rows.filter((r,i)=>keep.has(i))}
@@ -154,6 +167,11 @@ $('dl').onclick=()=>{const html='<!doctype html><html><head><meta charset="utf-8
   const a=document.createElement('a'),u=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.href=u;a.download='text-comparison.html';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)};
 $('patch').onclick=e=>{if(!lastOps){alert('Choose side-by-side or one-column view first.');return}const t=['--- original','+++ changed'].concat(lastOps.flatMap(r=>r.t==='same'?[' '+r.a]:[].concat(r.a!=null?['-'+r.a]:[],r.b!=null?['+'+r.b]:[]))).join('\n');
   navigator.clipboard.writeText(t).then(()=>{e.target.textContent='Copied ✓';setTimeout(()=>e.target.textContent='Copy unified diff',1400)})};
+$('mergeBtn').onclick=()=>{if(!lastRows){alert('Choose the side by side or line view and compare first.');return}buildGroups();renderMerge();$('mergeBox').hidden=false;$('mergeBox').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('mAllA').onclick=()=>{groups.forEach(g=>g.pick='a');renderMerge()};$('mAllB').onclick=()=>{groups.forEach(g=>g.pick='b');renderMerge()};
+$('mDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([merged()],{type:'text/plain'}));a.download='merged.txt';a.click()};
+$('mCopy').onclick=async()=>{try{await navigator.clipboard.writeText(merged());$('mCopy').textContent='✓ Copied'}catch(e){}};
+window.TextMerge={get groups(){return groups},merged};
 })();
 </script>
 <script src="tutorials.js" defer></script>

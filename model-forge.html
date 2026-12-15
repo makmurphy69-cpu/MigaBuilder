@@ -251,6 +251,42 @@
     <p class="field hint" data-i18n="exportHint">Exports every visible shape as one file. Open the .stl in any slicer (Cura, PrusaSlicer, Bambu Studio, etc.) to print it.</p>
   </section>
 </main>
+<style>#tagPanel input,#tagPanel select{width:100%;box-sizing:border-box;min-width:0}#tagPanel input{padding:10px;font:inherit;border:1px solid #ccc;border-radius:6px;background:#fff}</style>
+<section class="panel" id="tagPanel" style="max-width:1100px;margin:18px auto;box-sizing:border-box">
+  <div class="section-title">🔑 Name tag and key ring maker</div>
+  <p class="field hint" style="margin-top:0">Type a name and get a ready-to-print plate with raised letters. Print the plate in one colour and change filament at the letter height for two colours.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+    <div class="field"><label for="tagText">Text</label><input id="tagText" value="MAYA" maxlength="24"></div>
+    <div class="field"><label for="tagKind">Shape</label><select id="tagKind"><option value="ring">Key ring</option><option value="tag">Name tag</option><option value="bag">Bag tag</option><option value="lan">Badge with a lanyard hole</option></select></div>
+    <div class="field"><label for="tagH">Letter height (mm)</label><input id="tagH" type="number" min="5" max="40" value="12"></div>
+    <div class="field"><label for="tagBase">Plate thickness (mm)</label><input id="tagBase" type="number" min="1" max="6" step="0.2" value="2"></div>
+    <div class="field"><label for="tagRaise">Letters raised (mm)</label><input id="tagRaise" type="number" min="0.4" max="5" step="0.2" value="1.2"></div>
+    <div class="field"><label for="tagBack">On the back</label><select id="tagBack"><option value="">Nothing</option><option value="magnet">Magnet hole (10 × 2 mm magnet)</option><option value="pin">Pin-back slot (25 mm brooch pin)</option></select></div>
+    <div class="field"><label for="tagExtra">Also on the front</label><select id="tagExtra"><option value="">Nothing</option><option value="braille">The name in Braille (raised dots)</option><option value="qr">A QR code (a link or a message)</option></select></div>
+    <div class="field" id="tagQrBox" hidden><label for="tagQr">QR code text or link</label><input id="tagQr" maxlength="60" placeholder="for example a phone number or https://…"></div>
+    <div class="field"><label for="tagFont">Letters</label><select id="tagFont"><option value="800 100px Arial Black, Arial, sans-serif">Bold</option><option value="700 100px Georgia, serif">Serif</option><option value="700 100px 'Comic Sans MS', 'Comic Neue', cursive">Playful</option><option value="700 100px 'Courier New', monospace">Typewriter</option></select></div>
+  </div>
+  <canvas id="tagPrev" width="640" height="220" style="width:100%;max-width:640px;display:block;margin:10px 0;background:#fbfaf6;border-radius:8px"></canvas>
+  <p class="field hint" id="tagInfo"></p>
+  <label style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="tagSplit" style="width:auto;flex:none;margin:0"> Two colours: the plate and the letters as two files in a ZIP (load both in the slicer as one object with two parts)</label>
+  <button type="button" class="draft-btn" id="tagStl">⬇ Download key ring .stl</button>
+  <details id="tagClassBox" style="margin-top:14px"><summary><b>👩‍🏫 A whole class or team at once</b></summary>
+    <p class="field hint">One name per line. Every name gets the shape and settings above, laid out side by side on the print bed. If they do not fit on one bed you get a ZIP with one file per bed.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+      <div class="field"><label for="tagNames">Names</label><textarea id="tagNames" rows="6" style="width:100%;box-sizing:border-box" placeholder="MAYA&#10;LEO&#10;SAM"></textarea></div>
+      <div class="field"><label for="tagBed">Print bed</label><select id="tagBed"><option value="180">180 × 180 mm (small printers)</option><option value="220" selected>220 × 220 mm (most printers)</option><option value="256">256 × 256 mm (large printers)</option></select></div>
+    </div>
+    <button type="button" class="draft-btn secondary" id="tagClassStl">⬇ Download the class plate</button>
+    <p class="field hint" id="tagClassNote" aria-live="polite"></p>
+  </details>
+  <details id="tagBrBox" style="margin-top:14px"><summary><b>⠃ Braille flash cards for a class</b></summary>
+    <p class="field hint">Each card has the print letter and its Braille cell in raised dots, so children can feel and see them together. Uses the plate thickness, height and letters above; cards are packed on the print bed chosen in the class section.</p>
+    <div class="field"><label for="tagBrSet">Cards</label><select id="tagBrSet"><option value="az">The alphabet A–Z (26 cards)</option><option value="num">Numbers 0–9 (with the number sign)</option><option value="names">Each name in the class list above</option><option value="own">My own letters or words…</option></select></div>
+    <div class="field" id="tagBrOwnBox" hidden><label for="tagBrOwn">Letters or words, separated by spaces</label><input id="tagBrOwn" maxlength="200" placeholder="for example Å Ä Ö or cat dog sun"></div>
+    <button type="button" class="draft-btn secondary" id="tagBrStl">⬇ Download the Braille cards</button>
+    <p class="field hint" id="tagBrNote" aria-live="polite"></p>
+  </details>
+</section>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Model Forge</h2>
   <p>Model Forge builds 3D shapes, combines them with union, subtract and intersect, and exports a real STL file for any 3D printer&#x27;s slicer.</p>
@@ -1319,5 +1355,94 @@
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},RES=0.25; // mm per text pixel
+  function textMask(){var txt=$('tagText').value.trim()||' ',hmm=Math.max(5,Math.min(40,+$('tagH').value||12)),c=document.createElement('canvas'),g=c.getContext('2d');g.font=$('tagFont').value;
+    var m=g.measureText(txt),px=hmm/RES,k=px/100,w=Math.ceil((m.width+20)*k),h=Math.ceil(px*1.5);c.width=Math.max(4,w);c.height=h;g.font=$('tagFont').value.replace('100px',Math.round(px)+'px');g.textBaseline='middle';g.fillStyle='#000';g.fillText(txt,10*k,h/2);
+    var d=g.getImageData(0,0,c.width,c.height).data,x0=c.width,x1=-1,y0=c.height,y1=-1,on=new Uint8Array(c.width*c.height);
+    for(var y=0;y<c.height;y++)for(var x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>110){on[y*c.width+x]=1;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    return{on:on,W:c.width,H:c.height,x0:x0,x1:x1,y0:y0,y1:y1,empty:x1<0}}
+  /* Braille (grade 1, no contractions): dots 1-2-3 down the left, 4-5-6 down the right. Numbers get the number sign. */
+  var BR={a:'1',b:'12',c:'14',d:'145',e:'15',f:'124',g:'1245',h:'125',i:'24',j:'245',k:'13',l:'123',m:'134',n:'1345',o:'135',p:'1234',q:'12345',r:'1235',s:'234',t:'2345',u:'136',v:'1236',w:'2456',x:'1346',y:'13456',z:'1356',
+    'å':'16','ä':'345','ö':'246','ü':'1256','é':'123456','-':'36','.':'256',',':'2',"'":'3'};
+  function brailleCells(txt){var out=[],num=false;String(txt).toLowerCase().split('').forEach(function(ch){if(/[0-9]/.test(ch)){if(!num){out.push('3456');num=true}out.push(BR['jabcdefghi'[+ch]]);return}num=false;if(ch===' ')out.push('');else if(BR[ch])out.push(BR[ch])});return out}
+  var BCELL=6.2,BDOT=2.5;
+  function qrMatrix(){if($('tagExtra').value!=='qr'||!window.qrcode)return null;var t=$('tagQr').value.trim();if(!t)return null;try{var q=qrcode(0,'M');q.addData(unescape(encodeURIComponent(t)));q.make();var n=q.getModuleCount(),m=[];for(var r=0;r<n;r++){m.push([]);for(var c=0;c<n;c++)m[r].push(q.isDark(r,c))}return m}catch(e){return null}}
+  function layout(){var t=textMask(),kind=$('tagKind').value,pad=3,tw=t.empty?10:(t.x1-t.x0+1)*RES,th=t.empty?10:(t.y1-t.y0+1)*RES,hole=kind==='ring'?9:0,top=kind==='bag'||kind==='lan'?8:0;
+    var ex=$('tagExtra').value,cells=ex==='braille'?brailleCells($('tagText').value):[],bw=cells.length?(cells.length-1)*BCELL+BDOT:0,bot=cells.length?9:0,qm=qrMatrix(),mod=qm?Math.max(1,30/(qm.length+2)):0,qs=qm?(qm.length+2)*mod:0;
+    var inner=Math.max(tw,bw),avail=Math.max(th,qs),W=inner+2*pad+hole+(qs?qs+pad:0),H=avail+2*pad+top+bot;
+    return{t:t,kind:kind,W:W,H:H,tx:pad+hole+(inner-tw)/2,ty:pad+bot+(avail-th)/2,pad:pad,tw:tw,th:th,top:top,hole:hole,cells:cells,bx:pad+hole+(inner-bw)/2,by:pad+bot/2,qm:qm,mod:mod,qx:pad+hole+inner+pad,qy:pad+bot+(avail-qs)/2}}
+  function plateShape(L){var W=L.W,H=L.H,r=Math.min(4,H/3),s=new THREE.Shape();s.moveTo(r,0);s.lineTo(W-r,0);s.quadraticCurveTo(W,0,W,r);s.lineTo(W,H-r);s.quadraticCurveTo(W,H,W-r,H);s.lineTo(r,H);s.quadraticCurveTo(0,H,0,H-r);s.lineTo(0,r);s.quadraticCurveTo(0,0,r,0);
+    if(L.kind==='ring'){var h=new THREE.Path();h.absarc(L.hole/2+1.2,H/2,2.6,0,Math.PI*2,true);s.holes.push(h)}
+    if(L.kind==='lan'){var lh=new THREE.Path();lh.absarc(W/2,H-L.top/2-.8,2.6,0,Math.PI*2,true);s.holes.push(lh)}
+    if(L.kind==='bag'){var w=Math.min(14,W*.4),y=H-L.top/2-1.2,sl=new THREE.Path();sl.moveTo(W/2-w/2,y-1.4);sl.lineTo(W/2+w/2,y-1.4);sl.lineTo(W/2+w/2,y+1.4);sl.lineTo(W/2-w/2,y+1.4);sl.lineTo(W/2-w/2,y-1.4);s.holes.push(sl)}
+    return s}
+  /* The recess on the back: a magnet hole or a slot for a brooch pin, in the middle of the letters. */
+  function backHole(L){var k=$('tagBack').value,cx=L.tx+L.tw/2,cy=L.ty+L.th/2,h=new THREE.Path();if(!k)return null;
+    if(k==='magnet'){h.absarc(cx,cy,5.15,0,Math.PI*2,true);return{path:h,depth:2.2}}
+    var w=Math.min(26,L.W-4)/2,t=2.6;h.moveTo(cx-w,cy-t);h.lineTo(cx+w,cy-t);h.lineTo(cx+w,cy+t);h.lineTo(cx-w,cy+t);h.lineTo(cx-w,cy-t);return{path:h,depth:1.2}}
+  function build(){var L=layout(),base=+$('tagBase').value||2,raise=+$('tagRaise').value||1.2,grp=new THREE.Group(),plate=new THREE.Group(),letters=new THREE.Group(),bh=backHole(L);
+    if(bh)base=Math.max(base,bh.depth+1.2);
+    if(bh){var lo=plateShape(L);lo.holes.push(bh.path);plate.add(new THREE.Mesh(new THREE.ExtrudeGeometry(lo,{depth:bh.depth,bevelEnabled:false,curveSegments:24})));
+      var up=new THREE.ExtrudeGeometry(plateShape(L),{depth:base-bh.depth,bevelEnabled:false,curveSegments:24});up.translate(0,0,bh.depth);plate.add(new THREE.Mesh(up))}
+    else plate.add(new THREE.Mesh(new THREE.ExtrudeGeometry(plateShape(L),{depth:base,bevelEnabled:false,curveSegments:24})));
+    grp.add(plate);grp.add(letters);grp.userData={plate:plate,letters:letters};
+    var t=L.t;if(!t.empty){var geos=[];for(var y=t.y0;y<=t.y1;y++){var x=t.x0;while(x<=t.x1){if(!t.on[y*t.W+x]){x++;continue}var s=x;while(x<=t.x1&&t.on[y*t.W+x])x++;
+      var b=new THREE.BoxGeometry((x-s)*RES,RES,raise);b.translate(L.tx+((s+x)/2-t.x0)*RES,L.ty+(t.y1-y+.5)*RES,base+raise/2);geos.push(b)}}
+      geos.forEach(function(gg){letters.add(new THREE.Mesh(gg))})}
+    // Braille dots: 1.5 mm across, about 0.7 mm high, as small rounded cones that print without supports
+    L.cells.forEach(function(c,i){c.split('').forEach(function(dn){var d=+dn,col=d>3?1:0,row=(d-1)%3,dot=new THREE.CylinderGeometry(.45,.75,.7,16);dot.rotateX(Math.PI/2);dot.translate(L.bx+i*BCELL+col*BDOT,L.by+BDOT-row*BDOT,base+.35);letters.add(new THREE.Mesh(dot))})});
+    // QR code: the dark squares are raised like the letters (print them in a dark colour on a light plate)
+    if(L.qm){var n=L.qm.length;for(var qr=0;qr<n;qr++){var qc=0;while(qc<n){if(!L.qm[qr][qc]){qc++;continue}var q0=qc;while(qc<n&&L.qm[qr][qc])qc++;var qb=new THREE.BoxGeometry((qc-q0)*L.mod,L.mod,raise);qb.translate(L.qx+(1+(q0+qc)/2)*L.mod,L.qy+(n-qr+.5)*L.mod,base+raise/2);letters.add(new THREE.Mesh(qb))}}}
+    return{grp:grp,L:L,base:base,raise:raise,plate:plate,letters:letters}}
+  function preview(){var L=layout(),cv=$('tagPrev'),g=cv.getContext('2d'),sc=Math.min((cv.width-20)/L.W,(cv.height-20)/L.H),ox=(cv.width-L.W*sc)/2,oy=(cv.height-L.H*sc)/2;g.clearRect(0,0,cv.width,cv.height);
+    g.save();g.translate(ox,oy+L.H*sc);g.scale(sc,-sc);var s=plateShape(L);g.fillStyle='#e2a63b';g.beginPath();s.getPoints(24).forEach(function(p,i){i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)});g.closePath();
+    s.holes.forEach(function(h){var pts=h.getPoints(24);pts.forEach(function(p,i){i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)});g.closePath()});g.fill('evenodd');
+    var t=L.t;g.fillStyle='#16202b';if(!t.empty)for(var y=t.y0;y<=t.y1;y++)for(var x=t.x0;x<=t.x1;x++)if(t.on[y*t.W+x])g.fillRect(L.tx+(x-t.x0)*RES,L.ty+(t.y1-y)*RES,RES*1.02,RES*1.02);
+    L.cells.forEach(function(c,i){c.split('').forEach(function(dn){var d=+dn,col=d>3?1:0,row=(d-1)%3;g.beginPath();g.arc(L.bx+i*BCELL+col*BDOT,L.by+BDOT-row*BDOT,.75,0,Math.PI*2);g.fill()})});
+    if(L.qm){g.fillStyle='#fff';g.fillRect(L.qx,L.qy,(L.qm.length+2)*L.mod,(L.qm.length+2)*L.mod);g.fillStyle='#16202b';L.qm.forEach(function(row,r){row.forEach(function(on,c){if(on)g.fillRect(L.qx+(c+1)*L.mod,L.qy+(L.qm.length-r)*L.mod,L.mod*1.02,L.mod*1.02)})})}
+    g.restore();
+    var bh=backHole(L),bs=Math.max(+$('tagBase').value||2,bh?bh.depth+1.2:0);
+    $('tagInfo').textContent='About '+L.W.toFixed(0)+' × '+L.H.toFixed(0)+' mm, '+(bs+(+$('tagRaise').value||1.2)).toFixed(1)+' mm tall. '+(bh?(bh.depth>2?'The plate is at least '+bs.toFixed(1)+' mm thick so the magnet fits; glue it in. ':'Glue a 25 mm brooch pin into the slot on the back. '):'')+(L.W>120?'That is long — use fewer letters or smaller letters for a key ring.':'')+(L.cells.length?' Braille: '+L.cells.length+' cells at the standard 2.5 mm dot spacing.':'')+(L.qm?' QR code: '+((L.qm.length+2)*L.mod).toFixed(0)+' mm — print it dark on a light plate so phones can scan it.':'')}
+  function loadQr(){return window.qrcode?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=ok;sc.onerror=function(){no(new Error('Could not load the QR maker. Check the internet connection.'))};document.head.appendChild(sc)})}
+  $('tagExtra').addEventListener('change',function(){$('tagQrBox').hidden=this.value!=='qr';if(this.value==='qr'){if(!$('tagQr').value)$('tagQr').value='https://migabuilder.com';loadQr().then(preview).catch(function(e){$('tagInfo').textContent=e.message})}});
+  ['tagText','tagKind','tagH','tagBase','tagRaise','tagFont','tagBack','tagExtra','tagQr'].forEach(function(i){$(i).addEventListener('input',preview);$(i).addEventListener('change',preview)});
+  $('tagKind').addEventListener('change',function(){$('tagStl').textContent='⬇ Download '+{ring:'key ring',tag:'name tag',bag:'bag tag',lan:'badge'}[this.value]+' .stl'});
+  $('tagStl').onclick=function(){var r=build(),ex=new THREE.STLExporter(),name=($('tagText').value.trim().replace(/[^\w-]+/g,'-')||'tag').toLowerCase()+'-'+$('tagKind').value;
+    if($('tagSplit').checked){loadZip().then(function(){var z=new JSZip();z.file(name+'-plate.stl',ex.parse(r.plate,{binary:true}).buffer);z.file(name+'-letters.stl',ex.parse(r.letters,{binary:true}).buffer);return z.generateAsync({type:'blob'})}).then(function(b){save(b,name+'-two-colours.zip')}).catch(function(e){$('tagInfo').textContent=e.message});return}
+    save(new Blob([ex.parse(r.grp,{binary:true})],{type:'application/octet-stream'}),name+'.stl')};
+  /* Class plate: every name as its own tag, packed in rows on the print bed (4 mm apart). */
+  function classPlates(){var names=$('tagNames').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,60),bed=+$('tagBed').value||220,gap=4,keep=$('tagText').value,plates=[],cur=null,x=0,y=0,rowH=0,tooBig=[];
+    names.forEach(function(n){$('tagText').value=n;var r=build(),L=r.L;
+      if(L.W>bed-2*gap||L.H>bed-2*gap){tooBig.push(n);return}
+      if(!cur){cur={g:new THREE.Group(),names:[]};plates.push(cur);x=gap;y=gap;rowH=0}
+      if(x+L.W>bed-gap){x=gap;y+=rowH+gap;rowH=0}
+      if(y+L.H>bed-gap){cur={g:new THREE.Group(),names:[]};plates.push(cur);x=gap;y=gap;rowH=0}
+      r.grp.position.set(x,y,0);r.grp.updateMatrixWorld(true);cur.g.add(r.grp);cur.names.push(n);(cur.parts=cur.parts||[]).push(r);x+=L.W+gap;rowH=Math.max(rowH,L.H)});
+    $('tagText').value=keep;return{plates:plates,count:names.length-tooBig.length,tooBig:tooBig,bed:bed}}
+  function loadZip(){return window.JSZip?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=ok;sc.onerror=function(){no(new Error('Could not load the ZIP maker. Check the internet connection.'))};document.head.appendChild(sc)})}
+  function save(blob,name){var a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)}
+  $('tagClassStl').onclick=function(){var r=classPlates(),ex=new THREE.STLExporter(),kind=$('tagKind').value==='lan'?'badge':$('tagKind').value,note=$('tagClassNote');
+    if(!r.plates.length){note.textContent=r.tooBig.length?'These names are too long for the bed: '+r.tooBig.join(', ')+'. Use smaller letters.':'Type the names first, one per line.';return}
+    var msg='✓ '+r.count+' '+(kind==='ring'?'key rings':kind==='bag'?'bag tags':kind==='badge'?'badges':'name tags')+' on '+r.plates.length+' print bed'+(r.plates.length>1?'s':'')+' of '+r.bed+' mm.'+(r.tooBig.length?' Too long, left out: '+r.tooBig.join(', ')+'.':'');
+    var split=$('tagSplit').checked;
+    if(r.plates.length===1&&!split){save(new Blob([ex.parse(r.plates[0].g,{binary:true})],{type:'application/octet-stream'}),'class-'+kind+'s.stl');note.textContent=msg;return}
+    /* two colours: one file of plates and one of letters per bed (each tag is moved into place first) */
+    var part=function(p,which){var g=new THREE.Group();p.parts.forEach(function(r){var c=r[which].clone();c.applyMatrix4(r.grp.matrixWorld);g.add(c)});g.updateMatrixWorld(true);return g};
+    note.textContent='Packing the files…';loadZip().then(function(){var z=new JSZip();r.plates.forEach(function(p,i){var nm='class-'+kind+'s'+(r.plates.length>1?'-bed-'+(i+1):'');if(split){z.file(nm+'-plates.stl',ex.parse(part(p,'plate'),{binary:true}).buffer);z.file(nm+'-letters.stl',ex.parse(part(p,'letters'),{binary:true}).buffer)}else z.file(nm+'.stl',ex.parse(p.g,{binary:true}).buffer)});return z.generateAsync({type:'blob'})}).then(function(b){save(b,'class-'+kind+'s.zip');note.textContent=msg}).catch(function(e){note.textContent=e.message})};
+  /* Braille flash cards: the class-plate packer with one card per letter, number or word. */
+  function brSet(){var v=$('tagBrSet').value;if(v==='az')return'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');if(v==='num')return'0123456789'.split('');if(v==='names')return $('tagNames').value.split('\n').map(function(x){return x.trim()}).filter(Boolean);return $('tagBrOwn').value.split(/\s+/).filter(Boolean).slice(0,60)}
+  function brailleCards(){var keep={names:$('tagNames').value,kind:$('tagKind').value,extra:$('tagExtra').value,ring:null},set=brSet();if(!set.length)return null;
+    $('tagNames').value=set.join('\n');$('tagKind').value='tag';$('tagExtra').value='braille';var r;try{r=classPlates()}finally{$('tagNames').value=keep.names;$('tagKind').value=keep.kind;$('tagExtra').value=keep.extra;preview()}r.set=set;return r}
+  $('tagBrSet').addEventListener('change',function(){$('tagBrOwnBox').hidden=this.value!=='own'});
+  $('tagBrStl').onclick=function(){var r=brailleCards(),note=$('tagBrNote'),ex=new THREE.STLExporter();if(!r||!r.plates.length){note.textContent=$('tagBrSet').value==='names'?'Type the names in the class section first.':'Type some letters or words first.';return}
+    var msg='✓ '+r.count+' Braille card'+(r.count>1?'s':'')+' on '+r.plates.length+' print bed'+(r.plates.length>1?'s':'')+'.'+(r.tooBig.length?' Too long, left out: '+r.tooBig.join(', ')+'.':'')+' Print the dots with a 0.1–0.12 mm layer height so they come out round.';
+    if(r.plates.length===1){save(new Blob([ex.parse(r.plates[0].g,{binary:true})],{type:'application/octet-stream'}),'braille-cards.stl');note.textContent=msg;return}
+    note.textContent='Packing the files…';loadZip().then(function(){var z=new JSZip();r.plates.forEach(function(p,i){z.file('braille-cards-bed-'+(i+1)+'.stl',ex.parse(p.g,{binary:true}).buffer)});return z.generateAsync({type:'blob'})}).then(function(b){save(b,'braille-cards.zip');note.textContent=msg}).catch(function(e){note.textContent=e.message})};
+  window.KeyRing={build:build,layout:layout,classPlates:classPlates,brailleCells:brailleCells,loadQr:loadQr,brailleCards:brailleCards};
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(preview);preview();
+})();
+</script>
 </body>
 </html>

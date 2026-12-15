@@ -122,7 +122,7 @@ table.t{border-collapse:collapse;width:100%;font-size:12.5px;background:#fff}tab
   <div class="pad" id="pad"></div>
   <div class="padopts" id="depthOpts"><label for="p_depth">Layer</label><select id="p_depth"></select><label><input type="checkbox" id="p_wide"> Wide (all layers up to it)</label></div>
   <div class="algrow"><input id="algInput" aria-label="Type moves" placeholder="Type moves, e.g. R U R' U'" spellcheck="false"><button class="secondary" id="algPlay">▶ Play</button></div>
-  <p class="hint">Drag a sticker on the 3D cube to turn its layer, drag the background to look around. Keys: U D L R F B (Shift for ′), M E S, X Y Z, Ctrl+Z to undo.</p>
+  <details id="patterns" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">✨ Pretty patterns (3×3)</summary><p class="hint">Tap one: the cube starts solved and plays the moves. Type them on your own cube to show your friends.</p><div id="patList" style="display:grid;gap:6px"></div></details><p class="hint">Drag a sticker on the 3D cube to turn its layer, drag the background to look around. Keys: U D L R F B (Shift for ′), M E S, X Y Z, Ctrl+Z to undo.</p>
   <div class="sl"><label for="p_speed">Turning speed</label><output id="o_speed">6</output><input type="range" id="p_speed" min="1" max="10" step="1" value="6"></div>
   <h3>3 · Practise</h3>
   <div class="actions"><button class="primary" id="scrambleBtn">🔀 Scramble</button><button class="secondary" id="resetBtn">↺ Solved</button><button class="secondary" id="undoBtn">↶ Undo</button><button class="secondary" id="redoBtn">↷ Redo</button></div>
@@ -920,5 +920,9 @@ window.CubeForge = {
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){const $=id=>document.getElementById(id);
+const P=[['🏁 Checkerboard',"R2 L2 U2 D2 F2 B2"],['🎲 Six spots',"U D' R L' F B' U D'"],['📦 Cube in a cube',"F L F U' R U F2 L2 U' L' B D' B' L2 U"],['➕ Cross',"U F B' L2 U2 L2 F' B U2 L2 U"],['🐍 Anaconda',"L U B' U' R L' B R' F B' D R D' F'"],['🧱 Tetris',"L R F B U' D' L' R'"],['🔀 Superflip (every edge flipped)',"U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2"]];
+$('patList').innerHTML=P.map(([n,m],i)=>'<button type="button" class="secondary" data-pat="'+i+'" style="text-align:left"><b>'+n+'</b><br><code style="font-size:12px">'+m+'</code></button>').join('');
+$('patList').onclick=e=>{const b=e.target.closest('[data-pat]');if(!b)return;const C=window.CubeForge;if(C&&C.pz&&C.pz.dims.join()!=='3,3,3'){const pr=$('preset-c3');if(pr)pr.click()}setTimeout(()=>{$('resetBtn').click();$('algInput').value=P[+b.dataset.pat][1];$('algPlay').click()},60)};window.CubePatterns=P})();</script>
 </body>
 </html>

@@ -101,6 +101,13 @@ table.vals{border-collapse:collapse;width:100%;font:500 13px 'IBM Plex Mono'}tab
     <p><b>Letters a, b, c and d</b> become sliders. Try <code>a*sin(b*x)</code> and drag them — the best way to see what each number in a formula does.</p>
   </div>
 </section>
+<section class="panel" id="fitPanel"><h2>📉 Fit a line or curve to your data</h2><p class="muted">Type measurements as <b>x, y</b> — one pair per line (or paste two columns from a spreadsheet).</p>
+<div class="grid"><div class="field"><label for="fitData">Data points</label><textarea id="fitData" rows="7" style="width:100%">1, 2.1
+2, 3.9
+3, 6.2
+4, 7.8
+5, 10.1</textarea></div><div class="field"><label for="fitKind">Fit</label><select id="fitKind"><option value="best">The best of these</option><option value="lin">Straight line y = a·x + b</option><option value="quad">Parabola y = a·x² + b·x + c</option><option value="exp">Growth y = a·e^(b·x)</option><option value="pow">Power y = a·x^b</option></select><div class="actions" style="margin-top:10px"><button class="primary" id="fitBtn" type="button">Fit</button><button class="secondary" id="fitPlot" type="button">Draw it on the graph</button></div></div></div>
+<canvas id="fitCv" width="700" height="300" style="width:100%;background:#fff;border:1px solid #ccd;border-radius:6px"></canvas><p id="fitOut" role="status"></p></section>
 </main>
 
 <script>
@@ -408,5 +415,24 @@ window.GraphForge = { get fns() { return fns; }, get points() { return keyPts; }
 })();
 </script>
 <script src="tutorials.js" defer></script>
+<script>(function(){const $=id=>document.getElementById(id);let last=null;
+function pts(){return $('fitData').value.split(/\n/).map(l=>l.trim().replace(/;/g,',').split(/[\s,\t]+/).map(Number)).filter(a=>a.length>=2&&isFinite(a[0])&&isFinite(a[1]))}
+function solve(A,b){const n=b.length;A=A.map((r,i)=>r.concat(b[i]));for(let c=0;c<n;c++){let m=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[m][c]))m=r;[A[c],A[m]]=[A[m],A[c]];if(Math.abs(A[c][c])<1e-12)return null;for(let r=0;r<n;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k]}}return A.map((r,i)=>r[n]/r[i])}
+function poly(P,deg){const M=[],v=[];for(let i=0;i<=deg;i++){M.push([]);for(let j=0;j<=deg;j++)M[i].push(P.reduce((s,[x])=>s+x**(i+j),0));v.push(P.reduce((s,[x,y])=>s+y*x**i,0))}return solve(M,v)}
+const r=(x,d=3)=>{const v=+x.toPrecision(4);return String(v)};
+function fit(kind,P){if(kind==='lin'||kind==='quad'){const c=poly(P,kind==='lin'?1:2);if(!c)return null;return kind==='lin'?{f:x=>c[1]*x+c[0],eq:'y = '+r(c[1])+'·x + '+r(c[0]),src:r(c[1])+'*x+'+r(c[0])}:{f:x=>c[2]*x*x+c[1]*x+c[0],eq:'y = '+r(c[2])+'·x² + '+r(c[1])+'·x + '+r(c[0]),src:r(c[2])+'*x^2+'+r(c[1])+'*x+'+r(c[0])}}
+  if(kind==='exp'){if(P.some(p=>p[1]<=0))return null;const c=poly(P.map(([x,y])=>[x,Math.log(y)]),1);if(!c)return null;const a=Math.exp(c[0]),b=c[1];return{f:x=>a*Math.exp(b*x),eq:'y = '+r(a)+'·e^('+r(b)+'·x)',src:r(a)+'*exp('+r(b)+'*x)'}}
+  if(kind==='pow'){if(P.some(p=>p[0]<=0||p[1]<=0))return null;const c=poly(P.map(([x,y])=>[Math.log(x),Math.log(y)]),1);if(!c)return null;const a=Math.exp(c[0]),b=c[1];return{f:x=>a*x**b,eq:'y = '+r(a)+'·x^'+r(b),src:r(a)+'*x^'+r(b)}}}
+function r2(F,P){const m=P.reduce((s,p)=>s+p[1],0)/P.length,tot=P.reduce((s,p)=>s+(p[1]-m)**2,0),res=P.reduce((s,p)=>s+(p[1]-F.f(p[0]))**2,0);return tot?1-res/tot:1}
+function run(){const P=pts();if(P.length<3){$('fitOut').textContent='Type at least three x, y pairs.';return}let kinds=$('fitKind').value==='best'?['lin','quad','exp','pow']:[$('fitKind').value],best=null;
+  kinds.forEach(k=>{const F=fit(k,P);if(!F)return;F.r2=r2(F,P);F.k=k;const score=F.r2-(k==='quad'?.01:0);if(!best||score>best.score){best=F;best.score=score}});
+  if(!best){$('fitOut').textContent='That fit needs positive numbers. Try a straight line.';return}last=best;
+  $('fitOut').innerHTML='<b>'+best.eq+'</b> · R² = '+best.r2.toFixed(4)+' ('+(best.r2>.98?'a very close fit':best.r2>.9?'a good fit':best.r2>.6?'a rough fit':'a poor fit — try another shape')+')';
+  const cv=$('fitCv'),g=cv.getContext('2d'),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),px=(x1-x0)*.08||1;let y0=Math.min(...ys),y1=Math.max(...ys);const py=(y1-y0)*.12||1;y0-=py;y1+=py;
+  const X=x=>40+(x-x0+px)/(x1-x0+2*px)*640,Y=y=>280-(y-y0)/(y1-y0)*260;g.clearRect(0,0,700,300);g.strokeStyle='#999';g.beginPath();g.moveTo(40,10);g.lineTo(40,280);g.lineTo(690,280);g.stroke();g.fillStyle='#555';g.font='12px system-ui';g.fillText(r(x0),36,295);g.fillText(r(x1),X(x1)-10,295);g.fillText(r(y1),2,20);g.fillText(r(y0),2,280);
+  g.strokeStyle='#1f6fa0';g.lineWidth=2;g.beginPath();for(let i=0;i<=200;i++){const x=x0-px+(x1-x0+2*px)*i/200,y=best.f(x);i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y))}g.stroke();g.fillStyle='#E2A63B';P.forEach(([x,y])=>{g.beginPath();g.arc(X(x),Y(y),5,0,7);g.fill()})}
+$('fitBtn').onclick=run;$('fitKind').onchange=run;
+$('fitPlot').onclick=()=>{if(!last)run();if(!last)return;$('addFn').click();setTimeout(()=>{const ins=document.querySelectorAll('input[data-i]'),inp=ins[ins.length-1];if(inp){inp.value=last.src;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.scrollIntoView({behavior:'smooth',block:'center'})}},50)};
+run();window.CurveFit={fit,pts,run}})();</script>
 </body>
 </html>

@@ -272,3 +272,10 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+I18N.phrases({
+  "Keep the file under": { es: "Mantener el archivo por debajo de", ar: "أبقِ حجم الملف أقل من", zh: "文件大小不超过", sw: "Weka faili chini ya", sv: "Håll filen under", de: "Datei kleiner halten als", pt: "Manter o arquivo abaixo de", fr: "Garder le fichier sous" },
+  "No limit": { es: "Sin límite", ar: "بلا حد", zh: "不限", sw: "Bila kikomo", sv: "Ingen gräns", de: "Keine Grenze", pt: "Sem limite", fr: "Aucune limite" },
+  "5 MB (many chat apps)": { es: "5 MB (muchas apps de chat)", ar: "5 ميغابايت (كثير من تطبيقات الدردشة)", zh: "5 MB（许多聊天应用）", sw: "MB 5 (programu nyingi za gumzo)", sv: "5 MB (många chattappar)", de: "5 MB (viele Chat-Apps)", pt: "5 MB (muitos apps de chat)", fr: "5 Mo (beaucoup d'applis de discussion)" },
+  "Capturing frames…": { es: "Capturando fotogramas…", ar: "جارٍ التقاط الإطارات…", zh: "正在截取帧…", sw: "Inanasa fremu…", sv: "Tar bildrutor…", de: "Bilder werden erfasst…", pt: "Capturando quadros…", fr: "Capture des images…" }
+});

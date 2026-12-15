@@ -116,6 +116,8 @@ window.HOME_I18N = {
     'd:coloring-forge': "3,000+ printable coloring pictures, tracing sheets, Chinese writing practice, paint by numbers and mazes.",
     'd:go-forge': 'Learn Go with interactive lessons, then play the computer at six levels with advice and feedback on every move.',
     'd:noise-forge': 'White, pink and brown noise mixed with rain, ocean, fire and birds — and what each sound does.',
+    'd:calendar-forge': 'A calendar for family, school, club or work: repeating events, birthdays, reminders, holidays, printing and sharing.',
+    'd:timer-forge': 'Interval, countdown and stopwatch timer for workouts, study and meditation: beeps every minute, a voice coach and music.',
     'd:site-checkup': 'Check HTML for SEO and accessibility problems.',
     'd:project-hub': 'Manage and back up projects stored on this device.',
     'd:model-forge': 'Design 3D models and printable forms.',
@@ -238,6 +240,8 @@ window.HOME_I18N = {
     'd:coloring-forge': "Dibujos para colorear, fichas de caligrafía, práctica de caracteres chinos, pintar por números y laberintos para imprimir.",
     'd:go-forge': 'Aprende Go con lecciones interactivas y juega contra el ordenador en seis niveles, con consejos y comentarios en cada jugada.',
     'd:noise-forge': 'Ruido blanco, rosa y marrón mezclado con lluvia, mar, fuego y pájaros, y qué hace cada sonido.',
+    'd:calendar-forge': 'Calendario para la familia, la escuela, el club o el trabajo: eventos que se repiten, cumpleaños, recordatorios, festivos, impresión y compartir.',
+    'd:timer-forge': 'Temporizador de intervalos, cuenta atrás y cronómetro para entrenar, estudiar y meditar: pitidos cada minuto, voz que guía y música.',
     'd:site-checkup': 'Revisa el HTML en busca de problemas de SEO y accesibilidad.',
     'd:project-hub': 'Gestiona y haz copias de seguridad de los proyectos guardados en este dispositivo.',
     'd:model-forge': 'Diseña modelos 3D y formas imprimibles.',
@@ -360,6 +364,8 @@ window.HOME_I18N = {
     'd:coloring-forge': "صفحات تلوين وأوراق تتبّع الحروف وتدريب على كتابة الصينية والرسم بالأرقام ومتاهات للطباعة.",
     'd:go-forge': 'تعلّم لعبة غو بدروس تفاعلية، ثم العب ضد الحاسوب في ستة مستويات مع نصائح وتعليقات على كل نقلة.',
     'd:noise-forge': 'ضوضاء بيضاء ووردية وبنية ممزوجة بالمطر والبحر والنار والطيور، مع شرح ما يفعله كل صوت.',
+    'd:calendar-forge': 'تقويم للعائلة أو المدرسة أو النادي أو العمل: أحداث متكررة، وأعياد ميلاد، وتذكيرات، وعطلات، وطباعة ومشاركة.',
+    'd:timer-forge': 'مؤقت فترات وعدّ تنازلي وساعة إيقاف للتمارين والدراسة والتأمل: تنبيه كل دقيقة، ومدرّب صوتي، وموسيقى.',
     'd:site-checkup': 'افحص HTML بحثًا عن مشكلات تحسين محركات البحث وإمكانية الوصول.',
     'd:project-hub': 'أدر المشاريع المحفوظة على هذا الجهاز وانسخها احتياطيًا.',
     'd:model-forge': 'صمّم نماذج ثلاثية الأبعاد وأشكالًا قابلة للطباعة.',
@@ -482,6 +488,8 @@ window.HOME_I18N = {
     'd:coloring-forge': "可打印的涂色页、描红练习、汉字书写练习、数字油画和迷宫。",
     'd:go-forge': '通过互动课程学习围棋，然后在六个难度下与电脑对弈，每一步都有建议和点评。',
     'd:noise-forge': '白噪音、粉红噪音和棕噪音，可与雨声、海浪、篝火和鸟鸣混合，并解释每种声音的作用。',
+    'd:calendar-forge': '适合家庭、学校、俱乐部或工作的日历：重复事件、生日、提醒、节假日、打印和分享。',
+    'd:timer-forge': '间歇计时器、倒计时和秒表，适合健身、学习和冥想：每分钟提示音、语音教练和背景音乐。',
     'd:site-checkup': '检查 HTML 的 SEO 和无障碍问题。',
     'd:project-hub': '管理并备份保存在此设备上的项目。',
     'd:model-forge': '设计 3D 模型和可打印的形状。',
@@ -604,6 +612,8 @@ window.HOME_I18N = {
     'd:coloring-forge': "Kurasa za kupaka rangi, karatasi za kufuatisha herufi, mazoezi ya kuandika Kichina, kupaka kwa namba na michezo ya njia za kuchapisha.",
     'd:go-forge': 'Jifunze mchezo wa Go kwa masomo shirikishi, kisha cheza na kompyuta katika viwango sita ukipata ushauri na maoni kila hatua.',
     'd:noise-forge': 'Kelele nyeupe, waridi na kahawia zikichanganywa na mvua, bahari, moto na ndege — na kazi ya kila sauti.',
+    'd:calendar-forge': 'Kalenda ya familia, shule, klabu au kazi: matukio yanayojirudia, siku za kuzaliwa, vikumbusho, sikukuu, kuchapisha na kushiriki.',
+    'd:timer-forge': 'Kipima muda cha vipindi, kuhesabu kurudi nyuma na saa ya kusimamisha kwa mazoezi, kusoma na kutafakari: mlio kila dakika, sauti ya kocha na muziki.',
     'd:site-checkup': 'Kagua HTML kwa matatizo ya SEO na ufikivu.',
     'd:project-hub': 'Simamia na hifadhi nakala za miradi iliyo kwenye kifaa hiki.',
     'd:model-forge': 'Buni miundo ya 3D na maumbo yanayochapishwa.',
@@ -765,6 +775,8 @@ window.HOME_I18N = {
     'd:coloring-forge': "Utskrivbara målarbilder, skrivövningar, kinesiska tecken, måla efter nummer och labyrinter.",
     'd:go-forge': 'Lär dig Go med interaktiva lektioner och spela mot datorn på sex nivåer, med råd och feedback på varje drag.',
     'd:noise-forge': 'Vitt, rosa och brunt brus blandat med regn, hav, eld och fåglar — och vad varje ljud gör.',
+    'd:calendar-forge': 'En kalender för familjen, skolan, klubben eller jobbet: återkommande händelser, födelsedagar, påminnelser, helgdagar, utskrift och delning.',
+    'd:timer-forge': 'Intervalltimer, nedräkning och tidtagarur för träning, plugg och meditation: pip varje minut, röstcoach och musik.',
     'd:site-checkup': "Kontrollera HTML efter SEO- och tillgänglighetsproblem.",
     'd:project-hub': "Hantera och säkerhetskopiera projekt som sparats på den här enheten.",
     'd:model-forge': "Designa 3D-modeller och utskrivbara former.",
@@ -926,6 +938,8 @@ window.HOME_I18N = {
     'd:coloring-forge': "Druckbare Ausmalbilder, Nachspurblätter, chinesische Schreibübungen, Malen nach Zahlen und Labyrinthe.",
     'd:go-forge': 'Lerne Go mit interaktiven Lektionen und spiele auf sechs Stufen gegen den Computer – mit Tipps und Feedback zu jedem Zug.',
     'd:noise-forge': 'Weißes, rosa und braunes Rauschen gemischt mit Regen, Meer, Feuer und Vögeln — und was jedes Geräusch bewirkt.',
+    'd:calendar-forge': 'Ein Kalender für Familie, Schule, Verein oder Arbeit: wiederkehrende Termine, Geburtstage, Erinnerungen, Feiertage, Drucken und Teilen.',
+    'd:timer-forge': 'Intervall-Timer, Countdown und Stoppuhr für Training, Lernen und Meditation: Piepton jede Minute, Sprachcoach und Musik.',
     'd:site-checkup': "HTML auf SEO- und Barrierefreiheitsprobleme prüfen.",
     'd:project-hub': "Projekte auf diesem Gerät verwalten und sichern.",
     'd:model-forge': "3D-Modelle und druckbare Formen entwerfen.",
@@ -1087,6 +1101,8 @@ window.HOME_I18N = {
     'd:coloring-forge': "Desenhos para colorir, folhas de traçado, prática de escrita chinesa, pintura por números e labirintos para imprimir.",
     'd:go-forge': 'Aprenda Go com lições interativas e jogue contra o computador em seis níveis, com dicas e comentários em cada jogada.',
     'd:noise-forge': 'Ruído branco, rosa e marrom misturado com chuva, mar, fogo e pássaros — e o que cada som faz.',
+    'd:calendar-forge': 'Calendário para a família, a escola, o clube ou o trabalho: eventos que se repetem, aniversários, lembretes, feriados, impressão e partilha.',
+    'd:timer-forge': 'Temporizador de intervalos, contagem regressiva e cronómetro para treinar, estudar e meditar: bipe a cada minuto, voz que orienta e música.',
     'd:site-checkup': "Verifique problemas de SEO e acessibilidade no HTML.",
     'd:project-hub': "Gerencie e faça backup de projetos salvos neste dispositivo.",
     'd:model-forge': "Projete modelos 3D e formas para impressão.",
@@ -1248,6 +1264,8 @@ window.HOME_I18N = {
     'd:coloring-forge': "Coloriages imprimables, fiches de tracé, entraînement à l'écriture chinoise, peinture par numéros et labyrinthes.",
     'd:go-forge': 'Apprenez le go avec des leçons interactives, puis jouez contre l’ordinateur sur six niveaux avec conseils et retours à chaque coup.',
     'd:noise-forge': 'Bruit blanc, rose et brun mélangé à la pluie, la mer, le feu et les oiseaux — et ce que fait chaque son.',
+    'd:calendar-forge': 'Un calendrier pour la famille, l’école, le club ou le travail : événements récurrents, anniversaires, rappels, jours fériés, impression et partage.',
+    'd:timer-forge': 'Minuteur d’intervalles, compte à rebours et chronomètre pour le sport, les études et la méditation : bip chaque minute, coach vocal et musique.',
     'd:site-checkup': "Vérifiez le HTML pour les problèmes de SEO et d'accessibilité.",
     'd:project-hub': "Gérez et sauvegardez les projets enregistrés sur cet appareil.",
     'd:model-forge': "Concevez des modèles 3D et des formes imprimables.",
@@ -1281,6 +1299,28 @@ window.HOME_I18N = {
     'd:castle-atlas': {"en": "Castles, walls and forts through history: how they defended, castle parts, famous sieges and a quiz.", "es": "Castillos, murallas y fuertes a lo largo de la historia: cómo se defendían, sus partes, asedios famosos y un cuestionario.", "ar": "القلاع والأسوار والحصون عبر التاريخ: كيف كانت تدافع عن نفسها، وأجزاء القلعة، وأشهر الحصارات، مع اختبار.", "zh": "历史上的城堡、城墙和要塞：如何防御、城堡的各个部分、著名的围城战，并附测验。", "sw": "Ngome, kuta na maboma katika historia: jinsi zilivyojilinda, sehemu za ngome, mazingiwa maarufu na jaribio.", "sv": "Borgar, murar och fästningar genom historien: hur de försvarades, borgens delar, kända belägringar och ett quiz.", "de": "Burgen, Mauern und Festungen im Lauf der Geschichte: wie sie verteidigt wurden, Burgteile, berühmte Belagerungen und Quiz.", "pt": "Castelos, muralhas e fortes ao longo da história: como se defendiam, as partes do castelo, cercos famosos e um quiz.", "fr": "Châteaux, remparts et forts à travers l’histoire : leur défense, les parties d’un château, des sièges célèbres et un quiz."},
     'd:invention-atlas': {"en": "The inventions that changed the world, from fire and the wheel to smartphones and AI, with a quiz.", "es": "Los inventos que cambiaron el mundo, del fuego y la rueda a los teléfonos inteligentes y la IA, con un cuestionario.", "ar": "الاختراعات التي غيّرت العالم، من النار والعجلة إلى الهواتف الذكية والذكاء الاصطناعي، مع اختبار.", "zh": "改变世界的发明，从火和轮子到智能手机和人工智能，并附测验。", "sw": "Uvumbuzi uliobadilisha dunia, kuanzia moto na gurudumu hadi simu janja na akili bandia, pamoja na jaribio.", "sv": "Uppfinningarna som förändrade världen, från elden och hjulet till smartphones och AI, med ett quiz.", "de": "Die Erfindungen, die die Welt veränderten, vom Feuer und Rad bis zu Smartphones und KI – mit Quiz.", "pt": "As invenções que mudaram o mundo, do fogo e da roda aos smartphones e à IA, com um quiz.", "fr": "Les inventions qui ont changé le monde, du feu et de la roue aux smartphones et à l’IA, avec un quiz."},
     'd:space-atlas': {"en": "The history of astronomy and space exploration, from Stonehenge to Apollo, Mars rovers and the Webb telescope.", "es": "La historia de la astronomía y la exploración espacial, de Stonehenge al Apolo, los róveres de Marte y el telescopio Webb.", "ar": "تاريخ علم الفلك واستكشاف الفضاء، من ستونهنج إلى أبولو ومركبات المريخ وتلسكوب ويب.", "zh": "天文学和太空探索的历史，从巨石阵到阿波罗登月、火星车和韦布望远镜。", "sw": "Historia ya elimu ya nyota na uchunguzi wa anga, kuanzia Stonehenge hadi Apollo, magari ya Mirihi na darubini ya Webb.", "sv": "Astronomins och rymdfartens historia, från Stonehenge till Apollo, Marsbilar och Webbteleskopet.", "de": "Die Geschichte der Astronomie und Raumfahrt, von Stonehenge über Apollo bis zu Marsrovern und dem Webb-Teleskop.", "pt": "A história da astronomia e da exploração espacial, de Stonehenge à Apollo, aos rovers de Marte e ao telescópio Webb.", "fr": "L’histoire de l’astronomie et de l’exploration spatiale, de Stonehenge à Apollo, aux rovers martiens et au télescope Webb."}
+  };
+  Object.keys(add).forEach(function (k) {
+    Object.keys(add[k]).forEach(function (l) { if (T[l]) T[l][k] = add[k][l]; });
+  });
+})(window.HOME_I18N);
+/* Today's challenge (daily-challenge.js). */
+(function (T) {
+  var add = {
+    dcTitle: { en: 'Today’s challenge', es: 'El reto de hoy', ar: 'تحدي اليوم', zh: '今日挑战', sw: 'Changamoto ya leo', sv: 'Dagens utmaning', de: 'Die Herausforderung des Tages', pt: 'O desafio de hoje', fr: 'Le défi du jour' },
+    dcStreak: { en: '{s} days in a row', es: '{s} días seguidos', ar: '{s} أيام متتالية', zh: '连续 {s} 天', sw: 'Siku {s} mfululizo', sv: '{s} dagar i rad', de: '{s} Tage am Stück', pt: '{s} dias seguidos', fr: '{s} jours d’affilée' },
+    dcStart: { en: 'Answer one to start a streak', es: 'Responde uno para empezar una racha', ar: 'أجب عن واحد لتبدأ سلسلة', zh: '答一题开始连续纪录', sw: 'Jibu moja kuanza mfululizo', sv: 'Svara på en för att börja en svit', de: 'Beantworte eine, um eine Serie zu starten', pt: 'Responda um para começar uma sequência', fr: 'Répondez à un défi pour lancer une série' },
+    dcNumber: { en: 'Number puzzle', es: 'Acertijo numérico', ar: 'لغز الأرقام', zh: '数字谜题', sw: 'Fumbo la namba', sv: 'Talgåta', de: 'Zahlenrätsel', pt: 'Enigma numérico', fr: 'Énigme de nombres' },
+    dcRight: { en: 'Right!', es: '¡Correcto!', ar: 'صحيح!', zh: '答对了！', sw: 'Sahihi!', sv: 'Rätt!', de: 'Richtig!', pt: 'Certo!', fr: 'Bravo !' },
+    dcAnswer: { en: 'Answer:', es: 'Respuesta:', ar: 'الإجابة:', zh: '答案：', sw: 'Jibu:', sv: 'Svar:', de: 'Lösung:', pt: 'Resposta:', fr: 'Réponse :' },
+    dcYourAnswer: { en: 'Your answer', es: 'Tu respuesta', ar: 'إجابتك', zh: '你的答案', sw: 'Jibu lako', sv: 'Ditt svar', de: 'Deine Antwort', pt: 'Sua resposta', fr: 'Votre réponse' },
+    dcCheck: { en: 'Check', es: 'Comprobar', ar: 'تحقق', zh: '检查', sw: 'Kagua', sv: 'Kolla', de: 'Prüfen', pt: 'Verificar', fr: 'Vérifier' },
+    dcCapital: { en: 'Which country has this capital?', es: '¿De qué país es esta capital?', ar: 'أي دولة عاصمتها هذه المدينة؟', zh: '这是哪个国家的首都？', sw: 'Huu ni mji mkuu wa nchi gani?', sv: 'Vilket land har den här huvudstaden?', de: 'Welches Land hat diese Hauptstadt?', pt: 'De que país é esta capital?', fr: 'Quel pays a cette capitale ?' },
+    dcChess: { en: 'Chess puzzle', es: 'Problema de ajedrez', ar: 'لغز شطرنج', zh: '国际象棋谜题', sw: 'Fumbo la sataranji', sv: 'Schackproblem', de: 'Schachaufgabe', pt: 'Problema de xadrez', fr: 'Problème d’échecs' },
+    dcChessText: { en: 'Find the checkmate in one move.', es: 'Encuentra el jaque mate en una jugada.', ar: 'جد كش مات في نقلة واحدة.', zh: '一步将死对方。', sw: 'Tafuta kumaliza mchezo kwa hatua moja.', sv: 'Hitta schack matt i ett drag.', de: 'Finde das Matt in einem Zug.', pt: 'Encontre o xeque-mate em um lance.', fr: 'Trouvez le mat en un coup.' },
+    dcSolve: { en: 'Solve it', es: 'Resolver', ar: 'حلّه', zh: '去解题', sw: 'Litatue', sv: 'Lös den', de: 'Lösen', pt: 'Resolver', fr: 'Le résoudre' },
+    dcWord: { en: 'English word of the day', es: 'Palabra inglesa del día', ar: 'كلمة إنجليزية اليوم', zh: '每日英语单词', sw: 'Neno la Kiingereza la leo', sv: 'Dagens engelska ord', de: 'Englisches Wort des Tages', pt: 'Palavra em inglês do dia', fr: 'Le mot anglais du jour' },
+    dcLook: { en: 'Look it up', es: 'Buscarla', ar: 'ابحث عنها', zh: '查一查', sw: 'Litafute', sv: 'Slå upp det', de: 'Nachschlagen', pt: 'Consultar', fr: 'Le chercher' }
   };
   Object.keys(add).forEach(function (k) {
     Object.keys(add[k]).forEach(function (l) { if (T[l]) T[l][k] = add[k][l]; });

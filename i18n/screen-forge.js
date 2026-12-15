@@ -137,3 +137,21 @@ I18N.phrases({
   "fr": "L'écran et le chat passent directement entre les deux navigateurs. Rien n'est installé et rien n'est enregistré."
  }
 });
+
+I18N.phrases({
+  "✓ Accept": {es: "✓ Aceptar", ar: "✓ قبول", zh: "✓接受", sw: "✓ Kubali", sv: "✓ Ta emot", de: "✓ Annehmen", pt: "✓ Aceitar", fr: "✓ Accepter"},
+  "✗ No": {es: "✗ No", ar: "✗ لا", zh: "✗ 不要", sw: "✗ Hapana", sv: "✗ Nej", de: "✗ Nein", pt: "✗ Não", fr: "✗ Non"},
+  "✓ they have it": {es: "✓ ya lo tienen", ar: "✓ وصلهم", zh: "✓ 对方已收到", sw: "✓ wameipata", sv: "✓ de har fått den", de: "✓ ist angekommen", pt: "✓ já receberam", fr: "✓ bien reçu"},
+  "✗ they said no": {es: "✗ dijeron que no", ar: "✗ رفضوا", zh: "✗ 对方拒绝了", sw: "✗ wamekataa", sv: "✗ de sa nej", de: "✗ abgelehnt", pt: "✗ recusaram", fr: "✗ refusé"},
+  "✗ you said no": {es: "✗ dijiste que no", ar: "✗ رفضت", zh: "✗ 你拒绝了", sw: "✗ umekataa", sv: "✗ du sa nej", de: "✗ Sie haben abgelehnt", pt: "✗ você recusou", fr: "✗ vous avez refusé"},
+  "✗ no answer — they may need to reload the page": {es: "✗ sin respuesta — quizá tengan que recargar la página", ar: "✗ لا رد — قد يحتاجون إلى إعادة تحميل الصفحة", zh: "✗ 没有回应 — 对方可能需要刷新页面", sw: "✗ hakuna jibu — huenda wanahitaji kupakia ukurasa upya", sv: "✗ inget svar — de kan behöva ladda om sidan", de: "✗ keine Antwort — die Seite muss evtl. neu geladen werden", pt: "✗ sem resposta — talvez precisem recarregar a página", fr: "✗ pas de réponse — il faut peut-être recharger la page"},
+  "waiting for them to accept…": {es: "esperando a que acepten…", ar: "بانتظار قبولهم…", zh: "等待对方接受…", sw: "inasubiri wakubali…", sv: "väntar på att de tar emot…", de: "wartet auf Annahme…", pt: "esperando que aceitem…", fr: "en attente d’acceptation…"}
+});
+
+I18N.phrases({
+  "📲 Send files to my other device": {es: "📲 Enviar archivos a mi otro dispositivo", ar: "📲 أرسل ملفات إلى جهازي الآخر", zh: "📲 把文件发到我的另一台设备", sw: "📲 Tuma faili kwenye kifaa changu kingine", sv: "📲 Skicka filer till min andra enhet", de: "📲 Dateien an mein anderes Gerät senden", pt: "📲 Enviar arquivos para o meu outro aparelho", fr: "📲 Envoyer des fichiers vers mon autre appareil"},
+  "Phone to computer (or the other way), with no screen sharing: scan the code with the other device and drop photos or files in. They go straight across, not through a server.": {es: "Del teléfono al ordenador (o al revés), sin compartir pantalla: escanea el código con el otro dispositivo y añade fotos o archivos. Van directos, no pasan por un servidor.", ar: "من الهاتف إلى الحاسوب (أو العكس) بدون مشاركة الشاشة: امسح الرمز بالجهاز الآخر وأضف الصور أو الملفات. تنتقل مباشرة دون المرور بخادم.", zh: "手机到电脑（或反过来），无需共享屏幕：用另一台设备扫码，然后放入照片或文件。它们直接传过去，不经过服务器。", sw: "Simu kwenda kompyuta (au kinyume chake), bila kushiriki skrini: changanua msimbo kwa kifaa kingine na uweke picha au faili. Zinapita moja kwa moja, si kupitia seva.", sv: "Från telefon till dator (eller tvärtom), utan skärmdelning: skanna koden med den andra enheten och lägg i foton eller filer. De går direkt över, inte via en server.", de: "Vom Handy zum Computer (oder umgekehrt), ohne Bildschirmfreigabe: Code mit dem anderen Gerät scannen und Fotos oder Dateien hineinlegen. Sie gehen direkt hinüber, nicht über einen Server.", pt: "Do celular para o computador (ou ao contrário), sem compartilhar a tela: leia o código com o outro aparelho e coloque fotos ou arquivos. Eles vão direto, sem passar por um servidor.", fr: "Du téléphone à l’ordinateur (ou l’inverse), sans partage d’écran : scannez le code avec l’autre appareil et déposez des photos ou fichiers. Ils passent directement, pas par un serveur."},
+  "📲 Files between my devices": {es: "📲 Archivos entre mis dispositivos", ar: "📲 ملفات بين أجهزتي", zh: "📲 我的设备之间的文件", sw: "📲 Faili kati ya vifaa vyangu", sv: "📲 Filer mellan mina enheter", de: "📲 Dateien zwischen meinen Geräten", pt: "📲 Arquivos entre os meus aparelhos", fr: "📲 Fichiers entre mes appareils"},
+  "🔄 Connect again": {es: "🔄 Conectar de nuevo", ar: "🔄 اتصل مجددًا", zh: "🔄 重新连接", sw: "🔄 Unganisha tena", sv: "🔄 Anslut igen", de: "🔄 Erneut verbinden", pt: "🔄 Conectar de novo", fr: "🔄 Se reconnecter"},
+  "✕ Finish": {es: "✕ Terminar", ar: "✕ إنهاء", zh: "✕ 结束", sw: "✕ Maliza", sv: "✕ Avsluta", de: "✕ Beenden", pt: "✕ Terminar", fr: "✕ Terminer"}
+});
