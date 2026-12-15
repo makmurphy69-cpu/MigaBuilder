@@ -55,7 +55,8 @@
     }
 
     const [fontkit, bytes] = await Promise.all([loadFontkit(), loadFontBytes()]);
-    const parsed = fontkit.create(bytes);
+    const fontData = new Uint8Array(bytes);
+    const parsed = fontkit.create(fontData);
     const missing = [...new Set([...value]
       .map(char => char.codePointAt(0))
       .filter(codePoint => codePoint > 0xFF && parsed.glyphForCodePoint(codePoint).id === 0))];
@@ -66,7 +67,7 @@
     }
 
     doc.registerFontkit(fontkit);
-    return doc.embedFont(bytes, { subset: true });
+    return doc.embedFont(fontData, { subset: true });
   }
 
   global.MigaPdfUnicode = { embed };
