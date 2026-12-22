@@ -348,3 +348,8 @@ I18N.phrases({
   "fr": "Non. Tout fonctionne dans votre navigateur, vos fichiers et textes restent donc sur votre appareil."
  }
 });
+
+/* Text that was still in English on the language pages. Feature scout 2026-12-22. */
+I18N.phrases({
+ "LCB {0}% · LCF {1}% from stern": {es: "LCB {0}% · LCF {1}% desde la popa", ar: "LCB {0}% · LCF {1}% من المؤخرة", zh: "LCB {0}% · LCF {1}%（从船尾起）", sw: "LCB {0}% · LCF {1}% kutoka shetri", sv: "LCB {0} % · LCF {1} % från aktern", de: "LCB {0} % · LCF {1} % ab Heck", pt: "LCB {0}% · LCF {1}% a partir da popa", fr: "LCB {0} % · LCF {1} % depuis l’arrière"}
+});

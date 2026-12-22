@@ -5285,3 +5285,8 @@ I18N.phrases({
 I18N.phrases({
   "✨ Pretty patterns (3×3)": {es: "✨ Patrones bonitos (3×3)", ar: "✨ أنماط جميلة (3×3)", zh: "✨ 漂亮图案（3×3）", sw: "✨ Mifumo mizuri (3×3)", sv: "✨ Snygga mönster (3×3)", de: "✨ Schöne Muster (3×3)", pt: "✨ Padrões bonitos (3×3)", fr: "✨ Jolis motifs (3×3)"}
 });
+
+/* Text that was still in English on the language pages. Feature scout 2026-12-22. */
+I18N.phrases({
+ "Tap one: the cube starts solved and plays the moves. Type them on your own cube to show your friends.": {es: "Toca uno: el cubo empieza resuelto y hace los movimientos. Repítelos en tu propio cubo para enseñárselo a tus amigos.", ar: "اضغط على واحد: يبدأ المكعب محلولًا وينفّذ الحركات. نفّذها على مكعبك لتريها لأصدقائك.", zh: "点一个：魔方从复原状态开始并播放这些步骤。在你自己的魔方上照着拧，给朋友们看。", sw: "Gusa mojawapo: mchemraba unaanza ukiwa umetatuliwa na kucheza hatua. Zifanye kwenye mchemraba wako ili uwaonyeshe marafiki.", sv: "Tryck på en: kuben börjar löst och spelar dragen. Gör dem på din egen kub för att visa dina vänner.", de: "Tippe auf eins: Der Würfel startet gelöst und spielt die Züge ab. Mach sie auf deinem eigenen Würfel nach, um sie deinen Freunden zu zeigen.", pt: "Toque em um: o cubo começa resolvido e faz os movimentos. Repita no seu próprio cubo para mostrar aos amigos.", fr: "Touchez-en un : le cube part résolu et joue les mouvements. Refaites-les sur votre propre cube pour les montrer à vos amis."}
+});

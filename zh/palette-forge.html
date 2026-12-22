@@ -814,12 +814,13 @@
     function f(t){return t>.008856?Math.cbrt(t):7.787*t+16/116}return[116*f(y)-16,500*(f(x)-f(y)),200*(f(y)-f(z))]}
   function dE(a,b){a=lab(a);b=lab(b);return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function tr(t){return window.I18N&&I18N.tr?I18N.tr(t):t}
   function render(){var cols=(window.PaletteForge&&PaletteForge.colors())||[];var box=document.getElementById('cbRows');if(!cols.length){box.innerHTML='';return}
     box.innerHTML=NAMES.map(function(n){var s=cols.map(function(c){return sim(c,n[0])});var bad=[];
-      for(var i=0;i<s.length;i++)for(var j=i+1;j<s.length;j++)if(n[0]!=='normal'&&dE(s[i],s[j])<10&&dE(cols[i],cols[j])>=10)bad.push((i+1)+' and '+(j+1));
+      for(var i=0;i<s.length;i++)for(var j=i+1;j<s.length;j++)if(n[0]!=='normal'&&dE(s[i],s[j])<10&&dE(cols[i],cols[j])>=10)bad.push(tr('{0} and {1}').replace('{0}',i+1).replace('{1}',j+1));
       return'<div class="cb-row"><div class="cb-name"><b>'+esc(n[1])+'</b>'+(n[2]?'<small>'+esc(n[2])+'</small>':'')+'</div><div class="cb-sw">'+s.map(function(c,i){return'<span style="background:'+c+'" title="'+c+'">'+(i+1)+'</span>'}).join('')+'</div>'+
-        (n[0]==='normal'?'':'<div class="cb-warn">'+(bad.length?'⚠️ Colours '+esc(bad.join(', '))+' look almost the same':'✅ All colours stay different')+'</div>')+'</div>'}).join('')}
-  window.ColorBlind={simulate:sim,render:render,difference:dE};
+        (n[0]==='normal'?'':'<div class="cb-warn">'+(bad.length?esc(tr('⚠️ Colours {0} look almost the same').replace('{0}',bad.join(', '))):'✅ All colours stay different')+'</div>')+'</div>'}).join('')}
+  window.ColorBlind={simulate:sim,render:render,difference:dE};if(window.I18N&&I18N.onChange)I18N.onChange(render);
   var st=document.createElement('style');st.textContent='.cb-row{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid rgba(0,0,0,.08)}.cb-name small{display:block;color:#5a6470;font-size:12px}.cb-sw{display:flex;gap:4px}.cb-sw span{flex:1;height:38px;border-radius:6px;display:flex;align-items:center;justify-content:center;font:600 12px sans-serif;color:#fff;text-shadow:0 0 3px #000;min-width:0}.cb-warn{grid-column:2;font-size:13px}@media(max-width:560px){.cb-row{grid-template-columns:1fr}.cb-warn{grid-column:1}}';document.head.appendChild(st);
   new MutationObserver(render).observe(document.getElementById('swatches'),{childList:true});render();
 })();

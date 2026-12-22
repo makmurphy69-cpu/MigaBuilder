@@ -791,7 +791,8 @@ const EX={'Squat':[['quads','glutes'],['hamstrings','lowerback','abs','adductors
 function draw(svg,shapes,main,help){const body='<g fill="#efe6d8" stroke="#b9a98f" stroke-width="2"><circle cx="100" cy="40" r="22"/><rect x="92" y="60" width="16" height="16"/><path d="M60 82 Q100 72 140 82 L146 210 Q100 226 54 210 Z"/><path d="M60 84 L36 210 L48 212 L66 120 Z"/><path d="M140 84 L164 210 L152 212 L134 120 Z"/><path d="M62 210 L72 378 L94 378 L98 226 Z"/><path d="M138 210 L128 378 L106 378 L102 226 Z"/></g>';
   let h=body;for(const[k,list]of Object.entries(shapes)){const col=main.includes(k)?'#c62828':help.includes(k)?'#f2a5a0':'#e2d5c0';list.forEach(([x,y,rx,ry,r])=>{h+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" transform="rotate('+r+' '+x+' '+y+')" fill="'+col+'" stroke="#8d7b62" stroke-width="1"><title>'+M[k]+'</title></ellipse><ellipse cx="'+(200-x)+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" transform="rotate('+(-r)+' '+(200-x)+' '+y+')" fill="'+col+'" stroke="#8d7b62" stroke-width="1"><title>'+M[k]+'</title></ellipse>'})}svg.innerHTML=h}
 function show(){const[main,help]=EX[$('exSel').value];draw($('exFront'),F,main,help);draw($('exBack'),B,main,help);
-  $('exInfo').innerHTML='<p><b style="color:#c62828">Main:</b> '+main.map(k=>M[k]).join(', ')+(help.length?'<br><b style="color:#d9776f">Helpers:</b> '+help.map(k=>M[k]).join(', '):'')+'</p><p class="muted">Warm up first and stop if something hurts sharply. Not medical advice.</p>'}
-$('exSel').innerHTML=Object.keys(EX).map(k=>'<option>'+k+'</option>').join('');$('exSel').onchange=show;show();window.ExMuscles={EX}})();</script>
+  const tr=window.I18N?I18N.tr:String;
+  $('exInfo').innerHTML='<p><b style="color:#c62828">Main:</b> '+main.map(k=>tr(M[k])).join(', ')+(help.length?'<br><b style="color:#d9776f">Helpers:</b> '+help.map(k=>tr(M[k])).join(', '):'')+'</p><p class="muted">Warm up first and stop if something hurts sharply. Not medical advice.</p>'}
+$('exSel').innerHTML=Object.keys(EX).map(k=>'<option value="'+k+'">'+k+'</option>').join('');$('exSel').onchange=show;show();if(window.I18N&&I18N.onChange)I18N.onChange(show);window.ExMuscles={EX}})();</script>
 </body>
 </html>
