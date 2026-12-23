@@ -254,7 +254,7 @@ let custom=[];
 function fillLangs(){
   const sel=$('lang'),cur=sel.value;
   sel.innerHTML=W.langs.map(([c,n])=>'<option value="'+c+'">'+n+'</option>').join('')+(custom.length>=1?'<option value="custom">📝 Your words ('+custom.length+')</option>':'');
-  sel.value=cur&&[...sel.options].some(o=>o.value===cur)?cur:(store.get('puzzleForgeLang')||(()=>{try{return localStorage.getItem('migabuilderLang')}catch(e){return null}})()||'en');
+  sel.value=cur&&[...sel.options].some(o=>o.value===cur)?cur:(store.get('puzzleForgeLang')||(()=>{try{return localStorage.getItem('migabuilderLang')}catch(e){return null}})()||(document.documentElement.lang||'').slice(0,2)||'en');
   if(!sel.value)sel.value='en';
 }
 const lang=()=>$('lang').value;

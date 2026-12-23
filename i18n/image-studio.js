@@ -232,7 +232,7 @@ I18N.phrases({
   "ar": "للصور الشخصية اختر «أشخاص وصور شخصية»: تنزيله صغير وسريع جدًا.",
   "zh": "人像照片选“人物和肖像”：下载小，速度很快。",
   "sw": "Kwa picha za watu, chagua “Watu na picha za uso”: ni upakuaji mdogo na wa haraka sana.",
-  "sv": "För porträtt, välj ”People and portraits”: den är liten att ladda ner och mycket snabb.",
+  "sv": "För porträtt, välj ”Personer och porträtt”: den är liten att ladda ner och mycket snabb.",
   "de": "Für Porträts wähle „Menschen und Porträts“: kleiner Download und sehr schnell.",
   "pt": "Para retratos, escolha “Pessoas e retratos”: o download é pequeno e muito rápido.",
   "fr": "Pour les portraits, choisissez « Personnes et portraits » : le téléchargement est léger et très rapide."

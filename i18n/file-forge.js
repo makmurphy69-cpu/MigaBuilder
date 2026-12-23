@@ -187,7 +187,7 @@ I18N.phrases({
   "ar": "استخدم «إبقاء كل ملف أقل من (كيلوبايت)» عندما يكون لموقع أو نموذج حد للرفع.",
   "zh": "网站或表格有上传大小限制时，使用“每个文件不超过（KB）”。",
   "sw": "Tumia “Weka kila faili chini ya (KB)” tovuti au fomu inapokuwa na kikomo cha kupakia.",
-  "sv": "Använd ”Keep each file under (KB)” när en webbplats eller ett formulär har en gräns för uppladdning.",
+  "sv": "Använd ”Håll varje fil under (KB)” när en webbplats eller ett formulär har en gräns för uppladdning.",
   "de": "Nutze „Jede Datei unter (KB) halten“, wenn eine Website oder ein Formular eine Upload-Grenze hat.",
   "pt": "Use “Manter cada arquivo abaixo de (KB)” quando um site ou formulário tiver limite de envio.",
   "fr": "Utilisez « Garder chaque fichier sous (Ko) » quand un site ou un formulaire limite la taille des fichiers."

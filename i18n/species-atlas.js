@@ -191,3 +191,8 @@ I18N.phrases({
   "Date": {es: "Fecha", ar: "التاريخ", zh: "日期", sw: "Tarehe", sv: "Datum", de: "Datum", pt: "Data", fr: "Date"},
   "Place": {es: "Lugar", ar: "المكان", zh: "地点", sw: "Mahali", sv: "Plats", de: "Ort", pt: "Local", fr: "Lieu"}
 });
+
+/* Text that was still in English on the language pages. Feature scout 2026-12-22. */
+I18N.phrases({
+ "Every species you have seen yourself, with the date and place. Press <b>👁 I saw it</b> on a species. Kept in this browser.": {es: "Todas las especies que has visto tú mismo, con la fecha y el lugar. Pulsa <b>👁 Lo he visto</b> en una especie. Se guarda en este navegador.", ar: "كل الأنواع التي رأيتها بنفسك، مع التاريخ والمكان. اضغط <b>👁 رأيته</b> على أي نوع. تُحفظ في هذا المتصفح.", zh: "你亲眼见过的每一个物种，以及日期和地点。在物种上按 <b>👁 我见过</b>。保存在这个浏览器里。", sw: "Kila spishi uliyoiona mwenyewe, pamoja na tarehe na mahali. Bonyeza <b>👁 Nimeiona</b> kwenye spishi. Inahifadhiwa kwenye kivinjari hiki.", sv: "Alla arter du har sett själv, med datum och plats. Tryck på <b>👁 Jag har sett den</b> på en art. Sparas i den här webbläsaren.", de: "Jede Art, die du selbst gesehen hast, mit Datum und Ort. Drück bei einer Art auf <b>👁 Gesehen</b>. Bleibt in diesem Browser gespeichert.", pt: "Todas as espécies que você mesmo viu, com a data e o local. Toque em <b>👁 Eu vi</b> numa espécie. Fica guardado neste navegador.", fr: "Toutes les espèces que vous avez vues vous-même, avec la date et le lieu. Appuyez sur <b>👁 Je l’ai vu</b> sur une espèce. Conservé dans ce navigateur."}
+});
