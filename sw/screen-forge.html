@@ -520,7 +520,7 @@
     if (pct >= f.sentP + 10 && pct < 100) { f.sentP = pct; reply({ type: 'file-ack', id: msg.id, p: pct }); }
     if (f.got === f.meta.n) { f.row.remove(); const blob = new Blob(f.parts, { type: f.meta.mime || 'application/octet-stream' }), done = fileMsg(f.meta.name, f.meta.size, false, blob); if (f.meta.folder) folderButton(done, blob, f.meta.folder); delete incoming[msg.id]; reply({ type: 'file-ack', id: msg.id, p: 100 }); }
   }
-  function loadZip() { return window.JSZip ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the ZIP maker. Check the internet connection.')); document.head.appendChild(sc); }); }
+  function loadZip() { return window.JSZip ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the ZIP maker. Check the internet connection.')); document.head.appendChild(sc); }); }
   /* Several files or a folder go as one ZIP, keeping the folder structure. */
   async function sendMany(files, name) {
     files = Array.from(files || []); if (!files.length) return;

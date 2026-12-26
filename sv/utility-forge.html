@@ -218,7 +218,7 @@ $('copyHash').onclick=async()=>{if(!$('hashResult').textContent)return status('h
 </script><script src="tutorials.js" defer></script><script>
 (function(){
   var $=function(i){return document.getElementById(i)},lib=null;
-  function yamlLib(){return lib||(lib=window.jsyaml?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js';sc.onload=ok;sc.onerror=function(){lib=null;no(new Error('The YAML reader could not load. Check the internet connection.'))};document.head.appendChild(sc)}))}
+  function yamlLib(){return lib||(lib=window.jsyaml?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.3.3/js-yaml.min.js';sc.onload=ok;sc.onerror=function(){lib=null;no(new Error('The YAML reader could not load. Check the internet connection.'))};document.head.appendChild(sc)}))}
   function note(t,bad){var n=$('yNote');n.textContent=t;n.classList.add('show');n.style.color=bad?'#b3261e':''}
   async function convert(){try{await yamlLib();var v=$('yIn').value;if($('yDir').value==='y2j'){var docs=jsyaml.loadAll(v);var d=docs.length===1?docs[0]:docs;$('yOut').value=JSON.stringify(d,null,2);note('✓ Valid YAML'+(docs.length>1?' — '+docs.length+' documents, shown as a list':''))}
       else{$('yOut').value=jsyaml.dump(JSON.parse(v),{lineWidth:-1,noRefs:true});note('✓ Valid JSON')}}

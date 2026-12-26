@@ -227,7 +227,7 @@ $('addBtn').onclick=async()=>{await addPages(pages);status(pages.length>1?pages.
 $('clearBook').onclick=()=>{if(book.length&&!confirm('Remove all pages from the book?'))return;book.forEach(b=>URL.revokeObjectURL(b.url));book=[];renderBook()};
 const baseName=()=>slug(pages[idx]&&pages[idx].label||'page')||'page';
 $('pngBtn').onclick=async()=>{saveBlob(await toBlob(pages[idx].cv,'image/png'),baseName()+'.png')};
-async function makePdf(items,name){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');const fmt=$('paper').value==='a4'?'a4':'letter';const doc=new window.jspdf.jsPDF({unit:'mm',format:fmt,compress:true});const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight();
+async function makePdf(items,name){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js');const fmt=$('paper').value==='a4'?'a4':'letter';const doc=new window.jspdf.jsPDF({unit:'mm',format:fmt,compress:true});const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight();
   for(let i=0;i<items.length;i++){if(i)doc.addPage(fmt,'portrait');const bytes=new Uint8Array(await items[i].blob.arrayBuffer());const r=Math.min(pw/items[i].w,ph/items[i].h),w=items[i].w*r,h=items[i].h*r;doc.addImage(bytes,'JPEG',(pw-w)/2,(ph-h)/2,w,h,undefined,'FAST')}
   saveBlob(doc.output('blob'),name)}
 const bookJob=MigaProgress.create($('bookProgress'));
