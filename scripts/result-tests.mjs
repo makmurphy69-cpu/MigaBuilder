@@ -299,6 +299,45 @@ async function pdfPageTexts(page, buf) {
 
 const docxFiles = (page, buf) => page.evaluate(async b64 => { const zip = await JSZip.loadAsync(b64, { base64: true }); const o = {}; for (const n of Object.keys(zip.files)) if (!zip.files[n].dir) o[n] = n.endsWith('.png') ? 'png' : await zip.file(n).async('string'); return o; }, buf.toString('base64'));
 
+test('document-forge: imported HTML is previewed in a script-blocked sandbox', 'document-forge.html', async (page) => {
+  let dialogs = 0;
+  page.on('dialog', async d => { dialogs++; await d.dismiss(); });
+  const html = '<!doctype html><html><body><h1>Safe title</h1><p>Safe paragraph</p><script>alert("xss")</script><img src="missing.png" onerror="alert(\'xss\')"><a href="https://example.com" target="_top">top link</a></body></html>';
+  await page.setInputFiles('#file', { name: 'untrusted.html', mimeType: 'text/html', buffer: Buffer.from(html) });
+  await page.waitForFunction(() => !!document.querySelector('#preview iframe'), null, { timeout: 30000 });
+  const frame = page.locator('#preview iframe');
+  expect(await frame.getAttribute('sandbox') === '', 'preview iframe must have an empty sandbox attribute');
+  const srcdoc = await frame.getAttribute('srcdoc') || '';
+  expect(srcdoc.includes("default-src 'none'") && srcdoc.includes("form-action 'none'"), 'preview iframe is missing its restrictive CSP');
+  expect(await page.frameLocator('#preview iframe').locator('h1').textContent() === 'Safe title', 'safe HTML content did not render');
+  await page.waitForTimeout(500);
+  expect(dialogs === 0, 'untrusted HTML executed a script');
+  expect(page.url().endsWith('/document-forge.html'), 'untrusted HTML navigated the parent page');
+});
+
+test('document-forge: TXT to PDF preserves extended Latin and typographic characters', 'document-forge.html', async (page) => {
+  const sample = 'Å Ä Ö å ä ö é ñ ç € “quotes” — déjà vu';
+  await page.setInputFiles('#file', { name: 'unicode.txt', mimeType: 'text/plain', buffer: Buffer.from(sample, 'utf8') });
+  await page.waitForFunction(() => /Ready to convert/.test(document.querySelector('#status').textContent), null, { timeout: 30000 });
+  await page.selectOption('#output', 'pdf');
+  const out = await downloadOf(page, () => page.click('#convert'));
+  expect(ascii(out.buf, 0, '%PDF'), 'download is not a PDF');
+  const text = (await pdfPageTexts(page, out.buf)).join(' ');
+  for (const value of ['Å', 'Ä', 'Ö', 'å', 'ä', 'ö', 'é', 'ñ', 'ç', '€', '“quotes”', '—', 'déjà vu']) {
+    expect(text.includes(value), 'PDF text is missing ' + value + ': ' + text);
+  }
+});
+
+test('document-forge: unsupported complex scripts fail clearly instead of being corrupted', 'document-forge.html', async (page) => {
+  await page.setInputFiles('#file', { name: 'arabic.txt', mimeType: 'text/plain', buffer: Buffer.from('مرحبا بالعالم', 'utf8') });
+  await page.waitForFunction(() => /Ready to convert/.test(document.querySelector('#status').textContent), null, { timeout: 30000 });
+  await page.selectOption('#output', 'pdf');
+  await page.click('#convert');
+  await page.waitForFunction(() => document.querySelector('#status').classList.contains('error'), null, { timeout: 30000 });
+  const message = await page.textContent('#status');
+  expect(/Arabic/.test(message) && /text-shaping support/.test(message), 'unsupported script was not explained clearly: ' + message);
+});
+
 test('document-forge: PDF to Word keeps headings, bold, italics and paragraphs', 'document-forge.html', async (page) => {
   await page.setInputFiles('#file', path.join(FIX, 'newsletter.pdf'));
   await page.waitForFunction(() => /Ready to convert/.test(document.querySelector('#status').textContent), null, { timeout: 60000 });
@@ -319,7 +358,8 @@ test('document-forge: PDF to Word keeps headings, bold, italics and paragraphs',
   expect(/<w:i\/><\/w:rPr><w:t[^>]*>[^<]*twelve rows of beans/.test(doc), 'italic text lost');
   expect(find('Gloves and a trowel').text && find('A bottle of water').text && find('Gloves').text !== find('A bottle').text, 'list items should be separate paragraphs');
   expect(doc.includes('w:type="page"'), 'no page break between the two pages');
-  await page.waitForFunction(() => /Garden Club Newsletter/.test(document.querySelector('#preview h1')?.textContent || ''), null, { timeout: 10000 });
+  await page.waitForFunction(() => !!document.querySelector('#preview iframe'), null, { timeout: 10000 });
+  expect(await page.frameLocator('#preview iframe').locator('h1').textContent() === 'Garden Club Newsletter', 'PDF-to-Word preview did not render inside its sandbox');
 });
 
 test('document-forge: PDF to Word adds scanned pages as pictures', 'document-forge.html', async (page) => {
@@ -333,6 +373,17 @@ test('document-forge: PDF to Word adds scanned pages as pictures', 'document-for
   expect((f['word/document.xml'].match(/<wp:inline/g) || []).length === pics.length, 'every page picture should be placed in the document');
   expect(pics.every(n => f['word/_rels/document.xml.rels'].includes('media/' + n.split('/').pop())), 'a page picture has no relationship');
   await page.waitForFunction(() => /scan/.test(document.querySelector('#status').textContent));
+});
+
+test('pdf-forge: footer and watermark preserve extended Latin characters', 'pdf-forge.html', async (page) => {
+  await page.setInputFiles('#files', path.join(FIX, 'three-pages.pdf'));
+  await page.fill('#footer', 'FOOTER ÅÄÖ café €');
+  await page.fill('#watermark', 'WATERMARK ÅÄÖ café €');
+  const out = await downloadOf(page, () => page.click('#merge'));
+  expect(ascii(out.buf, 0, '%PDF'), 'download is not a PDF');
+  const text = (await pdfPageTexts(page, out.buf)).join(' ');
+  expect(text.includes('FOOTER ÅÄÖ café €'), 'footer lost Unicode characters: ' + text);
+  expect(text.includes('WATERMARK ÅÄÖ café €'), 'watermark lost Unicode characters: ' + text);
 });
 
 test('pdf-forge: reorder and remove pages with thumbnails', 'pdf-forge.html', async (page) => {
