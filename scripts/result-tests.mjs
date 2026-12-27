@@ -2894,6 +2894,62 @@ test('mp4: a WebM recording becomes an MP4 with the browser\'s own encoder, with
   expect(Math.abs(r.before[0] - r.after[0]) < 0.3, 'length changed: ' + JSON.stringify(r));
 });
 
+test('party-forge: three phones join, draw and guess, vote for a sentence and spot who wrote what', 'party-forge.html', async (page, ctx) => {
+  await page.selectOption('#len', '1'); await page.click('#openRoom');
+  await page.waitForSelector('#stage .code', { timeout: 20000 });
+  const url = await page.evaluate(() => PartyForge.game.url);
+  const phones = {};
+  for (const n of ['Anna', 'Ben', 'Cleo']) {
+    const c = await ctx.browser().newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }); await fakeLink(c);
+    const p = phones[n] = await c.newPage(); await p.goto(url); await p.fill('#pn', n); await p.click('#pgo'); await p.waitForSelector('text=You’re in!', { timeout: 40000 });
+  }
+  await page.waitForFunction(() => document.querySelectorAll('.crowd .pl').length === 3);
+  await page.click('[data-x=start]');
+  const state = () => page.evaluate(() => { const g = PartyForge.game; return { phase: g.phase, kind: (g.plan[g.at] || {}).k, artist: g.d && g.d.p.name, word: g.d && g.d.word, writer: g.w && g.w.i >= 0 && g.w.list[g.w.i] ? g.w.list[g.w.i].p.name : '', scores: [...g.room.students.values()].map(p => p.score) }; });
+  const seen = new Set(); let drew = 0;
+  for (let i = 0; i < 40; i++) {
+    const s = await state();
+    if (s.phase === 'end') break;
+    if (s.phase === 'pick') { await phones[s.artist].click('[data-w] >> nth=1'); await page.waitForFunction(() => PartyForge.game.phase === 'draw'); }
+    else if (s.phase === 'draw') {
+      const a = phones[s.artist]; await a.waitForSelector('#pad'); const b = await a.locator('#pad').boundingBox();
+      await a.mouse.move(b.x + 40, b.y + 40); await a.mouse.down(); await a.mouse.move(b.x + 200, b.y + 150, { steps: 8 }); await a.mouse.up();
+      await page.waitForFunction(() => PartyForge.game.d.strokes.length > 0);
+      const inked = await page.evaluate(() => { const c = document.getElementById('bigCv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 100) n++; return n; });
+      expect(inked > 500, 'the drawing did not reach the big screen'); drew++;
+      for (const [n, p] of Object.entries(phones)) if (n !== s.artist) { if (drew === 1) { await p.fill('#gi', 'zzzz'); await p.click('#gb'); await p.waitForSelector('text=Not “zzzz”'); } await p.fill('#gi', s.word.toUpperCase()); await p.click('#gb'); }
+      await page.waitForFunction(() => PartyForge.game.phase === 'shown'); seen.add('draw');
+    } else if (s.phase === 'write') { for (const [n, p] of Object.entries(phones)) { await p.waitForSelector('#wa'); await p.fill('#wa', n + ' <b>writes</b>'); await p.click('#wb'); } await page.waitForFunction(() => PartyForge.game.phase !== 'write'); }
+    else if (s.phase === 'vote') {
+      for (const [n, p] of Object.entries(phones)) { if (s.kind === 'who' && n === s.writer) continue; await p.waitForSelector('.choice'); expect(!(await p.locator('.choice').allTextContents()).some(t => t.includes(n)), n + ' can vote for their own'); await (s.kind === 'who' ? p.locator('.choice', { hasText: s.writer }) : p.locator('.choice').first()).click(); }
+      await page.waitForFunction(() => PartyForge.game.phase !== 'vote'); seen.add(s.kind);
+      expect(await page.locator('.ans b, .quote b').count() === 0, 'an answer was shown as HTML');
+    } else await page.click('[data-x=next],[data-x=whonext]');
+  }
+  const s = await state();
+  expect(s.phase === 'end' && seen.size === 3 && s.scores.every(x => x > 0), JSON.stringify([s, [...seen]]));
+  await phones.Anna.waitForSelector('text=Thanks for playing'); await page.waitForSelector('text=wins!');
+}, { setup: fakeLink, timeout: 170000 });
+
+test('stopmotion-forge: camera pictures, copies and holds become a video of the right length with music, and are kept for next time', 'stopmotion-forge.html', async (page) => {
+  await page.click('#camBtn'); await page.waitForFunction(() => StopMotion.mode === 'live');
+  for (let i = 1; i <= 3; i++) { await page.click('#snap'); await page.waitForFunction(n => StopMotion.frames.length === n, i); await page.waitForTimeout(150); }
+  await page.setInputFiles('#photos', [path.join(FIX, 'small-photo.png'), path.join(FIX, 'text-1.png')]);
+  await page.waitForFunction(() => StopMotion.frames.length === 5);
+  await page.click('.fr >> nth=1'); await page.click('[data-e=hold]'); await page.click('[data-e=hold]'); await page.click('[data-e=copy]'); await page.click('[data-e=del]'); await page.click('[data-e=undo]');
+  // pictures: 1, 2 (x3), 2 copy (x3), 3, 4, 5 = 10 steps; a 2 s title at 5 a second = 10 more
+  await page.fill('#fps', '5'); await page.fill('#title', 'My Film');
+  await page.setInputFiles('#musicFile', path.join(FIX, 'speech.mp3')); await page.waitForFunction(() => StopMotion.music);
+  await page.click('#make'); await page.waitForSelector('#result:not([hidden])', { timeout: 60000 });
+  const out = await downloadOf(page, () => page.click('#dl'));
+  const s = out.buf.toString('latin1');
+  expect(out.name === 'My-Film.mp4' && s.slice(4, 8) === 'ftyp' && s.includes('avc1') && s.includes('mp4a'), 'not an MP4 with sound: ' + out.name + ' ' + out.buf.length);
+  const v = await page.evaluate(() => { const v = document.getElementById('out'); return [v.duration, v.videoWidth, v.videoHeight]; });
+  expect(Math.abs(v[0] - 4) < 0.15 && v[1] === 1280 && v[2] === 720, 'wrong length or size: ' + v);
+  await page.waitForTimeout(700); await page.reload(); await page.waitForFunction(() => window.StopMotion && StopMotion.frames.length === 6);
+  expect(await page.inputValue('#title') === 'My Film', 'the title was not kept');
+}, { timeout: 120000 });
+
 // ---------- runner ----------
 const words = process.argv.slice(2).map(w => w.toLowerCase());
 const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number);
@@ -2904,7 +2960,7 @@ const srv = await serve();
 const base = 'http://127.0.0.1:' + srv.address().port;
 const { chromium } = await loadPlaywright();
 const exe = process.env.CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined);
-const browser = await chromium.launch({ executablePath: exe, args: [...(process.env.IGNORE_CERTS ? ['--ignore-certificate-errors'] : []), ...(process.env.BROWSER_PROXY ? ['--proxy-server=' + process.env.BROWSER_PROXY] : [])] });
+const browser = await chromium.launch({ executablePath: exe, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(process.env.IGNORE_CERTS ? ['--ignore-certificate-errors'] : []), ...(process.env.BROWSER_PROXY ? ['--proxy-server=' + process.env.BROWSER_PROXY] : [])] });
 
 const failed = [];
 for (const t of chosen) {

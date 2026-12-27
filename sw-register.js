@@ -36,7 +36,7 @@
       url = canonical.href;
     }
     var page = PATH.toLowerCase();
-    var category = /video|audio|music|cartoon|media|clip|screen|record/.test(page) ? 'MultimediaApplication' :
+    var category = /video|audio|music|cartoon|motion|media|clip|screen|record/.test(page) ? 'MultimediaApplication' :
       /image|paint|design|logo|palette|background|cad|3d/.test(page) ? 'DesignApplication' :
       /exam|flashcard|reasoning|pattern|strength|big-five|map|atlas|alphabet/.test(page) ? 'EducationalApplication' :
       /code|app|model|bug|website/.test(page) ? 'DeveloperApplication' :
@@ -59,7 +59,7 @@
 
   // Hand-off from Music Forge ("Use it in …"): the finished track waits in IndexedDB and is put
   // into this page's own audio file input, exactly as if the visitor had chosen the file.
-  var AUDIO_INPUT = { 'clip-forge': 'musicInput', 'video-forge': 'soundInput', 'merge-forge': 'soundInput', 'game-forge': 'audioUploadInput', 'audio-forge': 'file', '3d-cartoon': 'musicInput', 'cartoon-forge': 'musicInput', '3d-game-forge': 'musicInput', 'jam-forge': 'fileInput' };
+  var AUDIO_INPUT = { 'clip-forge': 'musicInput', 'video-forge': 'soundInput', 'merge-forge': 'soundInput', 'game-forge': 'audioUploadInput', 'audio-forge': 'file', '3d-cartoon': 'musicInput', 'cartoon-forge': 'musicInput', '3d-game-forge': 'musicInput', 'jam-forge': 'fileInput', 'stopmotion-forge': 'musicFile' };
   var handoffPage = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
   if (/[?&]handoff=audio\b/.test(location.search) && AUDIO_INPUT[handoffPage] && window.indexedDB && window.DataTransfer) {
     var takeAudio = function () {

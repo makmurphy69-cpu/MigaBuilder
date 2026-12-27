@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#081826"><script src="/sw-register.js" defer></script><script src="/web-analytics.js" defer></script><script src="usage-counter.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free stop motion maker with onion skin and music — Stop Motion Forge | MigaBuilder</title>
+<meta name="description" content="Make a stop motion film in your browser: take pictures with your phone or webcam, line them up with onion skinning, set the speed, add music and save an MP4. No app, no watermark, nothing uploaded.">
+<link rel="canonical" href="https://migabuilder.com/stopmotion-forge.html">
+<meta property="og:image" content="https://videos.migabuilder.com/stopmotion-forge.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Stop Motion Forge — make a stop motion film in your browser | MigaBuilder">
+<meta property="og:description" content="Take pictures, line them up with onion skin, add music and save an MP4. Free, no watermark, nothing uploaded.">
+<meta property="og:url" content="https://migabuilder.com/stopmotion-forge.html"><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css">
+<style>
+[hidden]{display:none!important}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media(max-width:860px){.studio{grid-template-columns:minmax(0,1fr)}}
+.view{position:relative;background:#081826;border-radius:8px;overflow:hidden;display:flex;justify-content:center}
+.view canvas{display:block;max-width:100%;max-height:64vh;height:auto}
+.view .msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#EDEAE0;text-align:center;padding:18px;background:rgba(8,24,38,.86)}
+.view .tag{position:absolute;left:10px;top:10px;background:rgba(8,24,38,.8);color:#fff;border-radius:99px;padding:5px 12px;font:600 14px 'IBM Plex Mono'}
+.view.flash::after{content:'';position:absolute;inset:0;background:#fff;animation:fl .25s forwards}@keyframes fl{to{opacity:0}}
+.shoot{display:flex;gap:10px;align-items:center;justify-content:center;margin:12px 0;flex-wrap:wrap}
+.shoot button{min-height:48px}.snap{width:78px;height:78px;border-radius:50%;border:6px solid #fff;outline:3px solid #c0392b;background:#c0392b;cursor:pointer;touch-action:manipulation}.snap:disabled{opacity:.4;cursor:not-allowed}.snap:active{transform:scale(.94)}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:8px 2px;min-height:88px;-webkit-overflow-scrolling:touch}
+.fr{position:relative;flex:none;border:3px solid transparent;border-radius:6px;padding:0;background:#fff;cursor:pointer;line-height:0}.fr canvas,.fr img{height:62px;width:auto;border-radius:3px;display:block}.fr.on{border-color:var(--amber)}
+.fr span{position:absolute;left:3px;bottom:3px;background:rgba(8,24,38,.8);color:#fff;border-radius:3px;font:600 11px/1 'IBM Plex Mono';padding:3px 4px}
+.fr i{position:absolute;right:3px;top:3px;background:var(--amber);color:#2a1c05;border-radius:3px;font:700 11px/1 'IBM Plex Mono';padding:3px 4px}
+.edit{display:flex;gap:6px;flex-wrap:wrap}.edit button{min-height:40px;padding:8px 11px}
+.side .field{margin-bottom:12px}.side input[type=range]{width:100%;padding:0}
+.ck{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0}
+#result video{width:100%;max-height:60vh;background:#081826;border-radius:8px;margin:10px 0}
+.tipsl{columns:2;column-gap:28px;padding-left:18px;line-height:1.55}@media(max-width:700px){.tipsl{columns:1}}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What do I need to make a stop motion film?", "acceptedAnswer": {"@type": "Answer", "text": "A phone, tablet or laptop with a camera, something to move (toys, clay, paper, food) and something to keep the camera still. Open Stop Motion Forge, take a picture, move the figure a little and take the next one."}}, {"@type": "Question", "name": "What is onion skinning?", "acceptedAnswer": {"@type": "Answer", "text": "The last picture is shown see-through on top of the live camera, so you can see exactly how far you have moved your figure since the last picture. You can make it stronger, weaker or turn it off."}}, {"@type": "Question", "name": "Can I add music to my stop motion video?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Add any audio file, or make a track in Music Forge first. You can also record your own voice in Audio Forge and add that file. The music is cut to the length of the film."}}, {"@type": "Question", "name": "How many pictures do I need?", "acceptedAnswer": {"@type": "Answer", "text": "At 10 pictures a second, 30 pictures make a 3 second film and 100 make 10 seconds. Many people start with 8 to 12 pictures a second."}}, {"@type": "Question", "name": "Are my pictures uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. The pictures stay in your browser and the video is made on your own device. There is no account, no watermark and no cost."}}]}</script>
+</head>
+<body>
+<nav class="tool-nav"><a href="index.html">← All tools</a><span>Stop Motion Forge</span></nav>
+<header class="masthead"><div><h1>Stop Motion Forge</h1><p>Bring toys, clay and paper to life: take a picture, move it a little, take the next — then save it as a video.</p></div></header>
+<main>
+<section class="panel">
+  <div class="studio">
+    <div>
+      <div class="view" id="view"><canvas id="cv" width="1280" height="720" aria-label="Camera and film preview"></canvas><span class="tag" id="tag" hidden></span>
+        <div class="msg" id="msg"><b style="font:700 22px 'Space Grotesk'">Ready for the first picture?</b><span id="msgText">Keep the camera still: lean it on books or use a stand.</span><div class="actions" style="justify-content:center"><button class="primary" id="camBtn" type="button">📷 Start the camera</button><button class="secondary" id="fileBtn" type="button">🖼️ Use photos I have</button></div></div>
+      </div>
+      <div class="shoot"><button class="secondary" id="liveBtn" type="button" hidden>📷 Camera</button><button class="secondary" id="playBtn" type="button" disabled>▶ Play</button><button class="snap" id="snap" type="button" disabled aria-label="Take a picture (space bar)" title="Take a picture (space bar)"></button><button class="secondary" id="timerBtn" type="button" aria-pressed="false" disabled>⏱ Take them for me</button></div>
+      <div class="strip" id="strip" aria-label="Your pictures"></div>
+      <div class="edit" id="edit" hidden><button class="secondary" data-e="left" type="button">◀ Earlier</button><button class="secondary" data-e="right" type="button">Later ▶</button><button class="secondary" data-e="copy" type="button">⧉ Copy</button><button class="secondary" data-e="hold" type="button">⏸ Hold longer</button><button class="secondary" data-e="short" type="button">Hold shorter</button><button class="secondary" data-e="here" type="button">➕ Add the next picture after this one</button><button class="danger" data-e="del" type="button">🗑 Delete</button><button class="secondary" data-e="undo" type="button" id="undoBtn" disabled>↩ Undo</button><button class="secondary" type="button" id="moreBtn">🖼️ Add photos</button></div>
+      <p class="muted" id="count" aria-live="polite">No pictures yet.</p>
+    </div>
+    <div class="side">
+      <div class="field"><label for="fps">Speed: <span id="fpsV">10</span> pictures a second</label><input id="fps" type="range" min="2" max="24" value="10"></div>
+      <div class="field"><label for="onion">Onion skin (the last picture, see-through): <span id="onionV">40</span>%</label><input id="onion" type="range" min="0" max="80" step="5" value="40"></div>
+      <div class="field"><label for="shape">Shape of the film</label><select id="shape"><option value="1280x720">Wide 16:9 (TV, YouTube)</option><option value="720x1280">Tall 9:16 (TikTok, Reels)</option><option value="960x960">Square 1:1</option></select></div>
+      <div class="field"><label for="cams">Camera</label><select id="cams"><option value="environment">Back camera</option><option value="user">Front camera or webcam</option></select></div>
+      <label class="ck"><input type="checkbox" id="mirror"> Mirror the picture</label>
+      <label class="ck"><input type="checkbox" id="gridOn"> Show a grid to line things up</label>
+      <div class="field"><label for="every">“Take them for me”: a picture every</label><select id="every"><option value="2">2 seconds</option><option value="4" selected>4 seconds</option><option value="8">8 seconds</option><option value="30">30 seconds (plants, clouds)</option><option value="60">minute</option></select></div>
+    </div>
+  </div>
+  <input type="file" id="photos" accept="image/*" multiple hidden>
+  <p class="status" id="status" aria-live="polite"></p>
+</section>
+<section class="panel"><h2>Finish the film</h2>
+  <div class="grid">
+    <div class="field"><label for="title">Title at the start (optional)</label><input id="title" maxlength="60" placeholder="The Great Lego Escape"></div>
+    <div class="field"><label for="credit">Words at the end (optional)</label><input id="credit" maxlength="60" placeholder="A film by Sam and Noor"></div>
+    <div class="field"><label for="musicFile">Music, sound or your own voice</label><input id="musicFile" type="file" accept="audio/*"><small class="muted" id="musicNote">No track? <a href="music-forge.html">Make one in Music Forge</a> — your pictures are kept here meanwhile.</small></div>
+    <div class="field"><label for="vol">Loudness of the music</label><input id="vol" type="range" min="0" max="100" value="80" style="padding:0"><label class="ck"><input type="checkbox" id="loop" checked> Repeat the music when the film is longer</label></div>
+  </div>
+  <div class="actions"><button class="primary" id="make" type="button" disabled>🎬 Make the video</button><button class="danger" id="fresh" type="button">Start a new film</button></div>
+  <div id="prog"></div>
+  <div id="result" hidden><video id="out" controls playsinline></video><div class="actions"><a class="primary" id="dl" style="text-decoration:none">⬇ Save the video</a><button class="secondary" id="share" type="button" hidden>📤 Share</button></div></div>
+</section>
+<section class="panel"><h2>Tips for a smooth film</h2><ul class="tipsl"><li>Keep the camera completely still. Tape the phone to a stack of books.</li><li>Use a lamp, not daylight from a window — the sun moves and makes the film flicker.</li><li>Small moves make smooth films. Two pictures for each move also looks good.</li><li>Move your hands out of the picture, then check the onion skin.</li><li>Hold the first and last picture a little longer.</li><li>Sticky tack under toys stops them falling over.</li></ul>
+<p class="privacy">🔒 Your pictures and the finished video stay on this device. The film is kept in this browser until you start a new one.</p></section>
+</main>
+<footer>Part of <a href="index.html">MigaBuilder</a>. Want drawn characters instead? Try <a href="cartoon-forge.html">Cartoon Forge</a>.</footer>
+<script src="miga-store.js"></script>
+<script src="miga-progress.js"></script>
+<script src="miga-mp4.js"></script>
+<script src="heic-support.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),video=document.createElement('video');video.playsInline=true;video.muted=true;
+// frames: [{id, blob, hold, bmp (small preview), full (decoded, only near the cursor)}]
+let frames=[],sel=-1,insertAt=null,stream=null,mode='idle',playing=null,auto=null,undo=[],nextId=1,music=null,busy=false,saveT=null;
+const say=(t)=>{$('status').textContent=t;$('status').classList.toggle('show',!!t)};
+const S=()=>({fps:+$('fps').value,onion:+$('onion').value,shape:$('shape').value,title:$('title').value,credit:$('credit').value,mirror:$('mirror').checked,grid:$('gridOn').checked,cam:$('cams').value});
+const total=()=>frames.reduce((n,f)=>n+f.hold,0);
+function cover(c,img,iw,ih,W,H,mir){const r=Math.max(W/iw,H/ih),w=iw*r,h=ih*r;c.save();if(mir){c.translate(W,0);c.scale(-1,1)}c.drawImage(img,(W-w)/2,(H-h)/2,w,h);c.restore()}
+function contain(c,img,iw,ih,W,H){const r=Math.min(W/iw,H/ih),w=iw*r,h=ih*r;c.drawImage(img,(W-w)/2,(H-h)/2,w,h)}
+
+/* ---------- pictures ---------- */
+async function thumb(blob){const b=await createImageBitmap(blob);const h=124,c=document.createElement('canvas');c.height=h;c.width=Math.round(b.width/b.height*h);c.getContext('2d').drawImage(b,0,0,c.width,h);b.close();return c}
+async function decode(f){if(!f.full){f.full=await createImageBitmap(f.blob);const keep=new Set(frames.slice(-3));keep.add(f);frames.forEach((g,i)=>{if(g.full&&!keep.has(g)&&Math.abs(i-frames.indexOf(f))>24){g.full.close();g.full=null}})}return f.full}
+function remember(){undo.push(frames.map(f=>({f,hold:f.hold})));if(undo.length>30)undo.shift();$('undoBtn').disabled=false}
+async function add(blob){const f={id:nextId++,blob,hold:1};f.bmp=await thumb(blob);await decode(f);remember();const at=insertAt==null?frames.length:insertAt;frames.splice(at,0,f);if(insertAt!=null)insertAt++;sel=-1;render();keep();return f}
+function canvasBlob(c){return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('The picture could not be saved.')),'image/jpeg',.92))}
+async function snap(){if(mode!=='live'||busy||!video.videoWidth)return;busy=true;try{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;cover(c.getContext('2d'),video,video.videoWidth,video.videoHeight,c.width,c.height,$('mirror').checked);await add(await canvasBlob(c));$('view').classList.remove('flash');void $('view').offsetWidth;$('view').classList.add('flash');if(navigator.vibrate)navigator.vibrate(20)}finally{busy=false}}
+async function addFiles(files){files=[...files].filter(f=>/^image\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));if(!files.length)return;stopPlay();let n=0;
+  for(const f of files){say('Adding picture '+(++n)+' of '+files.length+'…');try{const b=await createImageBitmap(f,{imageOrientation:'from-image'}),c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);cover(g,b,b.width,b.height,c.width,c.height,false);b.close();await add(await canvasBlob(c))}catch(e){say('“'+f.name+'” could not be opened.')}}
+  say(n+(n===1?' picture':' pictures')+' added.');if(mode!=='live'){sel=0;mode='still'}render();draw()}
+
+/* ---------- the camera ---------- */
+async function startCam(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('This browser has no camera access. You can still use photos you have.');return}
+  try{stopCam();const [W,H]=[cv.width,cv.height];stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:$('cams').value},width:{ideal:W>=H?1920:1080},height:{ideal:W>=H?1080:1920}}});video.srcObject=stream;await video.play();mode='live';sel=-1;stopPlay();say('');render();loop();
+    // A camera that keeps changing its exposure makes the film flicker, so hold it where that is possible.
+    const t=stream.getVideoTracks()[0],cap=t.getCapabilities?t.getCapabilities():{};setTimeout(()=>{const a={};if((cap.exposureMode||[]).includes('manual')){a.exposureMode='manual';const st=t.getSettings();if(st.exposureTime)a.exposureTime=st.exposureTime}if((cap.whiteBalanceMode||[]).includes('manual'))a.whiteBalanceMode='manual';if(Object.keys(a).length)t.applyConstraints({advanced:[a]}).catch(()=>{})},1800)}
+  catch(e){mode=frames.length?'still':'idle';say(e.name==='NotAllowedError'?'The camera is blocked. Allow it with the camera icon in the address bar, then press Start the camera again.':e.name==='NotFoundError'?'No camera was found. You can use photos you have instead.':'The camera could not start: '+(e.message||e.name));render()}}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}stopAuto()}
+let raf=0;function loop(){cancelAnimationFrame(raf);if(mode!=='live')return;draw();raf=requestAnimationFrame(loop)}
+function stopAuto(){clearInterval(auto&&auto.t);auto=null;$('timerBtn').setAttribute('aria-pressed','false');$('timerBtn').textContent='⏱ Take them for me'}
+$('timerBtn').onclick=()=>{if(auto)return stopAuto();const n=+$('every').value;auto={next:Date.now()+n*1000};auto.t=setInterval(()=>{if(mode!=='live')return;const l=Math.ceil((auto.next-Date.now())/1000);$('timerBtn').textContent='⏹ Stop — next in '+Math.max(0,l);if(l<=0){auto.next=Date.now()+n*1000;snap()}},200);$('timerBtn').setAttribute('aria-pressed','true')};
+
+/* ---------- drawing the big picture ---------- */
+let drawing=false,again=false;
+async function draw(){if(drawing){again=true;return}drawing=true;try{do{again=false;const W=cv.width,H=cv.height;
+  if(mode==='live'){ctx.globalAlpha=1;if(video.videoWidth)cover(ctx,video,video.videoWidth,video.videoHeight,W,H,$('mirror').checked);const last=frames[(insertAt==null?frames.length:insertAt)-1],o=+$('onion').value/100;if(last&&o&&last.full){ctx.globalAlpha=o;contain(ctx,last.full,last.full.width,last.full.height,W,H);ctx.globalAlpha=1}else if(last&&o)decode(last)}
+  else{const f=frames[sel>=0?sel:frames.length-1];ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(f){const b=await decode(f);contain(ctx,b,b.width,b.height,W,H)}}
+  if($('gridOn').checked&&!playing){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.beginPath();for(let i=1;i<3;i++){ctx.moveTo(W*i/3,0);ctx.lineTo(W*i/3,H);ctx.moveTo(0,H*i/3);ctx.lineTo(W,H*i/3)}ctx.stroke()}
+  }while(again&&mode!=='live')}finally{drawing=false}}
+function render(){const n=frames.length;$('msg').hidden=mode!=='idle'||n>0;$('snap').disabled=mode!=='live';$('timerBtn').disabled=mode!=='live';$('playBtn').disabled=n<2;$('make').disabled=n<2;$('liveBtn').hidden=mode==='live'||(mode==='idle'&&!n);$('edit').hidden=!n;
+  const st=$('strip');st.textContent='';frames.forEach((f,i)=>{const b=document.createElement('button');b.type='button';b.className='fr'+(i===sel?' on':'');b.setAttribute('aria-label','Picture '+(i+1));b.appendChild(f.bmp);const s=document.createElement('span');s.textContent=i+1;b.appendChild(s);if(f.hold>1){const h=document.createElement('i');h.textContent='×'+f.hold;b.appendChild(h)}b.onclick=()=>{stopPlay();sel=i;if(mode==='live')mode='still';render();draw()};st.appendChild(b)});
+  if(sel<0)st.scrollLeft=st.scrollWidth;else if(st.children[sel])st.children[sel].scrollIntoView({block:'nearest',inline:'nearest'});
+  document.querySelectorAll('#edit [data-e]').forEach(b=>{const e=b.dataset.e;b.disabled=e==='undo'?!undo.length:e==='del'?!n:sel<0||(e==='left'&&!sel)||(e==='right'&&sel===n-1)||(e==='short'&&frames[sel].hold<2)});
+  $('tag').hidden=!(mode==='live'||sel>=0);$('tag').textContent=mode==='live'?(insertAt!=null?'● Next picture goes after '+insertAt:'● Live · '+n+(n===1?' picture':' pictures')):'Picture '+(sel+1)+' of '+n;
+  const sec=total()/(+$('fps').value);$('count').textContent=n?n+(n===1?' picture':' pictures')+' · '+sec.toFixed(1).replace('.0','')+' seconds of film. '+(sel<0&&mode!=='live'?'Tap a picture to change it.':''):'No pictures yet.'}
+$('edit').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const k=b.dataset.e;stopPlay();
+  if(k==='undo'){const u=undo.pop();if(u){frames=u.map(x=>{x.f.hold=x.hold;return x.f});sel=Math.min(sel,frames.length-1);insertAt=null}}
+  else if(k==='here'){insertAt=sel+1;sel=-1;if(stream){mode='live';loop()}else startCam()}
+  else{remember();const i=k==='del'&&sel<0?frames.length-1:sel,f=frames[i];if(!f){undo.pop();return}
+    if(k==='del'){frames.splice(i,1);if(sel>=0)sel=Math.min(i,frames.length-1);insertAt=null}
+    else if(k==='copy'){frames.splice(i+1,0,{id:nextId++,blob:f.blob,hold:f.hold,bmp:cloneC(f.bmp)});sel=i+1}
+    else if(k==='hold')f.hold=Math.min(60,f.hold+1);else if(k==='short')f.hold=Math.max(1,f.hold-1);
+    else{const j=i+(k==='left'?-1:1);frames.splice(i,1);frames.splice(j,0,f);sel=j}}
+  if(!frames.length&&!stream)mode='idle';render();draw();keep()};
+function cloneC(c){const d=document.createElement('canvas');d.width=c.width;d.height=c.height;d.getContext('2d').drawImage(c,0,0);return d}
+
+/* ---------- play it ---------- */
+function stopPlay(){if(!playing)return;cancelAnimationFrame(playing.raf);if(playing.src)try{playing.src.stop()}catch(e){}const back=playing.back;playing=null;$('playBtn').textContent='▶ Play';mode=back&&stream?'live':frames.length?'still':'idle';if(mode==='live'){sel=-1;loop()}render();draw()}
+async function play(){if(playing)return stopPlay();const back=mode==='live';mode='play';const seq=[];frames.forEach((f,i)=>{for(let k=0;k<f.hold;k++)seq.push(i)});playing={back,raf:0};$('playBtn').textContent='⏹ Stop';
+  const me=playing;let src=null;if(music){const a=new (window.AudioContext||window.webkitAudioContext)();src=a.createBufferSource();src.buffer=music;src.loop=$('loop').checked;const g=a.createGain();g.gain.value=+$('vol').value/100;src.connect(g).connect(a.destination);me.src=src}
+  const W=cv.width,H=cv.height;for(const i of [...new Set(seq.slice(0,12))])await decode(frames[i]);if(playing!==me)return;if(src)src.start();const t0=performance.now();let shown=-1;
+  const step=async()=>{if(playing!==me)return;const k=Math.floor((performance.now()-t0)/1000*(+$('fps').value));if(k>=seq.length)return stopPlay();if(k!==shown){shown=k;const f=frames[seq[k]],b=await decode(f);if(playing!==me)return;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);contain(ctx,b,b.width,b.height,W,H);$('tag').hidden=false;$('tag').textContent='▶ '+(seq[k]+1)+' of '+frames.length;for(let a=1;a<5;a++){const g=frames[seq[k+a]];if(g&&!g.full)decode(g)}}me.raf=requestAnimationFrame(step)};step()}
+
+/* ---------- the finished video ---------- */
+function card(c,W,H,text,big){c.fillStyle='#0E2A47';c.fillRect(0,0,W,H);c.fillStyle='#EDEAE0';c.textAlign='center';c.textBaseline='middle';let size=big?W*.085:W*.06;const lay=()=>{c.font='700 '+size+'px "Space Grotesk",sans-serif';const L=[];let row='';text.split(/\s+/).forEach(w=>{const t=row?row+' '+w:w;if(c.measureText(t).width>W*.84&&row){L.push(row);row=w}else row=t});L.push(row);return L};let L=lay();while((L.length*size*1.25>H*.8||L.some(l=>c.measureText(l).width>W*.92))&&size>14){size*=.9;L=lay()}L.forEach((l,i)=>c.fillText(l,W/2,H/2+(i-(L.length-1)/2)*size*1.25))}
+async function mixSound(sec){if(!music)return null;const rate=48000,o=new OfflineAudioContext(2,Math.ceil(sec*rate),rate),s=o.createBufferSource(),g=o.createGain(),v=+$('vol').value/100;s.buffer=music;s.loop=$('loop').checked;g.gain.setValueAtTime(v,0);const f=Math.min(1,sec/4);g.gain.setValueAtTime(v,sec-f);g.gain.linearRampToValueAtTime(0,sec);s.connect(g).connect(o.destination);s.start();return o.startRendering()}
+let job=null,stopMake=null;
+async function make(){if(frames.length<2)return;stopPlay();stopAuto();$('make').disabled=true;$('result').hidden=true;stopMake=new AbortController();job=MigaProgress.create($('prog'),{onCancel:()=>stopMake.abort()});job.start('Making your film…');
+  try{const st=S(),W=cv.width,H=cv.height,out=document.createElement('canvas');out.width=W;out.height=H;const c=out.getContext('2d'),FPS=st.fps,seq=[],cardLen=Math.max(1,Math.round(FPS*2));
+    if(document.fonts&&document.fonts.load)await document.fonts.load('700 60px "Space Grotesk"').catch(()=>{});
+    if(st.title.trim())for(let i=0;i<cardLen;i++)seq.push({t:st.title.trim(),big:1});frames.forEach(f=>{for(let k=0;k<f.hold;k++)seq.push(f)});if(st.credit.trim())for(let i=0;i<cardLen;i++)seq.push({t:st.credit.trim()});
+    const sec=seq.length/FPS,audio=await mixSound(sec);let last=null;
+    const blob=await MigaMp4.fromFrames({canvas:out,count:seq.length,fps:FPS,audio,signal:stopMake.signal,onProgress:f=>job.update(f,'Making your film…'),draw:async i=>{const f=seq[i];if(f===last)return;last=f;if(f.t)return card(c,W,H,f.t,f.big);const b=await createImageBitmap(f.blob);c.fillStyle='#000';c.fillRect(0,0,W,H);contain(c,b,b.width,b.height,W,H);b.close()}});
+    const ext=/mp4/.test(blob.type)?'mp4':'webm',name=(st.title.trim().replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'-').slice(0,50)||'stop-motion')+'.'+ext,url=URL.createObjectURL(blob);if($('out').src)URL.revokeObjectURL($('out').src);$('out').src=url;$('dl').href=url;$('dl').download=name;$('result').hidden=false;
+    const file=new File([blob],name,{type:blob.type});const can=navigator.canShare&&navigator.canShare({files:[file]});$('share').hidden=!can;$('share').onclick=()=>navigator.share({files:[file]}).catch(()=>{});
+    job.done('Your film is ready — '+sec.toFixed(1)+' seconds, '+(blob.size/1048576).toFixed(1)+' MB.'+(ext==='webm'?' This browser saves WebM. Open the page in Chrome, Edge or Safari for an MP4.':''));$('result').scrollIntoView({behavior:'smooth',block:'nearest'})}
+  catch(e){if(e.name==='AbortError')job.done('Stopped. Your pictures are still here.');else job.fail(e,['Close other tabs and try again','Try the square shape, which is smaller','Update your browser'])}
+  finally{$('make').disabled=frames.length<2}}
+
+/* ---------- music ---------- */
+$('musicFile').onchange=async e=>{const f=e.target.files[0];if(!f){music=null;return}try{const a=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,48000);music=await a.decodeAudioData(await f.arrayBuffer());$('musicNote').textContent='🎵 '+f.name+' — '+Math.round(music.duration)+' seconds. Press Play to hear it with the film.'}catch(x){music=null;$('musicNote').textContent='That sound file could not be opened. Try an MP3, WAV or M4A file.'}};
+
+/* ---------- keep the film between visits ---------- */
+function keep(){clearTimeout(saveT);saveT=setTimeout(()=>MigaStore.set('stopmotion',{s:S(),frames:frames.map(f=>({blob:f.blob,hold:f.hold}))}),500)}
+window.addEventListener('pagehide',()=>{if(saveT)MigaStore.set('stopmotion',{s:S(),frames:frames.map(f=>({blob:f.blob,hold:f.hold}))});stopCam()});
+async function restore(){const d=await MigaStore.get('stopmotion');if(!d)return;const s=d.s||{};['fps','onion','title','credit'].forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.shape)$('shape').value=s.shape;if(s.cam)$('cams').value=s.cam;$('mirror').checked=!!s.mirror;$('gridOn').checked=!!s.grid;size();labels();
+  if(!(d.frames||[]).length||frames.length)return;const list=[];for(const f of d.frames)try{list.push({id:nextId++,blob:f.blob,hold:f.hold||1,bmp:await thumb(f.blob)})}catch(e){}frames=list.concat(frames);if(mode==='idle')mode='still';render();draw();say('Welcome back — your film is still here. Press Camera to go on.')}
+function size(){const [w,h]=$('shape').value.split('x').map(Number);cv.width=w;cv.height=h}
+function labels(){$('fpsV').textContent=$('fps').value;$('onionV').textContent=$('onion').value}
+$('shape').onchange=()=>{size();if(stream)startCam();else draw();keep()};$('cams').onchange=()=>{$('mirror').checked=false;if(stream)startCam();keep()};
+['fps','onion'].forEach(k=>$(k).oninput=()=>{labels();render();keep()});['title','credit'].forEach(k=>$(k).oninput=keep);['mirror','gridOn'].forEach(k=>$(k).onchange=()=>{draw();keep()});
+$('camBtn').onclick=startCam;$('liveBtn').onclick=()=>{stopPlay();sel=-1;insertAt=null;if(stream){mode='live';render();loop()}else startCam()};$('snap').onclick=snap;$('playBtn').onclick=play;$('make').onclick=make;$('fileBtn').onclick=$('moreBtn').onclick=()=>$('photos').click();$('photos').onchange=e=>{const l=[...e.target.files];e.target.value='';addFiles(l)};
+$('fresh').onclick=()=>{if(frames.length&&!confirm('Delete these '+frames.length+' pictures and start a new film?'))return;stopPlay();frames=[];undo=[];sel=-1;insertAt=null;$('title').value=$('credit').value='';$('result').hidden=true;mode=stream?'live':'idle';clearTimeout(saveT);saveT=null;MigaStore.del('stopmotion');say('');render();draw()};
+document.addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT|BUTTON|A|VIDEO|SUMMARY)$/.test(e.target.tagName)&&e.target.id!=='snap')return;if(e.key===' '&&mode==='live'){e.preventDefault();snap()}else if(e.key==='p'||e.key==='P')play();else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&frames.length&&mode!=='live'){e.preventDefault();stopPlay();sel=Math.max(0,Math.min(frames.length-1,(sel<0?frames.length:sel)+(e.key==='ArrowLeft'?-1:1)));render();draw()}});
+if(matchMedia('(pointer:fine)').matches)$('cams').value='user';
+size();labels();render();const ready=restore();
+window.StopMotion={get frames(){return frames},get mode(){return mode},get music(){return music},snap,add,addFiles,make,ready};
+})();
+</script>
+<script src="tutorials.js" defer></script>
+</body>
+</html>
