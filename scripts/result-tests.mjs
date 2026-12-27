@@ -3005,6 +3005,87 @@ test('stopmotion-forge: camera pictures, copies and holds become a video of the 
   expect(await page.inputValue('#title') === 'My Film', 'the title was not kept');
 }, { timeout: 120000 });
 
+// ---------- Talk Forge ----------
+/* A stand-in for the Piper voice library, so no voice is downloaded. Like the real one it keeps ONE session and hands
+   it back for every voice; each voice hums at its own pitch, 0.06 s for each letter. */
+const TALK_VOICES = { 'en_US-hfc_female-medium': 220, 'en_US-hfc_male-medium': 110, 'sv_SE-nst-medium': 150 };
+async function fakePiper(ctx) {
+  await ctx.route(/piper-tts-web@.*\/piper-tts-web\.js/, r => r.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: `
+    const HZ = ${JSON.stringify(TALK_VOICES)}; export const PATH_MAP = Object.fromEntries(Object.keys(HZ).map(k => [k, k]));
+    export class TtsSession { static _instance = null; constructor(o) { if (TtsSession._instance) return TtsSession._instance; this.hz = HZ[o.voiceId]; TtsSession._instance = this; } static async create(o) { (window.madeVoices = window.madeVoices || []).push(o.voiceId); return new TtsSession(o); }
+      async predict(text) { const n = Math.round(22050 * .06 * text.length), v = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 22050, true); v.setUint32(28, 44100, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+        for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, 9000 * Math.sin(2 * Math.PI * this.hz * i / 22050) * (.55 + .45 * Math.sin(i / 700)), true); return new Blob([v], { type: 'audio/wav' }); } }
+    export const voices = async () => []; export const stored = async () => [];` }));
+}
+// How high a piece of sound is, in Hz.
+const TALK_HZ = `window.hzOf=(d,rate,a,b)=>{let c=0,p=0;for(let i=Math.round(a*rate);i<Math.round(b*rate);i++){const s=d[i]>0?1:-1;if(p&&s!==p)c++;p=s}return c/2/(b-a)};`;
+async function talkSample(page, times) { await page.evaluate(() => TalkForge.ready); for (let i = 1; i <= (times || 1); i++) { await page.click('#sampleBtn'); await page.waitForFunction(n => TalkForge.scenes.length === n && TalkForge.scenes[n - 1].faces.length === 1, i); } await page.evaluate(TALK_HZ); }
+
+test('talk-forge: two people talk with two voices, the mouth moves only while its person speaks, and it becomes a tall MP4 with captions', 'talk-forge.html', async (page, ctx) => {
+  await fakePiper(ctx); await talkSample(page, 2);
+  await page.locator('.line-row textarea').nth(0).fill('Good morning to you.'); await page.locator('.line-row textarea').nth(1).fill('And to you, my friend!');
+  const r = await page.evaluate(async () => {
+    const p = await TalkForge.plan(), b = await TalkForge.mix(p), d = b.getChannelData(0), [x, y] = p.items, mid = i => hzOf(d, b.sampleRate, i.t + .2, i.t + i.d - .2);
+    // the mouth of the first person, in the middle of their line and when the other one speaks
+    const [W, H] = [400, 400], c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
+    const dark = t => { document.getElementById('captions').checked = false; document.getElementById('move').checked = false; TalkForge.drawFilm(g, W, H, p, t); const k = W / 800, q = g.getImageData(370 * k, 508 * k, 60 * k, 40 * k).data; let n = 0; for (let i = 0; i < q.length; i += 4) if (q[i] < 90) n++; return n; };
+    let most = 0; for (let t = x.t; t < x.t + x.d; t += .05) most = Math.max(most, dark(t)); const rest = dark(.02); document.getElementById('captions').checked = true; document.getElementById('move').checked = true;
+    return { hz: [mid(x), mid(y)], gap: y.t - x.t - x.d, most, rest, made: window.madeVoices };
+  });
+  expect(Math.abs(r.hz[0] - 220) < 12 && Math.abs(r.hz[1] - 110) < 12, 'the two people do not have their own voices: ' + JSON.stringify(r));
+  expect(r.most > 40 && r.rest === 0 && r.gap > .2, 'the mouth does not open for the speech: ' + JSON.stringify(r));
+  await page.selectOption('#shape', '1080x1920'); await page.click('#recordBtn'); await page.waitForFunction(() => TalkForge.result, null, { timeout: 100000 });
+  const out = await downloadOf(page, () => page.click('#downloadBtn')), s = out.buf.toString('latin1');
+  expect(out.name === 'talk-forge.mp4' && s.slice(4, 8) === 'ftyp' && s.includes('avc1') && s.includes('mp4a'), 'not an MP4 with sound: ' + out.name);
+  await page.waitForFunction(() => document.getElementById('resultVideo').readyState >= 1); const v = await page.evaluate(async () => { const v = document.getElementById('resultVideo'), p = await TalkForge.plan(); return [v.videoWidth, v.videoHeight, v.duration - p.sec]; });
+  expect(v[0] === 1080 && v[1] === 1920 && Math.abs(v[2]) < .15, 'wrong size or length: ' + v);
+  // Preview after the video shows the moving photo again, not the old video.
+  await page.click('#previewBtn'); await page.waitForFunction(() => TalkForge.playing); expect(await page.isVisible('#stageCanvas') && !(await page.isVisible('#resultVideo')), 'Preview still shows the old video');
+}, { timeout: 180000 });
+
+test('talk-forge: your own voice replaces the made-up one, pitch and speed work apart from each other, and the sound can be saved alone', 'talk-forge.html', async (page, ctx) => {
+  await fakePiper(ctx); await talkSample(page);
+  await page.locator('.line-row textarea').first().fill('A line that is long enough to measure.');
+  const set = (pitch, speed) => page.evaluate(async ([p, s]) => { const f = TalkForge.scenes[0].faces[0]; f.pitch = p; f.speed = s; const x = (await TalkForge.plan()).items[0]; return [hzOf(x.clip.pcm, x.clip.rate, .3, x.d - .3), x.d]; }, [pitch, speed]);
+  const a = await set(1, 1), b = await set(1.4, 1), c = await set(1, 1.5);
+  expect(Math.abs(b[0] / a[0] - 1.4) < .06 && Math.abs(b[1] / a[1] - 1) < .04, 'pitch also changed the length: ' + [a, b]);
+  expect(Math.abs(c[0] / a[0] - 1) < .05 && Math.abs(c[1] * 1.5 / a[1] - 1) < .04, 'speed also changed the pitch: ' + [a, c]);
+  await page.click('button:has-text("Record my voice")'); await page.waitForTimeout(1800); await page.click('button:has-text("Stop recording")');
+  await page.waitForFunction(() => TalkForge.lines[0].snd, null, { timeout: 15000 });
+  await page.setInputFiles('#soundInput', []); await page.click('.line-sound button:has-text("✕")'); expect(await page.evaluate(() => !TalkForge.lines[0].snd), 'the recording was not removed');
+  const [ch] = await Promise.all([page.waitForEvent('filechooser'), page.click('button:has-text("Add a sound file")')]); await ch.setFiles(path.join(FIX, 'speech.mp3')); await page.waitForFunction(() => TalkForge.lines[0].snd);
+  const len = await page.evaluate(async () => (await TalkForge.plan()).sec); const out = await downloadOf(page, () => page.click('#recordAudioBtn'));
+  expect(out.name === 'talk-forge-audio.wav' && ascii(out.buf, 0, 'RIFF') && Math.abs((out.buf.length - 44) / 2 / 48000 - len) < .1, 'wrong sound file: ' + out.name + ' ' + out.buf.length + ' for ' + len + ' s');
+}, { timeout: 90000 });
+
+test('talk-forge: Stop stops, a removed face hands its lines over, a broken photo is explained, and the work is kept', 'talk-forge.html', async (page, ctx) => {
+  await fakePiper(ctx); await talkSample(page);
+  await page.setInputFiles('#photoInput', { name: 'IMG.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') }); await page.waitForFunction(() => /could not be opened/.test(document.getElementById('errorBox').textContent));
+  await page.click('#addLineBtn'); await page.locator('.line-row textarea').nth(1).fill('The second line.');
+  await page.click('#previewBtn'); await page.waitForFunction(() => TalkForge.playing); await page.click('#previewBtn'); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => !TalkForge.playing) && /Preview/.test(await page.textContent('#previewBtn')), 'Stop did not stop');
+  // A second face in the same photo, placed with three taps; it gets its own voice.
+  await page.click('#manualAddBtn'); const box = await page.locator('#stageCanvas').boundingBox(), at = (x, y) => ({ position: { x: box.width * x, y: box.height * y } });
+  await page.click('#stageCanvas', at(.2, .85)); await page.click('#stageCanvas', at(.3, .85)); await page.click('#stageCanvas', at(.25, .93));
+  await page.waitForFunction(() => TalkForge.scenes[0].faces.length === 2); const f = await page.evaluate(() => TalkForge.scenes[0].faces.map(f => [f.voice, Math.round(f.mouth.x), Math.round(f.mouth.y)]));
+  expect(f[0][0] !== f[1][0] && Math.abs(f[1][1] - 200) < 8 && Math.abs(f[1][2] - 744) < 8, 'the face is in the wrong place or has no voice of its own: ' + f);
+  await page.locator('.line-row select').nth(1).selectOption({ label: 'Person 2' }); await page.locator('.face-item .remove').nth(1).click();
+  expect(await page.evaluate(() => TalkForge.lines.every(l => l.faceId === TalkForge.scenes[0].faces[0].id)), 'the line was left without a face');
+  await page.fill('.face-row input', 'Anna'); await page.selectOption('#shape', '1080x1080'); await page.waitForTimeout(900); await page.reload(); await page.evaluate(() => TalkForge.ready);
+  const k = await page.evaluate(() => [TalkForge.scenes.length, TalkForge.scenes[0] && TalkForge.scenes[0].faces[0].label, TalkForge.lines.map(l => l.text).join('|').slice(-16), document.getElementById('shape').value, !document.getElementById('previewBtn').disabled]);
+  expect(k.join() === '1,Anna,The second line.,1080x1080,true', 'the work was not kept: ' + k);
+}, { timeout: 90000 });
+
+test('talk-forge: on a phone the dots of a face move with a finger and the page stays still, and never end up in the video', 'talk-forge.html', async (page, ctx) => {
+  await fakePiper(ctx); await talkSample(page); await page.setViewportSize({ width: 412, height: 839 });
+  await page.click('button[title="Move the eyes and the mouth"]'); await page.waitForTimeout(900); const r = await page.locator('#stageCanvas').boundingBox(), y0 = await page.evaluate(() => scrollY);
+  const s = await ctx.newCDPSession(page), X = r.x + r.width * 401 / 800, Y = r.y + r.height * 511 / 800, touch = (type, x, y) => s.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y }] : [] });
+  await touch('touchStart', X, Y); for (let i = 1; i <= 8; i++) await touch('touchMove', X + i * 2, Y - i * 5); await touch('touchEnd'); await page.waitForTimeout(200);
+  const m = await page.evaluate(() => TalkForge.scenes[0].faces[0].mouth), k = 800 / r.width;
+  expect(Math.abs(m.x - 401 - 16 * k) < 6 && Math.abs(m.y - 505 + 40 * k) < 6 && await page.evaluate(() => scrollY) === y0, 'the finger did not move the mouth: ' + JSON.stringify(m));
+  await page.click('#recordAudioBtn').catch(() => {}); expect(!(await page.locator('.manual-hint.show').count()) && !(await page.locator('.face-row .done').count()), 'the dots stay on while the film is made');
+}, { timeout: 90000 });
+
 test('recipe-forge: a recipe cuts out, resizes and price-tags a batch into a ZIP, and travels as a link without the price list', 'recipe-forge.html', async (page, ctx) => {
   await page.waitForFunction(() => RecipeForge.recipe.length === 3);
   const file = (name, w, h, bg) => page.evaluate(([name, w, h, bg]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = '#1c4ed8'; g.fillRect(w * .3, h * .3, w * .4, h * .4); g.fillStyle = bg; g.fillRect(w * .45, h * .45, w * .1, h * .1); return c.toDataURL('image/png').split(',')[1]; }, [name, w, h, bg]).then(b => ({ name, mimeType: 'image/png', buffer: Buffer.from(b, 'base64') }));
