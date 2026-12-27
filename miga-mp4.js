@@ -8,9 +8,14 @@
  * Firefox and older browsers only record WebM; for them a tool shows a
  * "Convert to MP4" button that calls MigaMp4.convert(blob, onProgress).
  *
- * It runs FFmpeg compiled to WebAssembly on the visitor's device (the same
+ * It first uses the browser's own video encoder (WebCodecs) through the small
+ * Mediabunny library, which is much faster and needs no big download. When the
+ * browser can't do that, it runs FFmpeg compiled to WebAssembly (the same
  * engine as Media Convert, about 31 MB, downloaded once on first use).
  * Nothing is uploaded.
+ *
+ * MigaMp4.fromFrames({ canvas, count, fps, draw, audio, onProgress, signal })
+ * makes a video straight from drawn frames, without playing it in real time.
  */
 (function (window) {
   "use strict";
@@ -71,6 +76,96 @@
     return ff;
   }
 
+  // ---------- the browser's own encoder (WebCodecs, through Mediabunny) ----------
+  var BUNNY = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
+  // AAC sound for browsers that can't encode it themselves (Firefox, Linux). The .js build uses the global Mediabunny.
+  var BUNNY_AAC = 'https://cdn.jsdelivr.net/npm/@mediabunny/aac-encoder@1.66.8/dist/bundles/mediabunny-aac-encoder.min.js';
+  var bunny = null, aacReady = null, running = null;
+
+  function loadBunny() {
+    if (!bunny) bunny = import(BUNNY).catch(function (e) { bunny = null; throw e; });
+    return bunny;
+  }
+  function readyAac(M) {
+    if (!aacReady) aacReady = M.canEncodeAudio('aac').then(function (ok) {
+      if (ok) return;
+      window.Mediabunny = M;
+      return new Promise(function (yes, no) {
+        var el = document.createElement('script');
+        el.src = BUNNY_AAC; el.onload = yes; el.onerror = function () { no(new Error('Could not download the sound encoder.')); };
+        document.head.appendChild(el);
+      }).then(function () { window.MediabunnyAacEncoder.registerAacEncoder(); });
+    }).catch(function (e) { aacReady = null; throw e; });
+    return aacReady;
+  }
+  var even = function (n) { return Math.max(2, Math.floor(n / 2) * 2); };
+
+  // Returns an MP4 blob, or null when this browser can't do the job itself.
+  async function convertNative(blob, report) {
+    if (!window.VideoEncoder || !window.VideoDecoder) return null;
+    var M = await loadBunny();
+    var input = new M.Input({ source: new M.BlobSource(blob), formats: M.ALL_FORMATS });
+    var track = await input.getPrimaryVideoTrack();
+    if (!track) return null;
+    var w = even(await track.getDisplayWidth()), h = even(await track.getDisplayHeight());
+    if (!(await M.canEncodeVideo('avc', { width: w, height: h }))) return null;
+    if (await input.getPrimaryAudioTrack()) await readyAac(M);
+    var output = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new M.BufferTarget() });
+    var job = await M.Conversion.init({
+      input: input, output: output,
+      video: { width: w, height: h, fit: 'fill', frameRate: 30, codec: 'avc', quality: new M.Quality('high'), forceTranscode: true },
+      audio: { codec: 'aac', sampleRate: 48000, quality: new M.Quality('high') }
+    });
+    // Losing the sound or the picture silently would be worse than being slow.
+    if (!job.isValid || job.discardedTracks.length) return null;
+    job.onProgress = function (f) { report('convert', f); };
+    running = job;
+    try { await job.execute(); } finally { running = null; }
+    return new Blob([output.target.buffer], { type: 'video/mp4' });
+  }
+
+  /**
+   * fromFrames(opts) → Promise<Blob>: MP4 (H.264 + AAC), or WebM where the browser has no H.264 encoder.
+   *   canvas, count, fps   the canvas to film, how many frames, frames per second
+   *   draw(i)              draws frame i on the canvas (may be async)
+   *   audio                optional AudioBuffer; cut to the length of the video
+   *   onProgress(0–1), signal (AbortSignal)
+   */
+  async function fromFrames(o) {
+    if (!window.VideoEncoder) throw new Error('This browser can’t make videos. Please update it, or try Chrome, Edge, Firefox or Safari on a newer device.');
+    var M = await loadBunny(), w = o.canvas.width, h = o.canvas.height;
+    var size = { width: w, height: h };
+    var mp4 = await M.canEncodeVideo('avc', size);
+    var video = mp4 ? 'avc' : (await M.canEncodeVideo('vp9', size)) ? 'vp9' : 'vp8';
+    if (mp4 && o.audio) await readyAac(M);
+    var output = new M.Output({ format: mp4 ? new M.Mp4OutputFormat({ fastStart: 'in-memory' }) : new M.WebMOutputFormat(), target: new M.BufferTarget() });
+    var frames = new M.CanvasSource(o.canvas, { codec: video, quality: new M.Quality('high'), keyFrameInterval: 2 });
+    output.addVideoTrack(frames, { frameRate: o.fps });
+    var sound = null;
+    if (o.audio) { sound = new M.AudioBufferSource({ codec: mp4 ? 'aac' : 'opus', quality: new M.Quality('high') }); output.addAudioTrack(sound); }
+    await output.start();
+    try {
+      if (sound) {
+        var len = Math.min(o.audio.length, Math.ceil(o.count / o.fps * o.audio.sampleRate));
+        var cut = new AudioBuffer({ length: Math.max(1, len), numberOfChannels: Math.min(2, o.audio.numberOfChannels), sampleRate: o.audio.sampleRate });
+        for (var c = 0; c < cut.numberOfChannels; c++) cut.copyToChannel(o.audio.getChannelData(c).subarray(0, len), c);
+        // Not awaited here: the file interleaves sound and pictures, so both are fed together.
+        var soundDone = sound.add(cut).then(function () { sound.close(); });
+        soundDone.catch(function () {});
+      }
+      for (var i = 0; i < o.count; i++) {
+        if (o.signal && o.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+        await o.draw(i);
+        await frames.add(i / o.fps, 1 / o.fps);
+        if (o.onProgress) o.onProgress((i + 1) / o.count);
+      }
+      frames.close();
+      if (sound) await soundDone;
+      await output.finalize();
+    } catch (e) { try { await output.cancel(); } catch (x) { /* already stopped */ } throw e; }
+    return new Blob([output.target.buffer], { type: mp4 ? 'video/mp4' : 'video/webm' });
+  }
+
   /**
    * convert(blob, onProgress) → Promise<Blob> (video/mp4).
    * onProgress(stage, fraction): stage is 'download' (the converter, first
@@ -78,6 +173,15 @@
    */
   async function convert(blob, onProgress) {
     var report = function (stage, f) { try { if (onProgress) onProgress(stage, f); } catch (e) { /* ignore */ } };
+    cancelled = false;
+    report('start', null);
+    try {
+      var quick = await convertNative(blob, report);
+      if (quick) return quick;
+    } catch (e) {
+      if (cancelled) throw e;
+      console.warn('The browser could not convert this video itself; using FFmpeg.', e);
+    }
     var ff = await engine(report);
     var input = 'in.' + (/mp4/.test(blob.type || '') ? 'mp4' : 'webm'), out = 'out.mp4';
     await ff.writeFile(input, new Uint8Array(await blob.arrayBuffer()));
@@ -101,9 +205,12 @@
   }
 
   // Stops a conversion that is running (the engine is started again next time).
+  var cancelled = false;
   function cancel() {
+    cancelled = true;
+    if (running) { try { running.cancel(); } catch (e) { /* ignore */ } }
     if (ffmpeg) { try { ffmpeg.terminate(); } catch (e) { /* ignore */ } ffmpeg = null; }
   }
 
-  window.MigaMp4 = { convert: convert, cancel: cancel };
+  window.MigaMp4 = { convert: convert, fromFrames: fromFrames, cancel: cancel };
 })(window);

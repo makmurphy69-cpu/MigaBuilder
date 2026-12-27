@@ -233,9 +233,9 @@
     <div class="field">
       <label for="model" data-i18n="modelLabel">Text model</label>
       <select id="model">
-        <option value="gpt-4o-mini" selected>gpt-4o-mini (fast, cheap)</option>
-        <option value="gpt-4o">gpt-4o (higher quality)</option>
-        <option value="gpt-4.1">gpt-4.1</option>
+        <option value="gpt-6-luna" selected>GPT-6 Luna (fast, cheap)</option>
+        <option value="gpt-6.1-terra">GPT-6.1 Terra (better writing)</option>
+        <option value="gpt-6.1-sol">GPT-6.1 Sol (highest quality)</option>
       </select>
     </div>
 
@@ -436,14 +436,14 @@
       { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash (free tier, better quality)' }
     ],
     openai: [
-      { value: 'gpt-4o-mini', label: 'gpt-4o-mini (fast, cheap)' },
-      { value: 'gpt-4o', label: 'gpt-4o (higher quality)' },
-      { value: 'gpt-4.1', label: 'gpt-4.1' }
+      { value: 'gpt-6-luna', label: 'GPT-6 Luna (fast, cheap)' },
+      { value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra (better writing)' },
+      { value: 'gpt-6.1-sol', label: 'GPT-6.1 Sol (highest quality)' }
     ],
     anthropic: [
-      { value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5 (fast, cheap)' },
-      { value: 'claude-sonnet-5', label: 'Claude Sonnet 5 (recommended)' },
-      { value: 'claude-opus-5', label: 'Claude Opus 5 (highest quality)' }
+      { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (fast, cheap)' },
+      { value: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6 (recommended)' },
+      { value: 'claude-opus-5-6', label: 'Claude Opus 5.6 (highest quality)' }
     ]
   };
 
@@ -705,7 +705,7 @@
         },
         body: JSON.stringify({
           model: model,
-          max_tokens: 8000,
+          max_tokens: 24000,
           system: systemPrompt,
           messages: [{ role: 'user', content: userPrompt }]
         })
@@ -735,8 +735,7 @@
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
-        ],
-        temperature: 0.8
+        ]
       })
     });
     if (!response.ok) {
@@ -1158,7 +1157,7 @@
     if (window.JSZip) return Promise.resolve(window.JSZip);
     return new Promise((resolve, reject) => {
       const sc = document.createElement('script');
-      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js';
       sc.onload = () => resolve(window.JSZip); sc.onerror = () => reject(new Error('The zip library could not load — check your connection.'));
       document.head.appendChild(sc);
     });

@@ -10,7 +10,7 @@ const ASSETS = VERSION + '-assets';
 const CDN = VERSION + '-cdn';
 const CDN_LIMIT = 80;
 const CORE = ['/', '/index.html', '/local-tools.css', '/tutorials.css', '/tutorials.js', '/miga-extras.js', '/miga-fullscreen.js', '/miga-palette.js', '/usage-counter.js', '/i18n.js', '/home-i18n.js', '/favicon.svg', '/assets/icon-192.png', '/manifest.webmanifest', '/404.html'];
-const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'unpkg.com'];
+const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'unpkg.com', 'cdn.sheetjs.com'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(PAGES).then(c => c.addAll(CORE)).catch(() => {}).then(() => self.skipWaiting()));

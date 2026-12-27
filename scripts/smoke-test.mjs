@@ -13,7 +13,8 @@
  * reported as warnings, since they depend on the network, not on our code.
  * Runs in CI on every pull request (workflow smoke-test.yml).
  *
- * Env: CHROMIUM=/path/to/chrome, BROWSER_PROXY=http://host:port, IGNORE_CERTS=1,
+ * Env: SHARD=1/4 (check only the first of four equal parts, to run them side by side),
+ *      CHROMIUM=/path/to/chrome, BROWSER_PROXY=http://host:port, IGNORE_CERTS=1,
  *      SMOKE_LANG=sv (open every page with that site language chosen, e.g. es, ar, zh, sw, sv)
  */
 import http from 'node:http';
@@ -47,7 +48,8 @@ function serve() {
 }
 
 const only = process.argv.slice(2).map(a => a.endsWith('.html') ? a : a + '.html');
-const pages = (only.length ? only : fs.readdirSync(ROOT).filter(f => f.endsWith('.html')).sort());
+const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number);
+const pages = (only.length ? only : fs.readdirSync(ROOT).filter(f => f.endsWith('.html')).sort()).filter((f, i) => i % parts === part - 1);
 
 const srv = await serve();
 const base = 'http://127.0.0.1:' + srv.address().port;

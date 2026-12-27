@@ -1250,7 +1250,7 @@ https://migabuilder.com"></textarea></div>
       g.fillText(fitText(g,item.price,tw),x,item.unit?(item.was?H*.72:H*.66):(item.was?H*.8:H*.74));
       if(item.unit){var us=Math.round(H*.1);g.font='500 '+us+'px system-ui,sans-serif';g.fillText(fitText(g,item.unit,tw),x,H*.91)}}
     return c}
-  function loadPdf(){return window.jspdf?Promise.resolve():new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=function(){no(new Error('Could not load the PDF maker. Check the internet connection.'))};document.head.appendChild(s)})}
+  function loadPdf(){return window.jspdf?Promise.resolve():new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js';s.onload=ok;s.onerror=function(){no(new Error('Could not load the PDF maker. Check the internet connection.'))};document.head.appendChild(s)})}
   function cell(item,px,dark,light){var box=$('bulkTmp');box.innerHTML='';new QRCode(box,{text:item.text,width:px,height:px,colorDark:dark,colorLight:light,correctLevel:QRCode.CorrectLevel.M});
     var q=box.querySelector('canvas');var m=Math.round(px*.08),lab=item.label?Math.round(px*.2):0;var c=document.createElement('canvas');c.width=px+2*m;c.height=px+2*m+lab;var g=c.getContext('2d');g.fillStyle=light;g.fillRect(0,0,c.width,c.height);g.drawImage(q,m,m);
     if(lab){g.fillStyle=dark;var fs=Math.round(lab*.62);g.font='600 '+fs+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(fitText(g,item.label,c.width*.94),c.width/2,px+m*1.4+lab/2)}

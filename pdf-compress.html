@@ -95,7 +95,7 @@ let file=null,output=null;
 const limitBytes=()=>Math.floor((parseFloat($('targetNum').value)||0)*(+$('targetUnit').value));
 $('file').onchange=()=>{file=$('file').files[0];output=null;$('dl').classList.add('hidden');$('result').classList.add('hidden');$('status').classList.remove('show');$('info').textContent=file?file.name+' · '+size(file.size):''};
 function toJpegBytes(canvas,q){return new Promise(r=>canvas.toBlob(b=>b.arrayBuffer().then(a=>r(new Uint8Array(a))),'image/jpeg',q))}
-async function rasterize(bytes,dpi,quality,gray,label){const pdf=await pdfjsLib.getDocument({data:bytes.slice()}).promise,out=await PDFLib.PDFDocument.create(),n=pdf.numPages;
+async function rasterize(bytes,dpi,quality,gray,label){const pdf=await pdfjsLib.getDocument({isEvalSupported:false,data:bytes.slice()}).promise,out=await PDFLib.PDFDocument.create(),n=pdf.numPages;
   for(let i=1;i<=n;i++){const page=await pdf.getPage(i),base=page.getViewport({scale:1}),vp=page.getViewport({scale:dpi/72}),c=document.createElement('canvas');
     c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
     await page.render({canvasContext:g,viewport:vp}).promise;

@@ -242,7 +242,7 @@ async function readFile(f){
     if(/^text\//.test(f.type)||/\.txt$/i.test(f.name)){ $('letter').value=await f.text() }
     else if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
       st('<span class="busy"></span>Opening the PDF…');await loadScript(PDFJS);pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;const pages=[];
+      const doc=await pdfjsLib.getDocument({isEvalSupported:false,data:new Uint8Array(await f.arrayBuffer())}).promise;const pages=[];
       for(let i=1;i<=Math.min(doc.numPages,10);i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();let t='',lastY=null;tc.items.forEach(it=>{const y=it.transform[5];if(lastY!==null&&Math.abs(y-lastY)>2)t+='\n';else if(t&&!t.endsWith(' '))t+=' ';t+=it.str;lastY=y});
         if(t.replace(/\s/g,'').length<40){const vp=pg.getViewport({scale:2});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;t=await ocr(c)}pages.push(t.trim())}
       $('letter').value=pages.join('\n\n');if(doc.numPages>10)st('Read the first 10 pages.');

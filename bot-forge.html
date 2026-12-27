@@ -435,7 +435,7 @@
   }
 
   async function callGemini(userText) {
-    var url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=" + encodeURIComponent(CFG.apiKey);
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=" + encodeURIComponent(CFG.apiKey);
     var contents = history.concat([{ role: "user", parts: [{ text: userText }] }]);
     var res = await fetch(url, {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -454,7 +454,7 @@
     var msgs = [{ role: "system", content: SYSTEM_PROMPT }].concat(history, [{ role: "user", content: userText }]);
     var res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + CFG.apiKey },
-      body: JSON.stringify({ model: "gpt-4o-mini", messages: msgs, temperature: 0.5 })
+      body: JSON.stringify({ model: "gpt-6-luna", messages: msgs })
     });
     if (!res.ok) { var e = await res.json().catch(function(){return null;}); throw new Error((e && e.error && e.error.message) || ("Request failed: " + res.status)); }
     var data = await res.json();
@@ -468,7 +468,7 @@
     var res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-key": CFG.apiKey, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-      body: JSON.stringify({ model: "claude-sonnet-5", max_tokens: 400, system: SYSTEM_PROMPT, messages: msgs })
+      body: JSON.stringify({ model: "claude-sonnet-5-6", max_tokens: 4000, output_config: { effort: "low" }, system: SYSTEM_PROMPT, messages: msgs })
     });
     if (!res.ok) { var e = await res.json().catch(function(){return null;}); throw new Error((e && e.error && e.error.message) || ("Request failed: " + res.status)); }
     var data = await res.json();

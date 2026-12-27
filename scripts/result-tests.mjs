@@ -11,7 +11,8 @@
  * The tests need the internet for CDN libraries (FFmpeg, Tesseract, pdf-lib…).
  * Runs in CI on every pull request (workflow result-tests.yml).
  *
- * Env: CHROMIUM=/path/to/chrome, BROWSER_PROXY=http://host:port, IGNORE_CERTS=1
+ * Env: SHARD=1/4 (run only the first of four equal parts, to run them side by side),
+ *      CHROMIUM=/path/to/chrome, BROWSER_PROXY=http://host:port, IGNORE_CERTS=1
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -2879,9 +2880,24 @@ test('regex-forge: a suggested fix shows before and after and says which lines i
   expect(/before/.test(t) && /after/.test(t) && /“555 1234” now matches/.test(t) && await page.locator('#suiteFixOut ins').count() > 0, t);
 });
 
+test('mp4: a WebM recording becomes an MP4 with the browser\'s own encoder, without the FFmpeg download', 'clip-forge.html', async (page, ctx) => {
+  let ffmpeg = 0; await ctx.route(/@ffmpeg\//, r => { ffmpeg++; return r.abort(); });
+  const webm = fs.readFileSync(path.join(FIX, 'clip.webm')).toString('base64');
+  const r = await page.evaluate(async b64 => {
+    const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'video/webm' });
+    const length = async b => { const v = document.createElement('video'); v.src = URL.createObjectURL(b); await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error('the video does not play')); }); if (!isFinite(v.duration)) { v.currentTime = 1e9; await new Promise(ok => { v.ondurationchange = () => isFinite(v.duration) && ok(); }); } return [v.duration, v.videoWidth, v.videoHeight]; };
+    const out = await MigaMp4.convert(blob), head = new TextDecoder('latin1').decode(await out.arrayBuffer());
+    return { type: out.type, ftyp: head.slice(4, 8), h264: head.includes('avc1'), sound: head.includes('mp4a'), fast: head.indexOf('moov') < head.indexOf('mdat'), before: await length(blob), after: await length(out) };
+  }, webm);
+  expect(ffmpeg === 0, 'FFmpeg was downloaded');
+  expect(r.type === 'video/mp4' && r.ftyp === 'ftyp' && r.h264 && r.fast, JSON.stringify(r));
+  expect(Math.abs(r.before[0] - r.after[0]) < 0.3, 'length changed: ' + JSON.stringify(r));
+});
+
 // ---------- runner ----------
 const words = process.argv.slice(2).map(w => w.toLowerCase());
-const chosen = TESTS.filter(t => !words.length || words.every(w => t.name.toLowerCase().includes(w)));
+const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number);
+const chosen = TESTS.filter(t => !words.length || words.every(w => t.name.toLowerCase().includes(w))).filter((t, i) => i % parts === part - 1);
 if (!chosen.length) { console.error('No test matches: ' + words.join(' ')); process.exit(2); }
 
 const srv = await serve();
