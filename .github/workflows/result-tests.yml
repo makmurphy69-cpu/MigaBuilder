@@ -10,7 +10,7 @@ on:
 
 jobs:
   results:
-    runs-on: ubuntu-24.04  # Playwright 1.56 cannot install Chromium on ubuntu-latest (26.04)
+    runs-on: ubuntu-24.04  # pinned, so a new runner image cannot break the browser install
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -19,7 +19,7 @@ jobs:
           node-version: 22
       - name: Install Playwright and Chromium
         run: |
-          npm install -g playwright@1.56.1
+          npm install -g playwright@1.63.0
           # Ubuntu's package servers sometimes stall (no output for 20 minutes), so give
           # apt network timeouts and retry the install instead of losing the whole job.
           echo 'Acquire::http::Timeout "30"; Acquire::https::Timeout "30"; Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/99-timeouts

@@ -2894,6 +2894,17 @@ test('mp4: a WebM recording becomes an MP4 with the browser\'s own encoder, with
   expect(Math.abs(r.before[0] - r.after[0]) < 0.3, 'length changed: ' + JSON.stringify(r));
 });
 
+test('mp4: a browser that cannot encode H.264 gets its MP4 from FFmpeg instead', 'clip-forge.html', async (page, ctx) => {
+  let ffmpeg = 0; await ctx.route(/@ffmpeg\//, r => { ffmpeg++; return r.fallback(); });
+  const webm = fs.readFileSync(path.join(FIX, 'clip.webm')).toString('base64');
+  const r = await page.evaluate(async b64 => {
+    VideoEncoder.isConfigSupported = async config => ({ supported: false, config });
+    const out = await MigaMp4.convert(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'video/webm' })), head = new TextDecoder('latin1').decode(await out.arrayBuffer());
+    return { type: out.type, ftyp: head.slice(4, 8), h264: head.includes('avc1') };
+  }, webm);
+  expect(ffmpeg > 0 && r.type === 'video/mp4' && r.ftyp === 'ftyp' && r.h264, ffmpeg + ' ' + JSON.stringify(r));
+}, { timeout: 120000 });
+
 test('party-forge: three phones join, draw and guess, vote for a sentence and spot who wrote what', 'party-forge.html', async (page, ctx) => {
   await page.selectOption('#len', '1'); await page.click('#openRoom');
   await page.waitForSelector('#stage .code', { timeout: 20000 });
