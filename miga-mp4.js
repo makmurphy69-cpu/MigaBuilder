@@ -78,12 +78,17 @@
 
   // ---------- the browser's own encoder (WebCodecs, through Mediabunny) ----------
   var BUNNY = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
+  var BUNNY_2 = 'https://unpkg.com/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
   // AAC sound for browsers that can't encode it themselves (Firefox, Linux). The .js build uses the global Mediabunny.
   var BUNNY_AAC = 'https://cdn.jsdelivr.net/npm/@mediabunny/aac-encoder@1.66.8/dist/bundles/mediabunny-aac-encoder.min.js';
   var bunny = null, aacReady = null, running = null;
 
   function loadBunny() {
-    if (!bunny) bunny = import(BUNNY).catch(function (e) { bunny = null; throw e; });
+    // One lost connection should not cost someone their film: try again, then from another place.
+    if (!bunny) bunny = import(BUNNY)
+      .catch(function () { return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return import(BUNNY + '?again'); }); })
+      .catch(function () { return import(BUNNY_2); })
+      .catch(function (e) { bunny = null; throw e; });
     return bunny;
   }
   function readyAac(M) {
