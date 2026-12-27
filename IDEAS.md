@@ -27,7 +27,7 @@ New tools get their own list when they are added (see the checklist in
 | Mind Map | ⭐ Student: turn a mind map into revision flashcards. Team: a timer and voting dots for brainstorming. Teacher: templates (essay plan, SWOT, story map). |
 | Random Forge | Teacher: random name picker and group maker for the class. ⭐ Bored kids: "something to do offline" ideas. Friends: random party challenges. |
 | Video Forge | ⭐ Small business: product photo to a 5-second ad with price text. Kids: flip-book from a few drawings. Loop for a shop screen. |
-| Talk Forge | ⭐ Teacher: a historical figure that answers in class. Family: a birthday message from a pet photo. Language learner: slow and normal speed. |
+| Talk Forge | Done: conversations with a voice for each person, own recordings, pets and drawings placed by hand, tall/square/wide videos with captions, slower speed. Next: ⭐ Teacher: paste a whole dialogue (“Anna: …”, “Tom: …”) and every line goes to the right person. Family: greeting card starters (birthday, thank you, get well) with a frame and soft music. Language learner: captions in two languages at once, and a repeat of each line at slow speed. Shop owner: a logo in the corner and a last picture with address and opening hours. Parent: a talking pet with an animal-shaped mouth. |
 | Clip Forge | ⭐ Sports parent: cut highlights from a long match by tapping when something happens. Creator: auto-crop to vertical with the speaker kept in view. Burned-in subtitles in two languages. |
 | Merge Forge | ⭐ Family: a slideshow for a birthday or funeral with music that fits the length. Wedding: guest clips collected into one video. Countdown or title cards. |
 | Music Forge | ⭐ Video maker: music cut to an exact length with a clean ending. Fitness coach: a playlist at a chosen tempo for a class. Shop: calm music that loops without a gap. |
@@ -174,7 +174,6 @@ Sim Forge parking missions, Pattern Lab explanations and the Flashcard class gam
 | Mind Map | ⭐ Student: each branch becomes a slide in Slide Forge. Import an outline from Markdown. |
 | Random Forge | ⭐ Office or family: secret Santa by link — each person sees only who they give to. A tournament bracket. A wheel that removes the winner. |
 | Video Forge | ⭐ Teacher: a narrated video from a Slide Forge deck. Subtitles burned in. |
-| Talk Forge | ⭐ Language teacher: two characters having a conversation. |
 | Clip Forge | ⭐ YouTuber: export chapter times for the video description. Put a logo from Logo Forge in the corner. |
 | Merge Forge | ⭐ Family slideshow: slow zoom and pan on photos. Cuts that land on the music beat. |
 | Music Forge | ⭐ Singer: hum a melody and get it as notes. Download each instrument as its own file. |

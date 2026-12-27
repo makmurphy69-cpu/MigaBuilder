@@ -1927,26 +1927,22 @@ S('music-forge.html', {
 
 S('talk-forge.html', {
   title: 'Talk Forge', subtitle: 'Make a photo talk',
-  intro: 'Welcome to Talk Forge. Make a photo speak, with moving lips.',
+  intro: 'Welcome to Talk Forge. Make a photo speak, with a moving mouth, blinking eyes, and a voice for each person.',
   async run(h, page) {
-    await h.step('Add a photo of one or more people. Or press Try a sample photo to start with ours: its face is already placed.', async () => {
-      await h.click('#sampleBtn');
-      await page.waitForFunction(() => document.querySelectorAll('#facesList > *').length > 0);
-    });
-    await h.step('With your own photo, press Auto-detect faces. If it misses someone, press Place manually and click the left eye, the right eye and the mouth.', () => h.point('#autoDetectBtn'));
-    await h.step('Choose who says the line, then type what they say. Talk Forge speaks it in the voice you pick.', async () => {
-      await h.select('.line-face-select', { index: 0 });
-      await h.type('textarea:visible', 'Hello! Welcome to Sunrise Bakery. We bake fresh bread, warm rolls and sweet cakes every single morning. Come and say hello!');
-    });
-    await h.step('Pick a voice, and press Preview to watch the lips move.', async () => {
-      await h.select('#voiceSelect', '1');
-      await h.click('#previewBtn', { timeout: 8000 }).catch(() => h.point('#previewBtn'));
-      // Bring the photo back into view so the moving lips are visible.
-      await h.scroll('#stageCanvas', 'center');
-    });
-    await h.wait(1500);
-    await h.sampleShot('#previewBtn >> xpath=ancestor::*[self::section or self::main or self::div][3]', 'Talking photo set up in this video').catch(() => h.sampleShot('body', 'Talking photo set up in this video'));
-    await h.step('When you are happy, record it and download the video.', () => h.point('#recordBtn'));
+    const sample = async n => { await h.click('#sampleBtn'); await page.waitForFunction(n => window.TalkForge.scenes.length === n && window.TalkForge.scenes[n - 1].faces.length === 1, n); };
+    await h.step('Add a photo of one or more people. The faces are found by themselves. Or press Try a sample photo, to start with ours.', () => sample(1));
+    await h.step('For a drawing, a pet or a side view, press Place a face by hand, and tap both eyes and the mouth.', () => h.point('#manualAddBtn'));
+    await h.step('Choose a voice for each person. You can change how high it is, and how fast.', async () => { await h.point('.voice-row select'); await h.select('.voice-row select', 'en_US-hfc_male-medium'); });
+    await h.step('Now type what this person says.', async () => { await h.type('.line-row textarea', 'Hello! Welcome to Sunrise Bakery.'); });
+    await h.step('Or press Record my voice, and say it yourself. The mouth follows your own recording.', () => h.point('.line-sound button'));
+    await h.step('Choose the shape: tall for TikTok and Reels, square, or wide. The words can be shown as captions.', async () => { await h.select('#shape', '1080x1080'); await h.point('#captions'); });
+    await h.step('Press Preview to watch and hear it.', () => h.click('#previewBtn'));
+    await h.skip('Getting the voice (only the first time)', () => page.waitForFunction(() => window.TalkForge.playing, null, { timeout: 120000 }));
+    await page.waitForFunction(() => !window.TalkForge.playing, null, { timeout: 60000 });
+    await h.step('When you are happy, press Make the video.', () => h.click('#recordBtn'));
+    await h.skip('Making the video', () => page.waitForFunction(() => window.TalkForge.result, null, { timeout: 120000 }));
+    await h.step('Your video is ready. Download it, or share it.', () => h.sampleDownload('#downloadBtn', 'Talking photo made in this video'));
+    await h.step('For a conversation, add another line and choose who says it. Your photos and recordings stay on your device.', () => h.point('#addLineBtn'));
   }
 });
 

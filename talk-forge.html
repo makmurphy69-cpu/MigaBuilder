@@ -6,15 +6,15 @@
 <script type="importmap">{"imports":{"onnxruntime-web/wasm":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.wasm.min.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Make a photo talk from a script — Talk Forge | MigaBuilder</title>
-<meta name="description" content="Upload a photo of one or more people, write a script, and get a video where their mouths move and eyes blink in sync with speech generated right in your browser — free, no AI video model, no account.">
+<meta name="description" content="Make a photo talk: add a photo, type what each person says or record your own voice, and get a tall, square or wide video with captions. Jaw, lips, eyes and head move with the sound. Free, made in your browser, no account.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Talk Forge — make a photo talk from a script">
-<meta property="og:description" content="Upload a photo of one or more people, write a script, and get a video where their mouths move and eyes blink in sync with speech generated right in your browser — free, no AI video model, no account.">
+<meta property="og:description" content="Make a photo talk: add a photo, type what each person says or record your own voice, and get a tall, square or wide video with captions. Jaw, lips, eyes and head move with the sound. Free, made in your browser, no account.">
 <meta property="og:image" content="https://migabuilder.com/assets/og/talk-forge.jpg">
 <meta property="og:url" content="https://migabuilder.com/talk-forge.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Talk Forge — make a photo talk from a script">
-<meta name="twitter:description" content="Upload a photo of one or more people, write a script, and get a video where their mouths move and eyes blink in sync with speech generated right in your browser — free, no AI video model, no account.">
+<meta name="twitter:description" content="Make a photo talk: add a photo, type what each person says or record your own voice, and get a tall, square or wide video with captions. Jaw, lips, eyes and head move with the sound. Free, made in your browser, no account.">
 <meta name="twitter:image" content="https://migabuilder.com/assets/og/talk-forge.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -196,7 +196,7 @@
   .mp4-box .hint { color: rgba(237,234,224,0.8); margin: 4px 0; }
 </style>
 <link rel="stylesheet" href="tutorials.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does Talk Forge use an AI video model?", "acceptedAnswer": {"@type": "Answer", "text": "No. The lip movement and the speech are made right in your browser, so no account or AI video service is needed."}}, {"@type": "Question", "name": "Is Talk Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free to use, with no account, no watermark and no paywall."}}, {"@type": "Question", "name": "Are my files uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. It runs entirely in your browser, so your files and text stay on your device."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can I use my own voice?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Press “Record my voice” on a line, or add a sound file. The mouth follows your recording, and it stays on your device."}}, {"@type": "Question", "name": "Can two people have a conversation?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Give every person their own voice, pitch and speed, and write one line for each. They can be in the same photo or in different ones."}}, {"@type": "Question", "name": "Does Talk Forge use an AI video model?", "acceptedAnswer": {"@type": "Answer", "text": "No. The lip movement and the speech are made right in your browser, so no account or AI video service is needed."}}, {"@type": "Question", "name": "Is Talk Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free to use, with no account, no watermark and no paywall."}}, {"@type": "Question", "name": "Are my files uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. It runs entirely in your browser, so your files and text stay on your device."}}]}</script>
 <!-- language versions (scripts/build-language-pages.mjs) -->
 <link rel="alternate" hreflang="en" href="https://migabuilder.com/talk-forge.html">
 <link rel="alternate" hreflang="es" href="https://migabuilder.com/es/talk-forge.html">
@@ -261,6 +261,7 @@
         <option value="1080x1080">Square — Instagram, Facebook</option>
         <option value="1920x1080">Wide 16:9 — YouTube, TV</option>
       </select>
+      <p class="hint">In another shape than the photo, the picture moves to the one who speaks when not everybody fits.</p>
     </div>
     <label class="tick"><input type="checkbox" id="captions" checked> <span>Captions: show the words while they are spoken</span></label>
     <label class="tick"><input type="checkbox" id="move" checked> <span>Small head movements</span></label>
@@ -624,14 +625,14 @@
     const s = scenes[0]; if (!s) return [800, 600]; const w = s.photo.width, h = s.photo.height, k = Math.min(1280 / Math.max(w, h), Math.max(1, 720 / Math.max(w, h)));
     return [Math.max(2, Math.round(w * k / 2) * 2), Math.max(2, Math.round(h * k / 2) * 2)];
   }
-  /* Which part of the photo is shown, and where: it fills the picture when all faces fit, else it is shown whole on a soft background. */
-  function viewOf(s, W, H) {
+  /* Which part of the photo is shown, and where. It fills the picture when all faces fit; else the picture shows the one who speaks, or the whole photo on a soft background. */
+  function viewOf(s, W, H, one, speaker) {
     const w = s.photo.width, h = s.photo.height, big = Math.max(W / w, H / h), small = Math.min(W / w, H / h);
     if (big / small > 1.01) {
       const cw = W / big, ch = H / big; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-      s.faces.forEach(f => { const c = TalkFace.head(f), r = c.r * 1.25; x0 = Math.min(x0, c.x - r); x1 = Math.max(x1, c.x + r); y0 = Math.min(y0, c.y - r * 1.2); y1 = Math.max(y1, c.y + r * 1.2); });
+      (one ? [one] : s.faces).forEach(f => { const c = TalkFace.head(f), r = c.r * 1.25; x0 = Math.min(x0, c.x - r); x1 = Math.max(x1, c.x + r); y0 = Math.min(y0, c.y - r * 1.2); y1 = Math.max(y1, c.y + r * 1.2); });
       if (!s.faces.length) { x0 = x1 = w / 2; y0 = y1 = h / 2; } x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w, x1); y1 = Math.min(h, y1);
-      if (x1 - x0 > cw || y1 - y0 > ch) { const dw = Math.round(w * small), dh = Math.round(h * small); return { x: Math.round((W - dw) / 2), y: Math.round((H - dh) / 2), w: dw, h: dh, sx: 0, sy: 0, k: 1 / small, soft: true }; }
+      if (x1 - x0 > cw || y1 - y0 > ch) { if (!one && speaker) return viewOf(s, W, H, speaker); const dw = Math.round(w * small), dh = Math.round(h * small); return { x: Math.round((W - dw) / 2), y: Math.round((H - dh) / 2), w: dw, h: dh, sx: 0, sy: 0, k: 1 / small, soft: true }; }
       const c = (a, b, size, full) => Math.max(0, Math.min(full - size, (a + b) / 2 - size / 2)); return { x: 0, y: 0, w: W, h: H, sx: c(x0, x1, cw, w), sy: c(y0, y1, ch, h), k: 1 / big };
     }
     return { x: 0, y: 0, w: W, h: H, sx: 0, sy: 0, k: 1 / big };
@@ -649,7 +650,7 @@
     });
   }
   function drawScene(g, W, H, s, t, item, still) {
-    const v = viewOf(s, W, H);
+    const v = viewOf(s, W, H, null, item && item.face);
     if (v.soft) { g.imageSmoothingEnabled = true; g.drawImage(softBack(s), 0, 0, W, H); }
     const c = painter.paint(s.photo, { sx: v.sx, sy: v.sy, k: v.k, w: v.w, h: v.h }, poses(s, t, item, still));
     if (c) g.drawImage(c, v.x, v.y); else g.drawImage(s.photo, v.sx, v.sy, v.w * v.k, v.h * v.k, v.x, v.y, v.w, v.h);

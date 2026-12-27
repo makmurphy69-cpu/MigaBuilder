@@ -3015,7 +3015,7 @@ async function fakePiper(ctx) {
     export class TtsSession { static _instance = null; constructor(o) { if (TtsSession._instance) return TtsSession._instance; this.hz = HZ[o.voiceId]; TtsSession._instance = this; } static async create(o) { (window.madeVoices = window.madeVoices || []).push(o.voiceId); return new TtsSession(o); }
       async predict(text) { const n = Math.round(22050 * .06 * text.length), v = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 22050, true); v.setUint32(28, 44100, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
         for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, 9000 * Math.sin(2 * Math.PI * this.hz * i / 22050) * (.55 + .45 * Math.sin(i / 700)), true); return new Blob([v], { type: 'audio/wav' }); } }
-    export const voices = async () => []; export const stored = async () => [];` }));
+    export const voices = async () => Object.keys(HZ).map(key => ({ key, name: key.split('-')[1], quality: 'medium', num_speakers: 1, files: { [key + '.onnx']: { size_bytes: 63e6 } }, language: { code: key.slice(0, 5), family: key.slice(0, 2), region: key.slice(3, 5), name_native: 'English', name_english: 'English', country_english: 'United States' } })); export const stored = async () => [];` }));
 }
 // How high a piece of sound is, in Hz.
 const TALK_HZ = `window.hzOf=(d,rate,a,b)=>{let c=0,p=0;for(let i=Math.round(a*rate);i<Math.round(b*rate);i++){const s=d[i]>0?1:-1;if(p&&s!==p)c++;p=s}return c/2/(b-a)};`;
@@ -3085,6 +3085,14 @@ test('talk-forge: on a phone the dots of a face move with a finger and the page 
   expect(Math.abs(m.x - 401 - 16 * k) < 6 && Math.abs(m.y - 505 + 40 * k) < 6 && await page.evaluate(() => scrollY) === y0, 'the finger did not move the mouth: ' + JSON.stringify(m));
   await page.click('#recordAudioBtn').catch(() => {}); expect(!(await page.locator('.manual-hint.show').count()) && !(await page.locator('.face-row .done').count()), 'the dots stay on while the film is made');
 }, { timeout: 90000 });
+
+test('voice-forge: a conversation between A and B is read with two different voices', 'voice-forge.html', async page => {
+  await page.waitForSelector('#speakBtn:not([disabled])'); await page.evaluate(TALK_HZ);
+  await page.selectOption('#voice', 'en_US-hfc_female-medium'); await page.selectOption('#voice2', 'en_US-hfc_male-medium');
+  await page.fill('#script', 'A: Good morning, how are you?\nB: Very well, thank you, my friend.'); await page.click('#speakBtn'); await page.waitForSelector('#resultPanel:not(.hidden)');
+  const hz = await page.evaluate(async () => { const b = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(await (await fetch(document.getElementById('player').src)).arrayBuffer()), d = b.getChannelData(0); return [hzOf(d, 22050, .3, 1.3), hzOf(d, 22050, b.duration - 1.3, b.duration - .3)]; });
+  expect(Math.abs(hz[0] - 220) < 12 && Math.abs(hz[1] - 110) < 12, 'both people have the same voice: ' + hz);
+}, { setup: fakePiper });
 
 test('recipe-forge: a recipe cuts out, resizes and price-tags a batch into a ZIP, and travels as a link without the price list', 'recipe-forge.html', async (page, ctx) => {
   await page.waitForFunction(() => RecipeForge.recipe.length === 3);
