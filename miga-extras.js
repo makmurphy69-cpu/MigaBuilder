@@ -108,6 +108,7 @@
     ['perm', /SpeechRecognition/, 'Speech-to-text uses your browser\'s speech recognition: in Chrome and Edge the audio is sent to Google or Microsoft to be turned into text.'],
     ['perm', /Notification\.requestPermission/, 'Asks to show notifications only if you turn on desktop alerts.'],
     ['net', /RTCPeerConnection/, 'Sharing connects your browser directly to the people you invite; a small MigaBuilder server only introduces you.'],
+    ['net', /window\.PartyForge/, 'The phones connect directly to the big screen; a small MigaBuilder server only introduces them. Names, drawings and answers do not go through it.'],
     ['net', /meet\.jit\.si/, 'Meetings run on Jitsi Meet (meet.jit.si): audio, video and chat go through Jitsi\'s servers.'],
     ['net', /bsky|atproto/, 'Posting to Bluesky sends your post and login to Bluesky, only when you press post.'],
     ['net', /api\.inaturalist\.org/, 'Species names, photos and maps are loaded from iNaturalist and OpenStreetMap; only what you search for and open is sent.'],
@@ -163,7 +164,7 @@
   document.addEventListener('click', e => { if (!badgeEl.contains(e.target) && badgeEl.querySelector('.miga-pop')) togglePop(); });
 
   // A plain note under file pickers on tools that open files only on this device.
-  const UPLOADS = ['meet-forge.html', 'screen-forge.html', 'feedback.html', 'post-forge.html', 'clip-forge.html', 'record-forge.html', 'video-forge.html', 'visits.html'];
+  const UPLOADS = ['meet-forge.html', 'party-forge.html', 'screen-forge.html', 'feedback.html', 'post-forge.html', 'clip-forge.html', 'record-forge.html', 'video-forge.html', 'visits.html'];
   if (!usesAI && !UPLOADS.includes(file)) {
     const said = /not uploaded|never (?:leaves?|uploaded)|stays? on (?:your|this) device|on your device|in your browser|locally/i;
     const seen = new Set();

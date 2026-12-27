@@ -4,7 +4,7 @@
  * Styles, scripts and CDN libraries: served from cache and refreshed in the background.
  * Analytics, AI proxies and Wikipedia requests are never cached. */
 'use strict';
-const VERSION = 'miga-v13';
+const VERSION = 'miga-v14';
 const PAGES = VERSION + '-pages';
 const ASSETS = VERSION + '-assets';
 const CDN = VERSION + '-cdn';
@@ -56,8 +56,34 @@ async function staleWhileRevalidate(event, cacheName) {
   return refresh;
 }
 
+// "Share to MigaBuilder" (share_target in manifest.webmanifest): the phone posts the shared files or text to
+// /share.html. They are kept in this browser (IndexedDB), never sent on, and share.html asks which tool to open.
+async function takeShare(request) {
+  try {
+    const form = await request.formData();
+    const files = form.getAll('files').filter(f => f && typeof f === 'object' && f.size).slice(0, 60);
+    const text = ['title', 'text', 'url'].map(k => String(form.get(k) || '').trim()).filter((v, i, all) => v && all.indexOf(v) === i);
+    const db = await new Promise((ok, no) => {
+      const r = indexedDB.open('miga-handoff', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('files', { keyPath: 'id' });
+      r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+    });
+    await new Promise((ok, no) => {
+      const t = db.transaction('files', 'readwrite');
+      t.objectStore('files').put({ id: 'share', files: files.map(f => ({ blob: f, name: f.name || 'shared', type: f.type })), text: text.join('\n'), at: Date.now() });
+      t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error);
+    });
+    db.close();
+    return Response.redirect('/share.html?shared=1', 303);
+  } catch (e) { return Response.redirect('/share.html?shared=0', 303); }
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
+  if (request.method === 'POST' && new URL(request.url).origin === self.location.origin && new URL(request.url).pathname === '/share.html') {
+    event.respondWith(takeShare(request));
+    return;
+  }
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin === self.location.origin) {

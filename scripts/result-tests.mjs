@@ -2950,6 +2950,120 @@ test('stopmotion-forge: camera pictures, copies and holds become a video of the 
   expect(await page.inputValue('#title') === 'My Film', 'the title was not kept');
 }, { timeout: 120000 });
 
+test('recipe-forge: a recipe cuts out, resizes and price-tags a batch into a ZIP, and travels as a link without the price list', 'recipe-forge.html', async (page, ctx) => {
+  await page.waitForFunction(() => RecipeForge.recipe.length === 3);
+  const file = (name, w, h, bg) => page.evaluate(([name, w, h, bg]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = '#1c4ed8'; g.fillRect(w * .3, h * .3, w * .4, h * .4); g.fillStyle = bg; g.fillRect(w * .45, h * .45, w * .1, h * .1); return c.toDataURL('image/png').split(',')[1]; }, [name, w, h, bg]).then(b => ({ name, mimeType: 'image/png', buffer: Buffer.from(b, 'base64') }));
+  await page.evaluate(() => RecipeForge.use({ steps: [{ k: 'plain', o: { soft: 0 } }, { k: 'trim', o: { pad: 10 } }, { k: 'bg', o: { color: '#ffcc00' } }, { k: 'size', o: { w: 500, h: 400, how: 'fit', color: '#00ff00' } }, { k: 'tag', o: { list: 'red mug.png, £14\nblue-mug.png, £12' } }], out: { fmt: 'image/png', names: 'shop-{n3}-{name}' } }));
+  await page.setInputFiles('#files', [await file('blue-mug.png', 900, 600, '#eeeeee'), await file('no-price.png', 300, 700, '#dddddd')]);
+  await page.waitForFunction(() => RecipeForge.files.length === 2);
+  const zip = await downloadOf(page, () => page.click('#run'));
+  const r = await page.evaluate(async b64 => { const z = await JSZip.loadAsync(b64, { base64: true }), out = {}; for (const n of Object.keys(z.files)) { const b = await createImageBitmap(await z.files[n].async('blob')), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d'); g.drawImage(b, 0, 0); const at = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3).join(); let red = 0; const d = g.getImageData(0, 0, 500, 400).data; for (let i = 0; i < d.length; i += 4) if (d[i] === 192 && d[i + 1] === 57 && d[i + 2] === 43) red++; out[n] = { size: [b.width, b.height], edge: at(2, 200), bg: at(250, 5), hole: at(250, 200), body: at(250, 90), red }; } return out; }, zip.buf.toString('base64'));
+  const a = r['shop-001-blue-mug.png'], b = r['shop-002-no-price.png'];
+  expect(zip.name === 'pictures.zip' && a && b && a.size.join() === '500,400', 'wrong files: ' + JSON.stringify(r));
+  expect(a.edge === '255,204,0' && a.bg === '0,255,0' && a.body === '28,78,216' && a.hole === '238,238,238', 'the cut-out is wrong: ' + JSON.stringify(a));
+  expect(b.edge === '0,255,0' && a.red > 300 && b.red === 0, 'the edges or price tags are wrong: ' + JSON.stringify(r));
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']); await page.click('#linkR'); await page.waitForFunction(() => /Link copied/.test(document.getElementById('status').textContent));
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(!Buffer.from(link.split('#r=')[1], 'base64url').toString().includes('£14'), 'the price list is in the link');
+  await page.evaluate(() => localStorage.clear()); await page.goto('about:blank'); await page.goto(link); await page.waitForFunction(() => window.RecipeForge && RecipeForge.recipe.length === 5);
+});
+
+test('recipe-forge: a picture is made small enough for a size limit', 'recipe-forge.html', async (page) => {
+  await page.waitForFunction(() => RecipeForge.recipe.length === 3);
+  await page.click('#presets button:has-text("Small for email")'); await page.selectOption('#maxKb', '100');
+  const noise = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 1200; const g = c.getContext('2d'), d = g.createImageData(1200, 1200); for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : Math.random() * 255; g.putImageData(d, 0, 0); return c.toDataURL('image/jpeg', .9).split(',')[1]; });
+  await page.setInputFiles('#files', { name: 'noise.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(noise, 'base64') }); await page.waitForFunction(() => RecipeForge.files.length === 1);
+  const out = await downloadOf(page, () => page.click('#run'));
+  expect(out.name === 'noise.jpg' && out.buf.length <= 100 * 1024 && out.buf.length > 5000 && out.buf[0] === 0xff, 'wrong size: ' + out.name + ' ' + out.buf.length);
+});
+
+test('pocketbook-forge: photos and words land on the right part of the sheet, the PDF has the book and the folding page, and the book is kept', 'pocketbook-forge.html', async (page) => {
+  await page.evaluate(() => PocketBook.ready);
+  await page.evaluate(() => { PocketBook.pages.forEach((p, i) => { p.text = ''; p.bg = '#' + (i + 1).toString(16).repeat(1).padStart(2, '0') + '4080'; }); });
+  await page.selectOption('#paper', 'a4');
+  // The marker line at the top of each page shows which way up it is.
+  const map = await page.evaluate(() => { PocketBook.pages.forEach(p => p.ink = [{ c: '#ff0000', w: .1, p: [.1, .05, .9, .05] }]); const c = PocketBook.sheet(4), g = c.getContext('2d'), w = c.width / 4, h = c.height / 2, out = []; for (let r = 0; r < 2; r++) for (let k = 0; k < 4; k++) { const d = g.getImageData(Math.round((k + .5) * w), Math.round((r + .5) * h), 1, 1).data, up = g.getImageData(Math.round((k + .5) * w), Math.round((r + .05) * h), 1, 1).data; out.push(d[0] + (up[0] > 200 ? 'up' : 'down')); } return out.join(' '); });
+  expect(map === '7down 6down 5down 4down 8up 1up 2up 3up', 'the pages are in the wrong places: ' + map);
+  await page.setInputFiles('#photos', [path.join(FIX, 'small-photo.png'), path.join(FIX, 'gps-photo.jpg')]);
+  await page.waitForFunction(() => PocketBook.pages.filter(p => p.img).length === 2);
+  await page.fill('#text', 'Vår sommar 夏天');
+  const out = await downloadOf(page, () => page.click('#pdf'));
+  const s = out.buf.toString('latin1');
+  expect(out.name === 'var-sommar.pdf' && s.startsWith('%PDF') && (s.match(/\/Type \/Page\b/g) || []).length === 2 && /MediaBox \[0 0 841\.8\d* 595\.2\d*\]/.test(s), 'wrong PDF: ' + out.name + ' ' + (s.match(/MediaBox[^\]]*/) || [''])[0]);
+  await page.waitForTimeout(600); await page.reload(); await page.evaluate(() => PocketBook.ready);
+  expect(await page.evaluate(() => PocketBook.pages[0].text === 'Vår sommar 夏天' && PocketBook.pages.filter(p => p.img).length === 2 && PocketBook.pages[3].ink.length === 1), 'the book was not kept');
+});
+
+test('airband-forge: hands from the camera hit drums, pluck strings and steer the siren, and a performance is recorded', 'airband-forge.html', async (page) => {
+  await page.click('#touch');
+  // A made-up hand whose pointing finger is at (x, y) on the 1280 × 720 stage; the camera picture is mirrored.
+  await page.evaluate(() => { window.hand = (x, y) => Array.from({ length: 21 }, () => ({ x: 1 - x / 1280, y: y / 720 })); let t = performance.now(); window.at = (...tips) => AirBand.feed(tips.map(([x, y]) => hand(x, y)), 1280, 720, t += 33); });
+  const drums = await page.evaluate(() => {
+    const [snare, kick] = ['snare', 'kick'].map(id => AirBand.pads.find(p => p.id === id));
+    at([snare.x, 250], [kick.x, 250]); at([snare.x, 320], [kick.x, 300]); at([snare.x, 430], [kick.x, 340]); at([snare.x, 450], [kick.x, 330]);  // only the first hand hits
+    at([snare.x, 300], [kick.x, 300]);                                     // going up again makes no sound
+    at([snare.x, 300], [kick.x, 700]);                                     // a very fast hand still hits the kick on its way
+    return AirBand.log.map(l => l.id).join();
+  });
+  expect(drums === 'snare,kick', 'wrong drums: ' + drums);
+  const harp = await page.evaluate(() => { AirBand.setInst('harp'); at(); const n = AirBand.log.length; at([100, 300]); at([150, 300]); at([300, 300]); at([300, 320]); return AirBand.log.slice(n).map(l => l.id).join(); });
+  expect(harp === '0,1,2', 'wrong strings: ' + harp);
+  const siren = await page.evaluate(() => { AirBand.setInst('siren'); const out = []; at([700, 300], [200, 100]); at([700, 300], [200, 100]); out.push({ ...AirBand.siren }); at([1100, 300], [200, 650]); out.push({ ...AirBand.siren }); at(); out.push({ ...AirBand.siren }); return out; });
+  expect(siren[1].f > siren[0].f * 1.5 && siren[0].v > .8 && siren[1].v < .2 && siren[2].v === 0, 'the siren is wrong: ' + JSON.stringify(siren));
+  await page.click('[data-i=chimes]'); await page.click('#beat'); await page.click('#recB');
+  await page.locator('#cv').scrollIntoViewIfNeeded(); const b = await page.locator('#cv').boundingBox(); await page.mouse.click(b.x + b.width * 110 / 1280, b.y + b.height * 240 / 720); await page.keyboard.press('d');
+  expect(await page.evaluate(() => AirBand.log.slice(-2).map(l => l.id).join()) === '0,2', 'the mouse or the keys did not play');
+  await page.waitForTimeout(1500); await page.click('#recB'); await page.waitForSelector('#result:not([hidden])');
+  const out = await downloadOf(page, () => page.click('#dl'));
+  const s = out.buf.toString('latin1');
+  expect(/^air-band\.(mp4|webm)$/.test(out.name) && out.buf.length > 20000 && (/mp4/.test(out.name) ? s.includes('mp4a') || s.includes('Opus') : /A_OPUS/.test(s)), 'the recording has no picture or sound: ' + out.name + ' ' + out.buf.length);
+});
+
+test('airband-forge: the hand finder loads and looks at the camera', 'airband-forge.html', async (page) => {
+  await page.click('#cam'); await page.waitForFunction(() => AirBand.marker, null, { timeout: 60000 });
+  await page.waitForTimeout(800);
+  expect(/Hold up your hands/.test(await page.textContent('#status')), await page.textContent('#status'));
+}, { timeout: 90000 });
+
+test('paint-forge: painted cells become a cross-stitch chart, and a photo becomes a knitting chart with the right shape and written rows', 'paint-forge.html', async (page) => {
+  await page.check('#pixMode');
+  const make = async () => { let r; const pdf = await downloadOf(page, async () => { r = await page.evaluate(() => PaintStitch.chart()); }); return { r, pdf, text: await page.evaluate(async b64 => { if (!window.pdfjsLib) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; const d = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)), isEvalSupported: false }).promise, out = []; for (let i = 1; i <= d.numPages; i++) out.push((await (await d.getPage(i)).getTextContent()).items.map(x => x.str).join(' ')); return out; }, pdf.buf.toString('base64')) }; };
+  // 28 × 14 cells: a red rectangle with a black left column
+  await page.evaluate(() => { PaintSymmetry.set({ pixel: true, cell: 20 }); const c = document.getElementById('viewCanvas'); return c && 0; });
+  const art = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 28; c.height = 14; const g = c.getContext('2d'); g.fillStyle = '#c72b3b'; g.fillRect(0, 0, 28, 14); g.fillStyle = '#101010'; g.fillRect(0, 0, 1, 14); return c.toDataURL().split(',')[1]; });
+  await page.evaluate(() => { document.getElementById('stitchBox').open = true; }); await page.fill('#stWidth', '28');
+  await page.setInputFiles('#stPhoto', { name: 'art.png', mimeType: 'image/png', buffer: Buffer.from(art, 'base64') }); await page.waitForFunction(() => /28 × 14/.test(document.getElementById('stNote').textContent));
+  const a = await make();
+  expect(a.pdf.name === 'cross-stitch-chart.pdf' && a.r.w === 28 && a.r.h === 14 && a.r.total === 392 && a.r.colours.join() === 'Bright red,Black' && Math.abs(a.r.cm[0] - 5.08) < .01, 'wrong chart: ' + JSON.stringify(a.r));
+  expect(/DMC 666\s+Bright red\s+-\s+378 stitches, 1 skein/.test(a.text[0]) && /DMC 310/.test(a.text[0]) && a.text[1].split(' ').filter(x => x === 'X').length === 378, 'the thread list or symbols are wrong: ' + a.text[0].slice(0, 500));
+  // Knitting: 22 stitches and 30 rows in 10 cm, so a square photo needs more rows than stitches.
+  await page.selectOption('#stKind', 'knit'); await page.fill('#stWidth', '44'); await page.selectOption('#stLimit', '4');
+  const sq = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 440; const g = c.getContext('2d'); g.fillStyle = '#1b2853'; g.fillRect(0, 0, 440, 440); g.fillStyle = '#ffd600'; g.fillRect(0, 220, 110, 220); g.fillStyle = '#fff'; g.fillRect(0, 0, 440, 110); return c.toDataURL().split(',')[1]; });
+  await page.setInputFiles('#stPhoto', { name: 'sq.png', mimeType: 'image/png', buffer: Buffer.from(sq, 'base64') }); await page.waitForFunction(() => /44 × 60/.test(document.getElementById('stNote').textContent));
+  const k = await make();
+  expect(k.r.w === 44 && k.r.h === 60 && Math.abs(k.r.cm[0] - 20) < .01 && Math.abs(k.r.cm[1] - 20) < .01, 'the knitting would not be square: ' + JSON.stringify(k.r));
+  const words = k.text.join(' ');
+  expect(/Row 1 \(right side\): 33 navy, 11 yellow/.test(words) && /Row 2 \(wrong side\): 11 yellow, 33 navy/.test(words) && /Row 60 \(wrong side\): 44 white/.test(words), 'the written rows are wrong: ' + words.slice(-600));
+});
+
+test('share: files and text shared from the phone arrive through the service worker and open in the chosen tool', 'share.html', async (page, ctx, base) => {
+  await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise(ok => navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true })); });
+  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8')).share_target;
+  // What Android does: a form post with the names from the manifest.
+  const share = (files, text) => page.evaluate(([m, files, text]) => { const f = document.createElement('form'); f.action = m.action; f.method = m.method; f.enctype = m.enctype; const add = (n, type) => { const i = document.createElement('input'); i.type = type; i.name = n; f.appendChild(i); return i; }; add(m.params.title, 'hidden').value = ''; add(m.params.text, 'hidden').value = text; const i = add(m.params.files[0].name, 'file'); i.multiple = true; const dt = new DataTransfer(); files.forEach(([n, t, b]) => dt.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], n, { type: t }))); i.files = dt.files; document.body.appendChild(f); f.submit(); }, [m, files, text]);
+  const png = fs.readFileSync(path.join(FIX, 'small-photo.png')).toString('base64'), pdf = fs.readFileSync(path.join(FIX, 'three-pages.pdf')).toString('base64');
+  await share([['a.png', 'image/png', png], ['b.png', 'image/png', png]], ''); await page.waitForSelector('#got img >> nth=1');
+  await page.click('#go button:has-text("Recipe Forge")'); await page.waitForFunction(() => window.RecipeForge && RecipeForge.files.map(f => f.name).join() === 'a.png,b.png');
+  expect(!/handoff/.test(page.url()), 'the address still asks for the files');
+  await page.goto(base + '/share.html'); await share([['doc.pdf', 'application/pdf', pdf]], ''); await page.waitForSelector('#got figure');
+  expect(!(await page.locator('#go button').allTextContents()).some(t => /Image Studio/.test(t)), 'a PDF is offered to a picture tool');
+  await page.click('#go button:has-text("PDF Compress")'); await page.waitForFunction(() => document.body && /doc\.pdf/.test(document.body.innerText));
+  await page.goto(base + '/share.html'); await share([], 'https://example.com/a?b=1'); await page.waitForSelector('#txt:not([hidden])');
+  await page.click('#go button:has-text("QR Forge")'); await page.waitForFunction(() => (document.getElementById('qrText') || {}).value === 'https://example.com/a?b=1');
+  // Every tool offered must really have that file input.
+  for (const [, tool, input] of fs.readFileSync(path.join(ROOT, 'share.html'), 'utf8').matchAll(/^ \['([a-z-]+)','(\w+)'/gm)) expect(new RegExp('id="?' + input + '["\\s>]').test(fs.readFileSync(path.join(ROOT, tool + '.html'), 'utf8')), tool + ' has no file input #' + input);
+}, { timeout: 90000 });
+
 // ---------- runner ----------
 const words = process.argv.slice(2).map(w => w.toLowerCase());
 const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number);

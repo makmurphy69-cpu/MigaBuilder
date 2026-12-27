@@ -377,3 +377,18 @@ Picturing the people who will use the new features and what they will try next.
 | Regex Forge | Learner: a short practice mode — the tool shows lines, you write the pattern, it says which lines are still wrong. |
 | Screen Share files | Family: keep the two devices paired so the next send needs no scanning. |
 | Passport Photo | Applicant: the whole page (not just the spoken hints) in other languages. |
+
+## New tools and upgrades, December 2026
+
+Built: Party Forge, Stop Motion Forge, Recipe Forge, Pocket Book Forge, Air Band, stitch charts in Paint Forge and
+"Share to MigaBuilder" for Android. What people will try to do next:
+
+| Tool | Who it is for → what to add |
+| --- | --- |
+| Party Forge | ⭐ Family: a fourth round, "Bluff" — a strange word, everyone invents a meaning, find the real one. Classroom: teams (Red against Blue) for big groups. Grandparents: the whole game in Swedish and the other site languages. Party host: save all drawings as one picture at the end. |
+| Stop Motion Forge | ⭐ Child with toys: record a voice or sound on the film itself, picture by picture. Teacher: use a phone as the camera and a laptop as the screen, through the device link. Film club: a green cloth behind the figures replaced by a drawn background. Parent: export as GIF. |
+| Recipe Forge | ⭐ Shop owner: use a logo picture as the watermark. Market seller: price tags with a barcode or QR code from a list. Photographer: two sizes from one run (web and print). School: hide faces as a step (from Image Studio). |
+| Pocket Book Forge | ⭐ Parent at bedtime: write a short story for the 8 pages from one idea (AI), with the child's name in it. Teacher: 30 books with a different name on each cover. Traveller: a pocket city guide with a map and phrases. Child: read the book out loud on the screen. |
+| Air Band | ⭐ Party: a song game — hit the drum when the circle closes, with points. Two players: each with an own instrument. Music teacher: show the note names. Performer: more backing styles, or play along with a track from Music Forge. |
+| Paint Forge stitch charts | ⭐ Stitcher: mark finished stitches on a tablet, like the bead step mode. Knitter: warn when a colour is carried over more than 5 stitches. Beginner: backstitch outlines. |
+| Share to MigaBuilder | ⭐ Phone user: remember the last tool used for each kind of file and show it first. Computer user: "Open with MigaBuilder" for files on a computer (the installed app can offer this). |

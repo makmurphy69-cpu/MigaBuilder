@@ -560,7 +560,16 @@
         '<label class="draft-btn secondary" style="display:block;text-align:center;cursor:pointer;margin-top:6px">Choose a photo<input type="file" id="beadPhoto" accept="image/*" hidden></label></details>' +
         '<label for="beadSize">Bead size</label><select id="beadSize"><option value="2.5">Mini (2.5 mm)</option><option value="5" selected>Midi (5 mm)</option><option value="10">Maxi (10 mm)</option></select>' +
         '<label class="check-row"><input type="checkbox" id="beadReal"> Print at real size (to lay under a see-through pegboard)</label>' +
-        '<button type="button" class="draft-btn secondary" id="beadPdf" style="width:100%">🟣 Bead pattern (PDF)</button><button type="button" class="draft-btn secondary" id="beadSteps" style="width:100%;margin-top:6px">🧒 Step by step, one row at a time</button><p class="hint" id="beadNote" aria-live="polite" style="margin:4px 0 0">One bead per cell, matched to the nearest bead colour, with a shopping list.</p></div>';
+        '<button type="button" class="draft-btn secondary" id="beadPdf" style="width:100%">🟣 Bead pattern (PDF)</button><button type="button" class="draft-btn secondary" id="beadSteps" style="width:100%;margin-top:6px">🧒 Step by step, one row at a time</button><p class="hint" id="beadNote" aria-live="polite" style="margin:4px 0 0">One bead per cell, matched to the nearest bead colour, with a shopping list.</p>' +
+        '<details id="stitchBox" style="margin:8px 0"><summary>🧵 Cross-stitch or knitting chart</summary>' +
+        '<label for="stKind">What are you making?</label><select id="stKind"><option value="cross">Cross-stitch</option><option value="knit">Knitting (colourwork)</option></select>' +
+        '<label for="stWidth" id="stWidthLab">Width in stitches</label><input type="number" id="stWidth" min="8" max="200" value="60">' +
+        '<label for="stLimit">Colours at most</label><select id="stLimit"><option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="10" selected>10</option><option value="16">16</option><option value="24">24</option></select>' +
+        '<label class="draft-btn secondary" style="display:block;text-align:center;cursor:pointer;margin-top:6px">📷 Start from a photo<input type="file" id="stPhoto" accept="image/*" hidden></label>' +
+        '<div id="stCross"><label for="stCount">Fabric</label><select id="stCount"><option value="11">Aida 11 (big stitches)</option><option value="14" selected>Aida 14 (most common)</option><option value="16">Aida 16</option><option value="18">Aida 18 (small stitches)</option></select><label class="check-row"><input type="checkbox" id="stBack"> Leave white cells unstitched</label></div>' +
+        '<div id="stKnit" hidden><label for="stSts">Your gauge: stitches in 10 cm</label><input type="number" id="stSts" min="8" max="50" value="22"><label for="stRows">Rows in 10 cm</label><input type="number" id="stRows" min="8" max="70" value="30"><label class="check-row"><input type="checkbox" id="stRound"> I knit in the round (every row right to left)</label></div>' +
+        '<button type="button" class="draft-btn secondary" id="stPdf" style="width:100%;margin-top:6px">🧵 Stitch chart (PDF)</button><p class="hint" id="stNote" aria-live="polite" style="margin:4px 0 0">One stitch per cell, with symbols, a list of threads and the finished size.</p></details>' +
+        '</div>';
       toolOptionsEl.appendChild(w);
       const sel = w.querySelector('#symSel'); sel.value = String(symmetry);
       w.querySelector('#symMir').checked = symMirror; w.querySelector('#pixMode').checked = pixelMode;
@@ -571,6 +580,10 @@
       w.querySelector('#beadPhoto').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) photoToBeads(f).catch(err => { w.querySelector('#beadNote').textContent = err.message; }); };
       w.querySelector('#beadPdf').onclick = () => beadPattern().catch(e => { w.querySelector('#beadNote').textContent = e.message; });
       w.querySelector('#beadSteps').onclick = () => { try { beadSteps(); } catch (e) { w.querySelector('#beadNote').textContent = e.message; } };
+      const stSay = m => { w.querySelector('#stNote').textContent = m; };
+      w.querySelector('#stKind').onchange = e => { const k = e.target.value === 'knit'; w.querySelector('#stKnit').hidden = !k; w.querySelector('#stCross').hidden = k; };
+      w.querySelector('#stPhoto').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) photoToStitches(f).catch(err => stSay(err.message)); };
+      w.querySelector('#stPdf').onclick = () => stitchChart().catch(err => stSay(err.message));
       w.querySelector('#pixCell').oninput = e => { pixelCell = +e.target.value; w.querySelector('label[for=pixCell]').textContent = 'Cell size ' + pixelCell + ' px'; renderComposite(); };
     }
     function sliderField(labelText, min, max, step, val, onInput) {
@@ -761,16 +774,20 @@
   }
   function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
   function nearestBead(r, g, b) { let best = 0, bd = 1e9; BEADS.forEach((x, i) => { const [R, G, B] = hex2rgb(x[1]), rm = (r + R) / 2, d = (2 + rm / 256) * (r - R) ** 2 + 4 * (g - G) ** 2 + (2 + (255 - rm) / 256) * (b - B) ** 2; if (d < bd) { bd = d; best = i; } }); return best; }
+  /* The nearest of a set of [name, colour, …] entries, the same way beads are matched. */
+  function nearestIn(list, r, g, b) { let best = 0, bd = 1e9; list.forEach((x, i) => { const [R, G, B] = hex2rgb(x[1]), rm = (r + R) / 2, d = (2 + rm / 256) * (r - R) ** 2 + 4 * (g - G) ** 2 + (2 + (255 - rm) / 256) * (b - B) ** 2; if (d < bd) { bd = d; best = i; } }); return best; }
   /* The picture as a grid of beads: one per pixel-art cell, empty where nothing is painted. */
-  function beadGrid() {
+  function beadGrid(match, area) {
+    match = match || nearestBead;
     const S = pixelCell, cols = Math.floor(canvasWidth / S), rows = Math.floor(canvasHeight / S), flat = flattenToCanvas(null), d = flat.getContext('2d').getImageData(0, 0, canvasWidth, canvasHeight).data, g = [];
     let x0 = cols, y0 = rows, x1 = -1, y1 = -1;
     for (let y = 0; y < rows; y++) { const row = []; for (let x = 0; x < cols; x++) {
       const px = Math.min(canvasWidth - 1, Math.floor(x * S + S / 2)), py = Math.min(canvasHeight - 1, Math.floor(y * S + S / 2)), i = (py * canvasWidth + px) * 4;
       const empty = d[i + 3] < 128 || (canvasBackground !== 'transparent' && d[i] > 247 && d[i + 1] > 247 && d[i + 2] > 247);
-      const v = empty ? -1 : nearestBead(d[i], d[i + 1], d[i + 2]); row.push(v);
+      const v = empty ? -1 : match(d[i], d[i + 1], d[i + 2]); row.push(v);
       if (v >= 0) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } } g.push(row); }
     if (x1 < 0) return null;
+    if (area) { x0 = y0 = 0; x1 = Math.max(x1, area.w - 1); y1 = Math.max(y1, area.h - 1); }
     return g.slice(y0, y1 + 1).map(r => r.slice(x0, x1 + 1));
   }
   function loadPdfLib() { return window.jspdf ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the PDF maker. Check the internet connection.')); document.head.appendChild(sc); }); }
@@ -879,6 +896,73 @@
     document.addEventListener('keydown', keys); draw();
     return { rows: H, row: () => row, done: () => [...done] };
   }
+  /* ---- Cross-stitch and knitting charts, from the same pixel-art cells ----
+     Thread colours are close matches for common DMC cotton numbers; screens differ, so the PDF says to compare with real thread. */
+  const DMC = [['White', '#fcfbf8', 'B5200'], ['Ecru', '#f0eada', 'Ecru'], ['Black', '#101010', '310'], ['Dark grey', '#565656', '3799'], ['Steel grey', '#8c8c8c', '414'], ['Light grey', '#d3d3d6', '762'], ['Bright red', '#c72b3b', '666'], ['Garnet', '#871f33', '815'], ['Coral', '#e96a67', '351'], ['Light coral', '#fde0d6', '353'], ['Rose', '#ee5f86', '3705'], ['Pink', '#ffb0be', '894'], ['Pale pink', '#ffdfd9', '818'], ['Plum', '#9c2462', '718'], ['Violet', '#5c1875', '550'], ['Lavender', '#a37ba7', '209'], ['Pale lavender', '#e3cbe3', '211'], ['Navy', '#1b2853', '823'], ['Royal blue', '#13477d', '797'], ['Blue', '#4781a5', '826'], ['Sky blue', '#93c8e8', '3325'], ['Pale blue', '#d3ecf6', '3753'], ['Dark teal', '#04696f', '3808'], ['Turquoise', '#5bc4cf', '3845'], ['Sea green', '#59c7b4', '959'], ['Christmas green', '#05653a', '699'], ['Green', '#3f8f29', '702'], ['Light green', '#9ecf34', '704'], ['Pale green', '#c4dfa6', '369'], ['Olive', '#726b1e', '731'], ['Forest green', '#205b2f', '986'], ['Lemon', '#fde949', '307'], ['Yellow', '#ffd600', '444'], ['Pale yellow', '#fff3b5', '3823'], ['Tangerine', '#ff8b00', '740'], ['Orange', '#f7600d', '946'], ['Apricot', '#fcab98', '3341'], ['Golden brown', '#b26a24', '434'], ['Gold', '#ce9124', '783'], ['Tan', '#cb9f70', '436'], ['Beige', '#e7d3b1', '739'], ['Brown', '#71401a', '801'], ['Dark brown', '#492a13', '898'], ['Skin', '#f7cbaf', '951'], ['Brick', '#a53a2c', '355']];
+  const matchDmc = (r, g, b) => nearestIn(DMC, r, g, b);
+  const stNum = (id, d) => { const e = document.getElementById(id); return e && +e.value > 0 ? +e.value : d; };
+  /* A knitted stitch is wider than it is tall, so a photo needs more rows to keep its shape. */
+  let stitchPhoto = null; // the last photo's size in stitches: its white background belongs to the piece, so it is not cut away
+  async function photoToStitches(file) {
+    const knit = document.getElementById('stKind').value === 'knit', img = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const W = Math.max(8, Math.min(200, Math.round(stNum('stWidth', 60)))), H = Math.max(1, Math.round(W * img.height / img.width * (knit ? stNum('stRows', 30) / stNum('stSts', 22) : 1)));
+    if (H > 260) throw new Error('That makes ' + H + ' rows. Use a smaller width.');
+    const S = Math.floor(Math.min(canvasWidth / W, canvasHeight / H)); if (S < 2) throw new Error('The canvas is too small for ' + W + ' × ' + H + ' stitches. Use a smaller width or a bigger canvas.');
+    const sm = document.createElement('canvas'); sm.width = W; sm.height = H; const sg = sm.getContext('2d', { willReadFrequently: true }); sg.imageSmoothingQuality = 'high'; sg.drawImage(img, 0, 0, W, H);
+    const d = sg.getImageData(0, 0, W, H).data, count = {}; for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] > 127) { const v = matchDmc(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); count[v] = (count[v] || 0) + 1; }
+    const keep = Object.keys(count).map(Number).sort((a, b) => count[b] - count[a]).slice(0, stNum('stLimit', 10)), pal = keep.map(i => DMC[i]);
+    pushHistory(); const ctx = activeLayer().canvas.getContext('2d'); ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (d[i + 3] < 128) continue; ctx.fillStyle = pal[nearestIn(pal, d[i], d[i + 1], d[i + 2])][1]; ctx.fillRect(x * S, y * S, S, S); }
+    pixelMode = true; pixelCell = S; const pm = document.getElementById('pixMode'); if (pm) pm.checked = true; const pc = document.getElementById('pixCell'); if (pc) { pc.value = Math.min(60, S); const lab = document.querySelector('label[for=pixCell]'); if (lab) lab.textContent = 'Cell size ' + S + ' px'; }
+    stitchPhoto = { w: W, h: H, cell: S, layer: activeLayer() };
+    renderComposite(); scheduleAutosave();
+    document.getElementById('stNote').textContent = '✓ ' + W + ' × ' + H + ' stitches in ' + keep.length + ' colours on the active layer.' + (knit ? ' It looks tall here, because a knitted stitch is wider than it is high. The finished piece has the right shape.' : '') + ' Touch up any cell, then download the chart.';
+    return { w: W, h: H, colours: keep.length };
+  }
+  async function stitchChart() {
+    const note = document.getElementById('stNote'), knit = document.getElementById('stKind').value === 'knit', round = document.getElementById('stRound').checked;
+    if (!pixelMode) throw new Error('Turn on Pixel art first and paint in cells.');
+    // White cells are empty in cross-stitch (the fabric shows), but knitting needs a stitch everywhere, so there they are white.
+    const skipWhite = !knit && document.getElementById('stBack').checked, area = stitchPhoto && stitchPhoto.cell === pixelCell && layers.includes(stitchPhoto.layer) ? stitchPhoto : null, g0 = beadGrid(matchDmc, area); if (!g0) throw new Error('Paint something first — every cell becomes one stitch.');
+    const g = g0.map(r => r.map(v => v < 0 ? (knit ? 0 : -1) : v === 0 && skipWhite ? -1 : v)), H = g.length, W = g[0].length;
+    if (W > 200 || H > 260) throw new Error('This picture has ' + W + ' × ' + H + ' cells. Use bigger cells (at most 200 × 260).');
+    const counts = {}; g.forEach(r => r.forEach(v => { if (v >= 0) counts[v] = (counts[v] || 0) + 1; })); const used = Object.keys(counts).map(Number).sort((a, b) => counts[b] - counts[a]); if (!used.length) throw new Error('There are no stitches left. Paint something that is not white.');
+    await loadPdfLib();
+    const SY = 'XO/+=ZVSNTHAKLEPRCUYDJMWBFGQ23456789#%&', sym = {}; used.forEach((v, k) => { sym[v] = SY[k % SY.length]; });
+    const doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' }), total = used.reduce((n, v) => n + counts[v], 0), cm = n => (Math.round(n * 10) / 10) + ' cm';
+    const count = stNum('stCount', 14), sts = stNum('stSts', 22), rows = stNum('stRows', 30), wCm = knit ? W / sts * 10 : W / count * 2.54, hCm = knit ? H / rows * 10 : H / count * 2.54;
+    doc.setFontSize(20); doc.text(knit ? 'Knitting chart' : 'Cross-stitch chart', 14, 19); doc.setFontSize(11);
+    doc.text([W + (knit ? ' stitches x ' : ' x ') + H + (knit ? ' rows' : ' stitches') + '  -  ' + total + ' stitches in ' + used.length + (used.length === 1 ? ' colour' : ' colours'), 'Finished size: ' + cm(wCm) + ' x ' + cm(hCm) + (knit ? '  (gauge: ' + sts + ' stitches and ' + rows + ' rows = 10 cm)' : '  on Aida ' + count),
+      knit ? (round ? 'Knit in the round: read every row from right to left, starting with row 1 at the bottom.' : 'Row 1 is at the bottom. Odd rows (right side): read right to left. Even rows (wrong side): left to right.') : 'Cut the fabric at least ' + cm(wCm + 10) + ' x ' + cm(hCm + 10) + ' (5 cm extra on every side). Start in the middle, where the arrows meet.'], 14, 27);
+    // a small picture of the finished piece, in its real shape
+    const pw = Math.min(70, 60 * wCm / hCm), ph = pw * hCm / wCm, px = 196 - pw, cw0 = pw / W, ch0 = ph / H; g.forEach((r, y) => { for (let x = 0; x < W;) { let e = x + 1; while (e < W && r[e] === r[x]) e++; if (r[x] >= 0) { const [R, G, B] = hex2rgb(DMC[r[x]][1]); doc.setFillColor(R, G, B); doc.rect(px + x * cw0, 48 + y * ch0, (e - x) * cw0 + .03, ch0 + .03, 'F'); } x = e; } }); doc.setDrawColor(150); doc.setLineWidth(.2); doc.rect(px, 48, pw, ph);
+    doc.setFontSize(13); doc.text(knit ? 'Yarn' : 'Threads', 14, 52); doc.setFontSize(10);
+    // One 8 m skein, split in three pairs, covers about 1800 full crosses on Aida 14 with two strands; bigger stitches use more.
+    used.forEach((v, k) => { const y = 59 + k * 6.6, [R, G, B] = hex2rgb(DMC[v][1]); doc.setFillColor(R, G, B); doc.setDrawColor(110); doc.rect(14, y - 4, 5, 5, 'FD'); doc.setFont('courier', 'bold'); doc.setFontSize(12); doc.text(sym[v], 23, y); doc.setFont('helvetica', 'normal'); doc.setFontSize(10); const sk = Math.max(1, Math.ceil(counts[v] / (1800 * count / 14))); doc.text((knit ? '' : 'DMC ' + DMC[v][2] + '  ') + DMC[v][0] + '  -  ' + counts[v] + ' stitches' + (knit ? '' : ', ' + sk + (sk === 1 ? ' skein' : ' skeins')), 29, y); });
+    doc.setFontSize(9); doc.setTextColor(90); doc.text(knit ? 'Colours carried behind the work: twist the yarns when a colour is not used for more than 5 stitches. Empty cells are knitted in white.' : 'Thread numbers are the closest match on screen: compare them with real thread before you buy. Skeins are an estimate for full crosses with two strands.', 14, 287, { maxWidth: 182 }); doc.setTextColor(0);
+    // the chart: up to 60 × 80 cells a page, a thick line every 10
+    const PWc = 60, cellW = Math.min(182 / Math.min(W, PWc), 6), cellH = knit ? cellW * sts / rows : cellW, PHc = Math.max(10, Math.floor(248 / cellH / 10) * 10), nx = Math.ceil(W / PWc), ny = Math.ceil(H / PHc), pages = nx * ny;
+    const heavy = n => n % 10 === 0;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      doc.addPage(); const x0 = i * PWc, y0 = j * PHc, w = Math.min(PWc, W - x0), h = Math.min(PHc, H - y0), ox = 16, oy = 26; doc.setFontSize(12); doc.text('Chart' + (pages > 1 ? ' - page ' + (j * nx + i + 1) + ' of ' + pages + ' (' + (ny > 1 ? (j === 0 ? 'top' : j === ny - 1 ? 'bottom' : 'middle') : '') + (nx > 1 ? (ny > 1 ? ', ' : '') + (i === 0 ? 'left' : i === nx - 1 ? 'right' : 'middle') : '') + ')' : ''), 14, 14);
+      doc.setFont('courier', 'bold'); doc.setFontSize(Math.max(4, Math.min(cellW, cellH) * 2.5));
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = g[y0 + y][x0 + x]; if (v < 0) continue; const [R, G, B] = hex2rgb(DMC[v][1]), cx = ox + x * cellW, cy = oy + y * cellH; doc.setFillColor(R, G, B); doc.rect(cx, cy, cellW, cellH, 'F'); doc.setTextColor(.299 * R + .587 * G + .114 * B > 135 ? 0 : 255); doc.text(sym[v], cx + cellW / 2, cy + cellH * .5 + Math.min(cellW, cellH) * .28, { align: 'center' }); }
+      doc.setTextColor(60); doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
+      // Knitters count from the bottom right corner, stitchers from the top left.
+      for (let x = 0; x <= w; x++) { const n = knit ? W - x0 - x : x0 + x, b = heavy(n); doc.setDrawColor(b ? 40 : 170); doc.setLineWidth(b ? .4 : .1); doc.line(ox + x * cellW, oy, ox + x * cellW, oy + h * cellH); if (b && n) doc.text(String(n), ox + x * cellW, oy - 1.5, { align: 'center' }); }
+      for (let y = 0; y <= h; y++) { const n = knit ? H - y0 - y : y0 + y, b = heavy(n); doc.setDrawColor(b ? 40 : 170); doc.setLineWidth(b ? .4 : .1); doc.line(ox, oy + y * cellH, ox + w * cellW, oy + y * cellH); if (b && n) doc.text(String(n), ox - 1.5, oy + y * cellH + 1, { align: 'right' }); }
+      if (!knit) { doc.setFillColor(200, 30, 30); const mx = W / 2 - x0, my = H / 2 - y0; if (j === 0 && mx >= 0 && mx <= w) { const X = ox + mx * cellW; doc.triangle(X - 1.6, oy - 6, X + 1.6, oy - 6, X, oy - 3.4, 'F'); } if (i === 0 && my >= 0 && my <= h) { const Y = oy + my * cellH; doc.triangle(ox - 7.5, Y - 1.6, ox - 7.5, Y + 1.6, ox - 5, Y, 'F'); } }
+      doc.setTextColor(0);
+    }
+    if (knit) { // the same chart in words, row by row
+      doc.addPage(); doc.setFontSize(16); doc.text('Row by row', 14, 18); doc.setFontSize(9.5); let y = 26;
+      for (let r = 0; r < H; r++) { let line = g[H - 1 - r].slice(); const rs = round || r % 2 === 0; if (rs) line.reverse(); const runs = []; line.forEach(v => { const l = runs[runs.length - 1]; if (l && l[0] === v) l[1]++; else runs.push([v, 1]); });
+        const t = doc.splitTextToSize('Row ' + (r + 1) + (round ? '' : rs ? ' (right side)' : ' (wrong side)') + ': ' + runs.map(q => q[1] + ' ' + DMC[q[0]][0].toLowerCase()).join(', '), 182); if (y + t.length * 4.2 > 285) { doc.addPage(); y = 16; } doc.text(t, 14, y); y += t.length * 4.2 + 1.4; } }
+    doc.save(knit ? 'knitting-chart.pdf' : 'cross-stitch-chart.pdf');
+    note.textContent = '✓ ' + W + ' × ' + H + ' stitches in ' + used.length + (used.length === 1 ? ' colour' : ' colours') + ', ' + cm(wCm) + ' × ' + cm(hCm) + ' when finished.';
+    return { w: W, h: H, total, colours: used.map(v => DMC[v][0]), cm: [wCm, hCm], pages };
+  }
+  window.PaintStitch = { chart: stitchChart, fromPhoto: photoToStitches, threads: DMC };
   window.PaintBeads = { grid: beadGrid, pattern: beadPattern, colours: BEADS, fromPhoto: photoToBeads, steps: beadSteps };
   window.PaintSymmetry = { set: function (o) { if ('symmetry' in o) symmetry = o.symmetry; if ('mirror' in o) symMirror = o.mirror; if ('pixel' in o) pixelMode = o.pixel; if ('cell' in o) pixelCell = o.cell; renderComposite(); }, points: function (p) { return symPoints(p); } };
   function drawBrushSegment1(ctx, from, to, size, color, opacity, hardness, erase) {
