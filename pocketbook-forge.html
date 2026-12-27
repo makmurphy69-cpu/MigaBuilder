@@ -25,8 +25,9 @@
 .inks{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}.inks button.c{width:34px;height:34px;border-radius:50%;border:3px solid rgba(22,32,43,.2);cursor:pointer;padding:0}.inks button.on{border-color:var(--amber);transform:scale(1.12)}
 .book{display:flex;justify-content:center;align-items:center;gap:0;min-height:200px;background:var(--navy);border-radius:8px;padding:18px 8px}.book canvas{width:min(210px,42%);height:auto;box-shadow:0 4px 16px rgba(0,0,0,.45);background:#fff}.book canvas+canvas{border-left:1px solid rgba(0,0,0,.25)}
 .fold{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;list-style:none;padding:0;margin:12px 0 0}.fold li{background:#fff;border:1px solid rgba(22,32,43,.14);border-radius:6px;padding:10px;font-size:13.5px;line-height:1.45}.fold svg{display:block;width:100%;height:92px;margin-bottom:6px}
+.story{background:#fff;border:1px solid rgba(22,32,43,.16);border-radius:8px;padding:12px 14px;margin:14px 0}.story>summary{font:700 16px 'Space Grotesk';cursor:pointer}.story[open]>summary{margin-bottom:10px}#hint{background:#fff7e6;border-left:4px solid var(--amber);padding:8px 12px;margin:10px 0 0;border-radius:3px}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do you fold one sheet into a book with 8 pages?", "acceptedAnswer": {"@type": "Answer", "text": "Print the sheet on one side, fold it into eight parts, cut along the short red line in the middle, then push the ends together so the middle opens and fold the pages round. The last page of the PDF shows each step with a drawing."}}, {"@type": "Question", "name": "Which paper size does it use?", "acceptedAnswer": {"@type": "Answer", "text": "A4 or US Letter. The finished book is a quarter of the width and half of the height of the sheet: about 7.4 × 10.5 cm from A4."}}, {"@type": "Question", "name": "Do I need special printing settings?", "acceptedAnswer": {"@type": "Answer", "text": "Print on one side, landscape, at 100% or “fit to page”. Every page has a small safe edge, so nothing is lost on a normal home printer."}}, {"@type": "Question", "name": "Can children draw their own pages?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Choose Draw on a page and draw with a finger, pen or mouse, on a photo too. You can also print the empty book with only page numbers and draw on paper."}}, {"@type": "Question", "name": "Is anything uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. Your photos and texts stay in your browser, the PDF is made on your device, and it is free with no account."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do you fold one sheet into a book with 8 pages?", "acceptedAnswer": {"@type": "Answer", "text": "Print the sheet on one side, fold it into eight parts, cut along the short red line in the middle, then push the ends together so the middle opens and fold the pages round. The last page of the PDF shows each step with a drawing."}}, {"@type": "Question", "name": "Which paper size does it use?", "acceptedAnswer": {"@type": "Answer", "text": "A4 or US Letter. The finished book is a quarter of the width and half of the height of the sheet: about 7.4 × 10.5 cm from A4."}}, {"@type": "Question", "name": "Do I need special printing settings?", "acceptedAnswer": {"@type": "Answer", "text": "Print on one side, landscape, at 100% or “fit to page”. Every page has a small safe edge, so nothing is lost on a normal home printer."}}, {"@type": "Question", "name": "Can children draw their own pages?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Choose Draw on a page and draw with a finger, pen or mouse, on a photo too. You can also print the empty book with only page numbers and draw on paper."}}, {"@type": "Question", "name": "Is anything uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. Your photos, drawings and words stay in your browser, and the PDF is made on your device. Only if you press Write the story, your idea is sent to an AI. The child’s name is left out and filled in on your device. It is free with no account."}}]}</script>
 </head>
 <body>
 <nav class="tool-nav"><a href="index.html">← All tools</a><span>Pocket Book Forge</span></nav>
@@ -35,6 +36,11 @@
 <section class="panel"><h2>1. Start your book</h2>
   <div class="chips" id="starts"></div>
   <div class="actions"><button class="primary" type="button" id="addPhotos">🖼️ Add photos (up to 8)</button><button class="secondary" type="button" id="empty">Empty the book</button></div><input type="file" id="photos" accept="image/*" multiple hidden>
+  <details id="storyBox" class="story"><summary>✨ Write a bedtime story from one idea</summary>
+    <div class="tools"><label style="grid-column:1/-1">The idea<input id="idea" maxlength="200" placeholder="a shy dragon who is afraid of the dark"></label><label>Name of the child (optional)<input id="kid" maxlength="30" autocomplete="off" placeholder="Noor"></label><label>Age<select id="age"><option value="2 to 3">2–3</option><option value="4 to 6" selected>4–6</option><option value="7 to 9">7–9</option></select></label><label>Language<input id="lang" maxlength="30" value="English" list="langs"><datalist id="langs"><option>English<option>Español<option>العربية<option>中文<option>Kiswahili<option>Svenska<option>Deutsch<option>Português<option>Français</datalist></label></div>
+    <div class="actions" style="margin-top:10px"><button class="primary" type="button" id="write">✨ Write the story</button></div>
+    <p class="muted">Your idea is sent to the AI. The name is not: it is filled in here, on this device.</p>
+    <details><summary>AI settings</summary><div id="aiBox"></div></details></details>
   <div class="pages" id="pages" aria-label="The 8 pages"></div>
   <p class="status" id="status" aria-live="polite"></p>
 </section>
@@ -51,6 +57,7 @@
     <label>Picture<select id="fit"><option value="cover">Fill the page</option><option value="contain">Show all of it</option></select></label>
     <label>Picture size<input type="range" id="zoom" min="1" max="4" step=".02"></label>
   </div>
+  <p id="hint" hidden></p>
   <p class="muted">Drag the picture to move it.</p>
   <div class="inks" id="inks"><button class="secondary" type="button" id="drawBtn" aria-pressed="false">✏️ Draw on this page</button></div>
   <div class="actions" style="margin-top:10px"><button class="secondary" type="button" id="onePhoto">🖼️ Change the photo</button><button class="secondary" type="button" id="noPhoto">Remove the photo</button><button class="secondary" type="button" id="back1">◀ Swap with the page before</button><button class="secondary" type="button" id="fwd1">Swap with the next page ▶</button></div><input type="file" id="photo1" accept="image/*" hidden>
@@ -63,12 +70,13 @@
   <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="lines" checked> Thin fold lines and a red cut line</label>
   <div class="actions"><button class="primary" type="button" id="pdf">⬇ Save the PDF to print</button></div>
   <p class="muted">Page 1 of the PDF is your book, the last page shows how to fold it. Print on one side of the paper.</p>
-  <p class="privacy">🔒 Your photos stay on this device. The book is kept in this browser so you can go on later.</p>
+  <p class="privacy">🔒 Your photos and drawings stay on this device. The book is kept in this browser so you can go on later.</p>
 </section></div>
 <section class="panel"><h2>How to fold it</h2><ol class="fold" id="fold"></ol></section>
 </main>
 <footer>Part of <a href="index.html">MigaBuilder</a>. Want a picture to colour in? Try <a href="coloring-forge.html">Coloring Forge</a>.</footer>
 <script src="miga-store.js"></script>
+<script src="ai-client.js"></script>
 <script src="heic-support.js"></script>
 <script>
 (function(){
@@ -97,7 +105,7 @@ function paint(c,i,w,h,o){o=o||{};const p=pages[i],g=c.getContext('2d');g.save()
 function all(){const n=$('nums').checked;[...$('pages').children].forEach((b,i)=>{const c=b.firstChild;paint(c,i,c.width,c.height,{num:n});b.classList.toggle('on',i===cur)});one()}
 function one(){const n={num:$('nums').checked};paint($('ed'),cur,W,H,n);const c=$('pages').children[cur].firstChild;paint(c,cur,c.width,c.height,n);book()}
 function book(){const n={num:$('nums').checked},l=spread*2-1,r=spread*2;[['bl',l],['br',r]].forEach(([id,i])=>{const c=$(id),ok=i>=0&&i<8;c.style.visibility=ok?'visible':'hidden';if(ok)paint(c,i,372,525,n)});$('bn').textContent=spread===0?'Front cover':spread===4?'Back cover':'Pages '+(l+1)+' and '+(r+1);$('pb').disabled=!spread;$('pn').disabled=spread===4}
-function form(){const p=pages[cur];$('pgTitle').textContent='2. '+(cur===0?'Front cover':cur===7?'Back cover':'Page '+(cur+1));['text','tpos','tsize','tcol','bg','fit','zoom','font'].forEach(k=>$(k).value=p[k]);$('noPhoto').disabled=!p.img;$('zoom').disabled=$('fit').disabled=!p.img;$('back1').disabled=!cur;$('fwd1').disabled=cur===7}
+function form(){const p=pages[cur];$('pgTitle').textContent='2. '+(cur===0?'Front cover':cur===7?'Back cover':'Page '+(cur+1));['text','tpos','tsize','tcol','bg','fit','zoom','font'].forEach(k=>$(k).value=p[k]);$('noPhoto').disabled=!p.img;$('zoom').disabled=$('fit').disabled=!p.img;$('hint').hidden=!p.hint;$('hint').textContent=p.hint?'✏️ Idea for the picture: '+p.hint:'';$('back1').disabled=!cur;$('fwd1').disabled=cur===7}
 function go(i){cur=i;spread=Math.ceil(i/2);form();all()}
 for(let i=0;i<8;i++){const b=document.createElement('button');b.type='button';b.className='pg';const c=document.createElement('canvas');c.width=248;c.height=350;b.append(c,document.createTextNode(i===0?'Front':i===7?'Back':'Page '+(i+1)));b.onclick=()=>go(i);$('pages').appendChild(b)}
 ['text','tpos','tsize','tcol','bg','fit','zoom','font'].forEach(k=>$(k).oninput=()=>{const e=$(k);pages[cur][k]=e.type==='range'?+e.value:e.value;one();keep()});
@@ -122,8 +130,22 @@ $('drawBtn').onclick=()=>setDraw(!drawing);$('inkUndo').onclick=()=>{pages[cur].
 
 /* ---------- ready-made books ---------- */
 const used=()=>pages.some(p=>p.img||p.text||p.ink.length);
-STARTS.forEach(([n,t,o])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{if(pages.some(p=>p.ink.length||(p.text&&!STARTS.some(s=>s[1].includes(p.text))))&&!confirm('Replace the words in your book? Photos and drawings stay.'))return;pages.forEach((p,i)=>Object.assign(p,{text:t[i],font:'Space Grotesk',tpos:i===0?'middle':'top',tsize:i===0?14:9,tcol:'#16202b',bg:TINT[i]},o,i===0?{tsize:14,tpos:o.tpos||'middle'}:{}));go(0);keep()};$('starts').appendChild(b)});
+STARTS.forEach(([n,t,o])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{if(pages.some(p=>p.ink.length||(p.text&&!STARTS.some(s=>s[1].includes(p.text))))&&!confirm('Replace the words in your book? Photos and drawings stay.'))return;pages.forEach((p,i)=>Object.assign(p,{text:t[i],hint:'',font:'Space Grotesk',tpos:i===0?'middle':'top',tsize:i===0?14:9,tcol:'#16202b',bg:TINT[i]},o,i===0?{tsize:14,tpos:o.tpos||'middle'}:{}));go(0);keep()};$('starts').appendChild(b)});
 $('empty').onclick=()=>{if(used()&&!confirm('Remove all photos, words and drawings?'))return;pages=pages.map(()=>blank());clearTimeout(saveT);MigaStore.del('pocketbook');say('');go(0)};
+
+/* ---------- a story from one idea: the AI never sees the child's name, only the label [NAME] ---------- */
+MigaAI.mount($('aiBox'));let writing=null;
+$('write').onclick=async()=>{if(writing)return writing.abort();const kid=$('kid').value.trim();let idea=$('idea').value.trim();if(!idea){$('idea').focus();return say('Type an idea first, for example: a shy dragon who is afraid of the dark.')}
+  if(pages.some(p=>p.ink.length||(p.text&&!p.ai&&!STARTS.some(s=>s[1].includes(p.text))))&&!confirm('Replace the words in your book? Photos and drawings stay.'))return;
+  if(kid)idea=idea.replace(new RegExp('(?<![\\p{L}\\p{N}])'+kid.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\p{N}])','giu'),'[NAME]');
+  writing=new AbortController();$('write').textContent='⏹ Stop';say('Writing the story… This can take up to a minute.');
+  try{const age=$('age').value,words={'2 to 3':'5 to 10','4 to 6':'10 to 18','7 to 9':'16 to 28'}[age];
+    const j=MigaAI.json(await MigaAI.ask('You write warm, gentle bedtime stories for a tiny printed picture book. Write in '+($('lang').value.trim()||'English')+', for a child of '+age+' years. The story has a cover title of at most 5 words, exactly 6 inside pages of '+words+' words each with one clear beginning, a small problem, a kind solution and a calm, sleepy ending, and one short closing line for the back cover. Nothing frightening, no brands, no famous characters.'+(kid?' The hero is a child. Always write the hero\'s name as the label [NAME], exactly like that, and never use he or she for the hero.':'')+' For each inside page and the cover also give a very simple picture idea that a child can draw, in the same language. Answer only with JSON: {"title":"","cover_picture":"","pages":[{"text":"","picture":""}],"end":""}','The idea: '+idea,{signal:writing.signal}));
+    const mid=(Array.isArray(j.pages)?j.pages:[]).map(p=>typeof p==='string'?{text:p}:p||{}).filter(p=>String(p.text||'').trim());if(!j.title||mid.length<4)throw new Error('The AI answer was incomplete. Please try again.');
+    const put2=s=>String(s||'').replace(/\[NAME\]/gi,()=>kid).trim().slice(0,240),t=[{text:j.title,picture:j.cover_picture},...mid.slice(0,6)];while(t.length<7)t.push({text:''});t.push({text:j.end||''});
+    pages.forEach((p,i)=>Object.assign(p,{ai:1,text:put2(t[i].text),hint:put2(t[i].picture),font:'Georgia',tpos:i===0?'middle':i===7?'middle':'top',tsize:i===0?13:i===7?9:age==='7 to 9'?6:7.5,tcol:'#16202b',bg:TINT[i]}));go(0);keep();say('Your story is ready. Change any words you like, then draw the pictures or add photos.')}
+  catch(e){say(e.name==='AbortError'?'Stopped.':e.message||String(e))}finally{writing=null;$('write').textContent='✨ Write the story'}};
+{const n={es:'Español',ar:'العربية',zh:'中文',sw:'Kiswahili',sv:'Svenska',de:'Deutsch',pt:'Português',fr:'Français'}[(navigator.language||'').slice(0,2)];if(n)$('lang').value=n}
 
 /* ---------- the sheet: 8 1 2 3 the right way up at the bottom, 7 6 5 4 upside down on top ---------- */
 const BOTTOM=[7,0,1,2],TOP=[6,5,4,3];

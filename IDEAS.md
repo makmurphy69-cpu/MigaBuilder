@@ -392,3 +392,18 @@ Built: Party Forge, Stop Motion Forge, Recipe Forge, Pocket Book Forge, Air Band
 | Air Band | ⭐ Party: a song game — hit the drum when the circle closes, with points. Two players: each with an own instrument. Music teacher: show the note names. Performer: more backing styles, or play along with a track from Music Forge. |
 | Paint Forge stitch charts | ⭐ Stitcher: mark finished stitches on a tablet, like the bead step mode. Knitter: warn when a colour is carried over more than 5 stitches. Beginner: backstitch outlines. |
 | Share to MigaBuilder | ⭐ Phone user: remember the last tool used for each kind of file and show it first. Computer user: "Open with MigaBuilder" for files on a computer (the installed app can offer this). |
+
+**Status (December 2026):** the ⭐ idea of every row above is built: the Bluff round, voices and sounds on a picture, the
+logo step, the bedtime story, the song game, ticking off stitches on screen and the last-used tool first. The other ideas
+in the table are still open.
+
+### Gaps found while building these
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Party Forge Bluff | ⭐ Language teacher: strange words with true meanings in Swedish, Spanish and the other site languages. Family: a "vote for the funniest bluff" bonus. |
+| Stop Motion voices | ⭐ Child: a shelf of ready sounds (pop, boing, footsteps, wind) to drop on a picture. Teacher: subtitles made from the recorded voices. |
+| Recipe Forge logo | Shop owner: a white version of the logo by itself on dark photos. |
+| Pocket Book story | ⭐ Child who cannot draw yet: turn the picture ideas into simple line drawings to colour in. Bilingual family: the same story in two languages, one on each side. |
+| Air Band song game | ⭐ Party: type in or import your own song (from Music Forge). Two players side by side, best score wins. |
+| Stitch ticking | ⭐ Stitcher: move the ticks from the tablet to the phone with the device link, and see how many stitches a day. |

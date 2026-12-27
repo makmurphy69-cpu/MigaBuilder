@@ -567,7 +567,7 @@
         '<label class="draft-btn secondary" style="display:block;text-align:center;cursor:pointer;margin-top:6px">📷 Start from a photo<input type="file" id="stPhoto" accept="image/*" hidden></label>' +
         '<div id="stCross"><label for="stCount">Fabric</label><select id="stCount"><option value="11">Aida 11 (big stitches)</option><option value="14" selected>Aida 14 (most common)</option><option value="16">Aida 16</option><option value="18">Aida 18 (small stitches)</option></select><label class="check-row"><input type="checkbox" id="stBack"> Leave white cells unstitched</label></div>' +
         '<div id="stKnit" hidden><label for="stSts">Your gauge: stitches in 10 cm</label><input type="number" id="stSts" min="8" max="50" value="22"><label for="stRows">Rows in 10 cm</label><input type="number" id="stRows" min="8" max="70" value="30"><label class="check-row"><input type="checkbox" id="stRound"> I knit in the round (every row right to left)</label></div>' +
-        '<button type="button" class="draft-btn secondary" id="stPdf" style="width:100%;margin-top:6px">🧵 Stitch chart (PDF)</button><p class="hint" id="stNote" aria-live="polite" style="margin:4px 0 0">One stitch per cell, with symbols, a list of threads and the finished size.</p></details>' +
+        '<button type="button" class="draft-btn secondary" id="stPdf" style="width:100%;margin-top:6px">🧵 Stitch chart (PDF)</button><button type="button" class="draft-btn secondary" id="stTick" style="width:100%;margin-top:6px">☑ Tick off stitches on screen</button><p class="hint" id="stNote" aria-live="polite" style="margin:4px 0 0">One stitch per cell, with symbols, a list of threads and the finished size.</p></details>' +
         '</div>';
       toolOptionsEl.appendChild(w);
       const sel = w.querySelector('#symSel'); sel.value = String(symmetry);
@@ -582,6 +582,7 @@
       const stSay = m => { w.querySelector('#stNote').textContent = m; };
       w.querySelector('#stKind').onchange = e => { const k = e.target.value === 'knit'; w.querySelector('#stKnit').hidden = !k; w.querySelector('#stCross').hidden = k; };
       w.querySelector('#stPhoto').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) photoToStitches(f).catch(err => stSay(err.message)); };
+      w.querySelector('#stTick').onclick = () => { try { stitchSteps(); } catch (err) { stSay(err.message); } };
       w.querySelector('#stPdf').onclick = () => stitchChart().catch(err => stSay(err.message));
       w.querySelector('#pixCell').oninput = e => { pixelCell = +e.target.value; w.querySelector('label[for=pixCell]').textContent = 'Cell size ' + pixelCell + ' px'; renderComposite(); };
     }
@@ -918,16 +919,73 @@
     document.getElementById('stNote').textContent = '✓ ' + W + ' × ' + H + ' stitches in ' + keep.length + ' colours on the active layer.' + (knit ? ' It looks tall here, because a knitted stitch is wider than it is high. The finished piece has the right shape.' : '') + ' Touch up any cell, then download the chart.';
     return { w: W, h: H, colours: keep.length };
   }
-  async function stitchChart() {
-    const note = document.getElementById('stNote'), knit = document.getElementById('stKind').value === 'knit', round = document.getElementById('stRound').checked;
+  const STITCH_SIGNS = 'XO/+=ZVSNTHAKLEPRCUYDJMWBFGQ23456789#%&';
+  function stitchGrid() {
+    const knit = document.getElementById('stKind').value === 'knit';
     if (!pixelMode) throw new Error('Turn on Pixel art first and paint in cells.');
     // White cells are empty in cross-stitch (the fabric shows), but knitting needs a stitch everywhere, so there they are white.
     const skipWhite = !knit && document.getElementById('stBack').checked, area = stitchPhoto && stitchPhoto.cell === pixelCell && layers.includes(stitchPhoto.layer) ? stitchPhoto : null, g0 = beadGrid(matchDmc, area); if (!g0) throw new Error('Paint something first — every cell becomes one stitch.');
     const g = g0.map(r => r.map(v => v < 0 ? (knit ? 0 : -1) : v === 0 && skipWhite ? -1 : v)), H = g.length, W = g[0].length;
     if (W > 200 || H > 260) throw new Error('This picture has ' + W + ' × ' + H + ' cells. Use bigger cells (at most 200 × 260).');
     const counts = {}; g.forEach(r => r.forEach(v => { if (v >= 0) counts[v] = (counts[v] || 0) + 1; })); const used = Object.keys(counts).map(Number).sort((a, b) => counts[b] - counts[a]); if (!used.length) throw new Error('There are no stitches left. Paint something that is not white.');
+    const sym = {}; used.forEach((v, k) => { sym[v] = STITCH_SIGNS[k % STITCH_SIGNS.length]; });
+    return { knit, g, W, H, counts, used, sym };
+  }
+  /* Tick off stitches on a tablet while you sew: tap one, drag over many, or tap a row number. Kept in this browser. */
+  function stitchSteps() {
+    const { knit, g, W, H, counts, used, sym } = stitchGrid(), total = used.reduce((n, v) => n + counts[v], 0);
+    let hash = 5381; g.forEach(r => r.forEach(v => { hash = (hash * 33 + v + 2) >>> 0; }));
+    const key = 'paintStitch:' + (knit ? 'k' : 'c') + W + 'x' + H + ':' + hash.toString(36), done = new Uint8Array(W * H);
+    try { const s = localStorage.getItem(key); if (s) { const b = atob(s); for (let i = 0; i < W * H; i++) done[i] = b.charCodeAt(i >> 3) >> (i & 7) & 1; } } catch (e) {}
+    let saveT = null, only = -1, drag = false, painting = null;
+    const keep = () => { clearTimeout(saveT); saveT = null; const b = new Uint8Array(Math.ceil(W * H / 8)); done.forEach((d, i) => { if (d) b[i >> 3] |= 1 << (i & 7); }); let s = ''; b.forEach(n => { s += String.fromCharCode(n); }); try { localStorage.setItem(key, btoa(s)); } catch (e) {} }, later = () => { if (!saveT) saveT = setTimeout(keep, 400); };
+    const ov = document.createElement('div'); ov.id = 'stitchStepView'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Tick off stitches on screen');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fbfaf6;color:#16202b;display:flex;flex-direction:column;gap:8px;padding:10px;box-sizing:border-box';
+    const btn = (id, t) => '<button type="button" id="' + id + '" class="draft-btn secondary" style="width:auto;margin:0;padding:9px 13px">' + t + '</button>';
+    ov.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><b id="ssCount" style="font-size:18px;margin-right:auto" aria-live="polite"></b>' + btn('ssOut', '➖').replace('type=', 'aria-label="Smaller" type=') + btn('ssIn', '➕').replace('type=', 'aria-label="Bigger" type=') + btn('ssDrag', '✏️ Tick by dragging').replace('type=', 'aria-pressed="false" type=') + btn('ssClear', 'Start over') + btn('ssClose', '✕ Close') + '</div>' +
+      '<p style="margin:0;font-size:14px">Tap a stitch when it is done. Tap a row number to tick the whole row.</p>' +
+      '<div id="ssBox" style="flex:1;min-height:0;overflow:auto;border:1px solid rgba(22,32,43,.2);background:#fff"><canvas id="ssCv" style="display:block" aria-label="Stitch chart"></canvas></div><div id="ssCols" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px"></div>';
+    document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+    const q = s => ov.querySelector(s), cv = q('#ssCv'), c = cv.getContext('2d'), GUT = 38, biggest = Math.max(12, Math.min(44, Math.floor(Math.sqrt(15e6 / (W * H)))));
+    let k = Math.max(12, Math.min(biggest, Math.floor((window.innerWidth - 40 - GUT) / W)));
+    const rowName = y => knit ? H - y : y + 1, chips = {};
+    function cell(x, y) {
+      const v = g[y][x], X = GUT + x * k, Y = y * k; c.globalAlpha = 1; c.fillStyle = '#fff'; c.fillRect(X, Y, k, k);
+      if (v >= 0) { const d = done[y * W + x], dim = only >= 0 && only !== v; c.globalAlpha = dim ? .12 : d ? .3 : 1; c.fillStyle = DMC[v][1]; c.fillRect(X, Y, k, k); const [R, G, B] = hex2rgb(DMC[v][1]);
+        if (!dim) { c.globalAlpha = d ? .9 : 1; c.fillStyle = d ? '#1f7a45' : R * .299 + G * .587 + B * .114 > 140 ? '#16202b' : '#fff'; c.font = '700 ' + Math.round(k * (d ? .8 : .62)) + 'px "IBM Plex Mono",monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(d ? '✓' : sym[v], X + k / 2, Y + k / 2 + 1); } }
+      c.globalAlpha = 1; c.strokeStyle = 'rgba(22,32,43,.22)'; c.lineWidth = 1; c.strokeRect(X + .5, Y + .5, k, k);
+      c.fillStyle = 'rgba(22,32,43,.75)'; if (x % 10 === 0) c.fillRect(X, Y, 2, k); if ((knit ? H - y : y) % 10 === 0) c.fillRect(X, Y, k, 2);
+    }
+    const rowDone = y => g[y].some(v => v >= 0) && g[y].every((v, x) => v < 0 || done[y * W + x]);
+    function number(y) { const d = rowDone(y); c.fillStyle = d ? '#d9f0e1' : '#eef2f5'; c.fillRect(0, y * k, GUT - 2, k - 1); c.fillStyle = d ? '#1f7a45' : '#16202b'; c.font = '700 12px "IBM Plex Mono",monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(rowName(y) + (d ? '✓' : ''), GUT / 2 - 1, y * k + k / 2); }
+    function count() {
+      const left = {}; let n = 0; g.forEach((r, y) => r.forEach((v, x) => { if (v < 0) return; if (done[y * W + x]) n++; else left[v] = (left[v] || 0) + 1; }));
+      q('#ssCount').textContent = n + ' / ' + total + ' (' + Math.floor(n / total * 100) + '%)' + (n === total ? ' 🎉' : ''); used.forEach(v => { chips[v].lastChild.textContent = left[v] ? ' ' + left[v] : ' ✓'; });
+    }
+    function all() { cv.width = GUT + W * k + 2; cv.height = H * k + 2; c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) cell(x, y); number(y); } }
+    used.forEach(v => { const b = document.createElement('button'); b.type = 'button'; b.className = 'draft-btn secondary'; b.style.cssText = 'width:auto;margin:0;padding:7px 11px;flex:none;white-space:nowrap'; b.setAttribute('aria-pressed', 'false'); b.title = DMC[v][0]; b.innerHTML = '<i style="display:inline-block;width:16px;height:16px;border:1px solid #777;vertical-align:-3px;margin-right:6px;background:' + DMC[v][1] + '"></i><b></b><span></span>'; b.children[1].textContent = sym[v];
+      b.onclick = () => { only = only === v ? -1 : v; used.forEach(u => { chips[u].style.outline = only === u ? '3px solid #e2a63b' : ''; chips[u].setAttribute('aria-pressed', String(only === u)); }); all(); }; chips[v] = b; q('#ssCols').appendChild(b); });
+    const at = e => { const b = cv.getBoundingClientRect(), X = e.clientX - b.left, y = Math.floor((e.clientY - b.top) / k); return y < 0 || y >= H ? null : [X < GUT ? -1 : Math.floor((X - GUT) / k), y]; };
+    function set(x, y, to) { if (x < 0 || x >= W || g[y][x] < 0 || (only >= 0 && g[y][x] !== only) || done[y * W + x] === to) return; done[y * W + x] = to; cell(x, y); number(y); count(); later(); }
+    cv.onclick = e => { const p = at(e); if (!p) return; const [x, y] = p; if (x >= 0) { if (!drag && x < W) set(x, y, done[y * W + x] ? 0 : 1); return; } const to = rowDone(y) ? 0 : 1; for (let i = 0; i < W; i++) set(i, y, to); };
+    cv.onpointerdown = e => { const p = drag && at(e); if (!p || p[0] < 0 || p[0] >= W) return; cv.setPointerCapture(e.pointerId); painting = { to: done[p[1] * W + p[0]] ? 0 : 1, x: p[0], y: p[1] }; set(p[0], p[1], painting.to); };
+    cv.onpointermove = e => { if (!painting) return; const p = at(e); if (!p) return; const n = Math.max(1, Math.abs(p[0] - painting.x), Math.abs(p[1] - painting.y)); for (let i = 1; i <= n; i++) set(Math.round(painting.x + (p[0] - painting.x) * i / n), Math.round(painting.y + (p[1] - painting.y) * i / n), painting.to); painting.x = p[0]; painting.y = p[1]; };
+    cv.onpointerup = cv.onpointercancel = () => { painting = null; };
+    q('#ssDrag').onclick = () => { drag = !drag; q('#ssDrag').setAttribute('aria-pressed', String(drag)); q('#ssDrag').style.background = drag ? '#e2a63b' : ''; cv.style.touchAction = drag ? 'none' : ''; cv.style.cursor = drag ? 'crosshair' : 'pointer'; };
+    const zoom = d => { const box = q('#ssBox'), old = k, mx = (box.scrollLeft + box.clientWidth / 2) / old, my = (box.scrollTop + box.clientHeight / 2) / old; k = Math.max(12, Math.min(biggest, k + d)); if (k === old) return; all(); box.scrollLeft = mx * k - box.clientWidth / 2; box.scrollTop = my * k - box.clientHeight / 2; };
+    q('#ssIn').onclick = () => zoom(6); q('#ssOut').onclick = () => zoom(-6);
+    q('#ssClear').onclick = () => { if (!confirm('Remove all ticks?')) return; done.fill(0); all(); count(); keep(); };
+    let lock = null; if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { lock = l; if (!ov.isConnected) l.release(); }, () => {});
+    const hide = () => { if (saveT) keep(); }, close = () => { hide(); if (lock) lock.release().catch(() => {}); document.removeEventListener('keydown', esc, true); window.removeEventListener('pagehide', hide); document.body.style.overflow = ''; ov.remove(); }, esc = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', esc, true); window.addEventListener('pagehide', hide); q('#ssClose').onclick = close; all(); count(); q('#ssClose').focus();
+    // Open where the work goes on: the first row that still has stitches to do.
+    const rows = [...g.keys()], next = (knit ? rows.reverse() : rows).find(y => g[y].some((v, x) => v >= 0 && !done[y * W + x]));
+    if (next !== undefined) { const box = q('#ssBox'), x = g[next].findIndex((v, i) => v >= 0 && !done[next * W + i]); box.scrollTop = Math.max(0, next * k - (knit ? box.clientHeight * .7 : k * 2)); if (GUT + (x + 3) * k > box.clientWidth) box.scrollLeft = Math.max(0, (x - 3) * k); }
+    return { total, get done() { return done.reduce((a, b) => a + b, 0); }, get cell() { return k; }, gutter: GUT };
+  }
+  async function stitchChart() {
+    const note = document.getElementById('stNote'), round = document.getElementById('stRound').checked, { knit, g, W, H, counts, used, sym } = stitchGrid();
     await loadPdfLib();
-    const SY = 'XO/+=ZVSNTHAKLEPRCUYDJMWBFGQ23456789#%&', sym = {}; used.forEach((v, k) => { sym[v] = SY[k % SY.length]; });
     const doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' }), total = used.reduce((n, v) => n + counts[v], 0), cm = n => (Math.round(n * 10) / 10) + ' cm';
     const count = stNum('stCount', 14), sts = stNum('stSts', 22), rows = stNum('stRows', 30), wCm = knit ? W / sts * 10 : W / count * 2.54, hCm = knit ? H / rows * 10 : H / count * 2.54;
     doc.setFontSize(20); doc.text(knit ? 'Knitting chart' : 'Cross-stitch chart', 14, 19); doc.setFontSize(11);
@@ -961,7 +1019,7 @@
     note.textContent = '✓ ' + W + ' × ' + H + ' stitches in ' + used.length + (used.length === 1 ? ' colour' : ' colours') + ', ' + cm(wCm) + ' × ' + cm(hCm) + ' when finished.';
     return { w: W, h: H, total, colours: used.map(v => DMC[v][0]), cm: [wCm, hCm], pages };
   }
-  window.PaintStitch = { chart: stitchChart, fromPhoto: photoToStitches, threads: DMC };
+  window.PaintStitch = { chart: stitchChart, steps: stitchSteps, fromPhoto: photoToStitches, threads: DMC };
   window.PaintBeads = { grid: beadGrid, pattern: beadPattern, colours: BEADS, fromPhoto: photoToBeads, steps: beadSteps };
   window.PaintSymmetry = { set: function (o) { if ('symmetry' in o) symmetry = o.symmetry; if ('mirror' in o) symMirror = o.mirror; if ('pixel' in o) pixelMode = o.pixel; if ('cell' in o) pixelCell = o.cell; renderComposite(); }, points: function (p) { return symPoints(p); } };
   function drawBrushSegment1(ctx, from, to, size, color, opacity, hardness, erase) {

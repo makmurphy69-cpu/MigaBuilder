@@ -28,6 +28,7 @@
 .strip{display:flex;gap:6px;overflow-x:auto;padding:8px 2px;min-height:88px;-webkit-overflow-scrolling:touch}
 .fr{position:relative;flex:none;border:3px solid transparent;border-radius:6px;padding:0;background:#fff;cursor:pointer;line-height:0}.fr canvas,.fr img{height:62px;width:auto;border-radius:3px;display:block}.fr.on{border-color:var(--amber)}
 .fr span{position:absolute;left:3px;bottom:3px;background:rgba(8,24,38,.8);color:#fff;border-radius:3px;font:600 11px/1 'IBM Plex Mono';padding:3px 4px}
+.fr em{position:absolute;left:3px;top:3px;font:normal 13px/1 sans-serif;background:rgba(8,24,38,.8);border-radius:3px;padding:2px 3px}.recording{background:#c0392b!important;color:#fff!important;border-color:#c0392b!important}
 .fr i{position:absolute;right:3px;top:3px;background:var(--amber);color:#2a1c05;border-radius:3px;font:700 11px/1 'IBM Plex Mono';padding:3px 4px}
 .edit{display:flex;gap:6px;flex-wrap:wrap}.edit button{min-height:40px;padding:8px 11px}
 .side .field{margin-bottom:12px}.side input[type=range]{width:100%;padding:0}
@@ -49,7 +50,7 @@
       </div>
       <div class="shoot"><button class="secondary" id="liveBtn" type="button" hidden>📷 Camera</button><button class="secondary" id="playBtn" type="button" disabled>▶ Play</button><button class="snap" id="snap" type="button" disabled aria-label="Take a picture (space bar)" title="Take a picture (space bar)"></button><button class="secondary" id="timerBtn" type="button" aria-pressed="false" disabled>⏱ Take them for me</button></div>
       <div class="strip" id="strip" aria-label="Your pictures"></div>
-      <div class="edit" id="edit" hidden><button class="secondary" data-e="left" type="button">◀ Earlier</button><button class="secondary" data-e="right" type="button">Later ▶</button><button class="secondary" data-e="copy" type="button">⧉ Copy</button><button class="secondary" data-e="hold" type="button">⏸ Hold longer</button><button class="secondary" data-e="short" type="button">Hold shorter</button><button class="secondary" data-e="here" type="button">➕ Add the next picture after this one</button><button class="danger" data-e="del" type="button">🗑 Delete</button><button class="secondary" data-e="undo" type="button" id="undoBtn" disabled>↩ Undo</button><button class="secondary" type="button" id="moreBtn">🖼️ Add photos</button></div>
+      <div class="edit" id="edit" hidden><button class="secondary" data-e="left" type="button">◀ Earlier</button><button class="secondary" data-e="right" type="button">Later ▶</button><button class="secondary" data-e="copy" type="button">⧉ Copy</button><button class="secondary" data-e="hold" type="button">⏸ Hold longer</button><button class="secondary" data-e="short" type="button">Hold shorter</button><button class="secondary" data-e="here" type="button">➕ Add the next picture after this one</button><button class="secondary" data-e="voice" id="voiceBtn" type="button">🎤 Record a voice from here</button><button class="secondary" data-e="sound" type="button">🔊 Put a sound here</button><button class="secondary" data-e="mute" type="button">🔇 Remove its sound</button><button class="danger" data-e="del" type="button">🗑 Delete</button><button class="secondary" data-e="undo" type="button" id="undoBtn" disabled>↩ Undo</button><button class="secondary" type="button" id="moreBtn">🖼️ Add photos</button></div>
       <p class="muted" id="count" aria-live="polite">No pictures yet.</p>
     </div>
     <div class="side">
@@ -62,22 +63,22 @@
       <div class="field"><label for="every">“Take them for me”: a picture every</label><select id="every"><option value="2">2 seconds</option><option value="4" selected>4 seconds</option><option value="8">8 seconds</option><option value="30">30 seconds (plants, clouds)</option><option value="60">minute</option></select></div>
     </div>
   </div>
-  <input type="file" id="photos" accept="image/*" multiple hidden>
+  <input type="file" id="photos" accept="image/*" multiple hidden><input type="file" id="sndFile" accept="audio/*" hidden>
   <p class="status" id="status" aria-live="polite"></p>
 </section>
 <section class="panel"><h2>Finish the film</h2>
   <div class="grid">
     <div class="field"><label for="title">Title at the start (optional)</label><input id="title" maxlength="60" placeholder="The Great Lego Escape"></div>
     <div class="field"><label for="credit">Words at the end (optional)</label><input id="credit" maxlength="60" placeholder="A film by Sam and Noor"></div>
-    <div class="field"><label for="musicFile">Music, sound or your own voice</label><input id="musicFile" type="file" accept="audio/*"><small class="muted" id="musicNote">No track? <a href="music-forge.html">Make one in Music Forge</a> — your pictures are kept here meanwhile.</small></div>
-    <div class="field"><label for="vol">Loudness of the music</label><input id="vol" type="range" min="0" max="100" value="80" style="padding:0"><label class="ck"><input type="checkbox" id="loop" checked> Repeat the music when the film is longer</label></div>
+    <div class="field"><label for="musicFile">Music for the whole film</label><input id="musicFile" type="file" accept="audio/*"><small class="muted" id="musicNote">No track? <a href="music-forge.html">Make one in Music Forge</a> — your pictures are kept here meanwhile.</small></div>
+    <div class="field"><label for="vol">Loudness of the music</label><input id="vol" type="range" min="0" max="100" value="80" style="padding:0"><small class="muted">The music gets quieter by itself while somebody talks.</small><label class="ck"><input type="checkbox" id="loop" checked> Repeat the music when the film is longer</label></div>
   </div>
   <div class="actions"><button class="primary" id="make" type="button" disabled>🎬 Make the video</button><button class="danger" id="fresh" type="button">Start a new film</button></div>
   <div id="prog"></div>
   <div id="result" hidden><video id="out" controls playsinline></video><div class="actions"><a class="primary" id="dl" style="text-decoration:none">⬇ Save the video</a><button class="secondary" id="share" type="button" hidden>📤 Share</button></div></div>
 </section>
-<section class="panel"><h2>Tips for a smooth film</h2><ul class="tipsl"><li>Keep the camera completely still. Tape the phone to a stack of books.</li><li>Use a lamp, not daylight from a window — the sun moves and makes the film flicker.</li><li>Small moves make smooth films. Two pictures for each move also looks good.</li><li>Move your hands out of the picture, then check the onion skin.</li><li>Hold the first and last picture a little longer.</li><li>Sticky tack under toys stops them falling over.</li></ul>
-<p class="privacy">🔒 Your pictures and the finished video stay on this device. The film is kept in this browser until you start a new one.</p></section>
+<section class="panel"><h2>Tips for a smooth film</h2><ul class="tipsl"><li>Keep the camera completely still. Tape the phone to a stack of books.</li><li>Use a lamp, not daylight from a window — the sun moves and makes the film flicker.</li><li>Small moves make smooth films. Two pictures for each move also looks good.</li><li>Move your hands out of the picture, then check the onion skin.</li><li>Hold the first and last picture a little longer.</li><li>Sticky tack under toys stops them falling over.</li><li>Give the toys voices: tap a picture, press Record a voice from here, and talk while the film plays.</li></ul>
+<p class="privacy">🔒 Your pictures, voices and the finished video stay on this device. The film is kept in this browser until you start a new one.</p></section>
 </main>
 <footer>Part of <a href="index.html">MigaBuilder</a>. Want drawn characters instead? Try <a href="cartoon-forge.html">Cartoon Forge</a>.</footer>
 <script src="miga-store.js"></script>
@@ -99,7 +100,7 @@ function contain(c,img,iw,ih,W,H){const r=Math.min(W/iw,H/ih),w=iw*r,h=ih*r;c.dr
 /* ---------- pictures ---------- */
 async function thumb(blob){const b=await createImageBitmap(blob);const h=124,c=document.createElement('canvas');c.height=h;c.width=Math.round(b.width/b.height*h);c.getContext('2d').drawImage(b,0,0,c.width,h);b.close();return c}
 async function decode(f){if(!f.full){f.full=await createImageBitmap(f.blob);const keep=new Set(frames.slice(-3));keep.add(f);frames.forEach((g,i)=>{if(g.full&&!keep.has(g)&&Math.abs(i-frames.indexOf(f))>24){g.full.close();g.full=null}})}return f.full}
-function remember(){undo.push(frames.map(f=>({f,hold:f.hold})));if(undo.length>30)undo.shift();$('undoBtn').disabled=false}
+function remember(){undo.push(frames.map(f=>({f,hold:f.hold,snd:f.snd})));if(undo.length>30)undo.shift();$('undoBtn').disabled=false}
 async function add(blob){const f={id:nextId++,blob,hold:1};f.bmp=await thumb(blob);await decode(f);remember();const at=insertAt==null?frames.length:insertAt;frames.splice(at,0,f);if(insertAt!=null)insertAt++;sel=-1;render();keep();return f}
 function canvasBlob(c){return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('The picture could not be saved.')),'image/jpeg',.92))}
 async function snap(){if(mode!=='live'||busy||!video.videoWidth)return;busy=true;try{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;cover(c.getContext('2d'),video,video.videoWidth,video.videoHeight,c.width,c.height,$('mirror').checked);await add(await canvasBlob(c));$('view').classList.remove('flash');void $('view').offsetWidth;$('view').classList.add('flash');if(navigator.vibrate)navigator.vibrate(20)}finally{busy=false}}
@@ -126,38 +127,46 @@ async function draw(){if(drawing){again=true;return}drawing=true;try{do{again=fa
   if($('gridOn').checked&&!playing){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.beginPath();for(let i=1;i<3;i++){ctx.moveTo(W*i/3,0);ctx.lineTo(W*i/3,H);ctx.moveTo(0,H*i/3);ctx.lineTo(W,H*i/3)}ctx.stroke()}
   }while(again&&mode!=='live')}finally{drawing=false}}
 function render(){const n=frames.length;$('msg').hidden=mode!=='idle'||n>0;$('snap').disabled=mode!=='live';$('timerBtn').disabled=mode!=='live';$('playBtn').disabled=n<2;$('make').disabled=n<2;$('liveBtn').hidden=mode==='live'||(mode==='idle'&&!n);$('edit').hidden=!n;
-  const st=$('strip');st.textContent='';frames.forEach((f,i)=>{const b=document.createElement('button');b.type='button';b.className='fr'+(i===sel?' on':'');b.setAttribute('aria-label','Picture '+(i+1));b.appendChild(f.bmp);const s=document.createElement('span');s.textContent=i+1;b.appendChild(s);if(f.hold>1){const h=document.createElement('i');h.textContent='×'+f.hold;b.appendChild(h)}b.onclick=()=>{stopPlay();sel=i;if(mode==='live')mode='still';render();draw()};st.appendChild(b)});
+  const st=$('strip');st.textContent='';frames.forEach((f,i)=>{const b=document.createElement('button');b.type='button';b.className='fr'+(i===sel?' on':'');b.setAttribute('aria-label','Picture '+(i+1));b.appendChild(f.bmp);const s=document.createElement('span');s.textContent=i+1;b.appendChild(s);if(f.hold>1){const h=document.createElement('i');h.textContent='×'+f.hold;b.appendChild(h)}if(f.snd){const m=document.createElement('em');m.textContent='🔊';m.title='A sound starts here';b.appendChild(m);b.setAttribute('aria-label','Picture '+(i+1)+', a sound starts here')}b.onclick=()=>{stopPlay();sel=i;if(mode==='live')mode='still';render();draw()};st.appendChild(b)});
   if(sel<0)st.scrollLeft=st.scrollWidth;else if(st.children[sel])st.children[sel].scrollIntoView({block:'nearest',inline:'nearest'});
-  document.querySelectorAll('#edit [data-e]').forEach(b=>{const e=b.dataset.e;b.disabled=e==='undo'?!undo.length:e==='del'?!n:sel<0||(e==='left'&&!sel)||(e==='right'&&sel===n-1)||(e==='short'&&frames[sel].hold<2)});
+  document.querySelectorAll('#edit [data-e]').forEach(b=>{const e=b.dataset.e;b.disabled=e==='undo'?!undo.length:e==='del'?!n:sel<0||(e==='left'&&!sel)||(e==='right'&&sel===n-1)||(e==='short'&&frames[sel].hold<2)||(e==='mute'&&!frames[sel].snd)});if(rec)$('voiceBtn').disabled=false;
   $('tag').hidden=!(mode==='live'||sel>=0);$('tag').textContent=mode==='live'?(insertAt!=null?'● Next picture goes after '+insertAt:'● Live · '+n+(n===1?' picture':' pictures')):'Picture '+(sel+1)+' of '+n;
   const sec=total()/(+$('fps').value);$('count').textContent=n?n+(n===1?' picture':' pictures')+' · '+sec.toFixed(1).replace('.0','')+' seconds of film. '+(sel<0&&mode!=='live'?'Tap a picture to change it.':''):'No pictures yet.'}
-$('edit').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const k=b.dataset.e;stopPlay();
-  if(k==='undo'){const u=undo.pop();if(u){frames=u.map(x=>{x.f.hold=x.hold;return x.f});sel=Math.min(sel,frames.length-1);insertAt=null}}
+$('edit').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const k=b.dataset.e;if(k==='voice')return voice();stopPlay();if(k==='sound'){sndAt=frames[sel];return $('sndFile').click()}
+  if(k==='undo'){const u=undo.pop();if(u){frames=u.map(x=>{x.f.hold=x.hold;x.f.snd=x.snd;return x.f});sel=Math.min(sel,frames.length-1);insertAt=null}}
   else if(k==='here'){insertAt=sel+1;sel=-1;if(stream){mode='live';loop()}else startCam()}
   else{remember();const i=k==='del'&&sel<0?frames.length-1:sel,f=frames[i];if(!f){undo.pop();return}
     if(k==='del'){frames.splice(i,1);if(sel>=0)sel=Math.min(i,frames.length-1);insertAt=null}
     else if(k==='copy'){frames.splice(i+1,0,{id:nextId++,blob:f.blob,hold:f.hold,bmp:cloneC(f.bmp)});sel=i+1}
-    else if(k==='hold')f.hold=Math.min(60,f.hold+1);else if(k==='short')f.hold=Math.max(1,f.hold-1);
+    else if(k==='hold')f.hold=Math.min(60,f.hold+1);else if(k==='short')f.hold=Math.max(1,f.hold-1);else if(k==='mute')f.snd=null;
     else{const j=i+(k==='left'?-1:1);frames.splice(i,1);frames.splice(j,0,f);sel=j}}
   if(!frames.length&&!stream)mode='idle';render();draw();keep()};
 function cloneC(c){const d=document.createElement('canvas');d.width=c.width;d.height=c.height;d.getContext('2d').drawImage(c,0,0);return d}
 
 /* ---------- play it ---------- */
-function stopPlay(){if(!playing)return;cancelAnimationFrame(playing.raf);if(playing.src)try{playing.src.stop()}catch(e){}const back=playing.back;playing=null;$('playBtn').textContent='▶ Play';mode=back&&stream?'live':frames.length?'still':'idle';if(mode==='live'){sel=-1;loop()}render();draw()}
-async function play(){if(playing)return stopPlay();const back=mode==='live';mode='play';const seq=[];frames.forEach((f,i)=>{for(let k=0;k<f.hold;k++)seq.push(i)});playing={back,raf:0};$('playBtn').textContent='⏹ Stop';
-  const me=playing;let src=null;if(music){const a=new (window.AudioContext||window.webkitAudioContext)();src=a.createBufferSource();src.buffer=music;src.loop=$('loop').checked;const g=a.createGain();g.gain.value=+$('vol').value/100;src.connect(g).connect(a.destination);me.src=src}
-  const W=cv.width,H=cv.height;for(const i of [...new Set(seq.slice(0,12))])await decode(frames[i]);if(playing!==me)return;if(src)src.start();const t0=performance.now();let shown=-1;
+function stopPlay(){if(!playing)return;cancelAnimationFrame(playing.raf);if(playing.ac)playing.ac.close().catch(()=>{});if(rec)rec.stop();const back=playing.back;playing=null;$('playBtn').textContent='▶ Play';mode=back&&stream?'live':frames.length?'still':'idle';if(mode==='live'){sel=-1;loop()}render();draw()}
+async function play(from,quiet){from=+from||0;if(playing)return stopPlay();const back=mode==='live';mode='play';const seq=[];frames.forEach((f,i)=>{if(i>=from)for(let k=0;k<f.hold;k++)seq.push(i)});playing={back,raf:0};$('playBtn').textContent='⏹ Stop';
+  const me=playing,loud=!quiet&&(music||frames.some(f=>f.snd));if(loud)me.ac=new (window.AudioContext||window.webkitAudioContext)();
+  const W=cv.width,H=cv.height;for(const i of [...new Set(seq.slice(0,12))])await decode(frames[i]);if(playing!==me)return;if(loud)sounds(me.ac,me.ac.currentTime+.03,0,seq.length/(+$('fps').value),false);const t0=performance.now();let shown=-1;
   const step=async()=>{if(playing!==me)return;const k=Math.floor((performance.now()-t0)/1000*(+$('fps').value));if(k>=seq.length)return stopPlay();if(k!==shown){shown=k;const f=frames[seq[k]],b=await decode(f);if(playing!==me)return;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);contain(ctx,b,b.width,b.height,W,H);$('tag').hidden=false;$('tag').textContent='▶ '+(seq[k]+1)+' of '+frames.length;for(let a=1;a<5;a++){const g=frames[seq[k+a]];if(g&&!g.full)decode(g)}}me.raf=requestAnimationFrame(step)};step()}
 
 /* ---------- the finished video ---------- */
 function card(c,W,H,text,big){c.fillStyle='#0E2A47';c.fillRect(0,0,W,H);c.fillStyle='#EDEAE0';c.textAlign='center';c.textBaseline='middle';let size=big?W*.085:W*.06;const lay=()=>{c.font='700 '+size+'px "Space Grotesk",sans-serif';const L=[];let row='';text.split(/\s+/).forEach(w=>{const t=row?row+' '+w:w;if(c.measureText(t).width>W*.84&&row){L.push(row);row=w}else row=t});L.push(row);return L};let L=lay();while((L.length*size*1.25>H*.8||L.some(l=>c.measureText(l).width>W*.92))&&size>14){size*=.9;L=lay()}L.forEach((l,i)=>c.fillText(l,W/2,H/2+(i-(L.length-1)/2)*size*1.25))}
-async function mixSound(sec){if(!music)return null;const rate=48000,o=new OfflineAudioContext(2,Math.ceil(sec*rate),rate),s=o.createBufferSource(),g=o.createGain(),v=+$('vol').value/100;s.buffer=music;s.loop=$('loop').checked;g.gain.setValueAtTime(v,0);const f=Math.min(1,sec/4);g.gain.setValueAtTime(v,sec-f);g.gain.linearRampToValueAtTime(0,sec);s.connect(g).connect(o.destination);s.start();return o.startRendering()}
+// Where every sound starts, in seconds of film; `lead` is the length of the title card.
+function cues(lead){const fps=+$('fps').value,l=[];let n=0;frames.forEach(f=>{if(f.snd)l.push({t:lead+n/fps,b:f.snd.buf});n+=f.hold});return l}
+function sounds(o,t0,lead,sec,fade){const l=cues(lead).filter(c=>c.t<sec);l.forEach(c=>{const s=o.createBufferSource();s.buffer=c.b;s.connect(o.destination);s.start(t0+c.t);s.stop(t0+sec)});if(!music)return;
+  const s=o.createBufferSource(),d=o.createGain(),g=o.createGain(),v=+$('vol').value/100;s.buffer=music;s.loop=$('loop').checked;
+  // The music steps back while somebody talks. Voices that overlap or nearly touch count as one, so it does not pump.
+  const spans=[];l.map(c=>[c.t,Math.min(sec,c.t+c.b.duration)]).sort((a,b)=>a[0]-b[0]).forEach(c=>{const p=spans[spans.length-1];if(p&&c[0]<p[1]+.9)p[1]=Math.max(p[1],c[1]);else spans.push(c)});
+  d.gain.setValueAtTime(1,t0);spans.forEach(([a,b])=>{const st=Math.max(0,a-.2);d.gain.setValueAtTime(1,t0+st);d.gain.linearRampToValueAtTime(.3,t0+a+.02);d.gain.setValueAtTime(.3,t0+Math.max(b,a+.03));d.gain.linearRampToValueAtTime(1,t0+Math.max(b,a+.03)+.4)});
+  g.gain.setValueAtTime(v,t0);if(fade){const f=Math.min(1,sec/4);g.gain.setValueAtTime(v,t0+sec-f);g.gain.linearRampToValueAtTime(0,t0+sec)}s.connect(d).connect(g).connect(o.destination);s.start(t0)}
+async function mixSound(sec,lead){if(!music&&!frames.some(f=>f.snd))return null;const rate=48000,o=new OfflineAudioContext(2,Math.ceil(sec*rate),rate);sounds(o,0,lead,sec,true);return o.startRendering()}
 let job=null,stopMake=null;
 async function make(){if(frames.length<2)return;stopPlay();stopAuto();$('make').disabled=true;$('result').hidden=true;stopMake=new AbortController();job=MigaProgress.create($('prog'),{onCancel:()=>stopMake.abort()});job.start('Making your film…');
   try{const st=S(),W=cv.width,H=cv.height,out=document.createElement('canvas');out.width=W;out.height=H;const c=out.getContext('2d'),FPS=st.fps,seq=[],cardLen=Math.max(1,Math.round(FPS*2));
     if(document.fonts&&document.fonts.load)await document.fonts.load('700 60px "Space Grotesk"').catch(()=>{});
     if(st.title.trim())for(let i=0;i<cardLen;i++)seq.push({t:st.title.trim(),big:1});frames.forEach(f=>{for(let k=0;k<f.hold;k++)seq.push(f)});if(st.credit.trim())for(let i=0;i<cardLen;i++)seq.push({t:st.credit.trim()});
-    const sec=seq.length/FPS,audio=await mixSound(sec);let last=null;
+    const sec=seq.length/FPS,audio=await mixSound(sec,st.title.trim()?cardLen/FPS:0);let last=null;
     const blob=await MigaMp4.fromFrames({canvas:out,count:seq.length,fps:FPS,audio,signal:stopMake.signal,onProgress:f=>job.update(f,'Making your film…'),draw:async i=>{const f=seq[i];if(f===last)return;last=f;if(f.t)return card(c,W,H,f.t,f.big);const b=await createImageBitmap(f.blob);c.fillStyle='#000';c.fillRect(0,0,W,H);contain(c,b,b.width,b.height,W,H);b.close()}});
     const ext=/mp4/.test(blob.type)?'mp4':'webm',name=(st.title.trim().replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'-').slice(0,50)||'stop-motion')+'.'+ext,url=URL.createObjectURL(blob);if($('out').src)URL.revokeObjectURL($('out').src);$('out').src=url;$('dl').href=url;$('dl').download=name;$('result').hidden=false;
     const file=new File([blob],name,{type:blob.type});const can=navigator.canShare&&navigator.canShare({files:[file]});$('share').hidden=!can;$('share').onclick=()=>navigator.share({files:[file]}).catch(()=>{});
@@ -165,24 +174,36 @@ async function make(){if(frames.length<2)return;stopPlay();stopAuto();$('make').
   catch(e){if(e.name==='AbortError')job.done('Stopped. Your pictures are still here.');else job.fail(e,['Close other tabs and try again','Try the square shape, which is smaller','Update your browser'])}
   finally{$('make').disabled=frames.length<2}}
 
+/* ---------- voices and sounds on a picture ---------- */
+let rec=null,sndAt=null;
+const decodeSound=async b=>{const a=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,48000);return a.decodeAudioData(await b.arrayBuffer())};
+async function setSound(f,blob){const buf=await decodeSound(blob);if(!frames.includes(f))return;remember();f.snd={blob,buf};render();keep();return buf}
+// The film plays from the chosen picture, without sound, while the microphone records.
+async function voice(){if(rec)return stopPlay();const f=frames[sel];if(!f)return;stopPlay();const at=sel;if(!navigator.mediaDevices||!window.MediaRecorder)return say('This browser cannot record sound. Use “Put a sound here” instead.');
+  let mic;try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){return say(e.name==='NotAllowedError'?'The microphone is blocked. Allow it with the icon in the address bar, then try again.':'No microphone was found.')}
+  const parts=[];rec=new MediaRecorder(mic);const done=new Promise(ok=>{rec.onstop=ok});rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};const type=rec.mimeType;rec.start();$('voiceBtn').textContent='⏹ Stop recording';$('voiceBtn').classList.add('recording');say('🎤 Talk now — the film is playing from picture '+(at+1)+'.');
+  play(at,true);await done;rec=null;mic.getTracks().forEach(t=>t.stop());$('voiceBtn').textContent='🎤 Record a voice from here';$('voiceBtn').classList.remove('recording');mode='still';sel=Math.max(0,frames.indexOf(f));render();draw();
+  try{const b=await setSound(f,new Blob(parts,{type}));if(b)say('Saved: '+b.duration.toFixed(1)+' seconds of voice from picture '+(sel+1)+'. Press Play to hear it.')}catch(e){say('Nothing was recorded. Try again and talk a little longer.')}}
+$('sndFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!sndAt)return;try{const b=await setSound(sndAt,f);if(b)say('🔊 '+f.name+' starts at picture '+(frames.indexOf(sndAt)+1)+'.')}catch(x){say('That sound file could not be opened. Try an MP3, WAV or M4A file.')}};
+
 /* ---------- music ---------- */
-$('musicFile').onchange=async e=>{const f=e.target.files[0];if(!f){music=null;return}try{const a=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,48000);music=await a.decodeAudioData(await f.arrayBuffer());$('musicNote').textContent='🎵 '+f.name+' — '+Math.round(music.duration)+' seconds. Press Play to hear it with the film.'}catch(x){music=null;$('musicNote').textContent='That sound file could not be opened. Try an MP3, WAV or M4A file.'}};
+$('musicFile').onchange=async e=>{const f=e.target.files[0];if(!f){music=null;return}try{music=await decodeSound(f);$('musicNote').textContent='🎵 '+f.name+' — '+Math.round(music.duration)+' seconds. Press Play to hear it with the film.'}catch(x){music=null;$('musicNote').textContent='That sound file could not be opened. Try an MP3, WAV or M4A file.'}};
 
 /* ---------- keep the film between visits ---------- */
-function keep(){clearTimeout(saveT);saveT=setTimeout(()=>MigaStore.set('stopmotion',{s:S(),frames:frames.map(f=>({blob:f.blob,hold:f.hold}))}),500)}
-window.addEventListener('pagehide',()=>{if(saveT)MigaStore.set('stopmotion',{s:S(),frames:frames.map(f=>({blob:f.blob,hold:f.hold}))});stopCam()});
+function keep(){clearTimeout(saveT);saveT=setTimeout(()=>MigaStore.set('stopmotion',{s:S(),frames:frames.map(f=>({blob:f.blob,hold:f.hold,snd:f.snd?f.snd.blob:null}))}),500)}
+window.addEventListener('pagehide',()=>{if(saveT)MigaStore.set('stopmotion',{s:S(),frames:frames.map(f=>({blob:f.blob,hold:f.hold,snd:f.snd?f.snd.blob:null}))});stopCam()});
 async function restore(){const d=await MigaStore.get('stopmotion');if(!d)return;const s=d.s||{};['fps','onion','title','credit'].forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.shape)$('shape').value=s.shape;if(s.cam)$('cams').value=s.cam;$('mirror').checked=!!s.mirror;$('gridOn').checked=!!s.grid;size();labels();
-  if(!(d.frames||[]).length||frames.length)return;const list=[];for(const f of d.frames)try{list.push({id:nextId++,blob:f.blob,hold:f.hold||1,bmp:await thumb(f.blob)})}catch(e){}frames=list.concat(frames);if(mode==='idle')mode='still';render();draw();say('Welcome back — your film is still here. Press Camera to go on.')}
+  if(!(d.frames||[]).length||frames.length)return;const list=[];for(const f of d.frames)try{list.push({id:nextId++,blob:f.blob,hold:f.hold||1,bmp:await thumb(f.blob),snd:f.snd?await decodeSound(f.snd).then(buf=>({blob:f.snd,buf}),()=>null):null})}catch(e){}frames=list.concat(frames);if(mode==='idle')mode='still';render();draw();say('Welcome back — your film is still here. Press Camera to go on.')}
 function size(){const [w,h]=$('shape').value.split('x').map(Number);cv.width=w;cv.height=h}
 function labels(){$('fpsV').textContent=$('fps').value;$('onionV').textContent=$('onion').value}
 $('shape').onchange=()=>{size();if(stream)startCam();else draw();keep()};$('cams').onchange=()=>{$('mirror').checked=false;if(stream)startCam();keep()};
 ['fps','onion'].forEach(k=>$(k).oninput=()=>{labels();render();keep()});['title','credit'].forEach(k=>$(k).oninput=keep);['mirror','gridOn'].forEach(k=>$(k).onchange=()=>{draw();keep()});
-$('camBtn').onclick=startCam;$('liveBtn').onclick=()=>{stopPlay();sel=-1;insertAt=null;if(stream){mode='live';render();loop()}else startCam()};$('snap').onclick=snap;$('playBtn').onclick=play;$('make').onclick=make;$('fileBtn').onclick=$('moreBtn').onclick=()=>$('photos').click();$('photos').onchange=e=>{const l=[...e.target.files];e.target.value='';addFiles(l)};
+$('camBtn').onclick=startCam;$('liveBtn').onclick=()=>{stopPlay();sel=-1;insertAt=null;if(stream){mode='live';render();loop()}else startCam()};$('snap').onclick=snap;$('playBtn').onclick=()=>play();$('make').onclick=make;$('fileBtn').onclick=$('moreBtn').onclick=()=>$('photos').click();$('photos').onchange=e=>{const l=[...e.target.files];e.target.value='';addFiles(l)};
 $('fresh').onclick=()=>{if(frames.length&&!confirm('Delete these '+frames.length+' pictures and start a new film?'))return;stopPlay();frames=[];undo=[];sel=-1;insertAt=null;$('title').value=$('credit').value='';$('result').hidden=true;mode=stream?'live':'idle';clearTimeout(saveT);saveT=null;MigaStore.del('stopmotion');say('');render();draw()};
 document.addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA|SELECT|BUTTON|A|VIDEO|SUMMARY)$/.test(e.target.tagName)&&e.target.id!=='snap')return;if(e.key===' '&&mode==='live'){e.preventDefault();snap()}else if(e.key==='p'||e.key==='P')play();else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&frames.length&&mode!=='live'){e.preventDefault();stopPlay();sel=Math.max(0,Math.min(frames.length-1,(sel<0?frames.length:sel)+(e.key==='ArrowLeft'?-1:1)));render();draw()}});
 if(matchMedia('(pointer:fine)').matches)$('cams').value='user';
 size();labels();render();const ready=restore();
-window.StopMotion={get frames(){return frames},get mode(){return mode},get music(){return music},snap,add,addFiles,make,ready};
+window.StopMotion={mixSound,cues,get frames(){return frames},get mode(){return mode},get music(){return music},snap,add,addFiles,make,ready};
 })();
 </script>
 <script src="tutorials.js" defer></script>

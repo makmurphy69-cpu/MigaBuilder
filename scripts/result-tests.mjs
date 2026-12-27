@@ -82,6 +82,9 @@ async function fakeAi(ctx, answer) {
 const letterSent = [];
 const LETTER_ANSWER = { type: 'Council Tax final notice', from: 'Riverside Borough Council, Council Tax Department', summary: '[NAME 1], you missed two Council Tax payments of £142.00. You now owe £284.00 on account [REF 1].', urgency: 'now', urgency_reason: 'You have 7 days, until 27 October 2026.', deadlines: [{ date: '2026-10-27', what: 'Pay £284.00 for account [REF 1] to keep paying in instalments' }], money: [{ amount: '£284.00', what: 'Overdue now' }, { amount: '£1,136.00', what: 'The whole year if you do not pay the £284.00 in time' }], actions: ['Pay £284.00 by 27 October 2026, quoting [REF 1].', 'If you cannot pay, call them and ask about a payment plan and Council Tax Reduction.'], if_ignored: 'They will ask a court for a liability order and up to £95.00 in costs can be added.', terms: [{ term: 'liability order', meaning: 'A court decision that you owe the money, so the council can collect it.' }], scam: { risk: 'low', signs: [], check: 'Call the number on the council website.' }, questions: ['Can I pay the overdue amount over a few weeks?'], bring: ['Your Council Tax account number [REF 1]', 'Your last two bank statements'], help: 'Citizens Advice can help for free.', unclear: [] };
 
+// Pocket Book Forge: what the page sent to the AI.
+const storySent = [];
+
 const TESTS = [];
 const test = (name, file, run, opts) => TESTS.push(Object.assign({ name, file, run }, opts || {}));
 
@@ -2918,7 +2921,7 @@ test('party-forge: three phones join, draw and guess, vote for a sentence and sp
   await page.click('[data-x=start]');
   const state = () => page.evaluate(() => { const g = PartyForge.game; return { phase: g.phase, kind: (g.plan[g.at] || {}).k, artist: g.d && g.d.p.name, word: g.d && g.d.word, writer: g.w && g.w.i >= 0 && g.w.list[g.w.i] ? g.w.list[g.w.i].p.name : '', scores: [...g.room.students.values()].map(p => p.score) }; });
   const seen = new Set(); let drew = 0;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     const s = await state();
     if (s.phase === 'end') break;
     if (s.phase === 'pick') { await phones[s.artist].click('[data-w] >> nth=1'); await page.waitForFunction(() => PartyForge.game.phase === 'draw'); }
@@ -2938,9 +2941,50 @@ test('party-forge: three phones join, draw and guess, vote for a sentence and sp
     } else await page.click('[data-x=next],[data-x=whonext]');
   }
   const s = await state();
-  expect(s.phase === 'end' && seen.size === 3 && s.scores.every(x => x > 0), JSON.stringify([s, [...seen]]));
+  expect(s.phase === 'end' && seen.size === 4 && s.scores.every(x => x > 0), JSON.stringify([s, [...seen]]));
   await phones.Anna.waitForSelector('text=Thanks for playing'); await page.waitForSelector('text=wins!');
 }, { setup: fakeLink, timeout: 170000 });
+
+test('party-forge: in Bluff the phones never get the true meaning early, a copy of it is refused, and finding it or fooling others gives points', 'party-forge.html', async (page, ctx) => {
+  for (const k of ['draw', 'finish', 'who']) await page.uncheck('#rounds [value=' + k + ']');
+  await page.evaluate(() => { document.getElementById('ownBluff').closest('details').open = true; });
+  await page.fill('#ownBluff', 'fika = a coffee break with friends'); await page.click('#openRoom'); await page.waitForSelector('#stage .code', { timeout: 20000 });
+  const url = await page.evaluate(() => PartyForge.game.url), phones = {};
+  for (const n of ['Anna', 'Ben', 'Cleo']) {
+    const c = await ctx.browser().newContext({ viewport: { width: 390, height: 780 } }); await fakeLink(c);
+    const p = phones[n] = await c.newPage(); await p.goto(url); await p.fill('#pn', n); await p.click('#pgo'); await p.waitForSelector('text=You’re in!', { timeout: 40000 });
+  }
+  await page.waitForFunction(() => document.querySelectorAll('.crowd .pl').length === 3); await page.click('[data-x=start]');
+  for (const p of Object.values(phones)) await p.waitForSelector('#wa');
+  const early = await page.evaluate(() => JSON.stringify([...PartyForge.game.room.students.values()].map(p => p.view)) + document.getElementById('body').textContent);
+  expect(/fika/.test(early) && !/coffee/.test(early), 'the true meaning was given away: ' + early);
+  await phones.Anna.fill('#wa', 'Coffee break with some friends'); await phones.Anna.click('#wb'); await phones.Anna.waitForSelector('text=too close to the true meaning');
+  for (const [n, t] of [['Anna', 'a wet sock'], ['Ben', 'a small boat'], ['Cleo', 'to sneeze twice']]) { await phones[n].fill('#wa', t); await phones[n].click('#wb'); }
+  await page.waitForFunction(() => PartyForge.game.phase === 'vote');
+  for (const [n, t] of [['Anna', 'a coffee break with friends'], ['Ben', 'a wet sock'], ['Cleo', 'a wet sock']]) await phones[n].click('.choice:has-text("' + t + '")');
+  await page.waitForSelector('text=The true meaning');
+  const s = await page.evaluate(() => Object.fromEntries([...PartyForge.game.room.students.values()].map(p => [p.name, p.score])));
+  expect(s.Anna === 1000 && s.Ben === 0 && s.Cleo === 0, 'wrong points: ' + JSON.stringify(s));
+  await phones.Anna.waitForSelector('text=You fooled 2');
+}, { setup: fakeLink, timeout: 120000 });
+
+test('stopmotion-forge: a voice starts at its picture in the finished film, the music gets quieter under it, and it is kept', 'stopmotion-forge.html', async (page) => {
+  await page.setInputFiles('#photos', [path.join(FIX, 'small-photo.png'), path.join(FIX, 'text-1.png'), path.join(FIX, 'small-photo.png'), path.join(FIX, 'text-1.png')]);
+  await page.waitForFunction(() => StopMotion.frames.length === 4); await page.waitForTimeout(200);
+  await page.fill('#fps', '2');
+  // Record with the (made-up) microphone from picture 3: the film ends by itself and so does the recording.
+  await page.click('.fr >> nth=2'); await page.click('#voiceBtn'); await page.waitForFunction(() => StopMotion.frames[2].snd, null, { timeout: 15000 });
+  const rec = await page.evaluate(() => StopMotion.frames[2].snd.buf.duration); expect(rec > .5 && rec < 2, 'wrong length of the recording: ' + rec);
+  // A steady 0.5 s tone on picture 3 and a low hum as music show exactly where each sound is.
+  const wav = (sec, hz, amp) => { const n = Math.round(sec * 48000), b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(48000, 24); b.writeUInt32LE(96000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin(i / 48000 * hz * 2 * Math.PI) * amp * 32767), 44 + i * 2); return b; };
+  await page.click('[data-e=sound]'); await page.setInputFiles('#sndFile', { name: 'beep.wav', mimeType: 'audio/wav', buffer: wav(.5, 4000, .5) }); await page.waitForFunction(() => Math.abs(StopMotion.frames[2].snd.buf.duration - .5) < .02);
+  await page.setInputFiles('#musicFile', { name: 'hum.wav', mimeType: 'audio/wav', buffer: wav(6, 200, .3) }); await page.waitForFunction(() => StopMotion.music);
+  const lv = await page.evaluate(async () => { const b = await StopMotion.mixSound(4, 2), d = b.getChannelData(0), band = (t, hz) => { let re = 0, im = 0; const n = 9600, o = Math.round(t * 48000); for (let i = 0; i < n; i++) { const w = i / 48000 * hz * 2 * Math.PI; re += d[o + i] * Math.cos(w); im += d[o + i] * Math.sin(w); } return Math.hypot(re, im) / n * 2; }; return { beepBefore: band(2.7, 4000), beep: band(3.15, 4000), beepAfter: band(3.6, 4000), hum: band(1, 200), humUnder: band(3.15, 200) }; });
+  expect(lv.beepBefore < .01 && lv.beep > .4 && lv.beepAfter < .01, 'the sound is in the wrong place: ' + JSON.stringify(lv));
+  expect(lv.humUnder < lv.hum * .4 && lv.humUnder > .02, 'the music did not step back: ' + JSON.stringify(lv));
+  await page.click('[data-e=mute]'); expect(await page.evaluate(() => !StopMotion.frames[2].snd), 'the sound was not removed'); await page.click('[data-e=undo]');
+  await page.waitForTimeout(800); await page.reload(); await page.waitForFunction(() => window.StopMotion && StopMotion.frames.length === 4 && StopMotion.frames[2].snd);
+}, { timeout: 90000 });
 
 test('stopmotion-forge: camera pictures, copies and holds become a video of the right length with music, and are kept for next time', 'stopmotion-forge.html', async (page) => {
   await page.click('#camBtn'); await page.waitForFunction(() => StopMotion.mode === 'live');
@@ -2988,6 +3032,31 @@ test('recipe-forge: a picture is made small enough for a size limit', 'recipe-fo
   expect(out.name === 'noise.jpg' && out.buf.length <= 100 * 1024 && out.buf.length > 5000 && out.buf[0] === 0xff, 'wrong size: ' + out.name + ' ' + out.buf.length);
 });
 
+test('recipe-forge: a logo lands in the chosen corner of every picture and never travels in a link', 'recipe-forge.html', async (page, ctx) => {
+  await page.waitForFunction(() => RecipeForge.recipe.length === 3); await page.click('#presets button:has-text("My logo")');
+  const flat = (w, h, col) => page.evaluate(([w, h, col]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, w, h); return c.toDataURL().split(',')[1]; }, [w, h, col]).then(b => ({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(b, 'base64') }));
+  await page.setInputFiles('[data-pic=img]', await flat(200, 100, '#ff0000')); await page.waitForSelector('#steps img');
+  await page.fill('[data-k=op]', '100'); await page.selectOption('[data-k=pos]', 'tl'); await page.selectOption('#fmt', 'image/png');
+  await page.setInputFiles('#files', await flat(1000, 800, '#ffffff')); await page.waitForFunction(() => RecipeForge.files.length === 1);
+  const out = await downloadOf(page, () => page.click('#run'));
+  const box = await page.evaluate(async b64 => { const b = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))])), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d'); g.drawImage(b, 0, 0); const d = g.getImageData(0, 0, b.width, b.height).data; let x0 = 9999, y0 = 9999, x1 = 0, y1 = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] < 100) { const x = i / 4 % b.width, y = Math.floor(i / 4 / b.width); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [x0, y0, x1 - x0 + 1, y1 - y0 + 1]; }, out.buf.toString('base64'));
+  expect(box.every((v, i) => Math.abs(v - [28, 28, 220, 110][i]) <= 1), 'the logo is in the wrong place: ' + box);
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']); await page.click('#linkR'); await page.waitForFunction(() => /Link copied/.test(document.getElementById('status').textContent));
+  expect(!/data:image/.test(Buffer.from((await page.evaluate(() => navigator.clipboard.readText())).split('#r=')[1], 'base64url').toString()), 'the logo is in the link');
+  await page.reload(); await page.waitForSelector('#steps img');
+});
+
+test('pocketbook-forge: a bedtime story fills the 8 pages, and the name of the child never reaches the AI', 'pocketbook-forge.html', async (page) => {
+  await page.evaluate(() => PocketBook.ready); await page.evaluate(() => { document.getElementById('storyBox').open = true; });
+  await page.fill('#idea', 'Noor and a shy dragon in the northern Noorland'); await page.fill('#kid', 'Noor'); await page.click('#write');
+  await page.waitForFunction(() => /story is ready/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
+  const sent = storySent.join('\n'), t = await page.evaluate(() => PocketBook.pages.map(p => p.text));
+  expect(sent.includes('[NAME] and a shy dragon in the northern Noorland') && !/\bNoor\b/.test(sent), 'the name was sent, or a word was cut: ' + sent.slice(-200));
+  expect(t.join('|') === 'Noor’s Dragon|Noor met a dragon 1.|Noor met a dragon 2.|Noor met a dragon 3.|Noor met a dragon 4.|Noor met a dragon 5.|Noor met a dragon 6.|Good night, Noor.', 'wrong pages: ' + t.join('|'));
+  expect(/Idea for the picture: a dragon/.test(await page.textContent('#hint')), 'the picture idea is missing');
+  const out = await downloadOf(page, () => page.click('#pdf')); expect(out.buf.toString('latin1').startsWith('%PDF'), 'not a PDF');
+}, { setup: ctx => fakeAi(ctx, body => { storySent.push(JSON.stringify(body)); return '```json\n' + JSON.stringify({ title: '[NAME]’s Dragon', cover_picture: 'a dragon', pages: [1, 2, 3, 4, 5, 6].map(n => ({ text: '[NAME] met a dragon ' + n + '.', picture: 'a cave' })), end: 'Good night, [NAME].' }) + '\n```'; }) });
+
 test('pocketbook-forge: photos and words land on the right part of the sheet, the PDF has the book and the folding page, and the book is kept', 'pocketbook-forge.html', async (page) => {
   await page.evaluate(() => PocketBook.ready);
   await page.evaluate(() => { PocketBook.pages.forEach((p, i) => { p.text = ''; p.bg = '#' + (i + 1).toString(16).repeat(1).padStart(2, '0') + '4080'; }); });
@@ -3030,6 +3099,25 @@ test('airband-forge: hands from the camera hit drums, pluck strings and steer th
   expect(/^air-band\.(mp4|webm)$/.test(out.name) && out.buf.length > 20000 && (/mp4/.test(out.name) ? s.includes('mp4a') || s.includes('Opus') : /A_OPUS/.test(s)), 'the recording has no picture or sound: ' + out.name + ' ' + out.buf.length);
 });
 
+test('airband-forge: in the song game a hit on time scores, a hit on the wrong bell or at the wrong time does not, and the record is kept', 'airband-forge.html', async (page) => {
+  await page.click('#touch'); await page.selectOption('#song', 'ode'); await page.selectOption('#lvl', '1.3'); await page.click('#game');
+  const g0 = await page.evaluate(() => ({ n: AirBand.game.notes.length, pads: AirBand.pads.map(p => p.midi).join(), seq: AirBand.game.notes.slice(0, 5).map(n => AirBand.pads[n.pad].midi).join() }));
+  expect(g0.n === 30 && g0.pads === '72,74,76,77,79' && g0.seq === '76,76,77,79,79', 'the melody is wrong: ' + JSON.stringify(g0));
+  const r = await page.evaluate(async () => {
+    const key = i => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'asdfghjk'[i], bubbles: true })), G = AirBand.game, wait = t => new Promise(ok => { const f = () => AirBand.now >= t ? ok() : setTimeout(f, 4); f(); }), out = {};
+    key(G.notes[0].pad); out.early = G.score;
+    await wait(G.notes[0].t); key((G.notes[0].pad + 1) % 5); out.wrong = G.score; key(G.notes[0].pad); out.first = G.score; key(G.notes[0].pad);
+    for (let i = 1; i < 10; i++) { await wait(G.notes[i].t); key(G.notes[i].pad); }
+    out.run = G.run; out.score = G.score; await wait(G.notes[12].t + .4); out.after = G.run; return out;
+  });
+  expect(r.early === 0 && r.wrong === 0 && r.first >= 70 && r.run === 10 && r.score > 900 && r.after === 0, 'wrong points: ' + JSON.stringify(r));
+  await page.waitForFunction(() => !AirBand.game, null, { timeout: 30000 });
+  expect(/points: 10 of 30 notes, 10 in a row/.test(await page.textContent('#status')) && await page.evaluate(() => +localStorage.getItem('miga-airband-ode')) === r.score, 'the end is wrong: ' + await page.textContent('#status'));
+  // Every song must fit on the keys and the stage.
+  const bad = await page.evaluate(() => { const bad = []; for (const id in AirBand.songs) { document.getElementById('song').value = id; AirBand.startGame(); const P = AirBand.pads, G = AirBand.game; if (P.length > 8 || G.notes.some(n => !P[n.pad]) || P.some((p, i) => p.x - p.r < 0 || p.x + p.r > 1280 || P.some((q, j) => j > i && Math.hypot(p.x - q.x, p.y - q.y) < p.r + q.r))) bad.push(id); const S = G.S; if (S.notes && (S.notes.reduce((n, x) => n + x[1], 0) - S.lead) % S.bar) bad.push(id + ' has a broken bar'); AirBand.startGame(); } return bad; });
+  expect(!bad.length, 'broken songs: ' + bad);
+}, { timeout: 90000 });
+
 test('airband-forge: the hand finder loads and looks at the camera', 'airband-forge.html', async (page) => {
   await page.click('#cam'); await page.waitForFunction(() => AirBand.marker, null, { timeout: 60000 });
   await page.waitForTimeout(800);
@@ -3057,6 +3145,21 @@ test('paint-forge: painted cells become a cross-stitch chart, and a photo become
   expect(/Row 1 \(right side\): 33 navy, 11 yellow/.test(words) && /Row 2 \(wrong side\): 11 yellow, 33 navy/.test(words) && /Row 60 \(wrong side\): 44 white/.test(words), 'the written rows are wrong: ' + words.slice(-600));
 });
 
+test('paint-forge: stitches ticked on screen by tap, by row and by dragging are counted per colour and kept', 'paint-forge.html', async (page) => {
+  await page.check('#pixMode'); await page.evaluate(() => { document.getElementById('stitchBox').open = true; });
+  const art = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 20; c.height = 10; const g = c.getContext('2d'); g.fillStyle = '#c72b3b'; g.fillRect(0, 0, 20, 10); g.fillStyle = '#101010'; g.fillRect(0, 0, 5, 10); return c.toDataURL().split(',')[1]; });
+  await page.fill('#stWidth', '20'); await page.setInputFiles('#stPhoto', { name: 'art.png', mimeType: 'image/png', buffer: Buffer.from(art, 'base64') }); await page.waitForFunction(() => /20 × 10/.test(document.getElementById('stNote').textContent));
+  await page.click('#stTick'); const b = await page.locator('#ssCv').boundingBox(), k = (b.width - 40) / 20, at = (x, y) => [b.x + (x < 0 ? 15 : 38 + (x + .5) * k), b.y + (y + .5) * k], left = () => page.locator('#ssCols span').allTextContents().then(l => l.join()), count = () => page.textContent('#ssCount');
+  await page.mouse.click(...at(0, 0)); expect(/^1 \/ 200/.test(await count()) && await left() === ' 150, 49', 'a tap: ' + await count() + await left());
+  await page.mouse.click(...at(0, 0)); expect(/^0 \//.test(await count()), 'a second tap should remove the tick');
+  await page.mouse.click(...at(-1, 2)); expect(/^20 \/ 200 \(10%\)/.test(await count()) && await left() === ' 135, 45', 'a row: ' + await count() + await left());
+  await page.click('#ssDrag'); await page.mouse.move(...at(0, 5)); await page.mouse.down(); await page.mouse.move(...at(9, 5), { steps: 3 }); await page.mouse.up(); expect(/^30 \//.test(await count()), 'dragging: ' + await count());
+  // With one colour chosen, only that colour is ticked.
+  await page.click('#ssCols button >> nth=1'); await page.mouse.click(...at(-1, 7)); expect(/^35 \//.test(await count()), 'one colour: ' + await count());
+  await page.click('#ssClose'); await page.click('#stTick'); expect(/^35 \//.test(await count()), 'the ticks were not kept');
+  page.once('dialog', d => d.accept()); await page.click('#ssClear'); expect(/^0 \//.test(await count()), 'start over does not work');
+});
+
 test('share: files and text shared from the phone arrive through the service worker and open in the chosen tool', 'share.html', async (page, ctx, base) => {
   await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise(ok => navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true })); });
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8')).share_target;
@@ -3066,6 +3169,8 @@ test('share: files and text shared from the phone arrive through the service wor
   await share([['a.png', 'image/png', png], ['b.png', 'image/png', png]], ''); await page.waitForSelector('#got img >> nth=1');
   await page.click('#go button:has-text("Recipe Forge")'); await page.waitForFunction(() => window.RecipeForge && RecipeForge.files.map(f => f.name).join() === 'a.png,b.png');
   expect(!/handoff/.test(page.url()), 'the address still asks for the files');
+  await page.goto(base + '/share.html'); await share([['c.png', 'image/png', png]], ''); await page.waitForSelector('#got img');
+  expect(/same steps/.test((await page.locator('#go button').allTextContents())[0]), 'the tool used last time is not first');
   await page.goto(base + '/share.html'); await share([['doc.pdf', 'application/pdf', pdf]], ''); await page.waitForSelector('#got figure');
   expect(!(await page.locator('#go button').allTextContents()).some(t => /Image Studio/.test(t)), 'a PDF is offered to a picture tool');
   await page.click('#go button:has-text("PDF Compress")'); await page.waitForFunction(() => document.body && /doc\.pdf/.test(document.body.innerText));

@@ -16,7 +16,7 @@
 <style>
 .panel a:not(.primary){color:#0b5c7a}
 [hidden]{display:none!important}
-.setup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 .setup label{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid rgba(22,32,43,.16);border-radius:8px;padding:12px;cursor:pointer}
 .setup label:has(input:checked){border-color:var(--amber);background:#fff9ec}
 .setup b{display:block;font:700 16px 'Space Grotesk'}.setup small{display:block;margin-top:2px}
@@ -72,7 +72,7 @@
 .bigface{font-size:72px;line-height:1.1}.good{background:#2f9e6b;border-radius:10px;padding:14px;font-weight:700}.bad2{background:#b8443a;border-radius:10px;padding:14px;font-weight:700}
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.8);opacity:0}}}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do players join?", "acceptedAnswer": {"@type": "Answer", "text": "Open Party Forge on a laptop, TV or tablet everyone can see and press Open the room. Each player scans the QR code with a phone, or opens the page and types the code, and picks a name. There is no app to install and no account."}}, {"@type": "Question", "name": "How many people can play?", "acceptedAnswer": {"@type": "Answer", "text": "Draw it and guess works from 2 players. Finish the sentence and Who wrote that need at least 3. It is most fun with 3 to 12, and bigger groups can join too."}}, {"@type": "Question", "name": "Can I use my own words and questions?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Type your own words to draw, sentences to finish and questions into the boxes before you start, for example names of teachers, family jokes or words from a lesson. They are kept in this browser only."}}, {"@type": "Question", "name": "Is it suitable for children and classrooms?", "acceptedAnswer": {"@type": "Answer", "text": "The built-in words and questions are family friendly. Players write their own answers, so the person at the big screen can hide any answer with one press."}}, {"@type": "Question", "name": "Is Party Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free, with no account and no paywall. Drawings and answers go straight from each phone to the big screen; MigaBuilder’s connection service only helps the devices find each other."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do players join?", "acceptedAnswer": {"@type": "Answer", "text": "Open Party Forge on a laptop, TV or tablet everyone can see and press Open the room. Each player scans the QR code with a phone, or opens the page and types the code, and picks a name. There is no app to install and no account."}}, {"@type": "Question", "name": "How many people can play?", "acceptedAnswer": {"@type": "Answer", "text": "Draw it and guess works from 2 players. Finish the sentence, Who wrote that and Bluff need at least 3. It is most fun with 3 to 12, and bigger groups can join too."}}, {"@type": "Question", "name": "Can I use my own words and questions?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Type your own words to draw, sentences to finish and questions into the boxes before you start, for example names of teachers, family jokes or words from a lesson. They are kept in this browser only."}}, {"@type": "Question", "name": "Is it suitable for children and classrooms?", "acceptedAnswer": {"@type": "Answer", "text": "The built-in words and questions are family friendly. Players write their own answers, so the person at the big screen can hide any answer with one press."}}, {"@type": "Question", "name": "Is Party Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free, with no account and no paywall. Drawings and answers go straight from each phone to the big screen; MigaBuilder’s connection service only helps the devices find each other."}}]}</script>
 </head>
 <body>
 <nav class="tool-nav"><a href="index.html">← All tools</a><span>Party Forge</span></nav>
@@ -85,6 +85,7 @@
     <label><input type="checkbox" value="draw" checked><span><b>🎨 Draw it and guess</b><small>One player draws a secret word, the others type what they see. From 2 players.</small></span></label>
     <label><input type="checkbox" value="finish" checked><span><b>✍️ Finish the sentence</b><small>Everyone finishes the same sentence, then votes for the best one. From 3 players.</small></span></label>
     <label><input type="checkbox" value="who" checked><span><b>🕵️ Who wrote that?</b><small>Everyone answers a question about themselves. Can you tell whose answer it is? From 3 players.</small></span></label>
+    <label><input type="checkbox" value="bluff" checked><span><b>🎭 Bluff</b><small>A strange real word appears. Everyone invents a meaning, then tries to spot the true one. From 3 players.</small></span></label>
   </div>
   <div class="opts">
     <div class="field"><label for="len">Length</label><select id="len"><option value="1">Quick — about 10 minutes</option><option value="2" selected>Normal — about 20 minutes</option><option value="3">Long — about 30 minutes</option></select></div>
@@ -96,6 +97,7 @@
       <div class="field"><label for="ownWords">Words to draw — one per line</label><textarea id="ownWords" placeholder="Grandma’s car&#10;volcano&#10;our school"></textarea></div>
       <div class="field"><label for="ownFinish">Sentences to finish — one per line, use ___ for the gap</label><textarea id="ownFinish" placeholder="The real reason Dad is always late: ___"></textarea></div>
       <div class="field"><label for="ownWho">Questions about the players — one per line</label><textarea id="ownWho" placeholder="What would you do with a day off school?"></textarea></div>
+      <div class="field"><label for="ownBluff">Words for Bluff — one per line, as word = meaning</label><textarea id="ownBluff" placeholder="photosynthesis = how plants make food from light&#10;fika = a coffee break with friends"></textarea></div>
       <div class="field"><label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:20px"><input type="checkbox" id="ownOnly" style="width:auto"> Use only mine, when there are enough</label></div>
     </div>
   </details>
@@ -103,7 +105,7 @@
   <p class="status" id="setupStatus" aria-live="polite"></p>
 </section>
 <section class="panel"><h2>Join on this phone</h2><p>Scan the QR code on the big screen, or type its code here.</p><div class="join-row"><input id="joinCode" maxlength="10" autocomplete="off" aria-label="Code on the big screen" placeholder="CODE"><button class="secondary" id="joinBtn" type="button">Join the party</button></div></section>
-<section class="panel"><h2>How the points work</h2><p><b>Draw it and guess:</b> a quick right guess is worth up to 1000 points, and the artist gets points for every player who guesses. <b>Finish the sentence:</b> 300 points for each vote. <b>Who wrote that?</b> 500 points for spotting the writer, and 100 points to the writer for each player they fooled.</p>
+<section class="panel"><h2>How the points work</h2><p><b>Draw it and guess:</b> a quick right guess is worth up to 1000 points, and the artist gets points for every player who guesses. <b>Finish the sentence:</b> 300 points for each vote. <b>Who wrote that?</b> 500 points for spotting the writer, and 100 points to the writer for each player they fooled. <b>Bluff:</b> 500 points for finding the true meaning, and 250 points for each player who believes yours.</p>
 <p class="privacy">🔒 No account. Names, drawings and answers go straight from the phones to the big screen. MigaBuilder’s connection service only helps the devices find each other.</p></section>
 </main>
 <div id="stage" hidden role="region" aria-label="Party game"></div>
@@ -122,6 +124,8 @@ const EASY='cat,house,sun,fish,tree,car,ball,flower,snowman,boat,apple,star,bird
 const MIXED='lighthouse,volcano,treasure map,skateboard,camping,octopus,dentist,birthday party,traffic jam,mermaid,haunted house,scarecrow,sleepwalking,roller coaster,beehive,astronaut,pirate ship,snowball fight,windmill,vacuum cleaner,guitar,desert island,bus stop,superhero,fire engine,sandcastle,hot air balloon,crocodile,detective,trampoline,spaghetti,igloo,magician,shark,jungle,parachute,wizard,waterfall,barbecue,penguin'.split(',');
 const HARD='jealousy,déjà vu,gravity,Monday morning,evolution,time travel,bad hair day,electricity,homesick,plot twist,rush hour,northern lights,climate,secret agent,echo,lost luggage,daydream,black hole,awkward silence,stage fright,ancient Egypt,procrastination,upside down,peer pressure,karaoke,allergic,photosynthesis,inflation,time zone'.split(',');
 const FINISH=['The worst thing to say on a first day at work: ___','I knew the party was over when ___','The new rule at school: everyone must ___','If my pet could talk, the first thing it would say is ___','The secret ingredient in Grandma’s soup is ___','Aliens landed today. All they wanted was ___','The strangest thing ever found under a sofa: ___','My superpower is useless: I can ___','A sign you should never ignore: “Warning: ___”','The next Olympic sport should be ___','The robot refused to work because ___','I was late because ___','The worst flavour of ice cream: ___','What the dinosaurs were really thinking: ___','The mayor has banned ___','A terrible name for a boat: ___','The magic mirror looked at me and said: ___','You can tell it is Monday because ___','The shortest scary story: ___','Nobody believed me when I said ___','The world’s most boring museum shows only ___','A bad thing to shout in a library: ___','My autobiography will be called ___','In the year 3000, people will pay a lot of money for ___'];
+// Real English words with short meanings in our own words.
+const BLUFF=[['snollygoster','a clever person you cannot trust'],['gongoozler','someone who likes to watch boats on a canal'],['defenestrate','to throw something out of a window'],['borborygmus','the rumbling sound of a stomach'],['petrichor','the smell of rain on dry ground'],['quire','a set of 24 or 25 sheets of paper'],['widdershins','moving the opposite way to a clock'],['lollygag','to waste time doing nothing much'],['philtrum','the small groove between your nose and your lip'],['nurdle','a tiny pellet that plastic things are made from'],['bumfuzzle','to confuse someone'],['taradiddle','a small, silly lie'],['cattywampus','not straight, or placed across from something'],['collywobbles','a nervous feeling in the belly'],['kerfuffle','a lot of noise and fuss about something small'],['aglet','the little hard tip of a shoelace'],['tmesis','putting a word in the middle of another word'],['zarf','a holder for a hot cup without a handle'],['mondegreen','a song line that you hear wrong'],['griffonage','handwriting nobody can read'],['ferrule','the metal ring between a pencil and its eraser'],['skookum','strong, or very good'],['ultracrepidarian','someone who gives opinions on things they know nothing about'],['erinaceous','like a hedgehog'],['absquatulate','to leave suddenly'],['pandiculation','stretching and yawning at the same time'],['octothorpe','another name for the # sign'],['gardyloo','a warning shout before throwing dirty water out of a window'],['oxter','an old word for armpit'],['wamble','to walk with an unsteady, rolling step']];
 const WHO=['What would you buy first if you won a million?','What is the oddest thing you have ever eaten?','What job would you be terrible at?','What did you want to be when you were small?','Which animal are you most like, and why?','What do you do when nobody is looking?','What is your most useless talent?','Which food could you eat every day?','What are you irrationally afraid of?','What would be your rule number one as king or queen?','What is the best present you ever got?','If you had to live in a film, which one?','What always makes you laugh?','What would you take to a desert island?','What is the last thing you searched for online?','What would your warning label say?','Which smell do you love?','What is something you still can’t do?','What would you do on a day with no phone and no internet?','Which word do you always spell wrong?'];
 
 /* ---------------------------------------------------------------- small helpers */
@@ -143,7 +147,7 @@ const stage=$('stage');
 function openRoom(){
   const kinds=[...document.querySelectorAll('#rounds input:checked')].map(i=>i.value);
   if(!kinds.length)return say('Choose at least one kind of round.');
-  say('');save('miga-party',{kinds,len:$('len').value,pace:$('pace').value,level:$('level').value,words:$('ownWords').value,finish:$('ownFinish').value,who:$('ownWho').value,only:$('ownOnly').checked});
+  say('');save('miga-party',{kinds,len:$('len').value,pace:$('pace').value,level:$('level').value,words:$('ownWords').value,finish:$('ownFinish').value,who:$('ownWho').value,bluff:$('ownBluff').value,only:$('ownOnly').checked});
   stage.hidden=false;document.documentElement.style.overflow='hidden';
   stage.innerHTML='<div class="top"><b>🎉 Party Forge</b><span id="topInfo"></span><span><button class="plain" type="button" data-x="full" aria-label="Full screen">⛶</button> <button class="plain" type="button" data-x="close">✕ Close</button></span></div><div class="body" id="body"><h2>Opening the room…</h2></div>';
   G={kinds,len:+$('len').value,pace:+$('pace').value,phase:'lobby',plan:[],at:-1,timer:null};
@@ -151,6 +155,7 @@ function openRoom(){
   const base=lv==='easy'?EASY:lv==='hard'?HARD.concat(MIXED):EASY.concat(MIXED);
   // Your own come first; the built-in ones fill up when there are too few.
   G.words=mix(own).concat(only&&own.length>=6?[]:mix(base));G.finish=mix(fi).concat(only&&fi.length>=3?[]:mix(FINISH));G.who=mix(wh).concat(only&&wh.length>=3?[]:mix(WHO));
+  const bl=lines('ownBluff').map(l=>l.match(/^(.{1,60}?)\s*[=:]\s*(.+)$/)).filter(Boolean).map(m=>[m[1].trim(),m[2].trim()]);G.bluff=mix(bl).concat(only&&bl.length>=3?[]:mix(BLUFF));
   MigaClass.ready().then(()=>{if(!G)return;
     G.room=MigaClass.host({onJoin,onLeave:()=>{G&&G.phase==='lobby'&&lobby();top()},onMessage});
     G.url=new URL('party-forge.html',location.href).href.replace(/\/[a-z]{2}\/party-forge\.html$/,'/party-forge.html').replace(/[?#].*/,'')+'?c='+G.room.code;lobby();
@@ -171,9 +176,9 @@ function lobby(){G.phase='lobby';top();const ps=all(),n=here().length,need=G.kin
 function start(){const ps=here(),kinds=G.kinds.filter(k=>k==='draw'||ps.length>=3);if(!kinds.length||ps.length<2)return;
   all().forEach(p=>{p.score=0;p.view=null});G.plan=[];
   // Everyone draws once per pass (at most 6 drawings), mixed with the writing rounds.
-  const passes=G.len;const q={draw:[],finish:[],who:[]};
-  for(let i=0;i<passes;i++){if(kinds.includes('draw'))q.draw.push(...mix(ps).slice(0,passes===1?4:6).map(p=>({k:'draw',id:p.id})));for(const k of ['finish','who'])if(kinds.includes(k))for(let j=0;j<(kinds.length===1?4:2);j++)q[k].push({k})}
-  const order=kinds.slice();while(order.some(k=>q[k].length))for(const k of order){const take=k==='draw'?Math.max(1,Math.ceil(q.draw.length/Math.max(1,(q.finish.length||q.who.length||1)))):1;G.plan.push(...q[k].splice(0,take))}
+  const passes=G.len;const q={draw:[],finish:[],who:[],bluff:[]};
+  for(let i=0;i<passes;i++){if(kinds.includes('draw'))q.draw.push(...mix(ps).slice(0,passes===1?4:6).map(p=>({k:'draw',id:p.id})));for(const k of ['finish','who','bluff'])if(kinds.includes(k))for(let j=0;j<(kinds.length===1?4:2);j++)q[k].push({k})}
+  const order=kinds.slice();while(order.some(k=>q[k].length))for(const k of order){const take=k==='draw'?Math.max(1,Math.ceil(q.draw.length/Math.max(1,(q.finish.length||q.who.length||q.bluff.length||1)))):1;G.plan.push(...q[k].splice(0,take))}
   G.at=-1;next()}
 function clock(sec,done){clearInterval(G.timer);const total=sec*1000;let end=Date.now()+total,last=99;G.left=()=>Math.max(0,(end-Date.now())/total);G.hurry=s=>{end=Math.min(end,Date.now()+s*1000)};
   const f=()=>{const l=Math.max(0,end-Date.now()),b=$('tb'),n=$('tn');if(b)b.style.width=l/total*100+'%';const s=Math.ceil(l/1000);if(n)n.textContent=s;if(s<=5&&s!==last&&s>0)beep('tick');last=s;if(l<=0){clearInterval(G.timer);done()}};G.timer=setInterval(f,200);f()}
@@ -208,22 +213,30 @@ const standing=(p,h)=>({t:'wait',h,p:p.score+' points · number '+(ranking().ind
 
 /* -- writing rounds */
 function write(k){G.phase='write';const q=pull(k);G.w={k,q,ans:new Map()};const r=G.w;r.players=here();
-  $('body').innerHTML='<h2>'+(k==='finish'?'✍️ Finish the sentence':'🕵️ Who wrote that?')+' · <span id="tn"></span> s</h2><div class="quote">'+gap(q)+'</div>'+TB+'<div class="crowd" id="ready"></div><p>'+(k==='finish'?'Write something funny on your phone. Then everyone votes.':'Answer truthfully on your phone — nobody sees your name yet.')+'</p><div class="acts"><button class="plain" type="button" data-x="skip">Go on without waiting</button></div>';
-  ready();r.players.forEach(p=>show(p,{t:'write',k,q}));clock(70*G.pace,writeEnd)}
+  $('body').innerHTML='<h2>'+(k==='finish'?'✍️ Finish the sentence':k==='bluff'?'🎭 Bluff: what does this word mean?':'🕵️ Who wrote that?')+' · <span id="tn"></span> s</h2><div class="quote">'+(k==='bluff'?esc(q[0]):gap(q))+'</div>'+TB+'<div class="crowd" id="ready"></div><p>'+(k==='finish'?'Write something funny on your phone. Then everyone votes.':k==='bluff'?'Invent a meaning that sounds true. You get points when others believe it.':'Answer truthfully on your phone — nobody sees your name yet.')+'</p><div class="acts"><button class="plain" type="button" data-x="skip">Go on without waiting</button></div>';
+  ready();r.players.forEach(p=>show(p,asks(k,q)));clock(70*G.pace,writeEnd)}
+// The phones only ever get the word: the true meaning stays on the big screen until the vote.
+const asks=(k,q,msg)=>({t:'write',k,q:k==='bluff'?q[0]:q,msg});
+const sameIdea=(a,b)=>{const w=s=>String(s).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)||[],x=w(a),y=new Set(w(b));return plain(a)===plain(b)||(y.size>0&&x.length>0&&[...y].filter(t=>x.includes(t)).length/y.size>=.75)};
 const gap=q=>esc(q).replace(/_{2,}/g,'<span style="border-bottom:4px solid #ffb703;display:inline-block;min-width:3em">&nbsp;</span>');
 function ready(){const e=$('ready'),r=G.w;if(!e)return;const done=G.phase==='write'?r.ans:r.votes;e.innerHTML=(r.voters||r.players).map(p=>'<span class="pl'+(done.has(p)?' ready':'')+'"><i>'+face(p)+'</i>'+esc(p.name)+'</span>').join('')}
 function writeEnd(){if(G.phase!=='write')return;clearInterval(G.timer);const r=G.w;r.list=mix([...r.ans].map(([p,text])=>({p,text,votes:[]})));
+  if(r.k==='bluff'&&r.list.length)r.list=mix(r.list.slice(0,9).concat({p:null,text:r.q[1],votes:[]}));
   if(r.list.length<2){G.phase='shown';$('body').innerHTML='<h1>Not enough answers this time</h1>'+actsNext();here().forEach(p=>show(p,standing(p,'On to the next one!')));return}
-  if(r.k==='finish'){r.list=r.list.slice(0,12);voteFinish()}else{r.list=r.list.slice(0,here().length>6?4:5);r.i=-1;whoNext()}}
+  if(r.k!=='who'){r.list=r.list.slice(0,12);voteFinish()}else{r.list=r.list.slice(0,here().length>6?4:5);r.i=-1;whoNext()}}
 function voteFinish(){G.phase='vote';const r=G.w;r.votes=new Map();r.voters=here();
-  $('body').innerHTML='<h2>Vote for the best one · <span id="tn"></span> s</h2><p style="opacity:.9">'+gap(r.q)+'</p><div class="answers" id="ansGrid"></div>'+TB+'<div class="crowd" id="ready"></div><div class="acts"><button class="plain" type="button" data-x="skip">Count the votes now</button></div>';
+  $('body').innerHTML=(r.k==='bluff'?'<h2>Which one is true? · <span id="tn"></span> s</h2><h1>'+esc(r.q[0])+'</h1>':'<h2>Vote for the best one · <span id="tn"></span> s</h2><p style="opacity:.9">'+gap(r.q)+'</p>')+'<div class="answers" id="ansGrid"></div>'+TB+'<div class="crowd" id="ready"></div><div class="acts"><button class="plain" type="button" data-x="skip">Count the votes now</button></div>';
   drawAnswers();ready();sendVotes();clock(40*G.pace,voteEnd)}
-function sendVotes(){const r=G.w;r.voters.forEach(p=>{if(!r.votes.has(p))show(p,{t:'vote',h:'Which one is the best?',opts:r.list.map((a,i)=>({i,text:a.text})).filter(o=>r.list[o.i].p!==p&&!r.list[o.i].hid)})})}
+function sendVotes(){const r=G.w;r.voters.forEach(p=>{if(!r.votes.has(p))show(p,{t:'vote',h:r.k==='bluff'?'What does “'+r.q[0]+'” really mean?':'Which one is the best?',opts:r.list.map((a,i)=>({i,text:a.text})).filter(o=>r.list[o.i].p!==p&&!r.list[o.i].hid)})})}
 function drawAnswers(){const r=G.w;$('ansGrid').innerHTML=r.list.map((a,i)=>a.hid?'':'<div class="ans pop">'+esc(a.text)+'<button type="button" data-hide="'+i+'" title="Hide this answer">Hide</button></div>').join('')}
-function voteEnd(){if(G.phase!=='vote')return;clearInterval(G.timer);G.phase='shown';const r=G.w;beep('end');r.votes.forEach((i,p)=>{if(r.list[i]&&!r.list[i].hid)r.list[i].votes.push(p)});
+function voteEnd(){if(G.phase!=='vote')return;clearInterval(G.timer);G.phase='shown';const r=G.w;beep('end');if(r.k==='bluff')return bluffEnd();r.votes.forEach((i,p)=>{if(r.list[i]&&!r.list[i].hid)r.list[i].votes.push(p)});
   const l=r.list.filter(a=>!a.hid).sort((a,b)=>b.votes.length-a.votes.length),best=l[0]?l[0].votes.length:0;l.forEach(a=>{a.p.score+=300*a.votes.length});
   $('body').innerHTML='<h2>'+gap(r.q)+'</h2><div class="answers">'+l.map(a=>'<div class="ans pop'+(best&&a.votes.length===best?' win':'')+'">'+esc(a.text)+'<small>'+face(a.p)+' '+esc(a.p.name)+(a.votes.length?' · +'+300*a.votes.length:'')+'</small>'+(a.votes.length?'<span class="votes">'+a.votes.map(face).join(' ')+'</span>':'')+'</div>').join('')+'</div>'+actsNext();
   here().forEach(p=>{const m=l.find(a=>a.p===p);show(p,standing(p,m&&m.votes.length?(m.votes.length===best?'You won this one! ':'')+'+'+300*m.votes.length:'Votes are in!'))})}
+function bluffEnd(){const r=G.w,right=[];r.votes.forEach((i,p)=>{const a=r.list[i];if(!a||a.hid)return;a.votes.push(p);if(a.p)a.p.score+=250;else{right.push(p);p.score+=500}});
+  const l=r.list.filter(a=>!a.hid).sort((a,b)=>(a.p?1:0)-(b.p?1:0)||b.votes.length-a.votes.length);
+  $('body').innerHTML='<h2>What does it mean?</h2><h1>'+esc(r.q[0])+'</h1><div class="answers">'+l.map(a=>'<div class="ans pop'+(a.p?'':' win')+'">'+esc(a.text)+'<small>'+(a.p?face(a.p)+' '+esc(a.p.name)+' made this up'+(a.votes.length?' · +'+250*a.votes.length:''):'✅ The true meaning')+'</small>'+(a.votes.length?'<span class="votes">'+a.votes.map(face).join(' ')+'</span>':'')+'</div>').join('')+'</div>'+actsNext();
+  here().forEach(p=>{const m=l.find(a=>a.p===p),n=m?m.votes.length:0;show(p,standing(p,[right.includes(p)?'You found it! +500':'',n?'You fooled '+n+'! +'+250*n:''].filter(Boolean).join(' ')||'It means: '+r.q[1]))})}
 function whoNext(){const r=G.w;do r.i++;while(r.i<r.list.length&&r.list[r.i].hid);if(r.i>=r.list.length)return next();G.phase='vote';const a=r.list[r.i];r.votes=new Map();r.voters=here().filter(p=>p!==a.p);
   const others=mix(all().filter(p=>p!==a.p)).slice(0,5);r.names=mix(others.concat(a.p));
   $('body').innerHTML='<p style="opacity:.9">'+esc(r.q)+'</p><div class="quote pop">“'+esc(a.text)+'”</div><h2>Who wrote that? · <span id="tn"></span> s</h2>'+TB+'<div class="crowd">'+r.names.map(p=>'<span class="pl"><i>'+face(p)+'</i>'+esc(p.name)+'</span>').join('')+'</div><div class="acts"><button class="plain" type="button" data-x="skip">Show who it was</button><button class="plain" type="button" data-x="hidewho">Hide this answer</button></div>';
@@ -243,15 +256,15 @@ function onMessage(p,m){if(!G||!m)return;const r=G.w,d=G.d;
   else if(m.t==='undo'&&G.phase==='draw'&&p===d.p){const n=d.strokes.length?d.strokes[d.strokes.length-1].n:0;d.strokes=d.strokes.filter(s=>s.n!==n);paintAll($('bigCv'),d.strokes)}
   else if(m.t==='clear'&&G.phase==='draw'&&p===d.p){d.strokes=[];paintAll($('bigCv'),[])}
   else if(m.t==='g'&&G.phase==='draw')guess(p,String(m.text||'').slice(0,60));
-  else if(m.t==='w'&&G.phase==='write'&&r.players.includes(p)){const t=String(m.text||'').replace(/\s+/g,' ').trim().slice(0,120);if(!t)return;r.ans.set(p,t);show(p,{t:'wait',h:'Got it ✓',p:'Waiting for the others…',face:p.face});ready();if(r.players.filter(q=>q.online).every(q=>r.ans.has(q)))writeEnd()}
-  else if(m.t==='v'&&G.phase==='vote'&&r.voters.includes(p)&&!r.votes.has(p)){const i=m.i|0,own=r.k==='finish'?r.list[i]&&r.list[i].p===p:r.names[i]===p;if(own||!(r.k==='finish'?r.list[i]:r.names[i]))return;r.votes.set(p,i);show(p,{t:'wait',h:'Vote sent ✓',p:'Look at the big screen.',face:p.face});ready();if(r.voters.filter(q=>q.online).every(q=>r.votes.has(q)))(r.k==='finish'?voteEnd:whoEnd)()}}
+  else if(m.t==='w'&&G.phase==='write'&&r.players.includes(p)){const t=String(m.text||'').replace(/\s+/g,' ').trim().slice(0,120);if(!t)return;if(r.k==='bluff'&&sameIdea(t,r.q[1]))return show(p,asks(r.k,r.q,'🎯 That is too close to the true meaning! Keep it secret and invent another one.'));r.ans.set(p,t);show(p,{t:'wait',h:'Got it ✓',p:'Waiting for the others…',face:p.face});ready();if(r.players.filter(q=>q.online).every(q=>r.ans.has(q)))writeEnd()}
+  else if(m.t==='v'&&G.phase==='vote'&&r.voters.includes(p)&&!r.votes.has(p)){const i=m.i|0,own=r.k!=='who'?r.list[i]&&r.list[i].p===p:r.names[i]===p;if(own||!(r.k!=='who'?r.list[i]&&!r.list[i].hid:r.names[i]))return;r.votes.set(p,i);show(p,{t:'wait',h:'Vote sent ✓',p:'Look at the big screen.',face:p.face});ready();if(r.voters.filter(q=>q.online).every(q=>r.votes.has(q)))(r.k!=='who'?voteEnd:whoEnd)()}}
 function closeRoom(){if(!G)return;clearInterval(G.timer);if(G.d)clearInterval(G.d.hinter);if(G.room)G.room.close();G=null;stage.hidden=true;stage.innerHTML='';document.documentElement.style.overflow='';if(document.fullscreenElement)document.exitFullscreen()}
 stage.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!G)return;const x=b.dataset.x;
-  if(b.dataset.hide){const a=G.w.list[+b.dataset.hide];a.hid=true;G.w.votes.forEach((i,p)=>{if(G.w.list[i]===a)G.w.votes.delete(p)});drawAnswers();ready();sendVotes()}
+  if(b.dataset.hide){const a=G.w.list[+b.dataset.hide];if(!a.p)return voteEnd();a.hid=true;G.w.votes.forEach((i,p)=>{if(G.w.list[i]===a)G.w.votes.delete(p)});drawAnswers();ready();sendVotes()}
   else if(x==='close'){if(G.phase==='lobby'||G.phase==='end'||confirm('End the game for everyone?'))closeRoom()}
   else if(x==='full'){document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen&&stage.requestFullscreen().catch(()=>{})}
   else if(x==='start')start();else if(x==='next')next();else if(x==='whonext')whoNext();else if(x==='hidewho'){G.w.list[G.w.i].hid=true;whoNext()}
-  else if(x==='skip'){({draw:drawEnd,write:writeEnd,vote:()=>(G.w.k==='finish'?voteEnd:whoEnd)()}[G.phase]||(()=>{}))()}
+  else if(x==='skip'){({draw:drawEnd,write:writeEnd,vote:()=>(G.w.k!=='who'?voteEnd:whoEnd)()}[G.phase]||(()=>{}))()}
   else if(x==='scores'){const o=$('scoreBox');if(o)o.remove();else{const v=document.createElement('div');v.id='scoreBox';v.style.width='min(640px,100%)';v.innerHTML=rankHtml();$('body').appendChild(v);v.scrollIntoView({behavior:'smooth',block:'nearest'})}}
   else if(x==='again'){G.at=-1;all().forEach(p=>{p.score=0;show(p,{t:'wait',h:'New game!',p:'It starts soon.',face:p.face,pick:1})});lobby()}
   else if(x==='savepic'){$('bigCv').toBlob(bl=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='party-'+(plain(G.d.word)||'drawing')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)})}
@@ -281,7 +294,7 @@ function phone(code){
     else if(m.t==='draw')pad(m.word);
     else if(m.t==='guess'){buzz(40);pin.innerHTML=head()+'<h1>What is '+esc(m.by)+' drawing?</h1><p>Look at the big screen and type fast. Guess as often as you like.</p><label for="gi">Your guess</label><input id="gi" maxlength="60" autocomplete="off" autocapitalize="off" enterkeyhint="send"><button type="button" id="gb">Guess</button><p id="gn" aria-live="polite" style="min-height:1.5em"></p>';const go=()=>{const v=$('gi').value.trim();if(!v)return;send({t:'g',text:v});$('gi').value='';$('gi').focus()};$('gb').onclick=go;$('gi').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};$('gi').focus()}
     else if(m.t==='near'){const n=$('gn');if(n)n.textContent=m.near?'🔥 “'+m.text+'” is so close!':'✗ Not “'+m.text+'”'}
-    else if(m.t==='write'){buzz(40);pin.innerHTML=head()+'<h1>'+gap(m.q)+'</h1><label for="wa">'+(m.k==='finish'?'What goes in the gap?':'Your answer')+'</label><textarea id="wa" maxlength="120"></textarea><button type="button" id="wb">Send</button>';$('wb').onclick=()=>{const v=$('wa').value.trim();if(v)send({t:'w',text:v});else $('wa').focus()};$('wa').focus()}
+    else if(m.t==='write'){buzz(40);pin.innerHTML=head()+'<h1>'+gap(m.q)+'</h1>'+(m.msg?'<p class="bad2" role="alert">'+esc(m.msg)+'</p>':'')+'<label for="wa">'+(m.k==='finish'?'What goes in the gap?':m.k==='bluff'?'Invent a meaning that sounds true':'Your answer')+'</label><textarea id="wa" maxlength="120"></textarea><button type="button" id="wb">Send</button>';$('wb').onclick=()=>{const v=$('wa').value.trim();if(v)send({t:'w',text:v});else $('wa').focus()};$('wa').focus()}
     else if(m.t==='vote'){buzz(40);pin.innerHTML=head()+'<h1>'+esc(m.h)+'</h1>'+(m.opts.length?m.opts.map(o=>'<button type="button" class="choice" data-i="'+o.i+'">'+esc(o.text)+'</button>').join(''):'<p>Look at the big screen.</p>');pin.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>send({t:'v',i:+b.dataset.i}))}
   }
   function buzz(p){if(navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
@@ -305,7 +318,7 @@ function phone(code){
 
 /* ---------------------------------------------------------------- start up */
 const st=load('miga-party',null);
-if(st){document.querySelectorAll('#rounds input').forEach(i=>i.checked=(st.kinds||[]).includes(i.value));['len','pace','level'].forEach(k=>{if(st[k])$(k).value=st[k]});$('ownWords').value=st.words||'';$('ownFinish').value=st.finish||'';$('ownWho').value=st.who||'';$('ownOnly').checked=!!st.only}
+if(st){document.querySelectorAll('#rounds input').forEach(i=>i.checked=(st.kinds||[]).includes(i.value));['len','pace','level'].forEach(k=>{if(st[k])$(k).value=st[k]});$('ownWords').value=st.words||'';$('ownFinish').value=st.finish||'';$('ownWho').value=st.who||'';$('ownBluff').value=st.bluff||'';$('ownOnly').checked=!!st.only}
 $('openRoom').onclick=openRoom;
 $('joinBtn').onclick=()=>phone($('joinCode').value.trim());$('joinCode').onkeydown=e=>{if(e.key==='Enter')$('joinBtn').click()};
 const c=new URLSearchParams(location.search).get('c');if(c)phone(MigaLink.cleanCode(c).slice(0,8));
