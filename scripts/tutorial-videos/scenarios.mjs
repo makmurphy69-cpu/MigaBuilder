@@ -1664,6 +1664,7 @@ S('paint-forge.html', {
     await h.step('Pick a tool from the toolbar. Let us draw a rectangle.', async () => { await h.click('button:has-text("Rectangle")'); await draw([[0.2, 0.25], [0.55, 0.6]]); });
     await h.step('Now an ellipse, and some free drawing with the brush.', async () => { await h.click('button:has-text("Ellipse")'); await draw([[0.5, 0.35], [0.8, 0.75]]); await h.click('button:has-text("Brush")'); await draw([[0.15, 0.8], [0.3, 0.7], [0.45, 0.82], [0.6, 0.7], [0.75, 0.82]]); });
     await h.step('Work with layers, import photos, and adjust brightness, contrast and colours.', () => h.point('#brightnessSlider'));
+    await h.step('Do you make things by hand? Turn on pixel art, and a picture or photo becomes a bead pattern, a cross-stitch chart or a knitting chart, ready to print.', async () => { await h.check('#pixMode'); await page.evaluate(() => { document.getElementById('stitchBox').open = true; }); await h.point('#stPdf'); });
     await h.step('When you are finished, export your picture as PNG or JPG.', () => h.point('#exportPngBtn'));
     await h.sampleDownload('#exportPngBtn', 'Picture made in this video');
   }
@@ -2186,5 +2187,157 @@ S('shop.html', {
     await h.go('__pack/START-HERE.html');
     await h.step('Add your own photos to the images folder: one for the top of the home page, and one for the about page. Until you do, a colour gradient shows instead.', () => h.scroll('h2:has-text("Add your photos")', 'start'));
     await h.step('Finally, publish it for free. On Netlify Drop you drag the folder onto the page and get a live address in seconds. You can connect your own domain later.', () => h.scroll('h2:has-text("Publish it free")', 'start'));
+  }
+});
+
+S('party-forge.html', {
+  title: 'Party Forge', subtitle: 'The big screen is the game, the phones are the controllers',
+  intro: 'Welcome to Party Forge. Put it on a TV or a laptop, and everyone plays with their own phone. No app, and no account.',
+  async run(h, page) {
+    // The three phones are real: they join from this computer through a small stand-in for the connection service.
+    const box = new Map(), H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+    const link = ctx => ctx.route('https://signal.test/**', async r => {
+      const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
+      if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
+      if (m === 'PUT') box.set(k, r.request().postData()); if (m === 'DELETE') box.delete(k);
+      if (m !== 'GET') return r.fulfill({ status: 200, headers: H, body: '{}' });
+      if (!box.has(k) && u.searchParams.get('wait')) await new Promise(ok => setTimeout(ok, 400));
+      return box.has(k) ? r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: box.get(k) }) : r.fulfill({ status: 404, headers: H, body: '{}' });
+    });
+    await link(h.ctx); await page.evaluate(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test'; });
+    const phones = {}, state = () => page.evaluate(() => { const g = PartyForge.game; return { phase: g.phase, kind: (g.plan[g.at] || {}).k, artist: g.d && g.d.p.name, word: g.d && g.d.word, writer: g.w && g.w.i >= 0 && g.w.list[g.w.i] ? g.w.list[g.w.i].p.name : '' }; });
+    // Show what one phone sees, in the corner of the big screen.
+    const show = async n => { const src = n ? 'data:image/jpeg;base64,' + (await phones[n].screenshot({ type: 'jpeg', quality: 80 })).toString('base64') : ''; await page.evaluate(([src, n]) => { let e = document.getElementById('tvPhone'); if (!e) { e = document.createElement('div'); e.id = 'tvPhone'; e.style.cssText = 'position:fixed;right:22px;top:90px;z-index:2147483600;width:222px;border:8px solid #0b1016;border-radius:26px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.6);background:#0b1016;color:#fff;font:700 14px Arial;text-align:center'; document.body.appendChild(e); } e.style.display = src ? 'block' : 'none'; e.innerHTML = '<div style="padding:3px 0 7px"></div><img alt="" style="width:100%;display:block">'; if (src) { e.children[0].textContent = n + '’s phone'; e.children[1].src = src; } }, [src, n]); };
+    await h.step('Choose the rounds: draw it and guess, finish the sentence, and who wrote that. You can add your own words and questions too.', async () => { await h.point('#rounds'); await h.select('#len', '1'); });
+    await h.step('Press Open the room.', () => h.click('#openRoom'));
+    await page.waitForFunction(() => window.PartyForge.game && PartyForge.game.url, null, { timeout: 30000 });
+    const realAddress = () => page.evaluate(() => { const w = document.createTreeWalker(document.getElementById('stage'), 4); let n; while ((n = w.nextNode())) n.data = n.data.replace(/127\.0\.0\.1:\d+/, 'migabuilder.com'); }); await realAddress();
+    await h.skip('Three friends scan the code', async () => {
+      const url = await page.evaluate(() => PartyForge.game.url);
+      for (const n of ['Anna', 'Ben', 'Cleo']) { const c = await h.ctx.browser().newContext({ viewport: { width: 390, height: 720 }, hasTouch: true, isMobile: true }); await c.addInitScript(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test'; }); await link(c); const p = phones[n] = await c.newPage(); await p.goto(url); await p.fill('#pn', n); await p.click('#pgo'); await p.waitForSelector('text=You’re in!', { timeout: 60000 }); }
+    });
+    await realAddress();
+    await h.step('Everyone scans the code with their phone and types a name. The players appear on the big screen. Then press start.', async () => { await h.point('.crowd'); await h.wait(1500); });
+    await h.click('[data-x=start]'); await h.unring();
+    const said = new Set();
+    for (let i = 0; i < 40; i++) {
+      const s = await state(); if (s.phase === 'end') break;
+      if (s.phase === 'pick') { const a = phones[s.artist], first = !said.has('pick'); said.add('pick'); if (first) await h.step('One player gets a secret choice of words on their phone, and picks one to draw.', async () => { await show(s.artist); }); await a.click('[data-w] >> nth=1'); await page.waitForFunction(() => PartyForge.game.phase === 'draw'); }
+      else if (s.phase === 'draw') {
+        const a = phones[s.artist], first = !said.has('draw'); said.add('draw'); await a.waitForSelector('#pad'); const b = await a.locator('#pad').boundingBox();
+        const line = async pts => { await a.mouse.move(b.x + b.width * pts[0][0], b.y + b.height * pts[0][1]); await a.mouse.down(); for (const q of pts.slice(1)) { await a.mouse.move(b.x + b.width * q[0], b.y + b.height * q[1], { steps: 4 }); await h.wait(first ? 60 : 0); } await a.mouse.up(); };
+        const ring = (x, y, r) => Array.from({ length: 19 }, (_, k) => [x + r * Math.cos(k / 18 * 6.283), y + r * Math.sin(k / 18 * 6.283)]);
+        const art = async () => { await line(ring(.5, .5, .3)); await line(ring(.4, .42, .04)); await line(ring(.6, .42, .04)); await line([[.36, .6], [.43, .68], [.5, .7], [.57, .68], [.64, .6]]); };
+        if (first) await h.step('The drawing appears on the big screen while the finger moves. The others type what they see. A quick right guess is worth more points.', async () => { await art(); await show(s.artist); }); else await art();
+        for (const n of Object.keys(phones)) if (n !== s.artist) { await phones[n].fill('#gi', s.word); await phones[n].click('#gb'); }
+        await page.waitForFunction(() => PartyForge.game.phase === 'shown'); if (first) { await show(''); await h.wait(2200); }
+      } else if (s.phase === 'write') {
+        const first = !said.has('write' + s.kind); said.add('write' + s.kind);
+        const words = s.kind === 'who' ? { Anna: 'I once fell asleep in a library', Ben: 'Pancakes, always pancakes', Cleo: 'My goldfish has a name tag' } : { Anna: 'a very confident pigeon', Ben: 'my grandmother’s drum solo', Cleo: 'seventeen tiny umbrellas' };
+        const write = async () => { for (const n of Object.keys(phones)) { await phones[n].waitForSelector('#wa'); await phones[n].fill('#wa', words[n]); if (first && n === 'Ben') await show('Ben'); if (n !== 'Cleo' && first) await h.wait(700); await phones[n].click('#wb'); } };
+        if (first) await h.step(s.kind === 'who' ? 'In Who wrote that, everybody answers a question about themselves, and the others guess who it was.' : 'In Finish the sentence, everybody writes an ending on their own phone.', write); else await write();
+        await page.waitForFunction(() => PartyForge.game.phase !== 'write'); await show('');
+      } else if (s.phase === 'vote') {
+        const first = !said.has('vote'); said.add('vote');
+        const vote = async () => { for (const n of Object.keys(phones)) { if (s.kind === 'who' && n === s.writer) continue; await phones[n].waitForSelector('.choice'); if (first && n === 'Anna') { await show('Anna'); await h.wait(2500); } await phones[n].click('.choice >> nth=0'); } };
+        if (first) await h.step('Then vote for the best one. Nobody can vote for their own.', vote); else await vote();
+        await page.waitForFunction(() => PartyForge.game.phase !== 'vote'); await show(''); await h.wait(1500);
+      } else await page.click('[data-x=next],[data-x=whonext]');
+    }
+    await h.step('And at the end, the winner. Play again with the same phones, or change the rounds.', () => h.wait(2500));
+    await h.sampleShot('#stage', 'The end of the game in this video');
+  }
+});
+
+S('stopmotion-forge.html', {
+  title: 'Stop Motion Forge', subtitle: 'Bring toys, clay and paper to life',
+  intro: 'Welcome to Stop Motion Forge. Take a picture, move your figure a little, take the next picture, and it comes to life.',
+  async run(h, page) {
+    // A pretend camera: a table with a small robot that is moved between the pictures.
+    await page.evaluate(() => {
+      const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'); window.pose = 0;
+      const box = (x, y, w, hh, f, r = 14) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, hh, r); g.fill(); };
+      const draw = () => { const n = window.pose, sky = g.createLinearGradient(0, 0, 0, 470); sky.addColorStop(0, '#8fcbe8'); sky.addColorStop(1, '#dff1f7'); g.fillStyle = sky; g.fillRect(0, 0, 1280, 470); g.fillStyle = '#b98352'; g.fillRect(0, 470, 1280, 250); g.fillStyle = 'rgba(80,45,15,.18)'; for (let y = 500; y < 720; y += 52) g.fillRect(0, y, 1280, 4);
+        box(960, 250, 190, 240, '#3f8f4b', 95); box(1040, 440, 34, 90, '#6b4423', 6); box(90, 330, 90, 160, '#c0453a', 8); box(80, 310, 110, 26, '#8f2f27', 6);
+        const x = 260 + n * 46, hop = n >= 9 ? Math.sin(Math.min(1, (n - 8) / 5) * Math.PI) * 130 : 0, y = 300 - hop, s = n % 2 ? 16 : -16;
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x + 70, 556, 90 - hop * .2, 14, 0, 0, 7); g.fill();
+        box(x + 18 + s, y + 178, 34, 74, '#37474f'); box(x + 88 - s, y + 178, 34, 74, '#37474f'); box(x, y + 70, 140, 120, '#e2a63b'); box(x + 20, y - 24, 100, 84, '#f2c56b'); box(x + 38, y, 22, 26, '#16202b', 11); box(x + 80, y, 22, 26, '#16202b', 11); box(x + 50, y + 36, 40, 8, '#16202b', 4); box(x + 65, y - 52, 10, 30, '#37474f', 4); box(x + 57, y - 66, 26, 22, '#c0453a', 11); box(x - 26, y + 84 + s, 26, 76, '#c58a22'); box(x + 140, y + 84 - s - hop * .3, 26, 76, '#c58a22'); box(x + 46, y + 104, 48, 40, '#fff3d6', 8); requestAnimationFrame(draw); };
+      draw(); navigator.mediaDevices.getUserMedia = async () => c.captureStream(30);
+    });
+    await h.step('Put your phone or laptop where it cannot move, and start the camera. If you have pictures already, add those instead.', async () => { await h.click('#camBtn'); });
+    await page.waitForFunction(() => StopMotion.mode === 'live');
+    const snap = async (n, slow) => { for (let i = 0; i < n; i++) { const k = await page.evaluate(() => StopMotion.frames.length); await page.evaluate(() => document.getElementById('snap').click()); await page.waitForFunction(k => StopMotion.frames.length > k, k); await page.evaluate(() => { window.pose++; }); await h.wait(slow ? 1100 : 260); } };
+    await h.step('Press the red button to take a picture. Move the figure a little, and take the next one.', async () => { await h.point('#snap'); await snap(2, true); });
+    await h.step('The last picture shines through, so you see exactly how far you moved it. That is called onion skin.', async () => { await h.unring(); await snap(3, true); });
+    await h.step('Keep going. Or let the page take a picture every few seconds, while you move things.', async () => { await h.point('#timerBtn'); await snap(9); });
+    await h.step('Press Play to watch it.', async () => { await h.click('#playBtn'); await h.unring(); await h.wait(3200); });
+    await h.step('Copy a picture, hold it longer, delete it or move it. Then set the speed.', async () => { await h.click('.fr >> nth=2'); await h.click('[data-e=hold]'); await h.point('#fps'); });
+    await h.step('Add a title, words at the end, and music.', async () => { await h.type('#title', 'The Robot Who Could Jump'); await h.type('#credit', 'A film by Sam and Noor'); await h.point('#musicFile'); });
+    await h.step('And make the video.', () => h.click('#make'));
+    await h.skip('Making the video', () => page.waitForSelector('#result:not([hidden])', { timeout: 120000 }));
+    await h.step('Here it is, an M P 4 that plays everywhere. Your pictures never leave this device.', async () => { await h.scroll('#out', 'center'); await page.evaluate(() => { const v = document.getElementById('out'); v.muted = true; v.play(); }); await h.wait(3500); });
+    await h.sampleDownload('#dl', 'Film made in this video');
+  }
+});
+
+S('recipe-forge.html', {
+  title: 'Recipe Forge', subtitle: 'The same steps for a whole folder of photos',
+  intro: 'Welcome to Recipe Forge. Say once what should happen to a picture, and let it happen to all of them.',
+  async run(h, page) {
+    const art = await page.evaluate(() => {
+      const mk = (bg, w, hh, f) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, w, hh); f(g); return c.toDataURL('image/jpeg', .93).split(',')[1]; };
+      const rr = (g, x, y, w, hh, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, hh, r); g.fill(); };
+      return [['candle', mk('#e9e2d6', 1200, 900, g => { rr(g, 480, 330, 240, 330, 24, '#7a4a8c'); rr(g, 515, 420, 170, 130, 10, '#f3e6d0'); rr(g, 592, 268, 16, 66, 4, '#3a2a20'); g.fillStyle = '#ff9d2e'; g.beginPath(); g.ellipse(600, 236, 22, 44, 0, 0, 7); g.fill(); })],
+        ['tote-bag', mk('#dfe5ea', 900, 1200, g => { g.lineWidth = 26; g.strokeStyle = '#a8742f'; g.beginPath(); g.arc(450, 470, 130, Math.PI, 0); g.stroke(); rr(g, 240, 460, 420, 460, 18, '#c98f3d'); g.fillStyle = '#7d2b24'; g.beginPath(); g.arc(450, 680, 100, 0, 7); g.fill(); })],
+        ['bowl', mk('#ece7df', 1300, 900, g => { g.fillStyle = '#2f7f86'; g.beginPath(); g.arc(650, 420, 270, 0, Math.PI); g.fill(); rr(g, 540, 660, 220, 50, 14, '#23646a'); rr(g, 370, 396, 560, 40, 20, '#55b1b8'); })],
+        ['plant-pot', mk('#e4e8e0', 1000, 1100, g => { for (const [x, r] of [[-70, -.5], [0, 0], [70, .5]]) { g.save(); g.translate(500 + x, 440); g.rotate(r); g.fillStyle = '#3d8b4a'; g.beginPath(); g.ellipse(0, -60, 55, 170, 0, 0, 7); g.fill(); g.restore(); } g.fillStyle = '#c4623a'; g.beginPath(); g.moveTo(330, 540); g.lineTo(670, 540); g.lineTo(620, 860); g.lineTo(380, 860); g.fill(); rr(g, 310, 500, 380, 70, 12, '#a84f2c'); })]];
+    });
+    await h.step('Add your pictures, or a whole folder. Here are four products from a small shop, all in different sizes.', async () => { await h.point('#drop'); await page.setInputFiles('#files', art.map(([n, b]) => ({ name: n + '.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(b, 'base64') }))); await page.waitForFunction(() => RecipeForge.files.length === 4); await h.point('#list'); });
+    await h.step('Start from a ready-made recipe, like Shop on white or Price tags.', async () => { await h.click('#presets button:has-text("Shop on white")'); });
+    await h.step('A recipe is a list of steps, done from top to bottom. Change them, move them, switch one off, or add your own.', () => h.point('#steps'));
+    await h.step('We add a price tag. The prices come from a list with the file names, so every picture gets its own.', async () => { await h.select('#addStep', 'tag'); await h.wait(300); await page.evaluate(() => { const r = JSON.parse(JSON.stringify(RecipeForge.recipe)); r[r.length - 1].o.list = 'candle, £9\ntote-bag, £15\nbowl, £22\nplant-pot, £12'; RecipeForge.use({ steps: r, out: { fmt: 'image/jpeg', names: 'shop-{n3}-{name}' } }); }); await h.point('#steps > :last-child'); });
+    await h.step('Check the before and after. Click another picture to test it as well.', async () => { await h.wait(900); await h.point('#after'); });
+    await h.step('Then make them all. You get one ZIP file, and the pictures never leave your device.', () => h.point('#run'));
+    await h.sampleDownload('#run', 'Shop pictures made in this video');
+    await h.step('Save the recipe for next week, or send a link to a colleague. The link holds the steps, not your pictures or prices.', () => h.point('#saveR'));
+  }
+});
+
+S('pocketbook-forge.html', {
+  title: 'Pocket Book Forge', subtitle: 'One sheet of paper, one cut, a real little book',
+  intro: 'Welcome to Pocket Book Forge. One sheet of paper becomes a book with eight pages.',
+  async run(h, page) {
+    await page.evaluate(() => PocketBook.ready);
+    await h.step('Start from a ready-made book, or add up to eight photos. We pick My first story.', () => h.click('#starts button:has-text("My first story")'));
+    await h.step('Choose a page and write on it. This is the front cover.', async () => { await h.click('#pages > :first-child'); await h.type('#text', 'Pim and the Moon'); });
+    await h.step('Every page can have its own colour, and big or small letters.', async () => { await h.point('#tcol'); await page.$eval('#bg', e => { e.value = '#1d3557'; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); await page.$eval('#tcol', e => { e.value = '#ffe08a'; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); });
+    await h.step('Children can draw right on the page.', async () => {
+      await h.select('#tpos', { index: 0 }); await h.click('#drawBtn'); await h.click('#inks > :nth-child(4)'); await h.scroll('#ed', 'center'); await h.unring(); const b = await page.locator('#ed').boundingBox();
+      const line = async pts => { await page.mouse.move(b.x + b.width * pts[0][0], b.y + b.height * pts[0][1]); await page.mouse.down(); for (const q of pts.slice(1)) await page.mouse.move(b.x + b.width * q[0], b.y + b.height * q[1], { steps: 3 }); await page.mouse.up(); };
+      const arc = (x, y, r, a, z) => Array.from({ length: 25 }, (_, k) => [x + r * Math.cos(a + (z - a) * k / 24), y + r * .71 * Math.sin(a + (z - a) * k / 24)]);
+      await line(arc(.5, .6, .2, 0, 6.3)); await line(arc(.43, .57, .025, 0, 6.3)); await line(arc(.57, .57, .025, 0, 6.3)); await line(arc(.5, .62, .09, .3, 2.84));
+    });
+    await h.step('Turn the pages to see how the finished book will look.', async () => { for (let i = 0; i < 3; i++) await h.click('#fwd1', { after: 700 }); });
+    await h.step('Save the PDF and print it on one side of the paper.', () => h.point('#pdf'));
+    await h.sampleDownload('#pdf', 'Little book made in this video');
+    await h.step('Then follow the pictures: fold it, make one cut on the red line, push it together, and your book is ready.', () => h.point('#fold'));
+  }
+});
+
+S('airband-forge.html', {
+  title: 'Air Band', subtitle: 'Play drums, harp and chords in the air',
+  intro: 'Welcome to Air Band. Your webcam sees your hands, so you can play instruments that are not there.',
+  async run(h, page) {
+    const tap = async (id, n = 1) => { const p = await page.evaluate(id => { const p = AirBand.pads.find(p => p.id === id); return [p.x / 1280, p.y / 720]; }, id), b = await page.locator('#cv').boundingBox(); for (let i = 0; i < n; i++) { await page.mouse.click(b.x + b.width * p[0], b.y + b.height * p[1]); await h.wait(300); } };
+    await h.step('Press Play with the camera, and hold your hands where it can see them. The picture never leaves your device.', () => h.point('#cam'));
+    await h.step('No camera? Play with touch, the mouse or the keyboard. That is how we do it here.', () => h.click('#touch'));
+    await h.step('These are your drums. With the camera, move your pointing finger down into one, like a drum stick. Faster is louder.', async () => { await h.unring(); await h.scroll('#cv', 'center'); for (const d of ['kick', 'snare', 'kick', 'kick', 'snare']) await tap(d); });
+    await h.step('Start the backing band, and pick a style, a speed, a key and a mood.', async () => { await h.click('#beat'); await h.point('#style'); });
+    await h.step('Now the harp. Move across the strings. Every note fits the band, so you cannot play a wrong one.', async () => { await h.click('[data-i=harp]'); await h.scroll('#cv', 'center'); await h.unring(); for (const k of ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'h', 'f', 'd', 'a']) { await page.keyboard.press(k); await h.wait(230); } });
+    await h.step('There are also chimes, chords, and a space siren that you play with two hands: one for how high, and one for how loud.', async () => { await h.click('[data-i=chimes]'); await h.click('[data-i=siren]'); });
+    await h.click('[data-i=drums]');
+    await h.step('Press Record to keep a video of your band, with the sound.', async () => { await h.click('#recB'); await h.scroll('#cv', 'center'); await h.unring(); for (const d of ['kick', 'snare', 'kick', 'snare', 'kick', 'snare']) await tap(d); });
+    await h.click('#recB'); await page.waitForSelector('#result:not([hidden])', { timeout: 60000 });
+    await h.sampleDownload('#dl', 'Recording made in this video');
   }
 });

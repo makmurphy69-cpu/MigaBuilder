@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#081826"><script src="/sw-register.js" defer></script><script src="/web-analytics.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open with MigaBuilder</title>
+<meta name="description" content="Share a photo, video, PDF or text from your phone to MigaBuilder and pick the tool to open it in. Nothing is uploaded.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://migabuilder.com/share.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="local-tools.css">
+<style>
+[hidden]{display:none!important}main{max-width:720px}
+.got{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}.got figure{margin:0;flex:none;width:104px;font-size:12px;text-align:center;overflow:hidden}.got img,.got video,.got i{display:flex;align-items:center;justify-content:center;width:104px;height:84px;object-fit:cover;border-radius:6px;background:#fff;border:1px solid rgba(22,32,43,.14);font-style:normal;font-size:34px}.got figcaption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.go{display:grid;gap:8px}.go button{display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border:1px solid rgba(22,32,43,.18);border-radius:8px;padding:13px;cursor:pointer;color:var(--ink);min-height:60px}.go button:hover{border-color:var(--amber)}.go i{font-style:normal;font-size:26px;width:34px;text-align:center}.go b{display:block;font:700 16px 'Space Grotesk'}.go small{color:rgba(22,32,43,.72)}
+#txt{width:100%;min-height:90px;padding:10px;border:1px solid rgba(22,32,43,.28);border-radius:3px}
+.pick{display:block;border:2px dashed rgba(45,74,98,.45);border-radius:10px;padding:22px;text-align:center;cursor:pointer;background:rgba(255,255,255,.5);font:700 17px 'Space Grotesk'}
+</style>
+</head>
+<body>
+<nav class="tool-nav"><a href="index.html">← All tools</a><span>Open with MigaBuilder</span></nav>
+<main>
+<section class="panel"><h2 id="h">What would you like to do?</h2><p id="lead">Choose a file, and see the tools that can open it.</p>
+  <div class="got" id="got" hidden></div><textarea id="txt" hidden aria-label="Shared text"></textarea>
+  <label class="pick" id="pick">🖼️ Choose photos, a video, sound, a PDF or a document<input type="file" id="files" accept="image/*,video/*,audio/*,.pdf,.docx,.txt,.csv" multiple hidden></label>
+  <div class="go" id="go" style="margin-top:12px"></div>
+  <p class="status" id="status" aria-live="polite"></p>
+  <p class="privacy" style="margin-top:16px">🔒 What you share stays on this device. It is passed from this page to the tool inside your browser.</p>
+</section>
+<section class="panel"><h2>Share from any app on your phone</h2><p id="how"><b>Android:</b> open the browser menu on migabuilder.com and choose <b>Add to Home screen</b> or <b>Install app</b>. From then on, MigaBuilder is in the list when you press <b>Share</b> on a photo, video, PDF or text in another app.</p><p>iPhones do not offer this to web apps yet. There, choose the file above.</p></section>
+</main>
+<footer>Part of <a href="index.html">MigaBuilder</a>.</footer>
+<script src="miga-send.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+// tool, its file input, what it takes, icon, name, what for
+const TOOLS=[
+ ['image-studio','images','image','🪄','Edit the picture','Image Studio: cut out the background, resize, upscale, collage'],
+ ['recipe-forge','files','image','🧑‍🍳','Do the same steps to all of them','Recipe Forge: price tag, watermark, size — back in one ZIP'],
+ ['pocketbook-forge','photos','image','📖','Make a tiny folding book','Pocket Book Forge: 8 photos on one sheet'],
+ ['ocr-forge','image','image','🔎','Copy the text in it','OCR Forge: reads the text on this device'],
+ ['letter-forge','file','image pdf text','💌','Explain this letter','Letter Forge: in plain words, what to do and by when (uses AI)'],
+ ['passport-photo','file','image','🛂','Make a passport photo','Passport Photo Forge'],
+ ['stopmotion-forge','photos','image','🧸','Make a stop motion film','Stop Motion Forge: photos become a video'],
+ ['pdf-edit-forge','doc','pdf docx','✍️','Sign or fill it in','Sign and edit documents'],
+ ['pdf-forge','files','pdf','📄','Merge, split or turn pages','PDF Forge'],
+ ['pdf-compress','file','pdf','🗜️','Make the PDF smaller','PDF Compress'],
+ ['redact-forge','docFile','pdf docx','⬛','Hide private details','Redact Forge'],
+ ['document-forge','file','docx text csv','🔁','Convert the document','Document Forge: Word, PDF, web page, text'],
+ ['clip-forge','videoInput','video','✂️','Cut the video or add captions','Clip Forge'],
+ ['jam-forge','fileInput','video audio','🎬','Join it with other clips','Jam Forge'],
+ ['media-convert','ffFile','video audio','🔄','Change the file type','Media Convert: MP4, GIF, MP3…'],
+ ['audio-forge','file','audio video','🎧','Clean or cut the sound','Audio Forge']
+];
+const TEXT=[['grammar-forge','📝','Check the spelling and grammar','Grammar Forge'],['letter-forge','💌','Explain this text','Letter Forge: in plain words (uses AI)'],['redact-forge','⬛','Hide private details','Redact Forge'],['voice-forge','🎙️','Hear it read aloud','Voice Forge'],['qr-forge','🔳','Turn it into a QR code','QR Forge']];
+let files=[],kept=false;
+const kind=f=>{const t=(f.type||'').toLowerCase(),n=(f.name||'').toLowerCase();return /^image\//.test(t)||/\.(jpe?g|png|webp|heic|heif|gif)$/.test(n)?'image':/^video\//.test(t)||/\.(mp4|mov|webm|mkv)$/.test(n)?'video':/^audio\//.test(t)||/\.(mp3|wav|m4a|ogg|opus|aac)$/.test(n)?'audio':t==='application/pdf'||/\.pdf$/.test(n)?'pdf':/wordprocessingml/.test(t)||/\.docx$/.test(n)?'docx':t==='text/csv'||/\.csv$/.test(n)?'csv':/^text\//.test(t)||/\.(txt|md)$/.test(n)?'text':''};
+const say=t=>{$('status').textContent=t;$('status').classList.toggle('show',!!t)};
+function db(mode,fn){return new Promise((ok,no)=>{const r=indexedDB.open('miga-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('files',{keyPath:'id'});r.onerror=()=>no(r.error);r.onsuccess=()=>{const d=r.result,t=d.transaction('files',mode),q=fn(t.objectStore('files'));t.oncomplete=()=>{d.close();ok(q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}})}
+function row(i,b,s,go){const e=document.createElement('button');e.type='button';e.innerHTML='<i></i><span><b></b><small></small></span>';e.children[0].textContent=i;e.querySelector('b').textContent=b;e.querySelector('small').textContent=s;e.onclick=go;$('go').appendChild(e)}
+function draw(){$('go').textContent='';$('got').textContent='';$('got').hidden=!files.length;const kinds=[...new Set(files.map(kind))].filter(Boolean),text=$('txt').value.trim();
+  files.slice(0,12).forEach(f=>{const g=document.createElement('figure'),k=kind(f);let m;if(k==='image'&&!/hei[cf]/i.test(f.type+f.name)){m=document.createElement('img');m.alt='';m.src=URL.createObjectURL(f)}else{m=document.createElement('i');m.textContent={image:'🖼️',video:'🎬',audio:'🎵',pdf:'📄',docx:'📃',csv:'📊',text:'📃'}[k]||'📁'}const c=document.createElement('figcaption');c.textContent=f.name;g.append(m,c);$('got').appendChild(g)});
+  if(files.length){$('h').textContent='What would you like to do with '+(files.length===1?'it':'these '+files.length+' files')+'?';$('lead').textContent='Pick a tool. The '+(files.length===1?'file goes':'files go')+' straight into it.';
+    const fit=TOOLS.filter(t=>kinds.length&&kinds.every(k=>t[2].split(' ').includes(k)));fit.forEach(([tool,input,,i,b,s])=>row(i,b,s,()=>open(tool,input)));
+    if(!fit.length)say(kinds.length>1?'These files are of different kinds. Choose one kind at a time.':'No tool can open this kind of file yet.')}
+  else if(text){$('h').textContent='What would you like to do with this text?';$('lead').textContent='Pick a tool. The text goes straight into it.';TEXT.forEach(([tool,i,b,s])=>row(i,b,s,()=>MigaSend.to(tool,'text',$('txt').value,'share')))}}
+async function open(tool,input){try{if(!kept)await db('readwrite',s=>s.put({id:'share',files:files.map(f=>({blob:f,name:f.name,type:f.type})),text:'',at:Date.now()}));location.href=tool+'.html?handoff=share&into='+input}catch(e){say('This browser could not pass the file on. Open the tool and choose the file there.')}}
+$('files').onchange=e=>{files=[...e.target.files];e.target.value='';kept=false;$('txt').hidden=true;$('txt').value='';say('');draw()};
+(async()=>{const q=new URLSearchParams(location.search).get('shared');if(q===null)return;if(q==='0')return say('The shared file did not arrive. Choose it here instead.');
+  let d=null;try{d=await db('readonly',s=>s.get('share'))}catch(e){}if(!d||(!d.files.length&&!d.text))return say('There is nothing shared here any more. Choose a file instead.');
+  files=d.files.map(f=>new File([f.blob],f.name,{type:f.type}));kept=true;if(!files.length){$('txt').value=d.text;$('txt').hidden=false}$('pick').hidden=true;draw()})();
+})();
+</script>
+</body>
+</html>

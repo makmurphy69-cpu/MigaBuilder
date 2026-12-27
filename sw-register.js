@@ -17,7 +17,7 @@
   // Pages with hand-written structured data keep their more specific version.
   // Many tool pages have their own header instead of .tool-nav, so this goes by path, and the
   // name comes from the <title> ("Name — what it does").
-  if (!/^\/(index(\.html)?)?$|^\/(404|visits|feedback|templates|sample-viewer|about|privacy|terms)(\.html)?$/.test(PATH) &&
+  if (!/^\/(index(\.html)?)?$|^\/(404|visits|feedback|templates|sample-viewer|about|privacy|terms|share|class)(\.html)?$/.test(PATH) &&
       document.title && !document.querySelector('script[type="application/ld+json"]')) {
     var title = document.title.split(/\s+[—|–-]\s+/)[0].trim();
     var metaDescription = document.querySelector('meta[name="description"]');
@@ -36,7 +36,7 @@
       url = canonical.href;
     }
     var page = PATH.toLowerCase();
-    var category = /video|audio|music|cartoon|media|clip|screen|record/.test(page) ? 'MultimediaApplication' :
+    var category = /video|audio|music|cartoon|motion|media|clip|screen|record/.test(page) ? 'MultimediaApplication' :
       /image|paint|design|logo|palette|background|cad|3d/.test(page) ? 'DesignApplication' :
       /exam|flashcard|reasoning|pattern|strength|big-five|map|atlas|alphabet/.test(page) ? 'EducationalApplication' :
       /code|app|model|bug|website/.test(page) ? 'DeveloperApplication' :
@@ -59,7 +59,7 @@
 
   // Hand-off from Music Forge ("Use it in …"): the finished track waits in IndexedDB and is put
   // into this page's own audio file input, exactly as if the visitor had chosen the file.
-  var AUDIO_INPUT = { 'clip-forge': 'musicInput', 'video-forge': 'soundInput', 'merge-forge': 'soundInput', 'game-forge': 'audioUploadInput', 'audio-forge': 'file', '3d-cartoon': 'musicInput', 'cartoon-forge': 'musicInput', '3d-game-forge': 'musicInput', 'jam-forge': 'fileInput' };
+  var AUDIO_INPUT = { 'clip-forge': 'musicInput', 'video-forge': 'soundInput', 'merge-forge': 'soundInput', 'game-forge': 'audioUploadInput', 'audio-forge': 'file', '3d-cartoon': 'musicInput', 'cartoon-forge': 'musicInput', '3d-game-forge': 'musicInput', 'jam-forge': 'fileInput', 'stopmotion-forge': 'musicFile' };
   var handoffPage = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
   if (/[?&]handoff=audio\b/.test(location.search) && AUDIO_INPUT[handoffPage] && window.indexedDB && window.DataTransfer) {
     var takeAudio = function () {
@@ -90,6 +90,30 @@
     };
     // Wait until the page's own scripts have attached their listeners.
     window.addEventListener('load', function () { setTimeout(takeAudio, 400); });
+  }
+
+  // Hand-off from share.html ("Share to MigaBuilder"): the shared files go into the file input that
+  // share.html named, exactly as if the visitor had chosen them.
+  var wanted = (location.search.match(/[?&]handoff=share&into=([A-Za-z][\w-]*)/) || [])[1];
+  if (wanted && window.indexedDB && window.DataTransfer) {
+    window.addEventListener('load', function () { setTimeout(function () {
+      var req = indexedDB.open('miga-handoff', 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('files', { keyPath: 'id' }); };
+      req.onsuccess = function () {
+        var db = req.result, tx = db.transaction('files', 'readwrite'), store = tx.objectStore('files'), get = store.get('share');
+        get.onsuccess = function () {
+          var item = get.result, input = document.getElementById(wanted);
+          if (history.replaceState) history.replaceState(null, '', location.pathname);
+          if (!item || !item.files || !item.files.length || !input || input.type !== 'file') return;
+          store.delete('share');
+          var dt = new DataTransfer();
+          (input.multiple ? item.files : item.files.slice(0, 1)).forEach(function (f) { dt.items.add(new File([f.blob], f.name, { type: f.type || f.blob.type })); });
+          input.files = dt.files;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        tx.oncomplete = function () { db.close(); };
+      };
+    }, 400); });
   }
 
   // Offline support. Registration failures (private windows, old browsers) are harmless.

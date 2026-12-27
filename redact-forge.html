@@ -316,7 +316,7 @@ syncStyle();run();
     await load('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',function(){return!!window.pdfjsLib});
     pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     await load('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',function(){return!!window.PDFLib});
-    var pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise,out=await PDFLib.PDFDocument.load(buf,{ignoreEncryption:true}),found=[],changed=0,scanned=0,ocrPages=0;
+    var pdf=await pdfjsLib.getDocument({isEvalSupported:false,data:buf.slice(0)}).promise,out=await PDFLib.PDFDocument.load(buf,{ignoreEncryption:true}),found=[],changed=0,scanned=0,ocrPages=0;
     for(var pi=1;pi<=pdf.numPages;pi++){note('Checking page '+pi+' of '+pdf.numPages+'…');
       var pg=await pdf.getPage(pi),v1=pg.getViewport({scale:1}),k=Math.min(3,2400/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:k}),tc=await pg.getTextContent(),text='',offs=[];
       tc.items.forEach(function(it){offs.push(text.length);text+=(it.str||'')+(it.hasEOL?'\n':'\n')});
@@ -363,7 +363,7 @@ syncStyle();run();
     if($('docTrack').checked){rm('del');rm('moveFrom');unwrap('ins');unwrap('moveTo');['rPrChange','pPrChange','sectPrChange','tblPrChange','trPrChange','tcPrChange','numberingChange','moveFromRangeStart','moveFromRangeEnd','moveToRangeStart','moveToRangeEnd'].forEach(rm)}
     if($('docComments').checked){rm('commentRangeStart');rm('commentRangeEnd');Array.from(doc.getElementsByTagNameNS(W,'commentReference')).forEach(function(e){var r=e.parentNode;if(r&&r.localName==='r'&&r.parentNode)r.parentNode.removeChild(r);else if(r)r.removeChild(e);stats.commentReference=(stats.commentReference||0)+1})}}
   async function redactDocx(buf,name){
-    await load('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',function(){return!!window.JSZip});
+    await load('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js',function(){return!!window.JSZip});
     var zip=await JSZip.loadAsync(buf),found=[],W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
     var parts=Object.keys(zip.files).filter(function(n){return/^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/.test(n)});
     var stats={},nComments=0;

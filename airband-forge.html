@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#081826"><script src="/sw-register.js" defer></script><script src="/web-analytics.js" defer></script><script src="usage-counter.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play instruments in the air with your webcam — Air Band | MigaBuilder</title>
+<meta name="description" content="Wave at your camera to play drums, a harp, chimes, chords and a space siren. Free air instruments in your browser with a backing beat and recording. No app, the camera picture never leaves your device.">
+<link rel="canonical" href="https://migabuilder.com/airband-forge.html">
+<meta property="og:image" content="https://videos.migabuilder.com/airband-forge.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Air Band — play drums and harp by waving at your camera | MigaBuilder">
+<meta property="og:description" content="Play drums, harp and more in the air, with only a webcam. Free, private, no app.">
+<meta property="og:url" content="https://migabuilder.com/airband-forge.html"><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css">
+<style>
+.panel a:not(.primary){color:#0b5c7a}
+[hidden]{display:none!important}
+.stagebox{position:relative;background:#081826;border-radius:8px;overflow:hidden}.stagebox canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
+.stagebox:fullscreen{display:flex;align-items:center;justify-content:center;border-radius:0}.stagebox:fullscreen canvas{width:auto;max-width:100vw;max-height:100vh}
+.cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#EDEAE0;text-align:center;padding:18px;background:rgba(8,24,38,.78)}
+.inst{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 12px}@media(max-width:700px){.inst{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.inst button{border:2px solid rgba(22,32,43,.18);background:#fff;border-radius:8px;padding:9px 6px;cursor:pointer;font:700 14px 'Space Grotesk';color:var(--ink);min-width:0}.inst button i{display:block;font-style:normal;font-size:27px;line-height:1.2}.inst button.on{border-color:var(--amber);background:#fff7e6}
+.ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px;margin-top:14px}.ctl label{font-size:12.5px;font-weight:600}.ctl select,.ctl input{width:100%;margin-top:4px;padding:9px;border:1px solid rgba(22,32,43,.28);border-radius:3px;background:#fff}.ctl input[type=range]{padding:0}
+.rec{background:#c0392b!important;color:#fff!important;border-color:#c0392b!important}
+#result video{width:100%;border-radius:8px;margin:10px 0;background:#081826}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What do I need to play?", "acceptedAnswer": {"@type": "Answer", "text": "A laptop, tablet or phone with a camera. Stand so that both hands are in the picture, about an arm’s length or more from the screen, with light on your hands."}}, {"@type": "Question", "name": "How do I hit the drums?", "acceptedAnswer": {"@type": "Answer", "text": "Move your pointing finger down into a drum, as if you held a stick. A faster move is louder. For the harp, swipe a finger across the strings. For the space siren, one hand sets the pitch and the other sets the loudness."}}, {"@type": "Question", "name": "Can I play without a camera?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Every instrument also works with fingers on a touch screen, with a mouse, and with the keys A S D F G H J K."}}, {"@type": "Question", "name": "Can I record what I play?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Press Record to save a video of the stage with your music. With the camera picture turned off, only the instruments and the points of your hands are in the video."}}, {"@type": "Question", "name": "Is the camera picture sent anywhere?", "acceptedAnswer": {"@type": "Answer", "text": "No. The hands are found on your own device. The camera picture is never uploaded or stored; only a recording you choose to save is kept, in your own downloads."}}]}</script>
+</head>
+<body>
+<nav class="tool-nav"><a href="index.html">← All tools</a><span>Air Band</span></nav>
+<header class="masthead"><div><h1>Air Band</h1><p>No instruments? Wave at the camera and play drums, harp, chimes, chords and a space siren in the air.</p></div></header>
+<main>
+<section class="panel">
+  <div class="inst" id="inst" role="group" aria-label="Instrument"></div>
+  <div class="stagebox" id="box"><canvas id="cv" width="1280" height="720" aria-label="The stage: play here with your hands, a finger or the mouse"></canvas>
+    <div class="cover" id="cover"><b style="font:700 24px 'Space Grotesk'">Ready to play?</b><span>Stand back so both hands are in the picture.</span><div class="actions" style="justify-content:center"><button class="primary" id="cam" type="button">📷 Play with the camera</button><button class="secondary" id="touch" type="button">👆 Play with touch or mouse</button></div></div></div>
+  <p class="status" id="status" aria-live="polite"></p>
+  <p class="muted" id="how" style="margin-top:10px"></p>
+  <div class="actions"><button class="primary" id="beat" type="button" aria-pressed="false">🥁 Start the backing band</button><button class="secondary" id="recB" type="button">⏺ Record</button><button class="secondary" id="fs" type="button">⛶ Full screen</button><button class="secondary" id="camOff" type="button" hidden>Turn the camera off</button></div>
+  <div class="ctl">
+    <label>Backing band<select id="style"><option value="pop">Pop</option><option value="rock">Rock</option><option value="disco">Disco</option><option value="reggae">Reggae</option><option value="waltz">Waltz (3 beats)</option></select></label>
+    <label>Speed: <span id="bpmV">100</span> beats a minute<input type="range" id="bpm" min="60" max="160" value="100"></label>
+    <label>Key<select id="key"><option value="0">C</option><option value="2">D</option><option value="4">E</option><option value="5">F</option><option value="7" selected>G</option><option value="9">A</option></select></label>
+    <label>Mood<select id="scale"><option value="maj">Happy</option><option value="min">Sad</option><option value="blues">Bluesy</option></select></label>
+    <label>My loudness<input type="range" id="vol" min="0" max="100" value="80"></label>
+    <label>Band loudness<input type="range" id="bvol" min="0" max="100" value="55"></label>
+    <label>Show on the stage<select id="show"><option value="dim">Me, a little dark</option><option value="full">Me</option><option value="none">Only the instruments</option></select></label>
+  </div>
+  <div id="result" hidden><video id="out" controls playsinline></video><div class="actions"><a class="primary" id="dl" style="text-decoration:none">⬇ Save the video</a><button class="secondary" id="mp4" type="button" hidden>Make it an MP4</button></div><div id="prog"></div></div>
+</section>
+<section class="panel"><h2>Play better</h2><p>Every note you can reach fits the key and the backing band, so you can’t play a wrong one. Try the drums first, then record a harp on top of the band.</p><p>For a party: put it on the TV in full screen and take turns. Two people can also play one hand each.</p><p>To see which hand signs mean which letters, open <a href="sign-forge.html">Sign Forge</a>. To make a whole song, open <a href="music-forge.html">Music Forge</a>.</p>
+<p class="privacy">🔒 Your hands are found on this device. The camera picture is never uploaded. The hand finder (about 8 MB) is downloaded the first time you use the camera.</p></section>
+</main>
+<footer>Part of <a href="index.html">MigaBuilder</a>.</footer>
+<script src="miga-progress.js"></script>
+<script src="miga-mp4.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),cv=$('cv'),c=cv.getContext('2d'),W=1280,H=720,video=document.createElement('video');video.muted=true;video.playsInline=true;
+const SCALES={maj:[0,2,4,7,9],min:[0,3,5,7,10],blues:[0,3,5,6,7,10]};
+const say=t=>{$('status').textContent=t;$('status').classList.toggle('show',!!t)};
+let inst='drums',stream=null,marker=null,on=false,hits=[],log=[],band=null,sparks=[];
+
+/* ---------------------------------------------------------------- sound */
+let ac=null,mine,bandG,master,tap,noise;
+function audio(){if(ac){if(ac.state==='suspended')ac.resume();return ac}ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});master=ac.createDynamicsCompressor();mine=ac.createGain();bandG=ac.createGain();mine.connect(master);bandG.connect(master);master.connect(ac.destination);
+  const rv=ac.createConvolver(),b=ac.createBuffer(2,ac.sampleRate*1.6,ac.sampleRate);for(let k=0;k<2;k++){const d=b.getChannelData(k);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}rv.buffer=b;const wet=ac.createGain();wet.gain.value=.16;mine.connect(rv);rv.connect(wet).connect(master);
+  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;vols();return ac}
+function vols(){if(ac){mine.gain.value=Math.pow($('vol').value/100,1.5);bandG.gain.value=Math.pow($('bvol').value/100,1.5)}}
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function env(g,t,peak,dec){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+dec)}
+function tone(f,t,o){const s=ac.createOscillator(),g=ac.createGain();s.type=o.type||'sine';s.frequency.setValueAtTime(f,t);if(o.to)s.frequency.exponentialRampToValueAtTime(o.to,t+(o.slide||.12));env(g,t,o.v,o.d);s.connect(g).connect(o.out||mine);s.start(t);s.stop(t+o.d+.05)}
+function hiss(t,o){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.loop=true;f.type=o.ft||'highpass';f.frequency.value=o.f;f.Q.value=o.q||.7;env(g,t,o.v,o.d);s.connect(f).connect(g).connect(o.out||mine);s.start(t,Math.random());s.stop(t+o.d+.05)}
+const DRUM={kick:(t,v,out)=>{tone(150,t,{to:42,v:v*1.1,d:.38,out});hiss(t,{ft:'lowpass',f:900,v:v*.25,d:.03,out})},snare:(t,v,out)=>{tone(210,t,{to:150,type:'triangle',v:v*.5,d:.16,out});hiss(t,{f:1400,v:v*.55,d:.2,out})},hat:(t,v,out)=>hiss(t,{f:8200,v:v*.34,d:.06,out}),open:(t,v,out)=>hiss(t,{f:7200,v:v*.34,d:.38,out}),crash:(t,v,out)=>{hiss(t,{f:4200,v:v*.5,d:1.5,out});hiss(t,{ft:'bandpass',f:6500,q:2,v:v*.3,d:1,out})},tom1:(t,v,out)=>tone(210,t,{to:120,v:v*.9,d:.36,slide:.25,out}),tom2:(t,v,out)=>tone(140,t,{to:76,v,d:.48,slide:.3,out})};
+function pluck(m,v,t){const f=hz(m);t=t||ac.currentTime;tone(f,t,{type:'triangle',v:v*.5,d:1.7});tone(f*2,t,{v:v*.17,d:.9});tone(f*3,t,{v:v*.06,d:.4})}
+function chime(m,v){const f=hz(m),t=ac.currentTime;tone(f,t,{v:v*.42,d:2.4});tone(f*2.76,t,{v:v*.16,d:1.2});tone(f*5.4,t,{v:v*.07,d:.5})}
+const root=()=>48+ +$('key').value,sc=()=>SCALES[$('scale').value];
+const note=i=>{const s=sc();return root()+12+s[i%s.length]+12*Math.floor(i/s.length)};
+const PROG={maj:[[0,'maj'],[7,'maj'],[9,'min'],[5,'maj']],min:[[0,'min'],[8,'maj'],[3,'maj'],[10,'maj']],blues:[[0,'7'],[5,'7'],[0,'7'],[7,'7']]};
+const tri=q=>q==='min'?[0,3,7]:q==='7'?[0,4,7,10]:[0,4,7];
+function chord(i,v){const p=PROG[$('scale').value][i],t=ac.currentTime;tri(p[1]).concat(12).forEach((x,k)=>{const f=hz(root()+12+p[0]+x);tone(f,t+k*.018,{type:'sawtooth',v:v*.09,d:1.5});tone(f,t+k*.018,{type:'triangle',v:v*.2,d:1.9})});tone(hz(root()-12+p[0]),t,{type:'triangle',v:v*.5,d:1.4})}
+/* the space siren: a voice that follows the hands */
+let siren=null;
+function sirenAt(x,loud){if(!ac)return;if(!siren){const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain(),g2=ac.createGain();o.type='sine';o2.type='triangle';g2.gain.value=.25;l.frequency.value=5.6;lg.gain.value=6;l.connect(lg);lg.connect(o.detune);lg.connect(o2.detune);o.connect(g);o2.connect(g2).connect(g);g.gain.value=0;g.connect(mine);o.start();o2.start();l.start();siren={o,o2,g}}
+  const n=14,s=sc(),pos=Math.max(0,Math.min(.999,x))*n,i=Math.floor(pos),a=note(i),b=note(i+1),fr=pos-i,e=fr<.3?0:fr>.7?1:(fr-.3)/.4,f=hz(a+(b-a)*e*e*(3-2*e));siren.o.frequency.setTargetAtTime(f,ac.currentTime,.03);siren.o2.frequency.setTargetAtTime(f,ac.currentTime,.03);siren.g.gain.setTargetAtTime(Math.max(0,Math.min(1,loud))*.5,ac.currentTime,.05);siren.f=f;siren.v=loud}
+const quiet=()=>{if(siren){siren.g.gain.setTargetAtTime(0,ac.currentTime,.06);siren.v=0}};
+
+/* ---------------------------------------------------------------- instruments: places on the stage (0–1280 × 0–720) */
+const COL=['#ff595e','#ff924c','#ffca3a','#8ac926','#3ddbd9','#4d96ff','#9b5de5','#f15bb5'];
+const INST={
+ drums:{n:'Drums',i:'🥁',how:'Hit a drum by moving your pointing finger down into it, like a drum stick. Faster is louder.',pads:()=>[['crash','Crash',170,150,105],['tom1','Tom',470,170,92],['tom2','Low tom',810,170,98],['open','Open hat',1110,150,100],['hat','Hi-hat',160,460,105],['snare','Snare',440,500,122],['kick','Kick',790,520,136],['tom2','Floor tom',1110,470,112]].map(([id,l,x,y,r],k)=>({id,l,x,y,r,col:COL[k]})),hit:(p,v)=>DRUM[p.id](ac.currentTime,v,mine)},
+ harp:{n:'Harp',i:'🪉',how:'Swipe a finger sideways across the strings. High and low sounds go from left to right.',strings:15,hit:(p,v)=>pluck(note(p.k),v)},
+ chimes:{n:'Chimes',i:'🔔',how:'Tap the bells with either hand. All the notes sound good together.',pads:()=>Array.from({length:10},(_,k)=>({k,l:'',x:110+k*118,y:k%2?430:240,r:56,col:COL[k%8]})),any:true,hit:(p,v)=>chime(note(p.k)+12,v)},
+ chords:{n:'Chords',i:'🎸',how:'Four big chords that fit the backing band. Hit one on each new bar.',pads:()=>PROG[$('scale').value].map((p,k)=>({k,l:'CD♭DE♭EFF♯GA♭AB♭B'.match(/[A-G][♭♯]?/g)[(root()+p[0])%12]+(p[1]==='min'?'m':p[1]==='7'?'7':''),x:175+k*310,y:380,r:140,col:COL[[0,3,5,6][k]]})),any:true,hit:(p,v)=>chord(p.k,v)},
+ siren:{n:'Space siren',i:'🛸',how:'Right side: move a hand left and right for the pitch. Left side: lift the other hand for louder, lower it for silence. With one hand, height sets the loudness.'}
+};
+let pads=[];const strX=k=>110+k*(1060/14);
+function setInst(k){inst=k;pads=INST[k].pads?INST[k].pads():[];$('how').textContent=INST[k].how;[...$('inst').children].forEach(b=>{b.classList.toggle('on',b.dataset.i===k);b.setAttribute('aria-pressed',b.dataset.i===k)});if(k!=='siren'&&ac)quiet();try{localStorage.setItem('miga-airband',k)}catch(e){}}
+Object.keys(INST).forEach(k=>{const b=document.createElement('button');b.type='button';b.dataset.i=k;b.innerHTML='<i>'+INST[k].i+'</i>'+INST[k].n;b.onclick=()=>setInst(k);$('inst').appendChild(b)});
+function strike(p,v){if(!ac)return;v=Math.max(.25,Math.min(1,v));INST[inst].hit(p,v);p.lit=performance.now();log.push({inst,id:p.id||p.k,v,at:p.lit});if(log.length>400)log.shift();for(let i=0;i<8;i++)sparks.push({x:p.x,y:p.y||p.sy,vx:(Math.random()-.5)*14,vy:-Math.random()*12,t:p.lit,col:p.col||COL[p.k%8]})}
+
+/* A “stick” is a finger tip, a touch or the mouse. It strikes when it enters a pad or crosses a string. */
+const sticks=new Map();
+function move(id,x,y,t,o){o=o||{};const s=sticks.get(id)||{x,y,t,vx:0,vy:0,inp:new Set(),fresh:true};const dt=Math.max(1,t-s.t),vx=(x-s.x)/dt,vy=(y-s.y)/dt;const I=INST[inst];
+  if(I.pads)pads.forEach((p,k)=>{const d=Math.hypot(x-p.x,y-p.y),inside=d<p.r,was=s.inp.has(k);
+    // Fast hands can jump right over a drum between two camera pictures, so the whole path is checked.
+    let through=false;if(!inside&&!was&&!s.fresh&&!o.press){const L=(x-s.x)**2+(y-s.y)**2;if(L>400){const u=Math.max(0,Math.min(1,((p.x-s.x)*(x-s.x)+(p.y-s.y)*(y-s.y))/L));through=u>0&&u<1&&Math.hypot(s.x+u*(x-s.x)-p.x,s.y+u*(y-s.y)-p.y)<p.r*.7}}
+    if((inside&&!was)||through){if(o.press||(!s.fresh&&(I.any||vy>.12)))strike(p,o.press?.8:.3+Math.hypot(vx,vy)*.32)}
+    if(inside)s.inp.add(k);else if(d>p.r*1.12||o.press)s.inp.delete(k)});
+  else if(inst==='harp'){if(!s.fresh||o.press){const a=Math.min(s.x,x),b=Math.max(s.x,x);let n=0;for(let k=0;k<15;k++){const X=strX(k);if((X>a&&X<=b&&!s.fresh)||(o.press&&Math.abs(X-x)<38)){if(y>70&&y<650&&n++<6)strike({k,x:X,y,col:COL[k%8]},.35+Math.abs(vx)*.28);strLit[k]=performance.now()}}}}
+  Object.assign(s,{x,y,t,vx,vy,fresh:false});sticks.set(id,s)}
+const strLit=[];const lift=id=>{sticks.delete(id)};
+function sirenHands(){if(inst!=='siren'||!ac)return;const l=[...sticks.values()];if(!l.length)return quiet();l.sort((a,b)=>b.x-a.x);const r=l[0],q=l[1];if(q&&q.x<W*.45&&r.x>W*.45)sirenAt((r.x-W*.45)/(W*.53),1.15-q.y/(H*.85));else sirenAt((r.x-40)/(W-80),1.1-r.y/(H*.9))}
+
+/* ---------------------------------------------------------------- camera and hands */
+let hands=[],lastV=-1,found=0;
+const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';
+async function camera(){audio();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return say('This browser has no camera access. You can play with touch, the mouse or the keys A to K.');$('cam').disabled=true;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:540},frameRate:{ideal:60}},audio:false});video.srcObject=stream;await video.play();begin();$('camOff').hidden=false;say('Getting the hand finder ready (first time: about 8 MB)…');
+    if(!marker){const v=await import(V+'vision_bundle.mjs'),f=await v.FilesetResolver.forVisionTasks(V+'wasm'),mk=d=>v.HandLandmarker.createFromOptions(f,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:4});marker=await mk('GPU').catch(()=>mk('CPU'))}
+    if(stream)say('Hold up your hands — you should see a dot on each pointing finger.')}
+  catch(e){stopCam();say(e.name==='NotAllowedError'?'The camera is blocked. Allow it with the camera icon in the address bar, or play with touch or the mouse.':e.name==='NotFoundError'?'No camera was found. Play with touch, the mouse or the keys A to K.':'The hand finder could not start ('+(e.message||e.name)+'). You can still play with touch or the mouse.');begin()}
+  finally{$('cam').disabled=false}}
+function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;hands=[];[...sticks.keys()].filter(k=>/^h/.test(k)).forEach(lift);$('camOff').hidden=true}
+$('camOff').onclick=()=>{stopCam();say('The camera is off. You can play with touch or the mouse, or start the camera again.');$('cover').hidden=false};
+// Landmarks come in as 0–1 of the camera picture; the stage shows it mirrored and cropped to fill.
+function toStage(p,vw,vh){const r=Math.max(W/vw,H/vh);return[W-((p.x*vw*r)+(W-vw*r)/2),p.y*vh*r+(H-vh*r)/2]}
+function feed(list,vw,vh,t){hands=list.map(h=>h.map(p=>toStage(p,vw,vh)));const tips=hands.map(h=>h[8]),old=[...sticks.entries()].filter(([k])=>/^h/.test(k)),used=new Set();
+  // Keep the same stick on the same hand: match each finger tip with the nearest one from the last picture.
+  tips.forEach(([x,y])=>{let best=null,bd=420;old.forEach(([k,s])=>{const d=Math.hypot(s.x-x,s.y-y);if(!used.has(k)&&d<bd){bd=d;best=k}});if(!best){let n=0;while(sticks.has('h'+n)||used.has('h'+n))n++;best='h'+n}used.add(best);move(best,x,y,t)});old.forEach(([k])=>{if(!used.has(k))lift(k)});sirenHands()}
+function look(){if(!stream||!marker||video.readyState<2||video.currentTime===lastV)return;lastV=video.currentTime;const t=performance.now();let r;try{r=marker.detectForVideo(video,t)}catch(e){return}const l=r.landmarks||[];if(l.length&&!found){found=1;say('')}feed(l,video.videoWidth,video.videoHeight,t)}
+
+/* touch, mouse and keys */
+const pt=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H]};
+cv.onpointerdown=e=>{if(!on)return;e.preventDefault();audio();try{cv.setPointerCapture(e.pointerId)}catch(x){}const[x,y]=pt(e);move('p'+e.pointerId,x,y,performance.now(),{press:true});sirenHands()};
+cv.onpointermove=e=>{const k='p'+e.pointerId;if(!sticks.has(k))return;const[x,y]=pt(e);if(INST[inst].pads){pads.forEach((p,i)=>{const s=sticks.get(k),ins=Math.hypot(x-p.x,y-p.y)<p.r;if(ins&&!s.inp.has(i))strike(p,.7);if(ins)s.inp.add(i);else s.inp.delete(i)});Object.assign(sticks.get(k),{x,y})}else move(k,x,y,performance.now());sirenHands()};
+cv.onpointerup=cv.onpointercancel=e=>{lift('p'+e.pointerId);if(inst==='siren'){if(!sticks.size)quiet()}};
+document.addEventListener('keydown',e=>{if(!on||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;const i='asdfghjk'.indexOf(e.key.toLowerCase());if(i<0||inst==='siren')return;audio();if(inst==='harp'){strLit[i+3]=performance.now();strike({k:i+3,x:strX(i+3),y:360},.8)}else if(pads[i])strike(pads[i],.8)});
+
+/* ---------------------------------------------------------------- the backing band */
+const BEAT={pop:{n:8,k:[0,3,4],s:[2,6],h:[0,1,2,3,4,5,6,7],b:[0,3,4,6]},rock:{n:8,k:[0,4,5],s:[2,6],h:[0,2,4,6],b:[0,1,2,3,4,5,6,7]},disco:{n:8,k:[0,2,4,6],s:[2,6],h:[0,4],o:[1,3,5,7],b:[0,1,2,3,4,5,6,7],oct:1},reggae:{n:8,k:[4],s:[4],h:[0,1,2,3,4,5,6,7],b:[0,3,6],c:[2,6]},waltz:{n:6,k:[0],s:[2,4],h:[0,2,4],b:[0],c:[2,4]}};
+function startBand(){audio();band={step:0,next:ac.currentTime+.08};band.t=setInterval(()=>{const B=BEAT[$('style').value],half=30/ +$('bpm').value;while(band.next<ac.currentTime+.16){const s=band.step%B.n,bar=Math.floor(band.step/B.n)%4,t=band.next,p=PROG[$('scale').value][bar];if(B.k.includes(s))DRUM.kick(t,.7,bandG);if(B.s.includes(s))DRUM.snare(t,.5,bandG);if(B.h.includes(s))DRUM.hat(t,s%2?.35:.55,bandG);if(B.o&&B.o.includes(s))DRUM.open(t,.4,bandG);if(B.b.includes(s))tone(hz(root()-12+p[0]+(B.oct&&s%2?12:0)),t,{type:'triangle',v:.6,d:half*1.5,out:bandG});if((B.c||[0]).includes(s))tri(p[1]).forEach(x=>tone(hz(root()+12+p[0]+x),t,{type:'triangle',v:.13,d:B.c?half*.9:half*B.n*.9,out:bandG}));band.bar=bar;band.step++;band.next+=half}},40);$('beat').textContent='⏹ Stop the backing band';$('beat').setAttribute('aria-pressed','true')}
+function stopBand(){if(band)clearInterval(band.t);band=null;$('beat').textContent='🥁 Start the backing band';$('beat').setAttribute('aria-pressed','false')}
+$('beat').onclick=()=>{if(band)stopBand();else{startBand();if(!on){begin()}}};
+
+/* ---------------------------------------------------------------- drawing */
+function begin(){audio();on=true;$('cover').hidden=true;if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}
+const LINKS=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+function frame(){look();const now=performance.now(),mode=$('show').value;c.fillStyle='#0b1d30';c.fillRect(0,0,W,H);if(stream&&mode!=='none'&&video.videoWidth){const r=Math.max(W/video.videoWidth,H/video.videoHeight),w=video.videoWidth*r,h=video.videoHeight*r;c.save();c.translate(W,0);c.scale(-1,1);c.drawImage(video,(W-w)/2,(H-h)/2,w,h);c.restore();if(mode==='dim'){c.fillStyle='rgba(8,24,38,.45)';c.fillRect(0,0,W,H)}}
+  c.textAlign='center';c.textBaseline='middle';
+  pads.forEach((p,k)=>{const g=Math.max(0,1-(now-(p.lit||-9e9))/260),r=p.r*(1+g*.12);c.beginPath();c.arc(p.x,p.y,r,0,7);c.globalAlpha=.3+g*.6;c.fillStyle=p.col;c.fill();c.globalAlpha=1;c.lineWidth=6+g*8;c.strokeStyle=p.col;c.stroke();c.fillStyle='#fff';if(p.l){c.font='700 '+(inst==='chords'?64:26)+'px "Space Grotesk",sans-serif';c.fillText(p.l,p.x,p.y)}
+    if(inst==='chords'&&band&&band.bar===k){c.lineWidth=5;c.strokeStyle='#fff';c.beginPath();c.arc(p.x,p.y,p.r+16,0,7);c.stroke()}});
+  if(inst==='harp')for(let k=0;k<15;k++){const a=(now-(strLit[k]||-9e9))/700,w=a<1?Math.sin(now/14+k)*14*(1-a):0,x=strX(k);c.strokeStyle=COL[k%8];c.lineWidth=k%5?5:8;c.beginPath();c.moveTo(x,60);c.quadraticCurveTo(x+w*2,360,x,660);c.stroke()}
+  if(inst==='siren'){c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=2;for(let i=0;i<=14;i++){const x=W*.45+W*.53*i/14;c.beginPath();c.moveTo(x,60);c.lineTo(x,660);c.stroke()}c.fillStyle='#fff';c.font='700 26px "Space Grotesk",sans-serif';c.fillText('Loudness ↕',W*.2,40);c.fillText('Pitch ↔',W*.72,40);if(siren&&siren.v>0){const v=Math.min(1,siren.v);c.fillStyle='#3ddbd9';c.fillRect(24,660-600*v,22,600*v);c.strokeStyle='#ffca3a';c.lineWidth=5;c.beginPath();for(let x=0;x<=W;x+=8){const y=360+Math.sin(x*siren.f/26000+now/60)*110*v;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}}
+  hands.forEach(h=>{c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=4;c.beginPath();LINKS.forEach(l=>l.forEach((i,k)=>k?c.lineTo(...h[i]):c.moveTo(...h[i])));c.stroke()});
+  sticks.forEach(s=>{c.beginPath();c.arc(s.x,s.y,16,0,7);c.fillStyle='#ffca3a';c.fill();c.lineWidth=4;c.strokeStyle='#fff';c.stroke()});
+  sparks=sparks.filter(p=>now-p.t<500);sparks.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.7;c.globalAlpha=1-(now-p.t)/500;c.fillStyle=p.col;c.beginPath();c.arc(p.x,p.y,7,0,7);c.fill()});c.globalAlpha=1;requestAnimationFrame(frame)}
+
+/* ---------------------------------------------------------------- record */
+let rec=null,blob=null;
+$('recB').onclick=()=>{if(rec)return rec.stop();if(!window.MediaRecorder||!cv.captureStream)return say('This browser cannot record. Try Chrome, Edge, Firefox or a newer Safari.');audio();if(!on)begin();tap=tap||ac.createMediaStreamDestination();master.connect(tap);const s=new MediaStream([...cv.captureStream(30).getVideoTracks(),...tap.stream.getAudioTracks()]),type=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'',parts=[];rec=new MediaRecorder(s,type?{mimeType:type,videoBitsPerSecond:5e6}:{});const t0=Date.now();rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  rec.onstop=()=>{clearInterval(rec.tick);master.disconnect(tap);blob=new Blob(parts,{type:(rec.mimeType||'video/webm').split(';')[0]});rec=null;$('recB').textContent='⏺ Record';$('recB').classList.remove('rec');showOut(blob);say('Your performance is ready below.');$('result').scrollIntoView({behavior:'smooth',block:'nearest'})};
+  rec.start(500);const f=()=>{const n=Math.floor((Date.now()-t0)/1000);$('recB').textContent='⏹ Stop recording '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};f();rec.tick=setInterval(f,500);$('recB').classList.add('rec')};
+function showOut(b){const mp4=/mp4/.test(b.type);if($('out').src)URL.revokeObjectURL($('out').src);const u=URL.createObjectURL(b);$('out').src=u;$('dl').href=u;$('dl').download='air-band.'+(mp4?'mp4':'webm');$('mp4').hidden=mp4;$('result').hidden=false}
+$('mp4').onclick=async()=>{$('mp4').disabled=true;const j=MigaProgress.create($('prog'),{onCancel:()=>MigaMp4.cancel()});j.start('Making an MP4…');try{const b=await MigaMp4.convert(blob,(s,f)=>j.update(f,s==='download'?'Downloading the converter (first time only)…':'Making an MP4…'));showOut(b);j.done('The MP4 is ready to save.')}catch(e){j.fail(e,['Save the WebM video instead'])}finally{$('mp4').disabled=false}};
+
+/* ---------------------------------------------------------------- start up */
+$('cam').onclick=camera;$('touch').onclick=()=>{begin();say('')};$('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():$('box').requestFullscreen&&$('box').requestFullscreen().catch(()=>{})};
+['vol','bvol'].forEach(k=>$(k).oninput=vols);$('bpm').oninput=()=>{$('bpmV').textContent=$('bpm').value};['key','scale'].forEach(k=>$(k).onchange=()=>setInst(inst));
+window.addEventListener('pagehide',stopCam);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(siren)quiet();if(band)stopBand()}});
+let last='drums';try{last=localStorage.getItem('miga-airband')||last}catch(e){}setInst(INST[last]?last:'drums');requestAnimationFrame(frame);
+window.AirBand={feed,setInst,begin,get log(){return log},get pads(){return pads},get siren(){return siren&&{f:siren.f,v:siren.v}},get marker(){return marker},note,hz};
+})();
+</script>
+<script src="tutorials.js" defer></script>
+</body>
+</html>

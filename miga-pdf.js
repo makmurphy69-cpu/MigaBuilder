@@ -13,7 +13,7 @@
   }
   function libs() {
     return load('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', function () { return !!window.html2canvas; })
-      .then(function () { return load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', function () { return !!(window.jspdf && window.jspdf.jsPDF); }); });
+      .then(function () { return load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js', function () { return !!(window.jspdf && window.jspdf.jsPDF); }); });
   }
   /* A container behind the page (not off-screen) for elements that should only be drawn into the PDF. */
   function host(width) {

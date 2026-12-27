@@ -838,6 +838,7 @@
       <div class="fn-use-grid">
         <button type="button" class="ai-btn" data-use="clip-forge">🎬 Clip Forge <small>background music for a video</small></button>
         <button type="button" class="ai-btn" data-use="video-forge">🎞️ Video Forge <small>music for an animation</small></button>
+        <button type="button" class="ai-btn" data-use="stopmotion-forge">🧸 Stop Motion Forge <small>music for a stop motion film</small></button>
         <button type="button" class="ai-btn" data-use="merge-forge">🧩 Merge Forge <small>add to a slideshow</small></button>
         <button type="button" class="ai-btn" data-use="game-forge">🎮 Game Forge <small>sound for a game</small></button>
         <button type="button" class="ai-btn" data-use="3d-cartoon">🎭 3D Cartoon <small>music for a cartoon</small></button>
@@ -2926,7 +2927,7 @@
     if (!F.meta || !F.meta.spec) return; const b = $('fnStems'); b.disabled = true;
     try {
       note($('fnStatus'), 'Making stems (4 separate tracks)…');
-      if (!window.JSZip) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load the ZIP helper. Check your internet connection.')); document.head.appendChild(s); });
+      if (!window.JSZip) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load the ZIP helper. Check your internet connection.')); document.head.appendChild(s); });
       const zip = new JSZip(), e = Object.assign(edits(), { normalize: false }), base = slug(F.meta.title);
       for (const part of ['drums', 'bass', 'chords', 'melody']) {
         const stem = await M.render(F.meta.spec, { only: part, gain: F.buf.__gain });

@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#081826"><script src="/sw-register.js" defer></script><script src="/web-analytics.js" defer></script><script src="usage-counter.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free party game with phones as controllers — Party Forge | MigaBuilder</title>
+<meta name="description" content="A free party game for a TV or laptop: everyone joins on their phone with a QR code to draw and guess, finish funny sentences and work out who wrote what. No app, no account.">
+<link rel="canonical" href="https://migabuilder.com/party-forge.html">
+<meta property="og:image" content="https://videos.migabuilder.com/party-forge.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Party Forge — free party game, phones are the controllers | MigaBuilder">
+<meta property="og:description" content="Put it on the TV, scan the code and play: draw it and guess, finish the sentence, who wrote that. No app to install.">
+<meta property="og:url" content="https://migabuilder.com/party-forge.html"><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css">
+<style>
+.panel a:not(.primary){color:#0b5c7a}
+[hidden]{display:none!important}
+.setup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.setup label{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid rgba(22,32,43,.16);border-radius:8px;padding:12px;cursor:pointer}
+.setup label:has(input:checked){border-color:var(--amber);background:#fff9ec}
+.setup b{display:block;font:700 16px 'Space Grotesk'}.setup small{display:block;margin-top:2px}
+.setup input{margin-top:4px;width:18px;height:18px;flex:none}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:760px){.setup,.opts{grid-template-columns:1fr}}
+.start{font-size:20px;padding:14px 26px}
+.join-row{display:flex;gap:8px;flex-wrap:wrap}.join-row input{flex:1 1 180px;padding:12px;font:700 20px 'IBM Plex Mono';text-transform:uppercase;letter-spacing:.1em;border:1px solid rgba(22,32,43,.28);border-radius:3px;min-width:0}
+/* the big screen */
+#stage{position:fixed;inset:0;z-index:5000;background:#1c1147;background-image:radial-gradient(circle at 12% 8%,#5a2d8f 0,transparent 42%),radial-gradient(circle at 92% 88%,#0b5c7a 0,transparent 46%);color:#fff;display:flex;flex-direction:column;overflow:auto;font-family:'IBM Plex Sans',system-ui,sans-serif}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 18px;background:rgba(0,0,0,.25);flex-wrap:wrap}
+.top b{font:700 20px 'Space Grotesk'}.top span{font:500 16px 'IBM Plex Mono'}
+#stage button{font:700 17px 'IBM Plex Sans',sans-serif;border:0;border-radius:8px;padding:12px 20px;cursor:pointer;min-height:44px}
+#stage .go{background:#ffd23f;color:#2a1c05}#stage .go:disabled{opacity:.45;cursor:not-allowed}#stage .plain{background:rgba(255,255,255,.18);color:#fff}
+.body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px;text-align:center;width:100%;max-width:1280px;margin:0 auto}
+.body h1{font:700 clamp(26px,4.6vw,56px)/1.15 'Space Grotesk';margin:0;overflow-wrap:anywhere}.body h2{font:700 clamp(19px,2.6vw,30px)/1.25 'Space Grotesk';margin:0}
+.body p{margin:0;font-size:clamp(16px,1.8vw,22px);line-height:1.45}
+.joinbox{display:flex;gap:30px;align-items:center;justify-content:center;flex-wrap:wrap}
+.qr{background:#fff;padding:12px;border-radius:10px;line-height:0;min-width:234px;min-height:234px}
+.code{font:700 clamp(34px,6.4vw,78px)/1.1 'IBM Plex Mono';letter-spacing:.1em;background:#fff;color:#1c1147;border-radius:12px;padding:8px 22px;margin-top:8px}
+.crowd{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:1000px}
+.pl{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border-radius:99px;padding:6px 16px 6px 8px;font-weight:600;font-size:18px;overflow-wrap:anywhere}
+.pl i{font-style:normal;font-size:24px}.pl.off{opacity:.4}.pl.ready{background:#2f9e6b}
+.acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.tbar{width:min(900px,100%);height:12px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}.tbar i{display:block;height:100%;background:#ffd23f;transition:width .25s linear}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;width:100%;align-items:stretch}
+.board canvas{width:100%;background:#fff;border-radius:12px;display:block;aspect-ratio:4/3;max-height:66vh;object-fit:contain}
+.feed{background:rgba(0,0,0,.25);border-radius:12px;padding:12px;text-align:left;overflow:auto;max-height:66vh;display:flex;flex-direction:column;gap:6px;font-size:17px}
+.feed div{overflow-wrap:anywhere}.feed .hit{background:#2f9e6b;border-radius:6px;padding:4px 8px;font-weight:700}
+@media(max-width:820px){.board{grid-template-columns:1fr}.feed{max-height:26vh}}
+.hint{font:700 clamp(22px,3.4vw,42px) 'IBM Plex Mono';letter-spacing:.22em}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;width:100%}
+.ans{position:relative;background:#fff;color:#1c1147;border-radius:12px;padding:18px;font:600 clamp(17px,2vw,25px)/1.3 'IBM Plex Sans';overflow-wrap:anywhere;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.ans.win{outline:6px solid #ffd23f}.ans small{color:#4c3f7a;font-size:16px}.ans .votes{font-size:20px}
+#stage .ans button{position:absolute;top:6px;right:6px;background:rgba(28,17,71,.08);color:#1c1147;padding:4px 9px;min-height:32px;font-size:13px}
+.quote{background:#fff;color:#1c1147;border-radius:14px;padding:26px 34px;font:700 clamp(24px,3.8vw,46px)/1.25 'Space Grotesk';max-width:1000px;overflow-wrap:anywhere}
+.rank{list-style:none;margin:0;padding:0;width:min(640px,100%)}
+.rank li{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.12);border-radius:10px;padding:10px 16px;margin-bottom:8px;font:600 clamp(17px,2vw,24px) 'IBM Plex Sans';text-align:left}
+.rank li span:nth-child(2){flex:1;overflow-wrap:anywhere}.rank li:first-child{background:#ffd23f;color:#2a1c05}.rank small{opacity:.8;font-size:.75em}
+/* the phone */
+#phone{position:fixed;inset:0;z-index:5000;background:#1c1147;color:#fff;overflow:auto;font-family:'IBM Plex Sans',system-ui,sans-serif}
+.pin{max-width:560px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:100%;text-align:center}
+.pin .me{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:15px;opacity:.9}
+.pin h1{font:700 26px/1.2 'Space Grotesk';margin:4px 0;overflow-wrap:anywhere}.pin p{margin:0;font-size:17px;line-height:1.45}
+.pin label{font-weight:700;text-align:left}
+.pin input,.pin textarea{width:100%;padding:14px;font-size:20px;border:0;border-radius:8px;color:#1c1147;background:#fff}.pin textarea{min-height:110px;resize:vertical}
+.pin button{font:700 19px 'IBM Plex Sans',sans-serif;border:0;border-radius:10px;padding:15px;cursor:pointer;background:#ffd23f;color:#2a1c05;overflow-wrap:anywhere}
+.pin button:disabled{opacity:.45}.pin .choice{background:#fff;color:#1c1147;text-align:left}.pin .choice.on{background:#ffd23f}
+.pin .faces{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.pin .faces button{padding:6px 0;font-size:22px;background:rgba(255,255,255,.14)}.pin .faces button.on{background:#ffd23f}
+#pad{width:100%;background:#fff;border-radius:10px;touch-action:none;display:block;aspect-ratio:4/3}
+.inks{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.pin .inks button{width:38px;height:38px;padding:0;border-radius:50%;border:3px solid rgba(255,255,255,.35)}.pin .inks button.on{border-color:#ffd23f;transform:scale(1.12)}
+.two{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.pin .two button{padding:11px 6px;font-size:16px;background:rgba(255,255,255,.18);color:#fff}
+.bigface{font-size:72px;line-height:1.1}.good{background:#2f9e6b;border-radius:10px;padding:14px;font-weight:700}.bad2{background:#b8443a;border-radius:10px;padding:14px;font-weight:700}
+@media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.8);opacity:0}}}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do players join?", "acceptedAnswer": {"@type": "Answer", "text": "Open Party Forge on a laptop, TV or tablet everyone can see and press Open the room. Each player scans the QR code with a phone, or opens the page and types the code, and picks a name. There is no app to install and no account."}}, {"@type": "Question", "name": "How many people can play?", "acceptedAnswer": {"@type": "Answer", "text": "Draw it and guess works from 2 players. Finish the sentence and Who wrote that need at least 3. It is most fun with 3 to 12, and bigger groups can join too."}}, {"@type": "Question", "name": "Can I use my own words and questions?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Type your own words to draw, sentences to finish and questions into the boxes before you start, for example names of teachers, family jokes or words from a lesson. They are kept in this browser only."}}, {"@type": "Question", "name": "Is it suitable for children and classrooms?", "acceptedAnswer": {"@type": "Answer", "text": "The built-in words and questions are family friendly. Players write their own answers, so the person at the big screen can hide any answer with one press."}}, {"@type": "Question", "name": "Is Party Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free, with no account and no paywall. Drawings and answers go straight from each phone to the big screen; MigaBuilder’s connection service only helps the devices find each other."}}]}</script>
+</head>
+<body>
+<nav class="tool-nav"><a href="index.html">← All tools</a><span>Party Forge</span></nav>
+<header class="masthead"><div><h1>Party Forge</h1><p>One big screen, everyone’s phone is a controller — draw, guess, write silly answers and find out who knows whom.</p></div></header>
+<main>
+<section class="panel" id="setupPanel">
+  <h2>Choose your rounds</h2>
+  <p>Put this page on a TV, projector or laptop that everyone can see. Players join with their phones.</p>
+  <div class="setup" id="rounds">
+    <label><input type="checkbox" value="draw" checked><span><b>🎨 Draw it and guess</b><small>One player draws a secret word, the others type what they see. From 2 players.</small></span></label>
+    <label><input type="checkbox" value="finish" checked><span><b>✍️ Finish the sentence</b><small>Everyone finishes the same sentence, then votes for the best one. From 3 players.</small></span></label>
+    <label><input type="checkbox" value="who" checked><span><b>🕵️ Who wrote that?</b><small>Everyone answers a question about themselves. Can you tell whose answer it is? From 3 players.</small></span></label>
+  </div>
+  <div class="opts">
+    <div class="field"><label for="len">Length</label><select id="len"><option value="1">Quick — about 10 minutes</option><option value="2" selected>Normal — about 20 minutes</option><option value="3">Long — about 30 minutes</option></select></div>
+    <div class="field"><label for="pace">Time to think</label><select id="pace"><option value="0.7">Fast</option><option value="1" selected>Normal</option><option value="1.6">Relaxed (children, big groups)</option></select></div>
+    <div class="field"><label for="level">Words to draw</label><select id="level"><option value="easy">Easy — for children</option><option value="mix" selected>Mixed</option><option value="hard">Tricky</option></select></div>
+  </div>
+  <details style="margin:4px 0 14px"><summary><b>Use your own words and questions</b></summary>
+    <div class="grid" style="margin-top:10px">
+      <div class="field"><label for="ownWords">Words to draw — one per line</label><textarea id="ownWords" placeholder="Grandma’s car&#10;volcano&#10;our school"></textarea></div>
+      <div class="field"><label for="ownFinish">Sentences to finish — one per line, use ___ for the gap</label><textarea id="ownFinish" placeholder="The real reason Dad is always late: ___"></textarea></div>
+      <div class="field"><label for="ownWho">Questions about the players — one per line</label><textarea id="ownWho" placeholder="What would you do with a day off school?"></textarea></div>
+      <div class="field"><label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:20px"><input type="checkbox" id="ownOnly" style="width:auto"> Use only mine, when there are enough</label></div>
+    </div>
+  </details>
+  <div class="actions"><button class="primary start" id="openRoom" type="button">🎉 Open the room</button></div>
+  <p class="status" id="setupStatus" aria-live="polite"></p>
+</section>
+<section class="panel"><h2>Join on this phone</h2><p>Scan the QR code on the big screen, or type its code here.</p><div class="join-row"><input id="joinCode" maxlength="10" autocomplete="off" aria-label="Code on the big screen" placeholder="CODE"><button class="secondary" id="joinBtn" type="button">Join the party</button></div></section>
+<section class="panel"><h2>How the points work</h2><p><b>Draw it and guess:</b> a quick right guess is worth up to 1000 points, and the artist gets points for every player who guesses. <b>Finish the sentence:</b> 300 points for each vote. <b>Who wrote that?</b> 500 points for spotting the writer, and 100 points to the writer for each player they fooled.</p>
+<p class="privacy">🔒 No account. Names, drawings and answers go straight from the phones to the big screen. MigaBuilder’s connection service only helps the devices find each other.</p></section>
+</main>
+<div id="stage" hidden role="region" aria-label="Party game"></div>
+<div id="phone" hidden></div>
+<footer>Part of <a href="index.html">MigaBuilder</a>. For a quiz on the big screen, start a class game in <a href="flashcard-forge.html">Flashcard Forge</a>.</footer>
+<script src="miga-link.js"></script>
+<script src="miga-class.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FACES=['🦊','🐸','🐼','🐙','🦁','🐧','🦄','🐝','🐢','🐳','🦉','🐨','🐯','🐰','🦖','🐶'];
+const INKS=['#16202b','#d6322d','#ef7d22','#f2c21a','#2f9e44','#1c7ed6','#8f43c7','#8a5a34','#ffffff'];
+const EASY='cat,house,sun,fish,tree,car,ball,flower,snowman,boat,apple,star,bird,hat,cake,moon,dog,ladder,banana,clock,umbrella,butterfly,pizza,key,rainbow,rocket,ice cream,spider,crown,train,elephant,glasses,cup,candle,snail,balloon,shoe,castle,robot,ghost'.split(',');
+const MIXED='lighthouse,volcano,treasure map,skateboard,camping,octopus,dentist,birthday party,traffic jam,mermaid,haunted house,scarecrow,sleepwalking,roller coaster,beehive,astronaut,pirate ship,snowball fight,windmill,vacuum cleaner,guitar,desert island,bus stop,superhero,fire engine,sandcastle,hot air balloon,crocodile,detective,trampoline,spaghetti,igloo,magician,shark,jungle,parachute,wizard,waterfall,barbecue,penguin'.split(',');
+const HARD='jealousy,déjà vu,gravity,Monday morning,evolution,time travel,bad hair day,electricity,homesick,plot twist,rush hour,northern lights,climate,secret agent,echo,lost luggage,daydream,black hole,awkward silence,stage fright,ancient Egypt,procrastination,upside down,peer pressure,karaoke,allergic,photosynthesis,inflation,time zone'.split(',');
+const FINISH=['The worst thing to say on a first day at work: ___','I knew the party was over when ___','The new rule at school: everyone must ___','If my pet could talk, the first thing it would say is ___','The secret ingredient in Grandma’s soup is ___','Aliens landed today. All they wanted was ___','The strangest thing ever found under a sofa: ___','My superpower is useless: I can ___','A sign you should never ignore: “Warning: ___”','The next Olympic sport should be ___','The robot refused to work because ___','I was late because ___','The worst flavour of ice cream: ___','What the dinosaurs were really thinking: ___','The mayor has banned ___','A terrible name for a boat: ___','The magic mirror looked at me and said: ___','You can tell it is Monday because ___','The shortest scary story: ___','Nobody believed me when I said ___','The world’s most boring museum shows only ___','A bad thing to shout in a library: ___','My autobiography will be called ___','In the year 3000, people will pay a lot of money for ___'];
+const WHO=['What would you buy first if you won a million?','What is the oddest thing you have ever eaten?','What job would you be terrible at?','What did you want to be when you were small?','Which animal are you most like, and why?','What do you do when nobody is looking?','What is your most useless talent?','Which food could you eat every day?','What are you irrationally afraid of?','What would be your rule number one as king or queen?','What is the best present you ever got?','If you had to live in a film, which one?','What always makes you laugh?','What would you take to a desert island?','What is the last thing you searched for online?','What would your warning label say?','Which smell do you love?','What is something you still can’t do?','What would you do on a day with no phone and no internet?','Which word do you always spell wrong?'];
+
+/* ---------------------------------------------------------------- small helpers */
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const plain=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^(a|an|the)\s+/,'').replace(/[^\p{L}\p{N}]+/gu,'');
+function dist(a,b){if(Math.abs(a.length-b.length)>2)return 9;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+const lines=id=>$(id).value.split('\n').map(s=>s.trim().slice(0,160)).filter(Boolean);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function say(t){$('setupStatus').textContent=t;$('setupStatus').classList.toggle('show',!!t)}
+let ac=null;
+function beep(kind){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const seq={join:[660],hit:[660,990],end:[523,659,784],tick:[880]}[kind]||[600];seq.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.26)})}catch(e){}}
+function strokeOn(ctx,W,H,s){ctx.strokeStyle=s.c;ctx.fillStyle=s.c;ctx.lineWidth=Math.max(1,s.w/1000*W);ctx.lineCap=ctx.lineJoin='round';const p=s.p;ctx.beginPath();if(p.length===2){ctx.arc(p[0]/1000*W,p[1]/1000*H,ctx.lineWidth/2,0,7);ctx.fill();return}ctx.moveTo(p[0]/1000*W,p[1]/1000*H);for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i]/1000*W,p[i+1]/1000*H);ctx.stroke()}
+function paintAll(cv,strokes){const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);strokes.forEach(s=>strokeOn(c,cv.width,cv.height,s))}
+
+/* ---------------------------------------------------------------- the big screen */
+let G=null;
+const stage=$('stage');
+function openRoom(){
+  const kinds=[...document.querySelectorAll('#rounds input:checked')].map(i=>i.value);
+  if(!kinds.length)return say('Choose at least one kind of round.');
+  say('');save('miga-party',{kinds,len:$('len').value,pace:$('pace').value,level:$('level').value,words:$('ownWords').value,finish:$('ownFinish').value,who:$('ownWho').value,only:$('ownOnly').checked});
+  stage.hidden=false;document.documentElement.style.overflow='hidden';
+  stage.innerHTML='<div class="top"><b>🎉 Party Forge</b><span id="topInfo"></span><span><button class="plain" type="button" data-x="full" aria-label="Full screen">⛶</button> <button class="plain" type="button" data-x="close">✕ Close</button></span></div><div class="body" id="body"><h2>Opening the room…</h2></div>';
+  G={kinds,len:+$('len').value,pace:+$('pace').value,phase:'lobby',plan:[],at:-1,timer:null};
+  const own=lines('ownWords'),fi=lines('ownFinish'),wh=lines('ownWho'),only=$('ownOnly').checked,lv=$('level').value;
+  const base=lv==='easy'?EASY:lv==='hard'?HARD.concat(MIXED):EASY.concat(MIXED);
+  // Your own come first; the built-in ones fill up when there are too few.
+  G.words=mix(own).concat(only&&own.length>=6?[]:mix(base));G.finish=mix(fi).concat(only&&fi.length>=3?[]:mix(FINISH));G.who=mix(wh).concat(only&&wh.length>=3?[]:mix(WHO));
+  MigaClass.ready().then(()=>{if(!G)return;
+    G.room=MigaClass.host({onJoin,onLeave:()=>{G&&G.phase==='lobby'&&lobby();top()},onMessage});
+    G.url=new URL('party-forge.html',location.href).href.replace(/\/[a-z]{2}\/party-forge\.html$/,'/party-forge.html').replace(/[?#].*/,'')+'?c='+G.room.code;lobby();
+  }).catch(()=>{$('body').innerHTML='<h2>The room could not be opened. Check the internet connection and try again.</h2>'});
+}
+const all=()=>[...G.room.students.values()],here=()=>all().filter(p=>p.online);
+const face=p=>p.face||'🙂';
+// Every phone remembers its last screen here, so a phone that drops out and comes back sees the right thing.
+function show(p,view){p.view=view;G.room.send(p,view)}
+function top(){const t=$('topInfo');if(t)t.textContent=(G.at>=0&&G.phase!=='end'?'Round '+(G.at+1)+' of '+G.plan.length+' · ':'')+here().length+(here().length===1?' player':' players')}
+function onJoin(p){if(!p.face){const used=all().map(q=>q.face);p.face=FACES.find(f=>!used.includes(f))||FACES[0]}beep('join');top();
+  if(p.view)G.room.send(p,p.view);else if(G.phase==='lobby')show(p,{t:'wait',h:'You’re in!',p:'Look at the big screen. The game starts when everyone has joined.',face:p.face,pick:1});else show(p,{t:'wait',h:'Welcome!',p:'You can play from the next round.',face:p.face});
+  if(G.phase==='lobby')lobby()}
+function lobby(){G.phase='lobby';top();const ps=all(),n=here().length,need=G.kinds.includes('draw')?2:3;
+  $('body').innerHTML='<h1>Grab your phone!</h1><div class="joinbox"><div class="qr" id="qr"></div><div><p>Scan the code, or go to<br><b>'+esc(G.url.replace(/^https?:\/\//,'').replace(/\?.*/,''))+'</b><br>and type</p><div class="code">'+esc(G.room.code.replace(/(.{4})/,'$1 '))+'</div></div></div><div class="crowd">'+(ps.length?ps.map(p=>'<span class="pl'+(p.online?'':' off')+'"><i>'+face(p)+'</i>'+esc(p.name)+'</span>').join(''):'<p style="opacity:.7">Waiting for the first player…</p>')+'</div><div class="acts"><button class="go" type="button" data-x="start"'+(n<need?' disabled':'')+'>▶ Everyone is in — start</button><button class="plain" type="button" data-x="copy">📋 Copy the link</button></div>'+(n<need?'<p style="opacity:.8">You need at least '+need+' players.</p>':n<3&&G.kinds.length>1?'<p style="opacity:.8">With 2 players you play Draw it and guess. The other rounds need 3.</p>':'');
+  const qr=$('qr'),draw=()=>{if(!qr.isConnected)return;try{new QRCode(qr,{text:G.url,width:210,height:210,correctLevel:QRCode.CorrectLevel.M})}catch(e){qr.remove()}};
+  if(window.QRCode)draw();else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=draw;s.onerror=()=>qr.remove();document.head.appendChild(s)}}
+function start(){const ps=here(),kinds=G.kinds.filter(k=>k==='draw'||ps.length>=3);if(!kinds.length||ps.length<2)return;
+  all().forEach(p=>{p.score=0;p.view=null});G.plan=[];
+  // Everyone draws once per pass (at most 6 drawings), mixed with the writing rounds.
+  const passes=G.len;const q={draw:[],finish:[],who:[]};
+  for(let i=0;i<passes;i++){if(kinds.includes('draw'))q.draw.push(...mix(ps).slice(0,passes===1?4:6).map(p=>({k:'draw',id:p.id})));for(const k of ['finish','who'])if(kinds.includes(k))for(let j=0;j<(kinds.length===1?4:2);j++)q[k].push({k})}
+  const order=kinds.slice();while(order.some(k=>q[k].length))for(const k of order){const take=k==='draw'?Math.max(1,Math.ceil(q.draw.length/Math.max(1,(q.finish.length||q.who.length||1)))):1;G.plan.push(...q[k].splice(0,take))}
+  G.at=-1;next()}
+function clock(sec,done){clearInterval(G.timer);const total=sec*1000;let end=Date.now()+total,last=99;G.left=()=>Math.max(0,(end-Date.now())/total);G.hurry=s=>{end=Math.min(end,Date.now()+s*1000)};
+  const f=()=>{const l=Math.max(0,end-Date.now()),b=$('tb'),n=$('tn');if(b)b.style.width=l/total*100+'%';const s=Math.ceil(l/1000);if(n)n.textContent=s;if(s<=5&&s!==last&&s>0)beep('tick');last=s;if(l<=0){clearInterval(G.timer);done()}};G.timer=setInterval(f,200);f()}
+const TB='<div class="tbar"><i id="tb"></i></div>';
+function next(){clearInterval(G.timer);G.at++;if(G.at>=G.plan.length)return finale();const r=G.plan[G.at];top();
+  if(r.k==='draw'){let p=G.room.students.get(r.id);if(!p||!p.online){G.plan.splice(G.at,1);G.at--;return next()}drawPick(p)}
+  else if(here().length<3){G.plan.splice(G.at,1);G.at--;next()}else write(r.k)}
+const pull=k=>{const list=G[k];const v=list.shift();list.push(v);return v};
+
+/* -- draw it and guess */
+function drawPick(p){G.phase='pick';const w=[pull('words'),pull('words'),pull('words')];G.d={p,opts:w,strokes:[],hits:new Set(),feed:[]};
+  $('body').innerHTML='<div class="bigface">'+face(p)+'</div><h1>'+esc(p.name)+' is the artist</h1><h2>Choosing a word…</h2>'+TB;
+  here().forEach(q=>show(q,q===p?{t:'pick',opts:w}:{t:'wait',h:'Get ready to guess!',p:p.name+' is choosing a word.',face:q.face}));
+  clock(15*G.pace,()=>drawGo(w[0]))}
+function drawGo(word){G.phase='draw';const d=G.d;d.word=word;d.players=here().filter(q=>q!==d.p);
+  $('body').innerHTML='<h2>'+face(d.p)+' '+esc(d.p.name)+' is drawing · <span id="tn"></span> s</h2>'+TB+'<div class="board"><canvas id="bigCv" width="1200" height="900" aria-label="The drawing"></canvas><div class="feed" id="feed" aria-live="polite"><b>Guesses</b></div></div><div class="hint" id="hint"></div><div class="acts"><button class="plain" type="button" data-x="skip">Skip this drawing</button></div>';
+  paintAll($('bigCv'),[]);hint(0);
+  show(d.p,{t:'draw',word});d.players.forEach(q=>show(q,{t:'guess',by:d.p.name}));
+  let h=0;clock(75*G.pace,drawEnd);d.hinter=setInterval(()=>{if(G.phase!=='draw')return clearInterval(d.hinter);const l=G.left();if(h<1&&l<.5)hint(h=1);if(h<2&&l<.22)hint(h=2)},500)}
+function hint(n){const w=G.d.word,letters=[...w].map((c,i)=>/[\p{L}\p{N}]/u.test(c)?i:-1).filter(i=>i>=0);const open=new Set(letters.length>3?(n>0?[letters[0]]:[]).concat(n>1?[letters[Math.floor(letters.length/2)]]:[]):[]);$('hint').textContent=[...w].map((c,i)=>open.has(i)||!letters.includes(i)?c:'_').join('')}
+function guess(p,text){const d=G.d;if(!d.players.includes(p)&&p!==d.p)d.players.push(p);if(p===d.p||d.hits.has(p))return;const a=plain(text),b=plain(d.word);if(!a)return;
+  const f=$('feed'),row=document.createElement('div');
+  if(a===b){d.hits.add(p);const pts=400+Math.round(600*G.left());p.score+=pts;d.p.score+=Math.round(600/Math.max(1,d.players.length));row.className='hit pop';row.textContent=face(p)+' '+p.name+' got it! +'+pts;beep('hit');show(p,{t:'result',ok:1,h:'You got it! +'+pts,p:'The word is “'+d.word+'”. Don’t tell anyone!'});if(d.players.filter(q=>q.online).every(q=>d.hits.has(q)))setTimeout(()=>G&&G.phase==='draw'&&drawEnd(),900)}
+  else{const near=b.length>3&&dist(a,b)<=(b.length>7?2:1);G.room.send(p,{t:'near',near,text});row.textContent=face(p)+' '+p.name+': '+(near?'… so close!':text.slice(0,40))}
+  if(f){f.appendChild(row);f.scrollTop=f.scrollHeight}}
+function drawEnd(){if(G.phase!=='draw')return;clearInterval(G.timer);clearInterval(G.d.hinter);G.phase='shown';const d=G.d,n=d.hits.size;beep('end');
+  $('body').innerHTML='<h2>It was…</h2><h1 class="pop">'+esc(d.word)+'</h1><div style="width:min(620px,100%)"><canvas id="bigCv" width="1200" height="900" style="width:100%;border-radius:12px;max-height:46vh;object-fit:contain"></canvas></div><p>'+(n?n+' of '+d.players.length+' guessed it.':'Nobody guessed it — a real mystery!')+'</p>'+actsNext('<button class="plain" type="button" data-x="savepic">💾 Save the drawing</button>');
+  paintAll($('bigCv'),d.strokes);here().forEach(q=>show(q,standing(q,d.hits.has(q)?'Well guessed!':q===d.p?(n?'Great drawing!':'Too mysterious!'):'It was “'+d.word+'”')))}
+const actsNext=extra=>'<div class="acts"><button class="go" type="button" data-x="next">'+(G.at>=G.plan.length-1?'🏆 The winners':'Next round →')+'</button>'+(extra||'')+'<button class="plain" type="button" data-x="scores">Scores so far</button></div>';
+const ranking=()=>all().sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+const standing=(p,h)=>({t:'wait',h,p:p.score+' points · number '+(ranking().indexOf(p)+1)+' of '+all().length,face:p.face});
+
+/* -- writing rounds */
+function write(k){G.phase='write';const q=pull(k);G.w={k,q,ans:new Map()};const r=G.w;r.players=here();
+  $('body').innerHTML='<h2>'+(k==='finish'?'✍️ Finish the sentence':'🕵️ Who wrote that?')+' · <span id="tn"></span> s</h2><div class="quote">'+gap(q)+'</div>'+TB+'<div class="crowd" id="ready"></div><p>'+(k==='finish'?'Write something funny on your phone. Then everyone votes.':'Answer truthfully on your phone — nobody sees your name yet.')+'</p><div class="acts"><button class="plain" type="button" data-x="skip">Go on without waiting</button></div>';
+  ready();r.players.forEach(p=>show(p,{t:'write',k,q}));clock(70*G.pace,writeEnd)}
+const gap=q=>esc(q).replace(/_{2,}/g,'<span style="border-bottom:4px solid #ffb703;display:inline-block;min-width:3em">&nbsp;</span>');
+function ready(){const e=$('ready'),r=G.w;if(!e)return;const done=G.phase==='write'?r.ans:r.votes;e.innerHTML=(r.voters||r.players).map(p=>'<span class="pl'+(done.has(p)?' ready':'')+'"><i>'+face(p)+'</i>'+esc(p.name)+'</span>').join('')}
+function writeEnd(){if(G.phase!=='write')return;clearInterval(G.timer);const r=G.w;r.list=mix([...r.ans].map(([p,text])=>({p,text,votes:[]})));
+  if(r.list.length<2){G.phase='shown';$('body').innerHTML='<h1>Not enough answers this time</h1>'+actsNext();here().forEach(p=>show(p,standing(p,'On to the next one!')));return}
+  if(r.k==='finish'){r.list=r.list.slice(0,12);voteFinish()}else{r.list=r.list.slice(0,here().length>6?4:5);r.i=-1;whoNext()}}
+function voteFinish(){G.phase='vote';const r=G.w;r.votes=new Map();r.voters=here();
+  $('body').innerHTML='<h2>Vote for the best one · <span id="tn"></span> s</h2><p style="opacity:.9">'+gap(r.q)+'</p><div class="answers" id="ansGrid"></div>'+TB+'<div class="crowd" id="ready"></div><div class="acts"><button class="plain" type="button" data-x="skip">Count the votes now</button></div>';
+  drawAnswers();ready();sendVotes();clock(40*G.pace,voteEnd)}
+function sendVotes(){const r=G.w;r.voters.forEach(p=>{if(!r.votes.has(p))show(p,{t:'vote',h:'Which one is the best?',opts:r.list.map((a,i)=>({i,text:a.text})).filter(o=>r.list[o.i].p!==p&&!r.list[o.i].hid)})})}
+function drawAnswers(){const r=G.w;$('ansGrid').innerHTML=r.list.map((a,i)=>a.hid?'':'<div class="ans pop">'+esc(a.text)+'<button type="button" data-hide="'+i+'" title="Hide this answer">Hide</button></div>').join('')}
+function voteEnd(){if(G.phase!=='vote')return;clearInterval(G.timer);G.phase='shown';const r=G.w;beep('end');r.votes.forEach((i,p)=>{if(r.list[i]&&!r.list[i].hid)r.list[i].votes.push(p)});
+  const l=r.list.filter(a=>!a.hid).sort((a,b)=>b.votes.length-a.votes.length),best=l[0]?l[0].votes.length:0;l.forEach(a=>{a.p.score+=300*a.votes.length});
+  $('body').innerHTML='<h2>'+gap(r.q)+'</h2><div class="answers">'+l.map(a=>'<div class="ans pop'+(best&&a.votes.length===best?' win':'')+'">'+esc(a.text)+'<small>'+face(a.p)+' '+esc(a.p.name)+(a.votes.length?' · +'+300*a.votes.length:'')+'</small>'+(a.votes.length?'<span class="votes">'+a.votes.map(face).join(' ')+'</span>':'')+'</div>').join('')+'</div>'+actsNext();
+  here().forEach(p=>{const m=l.find(a=>a.p===p);show(p,standing(p,m&&m.votes.length?(m.votes.length===best?'You won this one! ':'')+'+'+300*m.votes.length:'Votes are in!'))})}
+function whoNext(){const r=G.w;do r.i++;while(r.i<r.list.length&&r.list[r.i].hid);if(r.i>=r.list.length)return next();G.phase='vote';const a=r.list[r.i];r.votes=new Map();r.voters=here().filter(p=>p!==a.p);
+  const others=mix(all().filter(p=>p!==a.p)).slice(0,5);r.names=mix(others.concat(a.p));
+  $('body').innerHTML='<p style="opacity:.9">'+esc(r.q)+'</p><div class="quote pop">“'+esc(a.text)+'”</div><h2>Who wrote that? · <span id="tn"></span> s</h2>'+TB+'<div class="crowd">'+r.names.map(p=>'<span class="pl"><i>'+face(p)+'</i>'+esc(p.name)+'</span>').join('')+'</div><div class="acts"><button class="plain" type="button" data-x="skip">Show who it was</button><button class="plain" type="button" data-x="hidewho">Hide this answer</button></div>';
+  r.voters.forEach(p=>show(p,{t:'vote',h:'Who wrote “'+a.text+'”?',opts:r.names.map((n,i)=>({i,text:face(n)+' '+n.name})).filter(o=>r.names[o.i]!==p)}));show(a.p,{t:'wait',h:'That one is yours!',p:'Keep a straight face…',face:a.p.face});clock(25*G.pace,whoEnd)}
+function whoEnd(){if(G.phase!=='vote')return;clearInterval(G.timer);G.phase='who';const r=G.w,a=r.list[r.i],right=[],wrong=[];r.votes.forEach((i,p)=>(r.names[i]===a.p?right:wrong).push(p));right.forEach(p=>p.score+=500);a.p.score+=100*wrong.length;beep(right.length?'hit':'end');
+  $('body').innerHTML='<p style="opacity:.9">'+esc(r.q)+'</p><div class="quote">“'+esc(a.text)+'”</div><div class="bigface pop">'+face(a.p)+'</div><h1 class="pop">'+esc(a.p.name)+'</h1><p>'+(right.length?'Spotted by '+right.map(p=>esc(p.name)).join(', '):'Nobody guessed it!')+'</p>'+(r.list.some((x,i)=>i>r.i&&!x.hid)?'<div class="acts"><button class="go" type="button" data-x="whonext">Next answer →</button></div>':actsNext());
+  here().forEach(p=>show(p,p===a.p?standing(p,wrong.length?'You fooled '+wrong.length+'! +'+100*wrong.length:'They know you well!'):standing(p,right.includes(p)?'Right! +500':'It was '+a.p.name)))}
+const rankHtml=()=>'<ol class="rank">'+ranking().map(p=>'<li><i style="font-style:normal">'+face(p)+'</i><span>'+esc(p.name)+'</span><b>'+p.score+'</b></li>').join('')+'</ol>';
+function finale(){G.phase='end';top();beep('end');const w=ranking()[0];$('body').innerHTML='<div class="bigface pop">'+face(w)+'</div><h1 class="pop">🏆 '+esc(w.name)+' wins!</h1>'+rankHtml()+'<div class="acts"><button class="go" type="button" data-x="again">↻ Play again</button><button class="plain" type="button" data-x="close">Close</button></div>';
+  ranking().forEach((p,i)=>show(p,{t:'wait',h:['🥇 You won!','🥈 Second place!','🥉 Third place!'][i]||'You finished number '+(i+1),p:p.score+' points. Thanks for playing!',face:p.face}))}
+
+/* -- messages from the phones: everything is checked, a phone can only do what its turn allows */
+function onMessage(p,m){if(!G||!m)return;const r=G.w,d=G.d;
+  if(m.t==='face'&&G.phase==='lobby'&&FACES.includes(m.f)){p.face=m.f;show(p,{t:'wait',h:'You’re in!',p:'Look at the big screen. The game starts when everyone has joined.',face:p.face,pick:1});lobby()}
+  else if(m.t==='word'&&G.phase==='pick'&&p===d.p&&d.opts.includes(m.w))drawGo(m.w);
+  else if(m.t==='s'&&G.phase==='draw'&&p===d.p&&Array.isArray(m.p)&&m.p.length>=2&&m.p.length<=4000&&INKS.includes(m.c)&&d.strokes.length<4000){const s={c:m.c,w:Math.max(2,Math.min(90,+m.w||8)),p:m.p.map(n=>Math.max(0,Math.min(1000,+n||0))),n:m.n|0};d.strokes.push(s);const cv=$('bigCv');strokeOn(cv.getContext('2d'),cv.width,cv.height,s)}
+  else if(m.t==='undo'&&G.phase==='draw'&&p===d.p){const n=d.strokes.length?d.strokes[d.strokes.length-1].n:0;d.strokes=d.strokes.filter(s=>s.n!==n);paintAll($('bigCv'),d.strokes)}
+  else if(m.t==='clear'&&G.phase==='draw'&&p===d.p){d.strokes=[];paintAll($('bigCv'),[])}
+  else if(m.t==='g'&&G.phase==='draw')guess(p,String(m.text||'').slice(0,60));
+  else if(m.t==='w'&&G.phase==='write'&&r.players.includes(p)){const t=String(m.text||'').replace(/\s+/g,' ').trim().slice(0,120);if(!t)return;r.ans.set(p,t);show(p,{t:'wait',h:'Got it ✓',p:'Waiting for the others…',face:p.face});ready();if(r.players.filter(q=>q.online).every(q=>r.ans.has(q)))writeEnd()}
+  else if(m.t==='v'&&G.phase==='vote'&&r.voters.includes(p)&&!r.votes.has(p)){const i=m.i|0,own=r.k==='finish'?r.list[i]&&r.list[i].p===p:r.names[i]===p;if(own||!(r.k==='finish'?r.list[i]:r.names[i]))return;r.votes.set(p,i);show(p,{t:'wait',h:'Vote sent ✓',p:'Look at the big screen.',face:p.face});ready();if(r.voters.filter(q=>q.online).every(q=>r.votes.has(q)))(r.k==='finish'?voteEnd:whoEnd)()}}
+function closeRoom(){if(!G)return;clearInterval(G.timer);if(G.d)clearInterval(G.d.hinter);if(G.room)G.room.close();G=null;stage.hidden=true;stage.innerHTML='';document.documentElement.style.overflow='';if(document.fullscreenElement)document.exitFullscreen()}
+stage.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!G)return;const x=b.dataset.x;
+  if(b.dataset.hide){const a=G.w.list[+b.dataset.hide];a.hid=true;G.w.votes.forEach((i,p)=>{if(G.w.list[i]===a)G.w.votes.delete(p)});drawAnswers();ready();sendVotes()}
+  else if(x==='close'){if(G.phase==='lobby'||G.phase==='end'||confirm('End the game for everyone?'))closeRoom()}
+  else if(x==='full'){document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen&&stage.requestFullscreen().catch(()=>{})}
+  else if(x==='start')start();else if(x==='next')next();else if(x==='whonext')whoNext();else if(x==='hidewho'){G.w.list[G.w.i].hid=true;whoNext()}
+  else if(x==='skip'){({draw:drawEnd,write:writeEnd,vote:()=>(G.w.k==='finish'?voteEnd:whoEnd)()}[G.phase]||(()=>{}))()}
+  else if(x==='scores'){const o=$('scoreBox');if(o)o.remove();else{const v=document.createElement('div');v.id='scoreBox';v.style.width='min(640px,100%)';v.innerHTML=rankHtml();$('body').appendChild(v);v.scrollIntoView({behavior:'smooth',block:'nearest'})}}
+  else if(x==='again'){G.at=-1;all().forEach(p=>{p.score=0;show(p,{t:'wait',h:'New game!',p:'It starts soon.',face:p.face,pick:1})});lobby()}
+  else if(x==='savepic'){$('bigCv').toBlob(bl=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='party-'+(plain(G.d.word)||'drawing')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)})}
+  else if(x==='copy'&&navigator.clipboard)navigator.clipboard.writeText(G.url).then(()=>{b.textContent='✓ Copied'},()=>{})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&G&&!document.fullscreenElement&&(G.phase==='lobby'||G.phase==='end'))closeRoom()});
+window.addEventListener('beforeunload',e=>{if(G&&!['lobby','end'].includes(G.phase)){e.preventDefault();e.returnValue=''}});
+
+/* ---------------------------------------------------------------- a player's phone */
+function phone(code){
+  const root=$('phone');root.hidden=false;root.innerHTML='<div class="pin" id="pin"></div>';document.documentElement.style.overflow='hidden';
+  const pin=$('pin');let link=null,name='',lock=null;
+  const head=()=>'<div class="me"><span>🎉 Party Forge</span><span>'+esc(name)+'</span></div>';
+  function form(msg){pin.innerHTML='<div class="bigface">🎉</div><h1>Join the party</h1>'+(msg?'<p class="bad2" role="alert">'+esc(msg)+'</p>':'')+'<label for="pc">Code on the big screen</label><input id="pc" maxlength="10" autocomplete="off" style="text-transform:uppercase;letter-spacing:.1em" value="'+esc(code||'')+'"><label for="pn">Your name</label><input id="pn" maxlength="24" autocomplete="nickname" value="'+esc(load('miga-party-name',''))+'"><button type="button" id="pgo">Join</button>';
+    const go=()=>{const c=MigaLink.cleanCode($('pc').value),n=$('pn').value.trim();if(c.length<8)return form('Type the 8-letter code from the big screen.');if(!n){$('pn').focus();return}code=c;name=n;save('miga-party-name',n);connect()};
+    $('pgo').onclick=go;pin.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go()});$(code?'pn':'pc').focus()}
+  function connect(){pin.innerHTML=head()+'<div class="bigface">📡</div><h1>Connecting…</h1><p id="cs"></p>';
+    if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{lock=l},()=>{});
+    link=MigaClass.join(code,name,{onStatus:(t,k)=>{t=t.replace('No class found','No party found').replace('Looking for the class','Looking for the party').replace('the teacher’s screen','the big screen');if(k==='bad'&&!/was lost/.test(t))form(t);else if($('cs'))$('cs').textContent=t},
+      onClose:()=>{pin.innerHTML=head()+'<div class="bigface">🔌</div><h1>The connection was lost</h1><p>Join again with the same name to keep your points.</p><button type="button" id="re">Join again</button>';$('re').onclick=connect},onMessage:view})}
+  const send=m=>link.send(m);
+  function view(m){
+    if(m.t==='welcome'){name=m.name}
+    else if(m.t==='bye'){pin.innerHTML=head()+'<div class="bigface">👋</div><h1>The party is over</h1><p>Thanks for playing!</p>'}
+    else if(m.t==='wait'){pin.innerHTML=head()+'<div class="bigface">'+(m.face||'🎉')+'</div><h1>'+esc(m.h)+'</h1><p>'+esc(m.p||'')+'</p>'+(m.pick?'<p><b>Choose your animal</b></p><div class="faces">'+FACES.map(f=>'<button type="button" class="'+(f===m.face?'on':'')+'" data-f="'+f+'">'+f+'</button>').join('')+'</div>':'');pin.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>send({t:'face',f:b.dataset.f}))}
+    else if(m.t==='result'){pin.innerHTML=head()+'<div class="bigface">🎯</div><h1 class="good">'+esc(m.h)+'</h1><p>'+esc(m.p)+'</p>';buzz([40,40,40])}
+    else if(m.t==='pick'){buzz(60);pin.innerHTML=head()+'<h1>You are the artist!</h1><p>Pick a word. Don’t let anyone see it.</p>'+m.opts.map(w=>'<button type="button" class="choice" data-w="'+esc(w)+'">'+esc(w)+'</button>').join('');pin.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>send({t:'word',w:b.dataset.w}))}
+    else if(m.t==='draw')pad(m.word);
+    else if(m.t==='guess'){buzz(40);pin.innerHTML=head()+'<h1>What is '+esc(m.by)+' drawing?</h1><p>Look at the big screen and type fast. Guess as often as you like.</p><label for="gi">Your guess</label><input id="gi" maxlength="60" autocomplete="off" autocapitalize="off" enterkeyhint="send"><button type="button" id="gb">Guess</button><p id="gn" aria-live="polite" style="min-height:1.5em"></p>';const go=()=>{const v=$('gi').value.trim();if(!v)return;send({t:'g',text:v});$('gi').value='';$('gi').focus()};$('gb').onclick=go;$('gi').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};$('gi').focus()}
+    else if(m.t==='near'){const n=$('gn');if(n)n.textContent=m.near?'🔥 “'+m.text+'” is so close!':'✗ Not “'+m.text+'”'}
+    else if(m.t==='write'){buzz(40);pin.innerHTML=head()+'<h1>'+gap(m.q)+'</h1><label for="wa">'+(m.k==='finish'?'What goes in the gap?':'Your answer')+'</label><textarea id="wa" maxlength="120"></textarea><button type="button" id="wb">Send</button>';$('wb').onclick=()=>{const v=$('wa').value.trim();if(v)send({t:'w',text:v});else $('wa').focus()};$('wa').focus()}
+    else if(m.t==='vote'){buzz(40);pin.innerHTML=head()+'<h1>'+esc(m.h)+'</h1>'+(m.opts.length?m.opts.map(o=>'<button type="button" class="choice" data-i="'+o.i+'">'+esc(o.text)+'</button>').join(''):'<p>Look at the big screen.</p>');pin.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>send({t:'v',i:+b.dataset.i}))}
+  }
+  function buzz(p){if(navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+  function pad(word){buzz(60);let ink=INKS[0],size=10,n=0,strokes=[];
+    pin.innerHTML=head()+'<h1>Draw: '+esc(word)+'</h1><canvas id="pad" width="800" height="600" aria-label="Drawing pad"></canvas><div class="inks">'+INKS.map((c,i)=>'<button type="button" data-c="'+c+'" class="'+(i?'':'on')+'" style="background:'+c+'" aria-label="'+(c==='#ffffff'?'Eraser':'Colour '+(i+1))+'">'+(c==='#ffffff'?'🧽':'')+'</button>').join('')+'</div><div class="two"><button type="button" id="thick">✏️ Thin</button><button type="button" id="un">↩ Undo</button><button type="button" id="cl">🗑 Clear</button></div><p>No letters or numbers, please!</p>';
+    const cv=$('pad'),c=cv.getContext('2d');paintAll(cv,[]);
+    pin.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ink=b.dataset.c;pin.querySelectorAll('[data-c]').forEach(o=>o.classList.toggle('on',o===b))});
+    $('thick').onclick=()=>{size=size===10?24:size===24?60:10;$('thick').textContent=size===10?'✏️ Thin':size===24?'🖍️ Medium':'🖌️ Thick'};
+    $('un').onclick=()=>{if(!strokes.length)return;const k=strokes[strokes.length-1].n;strokes=strokes.filter(s=>s.n!==k);paintAll(cv,strokes);send({t:'undo'})};
+    $('cl').onclick=()=>{strokes=[];paintAll(cv,[]);send({t:'clear'})};
+    let cur=null,last=null,due=null;
+    const at=e=>{const b=cv.getBoundingClientRect();return[Math.round((e.clientX-b.left)/b.width*1000),Math.round((e.clientY-b.top)/b.height*1000)]};
+    // Points travel in small groups, about 15 a second, so the big screen draws along.
+    const flush=()=>{due=null;if(!cur||cur.length<2)return;const s={c:ink,w:ink==='#ffffff'?Math.max(40,size*2):size,p:cur,n};strokes.push(s);send({t:'s',c:s.c,w:s.w,p:s.p,n});cur=cur.slice(-2);last=cur};
+    cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);n++;cur=at(e);strokeOn(c,800,600,{c:ink,w:ink==='#ffffff'?Math.max(40,size*2):size,p:cur});flush()};
+    cv.onpointermove=e=>{if(!cur)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const v of evs.length?evs:[e]){const q=at(v),k=cur.length;if(Math.hypot(q[0]-cur[k-2],q[1]-cur[k-1])<3)continue;strokeOn(c,800,600,{c:ink,w:ink==='#ffffff'?Math.max(40,size*2):size,p:[cur[k-2],cur[k-1],...q]});cur.push(...q)}if(!due)due=setTimeout(flush,66)};
+    cv.onpointerup=cv.onpointercancel=()=>{clearTimeout(due);if(cur&&cur.length>2)flush();due=null;cur=null};
+  }
+  form();
+}
+
+/* ---------------------------------------------------------------- start up */
+const st=load('miga-party',null);
+if(st){document.querySelectorAll('#rounds input').forEach(i=>i.checked=(st.kinds||[]).includes(i.value));['len','pace','level'].forEach(k=>{if(st[k])$(k).value=st[k]});$('ownWords').value=st.words||'';$('ownFinish').value=st.finish||'';$('ownWho').value=st.who||'';$('ownOnly').checked=!!st.only}
+$('openRoom').onclick=openRoom;
+$('joinBtn').onclick=()=>phone($('joinCode').value.trim());$('joinCode').onkeydown=e=>{if(e.key==='Enter')$('joinBtn').click()};
+const c=new URLSearchParams(location.search).get('c');if(c)phone(MigaLink.cleanCode(c).slice(0,8));
+window.PartyForge={get game(){return G},dist,plain,open:openRoom};
+})();
+</script>
+<script src="tutorials.js" defer></script>
+</body>
+</html>

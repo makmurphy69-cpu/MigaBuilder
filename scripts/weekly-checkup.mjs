@@ -4,7 +4,7 @@
  *   node scripts/weekly-checkup.mjs                 # report only
  *   node scripts/weekly-checkup.mjs --apply         # also apply the safe library upgrades
  *   node scripts/weekly-checkup.mjs --report out.md # write the report to a file  (default: the temp folder)
- *   node scripts/weekly-checkup.mjs --only libs,gemini,links,live
+ *   node scripts/weekly-checkup.mjs --only libs,gemini,models,links,live
  *
  * 1. Libraries: every pinned CDN library (cdnjs, jsDelivr, unpkg) is compared
  *    with the latest release. A "safe" upgrade is a newer release in the same
@@ -14,6 +14,8 @@
  * 2. Gemini models: every gemini-* model name in the code is looked up in
  *    Google's model list, so a retired model is caught before visitors hit it.
  *    Needs GEMINI_API_KEY; skipped without it.
+ *    OpenAI and Claude model names are looked up in those companies' public
+ *    retirement lists (no key needed).
  * 3. Links: every external <a href> on the pages (affiliate links included) is
  *    opened; 404/410 and dead hosts are reported as broken.
  * 4. Live site: every page in sitemap.xml must answer 200 on migabuilder.com.
@@ -32,7 +34,7 @@ const args = process.argv.slice(2);
 const APPLY = args.includes('--apply');
 const argValue = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
 const REPORT = argValue('--report') || path.join(os.tmpdir(), 'check-up.md');
-const ONLY = (argValue('--only') || 'libs,gemini,links,live').split(',');
+const ONLY = (argValue('--only') || 'libs,gemini,models,links,live').split(',');
 const SITE = 'https://migabuilder.com';
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 MigaBuilder-weekly-checkup';
 
@@ -175,6 +177,38 @@ async function checkGemini() {
   return { problems, section: lines.join('\n') };
 }
 
+// ---------- 2b. OpenAI and Claude models (visitors' own keys) ----------
+// Both companies publish their retirement lists as Markdown tables; no key is needed.
+async function checkOtherModels() {
+  const used = new Map();
+  for (const f of sourceFiles) for (const m of read(f).matchAll(/['"`]((?:gpt|claude)-[\w.\-]*\d[\w.\-]*)['"`]/g)) {
+    if (!used.has(m[1])) used.set(m[1], new Set());
+    used.get(m[1]).add(f);
+  }
+  const page = async url => { const r = await fetch(url, { headers: { 'User-Agent': UA } }).catch(() => null); return r && r.ok ? r.text() : null; };
+  const openai = await page('https://developers.openai.com/api/docs/deprecations.md');
+  const claude = await page('https://platform.claude.com/docs/en/about-claude/model-deprecations.md');
+  const problems = [], lines = [];
+  if (!openai) problems.push("Could not read OpenAI's list of retired models.");
+  if (!claude) problems.push("Could not read Anthropic's list of retired models.");
+  for (const [model, files] of [...used].sort()) {
+    const where = `used in ${[...files].join(', ')}`, isClaude = model.startsWith('claude');
+    const rows = ((isClaude ? claude : openai) || '').split('\n').filter(l => l.startsWith('|'));
+    let bad = '';
+    if (isClaude) {
+      const row = rows.find(l => l.split('|')[1].trim() === model);
+      if (row && /\|\s*(Deprecated|Retired)\s*\|/.test(row)) bad = 'retirement date ' + row.split('|')[4].trim();
+      else if (claude && !row) bad = "not in Anthropic's list";
+    } else {
+      const row = rows.find(l => (l.split('|')[2] || '').includes('`' + model + '`'));
+      if (row) bad = 'shut down on ' + row.split('|')[1].replace(/\*/g, '').trim();
+    }
+    lines.push(`- \`${model}\` ${bad ? '❌ ' + bad + ` (${where})` : '✅'}`);
+    if (bad) problems.push(`AI model \`${model}\`: ${bad}; ${where}.`);
+  }
+  return { problems, section: lines.join('\n') };
+}
+
 // ---------- 3. external links ----------
 const SKIP_HOSTS = /(^|\.)(localhost|127\.0\.0\.1|example\.(com|org)|migabuilder\.com)$/;
 async function checkLinks() {
@@ -219,7 +253,7 @@ async function checkLive() {
 }
 
 // ---------- run ----------
-const checks = { libs: ['Library versions', checkLibraries], gemini: ['Gemini models', checkGemini], links: ['External links', checkLinks], live: ['Live site', checkLive] };
+const checks = { libs: ['Library versions', checkLibraries], gemini: ['Gemini models', checkGemini], models: ['OpenAI and Claude models', checkOtherModels], links: ['External links', checkLinks], live: ['Live site', checkLive] };
 const problems = [], upgrades = [], sections = [];
 for (const id of ONLY) {
   const [title, fn] = checks[id] || [];

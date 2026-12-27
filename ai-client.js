@@ -21,18 +21,18 @@
       ['gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite (free, faster)']
     ],
     geminikey: [
-      ['gemini-3.5-flash', 'Gemini 3.5 Flash'],
+      ['gemini-3.8-flash', 'Gemini 3.8 Flash'],
       ['gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite (faster)']
     ],
     openai: [
-      ['gpt-4o-mini', 'gpt-4o-mini (fast, cheap)'],
-      ['gpt-4o', 'gpt-4o (higher quality)'],
-      ['gpt-4.1', 'gpt-4.1']
+      ['gpt-6-luna', 'GPT-6 Luna (fast, cheap)'],
+      ['gpt-6.1-terra', 'GPT-6.1 Terra (better writing)'],
+      ['gpt-6.1-sol', 'GPT-6.1 Sol (highest quality)']
     ],
     anthropic: [
-      ['claude-sonnet-5', 'Claude Sonnet 5 (recommended)'],
-      ['claude-haiku-4-5-20251001', 'Claude Haiku 4.5 (fast, cheap)'],
-      ['claude-opus-5', 'Claude Opus 5 (highest quality)']
+      ['claude-sonnet-5-6', 'Claude Sonnet 5.6 (recommended)'],
+      ['claude-haiku-5-5', 'Claude Haiku 5.5 (fast, cheap)'],
+      ['claude-opus-5-6', 'Claude Opus 5.6 (highest quality)']
     ]
   };
   const store = {
@@ -130,11 +130,12 @@
         body: JSON.stringify({ model: s.model, max_tokens: (opts && opts.maxTokens) || 16000, system, messages: [{ role: 'user', content: user }] }) });
       if (!r.ok) throw await errorFrom(r, 'Anthropic request failed');
       const d = await r.json();
+      if (d.stop_reason === 'refusal') throw new Error('Claude declined this request. Try wording it differently, or choose another provider.');
       text = (d.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
     } else {
       const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', signal,
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.key },
-        body: JSON.stringify({ model: s.model, temperature: 0.2, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
+        body: JSON.stringify({ model: s.model, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
       if (!r.ok) throw await errorFrom(r, 'OpenAI request failed');
       const d = await r.json();
       text = d.choices && d.choices[0] && d.choices[0].message ? d.choices[0].message.content : '';
