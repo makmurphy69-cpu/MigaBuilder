@@ -169,25 +169,6 @@
 <main>
   <section class="panel">
 
-    <div class="section-title" data-i18n="providerHeading">AI provider</div>
-    <div class="field">
-      <label for="provider" data-i18n="providerLabel">Which one answers visitors' questions</label>
-      <select id="provider">
-        <option value="gemini" data-i18n="providerGeminiOption" selected>Google Gemini (recommended — free tier)</option>
-        <option value="openai" data-i18n="providerOpenaiOption">OpenAI</option>
-        <option value="anthropic" data-i18n="providerAnthropicOption">Anthropic (Claude)</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="apiKey" id="apiKeyLabel">Your Gemini API key</label>
-      <div class="key-row">
-        <input type="password" id="apiKey" data-i18n-placeholder="apiKeyPlaceholderGemini" placeholder="AIza..." autocomplete="off">
-        <button type="button" class="toggle-key" id="toggleKey">Show</button>
-      </div>
-      <p class="hint" id="keyHint" data-i18n-html="keyHintText">Free from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. This key gets embedded in your website's own source code so the widget can call it directly — anyone could technically view and copy it. That's a low-risk trade for a <strong>free-tier</strong> key (nothing to bill), which is why Gemini is the recommended choice here.</p>
-      <div class="warn-box" id="paidKeyWarning" data-i18n="paidKeyWarningText">⚠️ OpenAI and Anthropic keys are normally billed per use. Putting one in your public website's source means anyone who finds it could run up charges on your account. Only proceed if you understand that risk — e.g. a key on a strict spending cap.</div>
-    </div>
-
     <div class="section-title" data-i18n="businessHeading">Your business</div>
     <div class="field">
       <label for="bizName" data-i18n="bizNameLabel">Business name</label>
@@ -244,6 +225,25 @@
       <label for="dailyLimit" data-i18n="dailyLimitLabel">Max messages per visitor, per day</label>
       <input type="text" id="dailyLimit" value="30">
       <p class="hint" data-i18n="dailyLimitHint">Protects your embedded API key from runaway cost/quota use — once a visitor hits this in one browser, the widget tells them to contact you directly instead of calling the AI again until the next day.</p>
+    </div>
+
+    <div class="section-title" data-i18n="providerHeading">AI provider</div>
+    <div class="field">
+      <label for="provider" data-i18n="providerLabel">Which one answers visitors' questions</label>
+      <select id="provider">
+        <option value="gemini" data-i18n="providerGeminiOption" selected>Google Gemini (recommended — free tier)</option>
+        <option value="openai" data-i18n="providerOpenaiOption">OpenAI</option>
+        <option value="anthropic" data-i18n="providerAnthropicOption">Anthropic (Claude)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="apiKey" id="apiKeyLabel">Your Gemini API key</label>
+      <div class="key-row">
+        <input type="password" id="apiKey" data-i18n-placeholder="apiKeyPlaceholderGemini" placeholder="AIza..." autocomplete="off">
+        <button type="button" class="toggle-key" id="toggleKey">Show</button>
+      </div>
+      <p class="hint" id="keyHint" data-i18n-html="keyHintText">Free from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. This key gets embedded in your website's own source code so the widget can call it directly — anyone could technically view and copy it. That's a low-risk trade for a <strong>free-tier</strong> key (nothing to bill), which is why Gemini is the recommended choice here.</p>
+      <div class="warn-box" id="paidKeyWarning" data-i18n="paidKeyWarningText">⚠️ OpenAI and Anthropic keys are normally billed per use. Putting one in your public website's source means anyone who finds it could run up charges on your account. Only proceed if you understand that risk — e.g. a key on a strict spending cap.</div>
     </div>
 
     <button type="button" class="draft-btn" id="buildBtn" data-i18n="buildBtnLabel">🔧 Build widget preview</button>
@@ -444,7 +444,7 @@
     if (!res.ok) { var e = await res.json().catch(function(){return null;}); throw new Error((e && e.error && e.error.message) || ("Request failed: " + res.status)); }
     var data = await res.json();
     var cand = data.candidates && data.candidates[0];
-    var raw = cand && cand.content && cand.content.parts && cand.content.parts[0] ? cand.content.parts[0].text : "";
+    var raw = cand && cand.content && cand.content.parts ? cand.content.parts.map(function (p) { return p.thought ? "" : p.text || ""; }).join("") : "";
     history.push({ role: "user", parts: [{ text: userText }] });
     history.push({ role: "model", parts: [{ text: raw }] });
     return stripFence(raw || CFG.uiFallback);
@@ -564,7 +564,7 @@
     try {
       const res = await fetch('https://migabuilder-gemini.makmurphy69.workers.dev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'gemini-3.5-flash', systemPrompt: sys, userPrompt: user }) });
       if (!res.ok) throw new Error(I18N.t('botTestBusy'));
-      const data = await res.json(), raw = ((data.candidates || [])[0] || {}).content.parts[0].text || '';
+      const data = await res.json(), raw = ((data.candidates || [])[0] || {}).content.parts.map(p => p.thought ? '' : p.text || '').join('');
       const m = raw.match(/\[[\s\S]*\]/); const rows = JSON.parse(m ? m[0] : raw);
       const n = g => rows.filter(r => r.grade === g).length, icon = { good: '✅', weak: '⚠️', missing: '❌' };
       out.innerHTML = '<p><b>' + escapeHtml(I18N.t('botTestScore').replace('{good}', n('good')).replace('{n}', rows.length)) + '</b> ' + escapeHtml(I18N.t('botTestFix')) + '</p>' +

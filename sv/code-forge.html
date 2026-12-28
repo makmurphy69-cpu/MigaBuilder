@@ -1087,7 +1087,9 @@
       }
       const data = await response.json();
       const cand = data.candidates && data.candidates[0];
-      const raw = cand && cand.content && cand.content.parts && cand.content.parts[0] ? cand.content.parts[0].text : '';
+      const raw = cand && cand.content && cand.content.parts
+        ? cand.content.parts.filter(p => !p.thought).map(p => p.text || '').join('') // an answer can come in several parts
+        : '';
       if (!raw) throw new Error('The model returned an empty response.');
       return stripCodeFence(raw);
     }

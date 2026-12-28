@@ -72,10 +72,10 @@
     '.tool-nav{flex-wrap:wrap}html.miga-dark .panel{filter:invert(.92) hue-rotate(180deg)}' +
     'html.miga-dark .panel img,html.miga-dark .panel video,html.miga-dark .panel canvas,html.miga-dark .panel iframe,html.miga-dark .panel picture,html.miga-dark .panel svg image,html.miga-dark .panel [style*="background-image"],html.miga-dark .panel input[type=color]{filter:invert(1) hue-rotate(180deg)}' +
     'html.miga-dark .panel .panel{filter:none}' +
-    // Pages with their own design get a small floating pill instead of the nav bar.
-    '.miga-float{position:fixed;left:10px;bottom:10px;z-index:60;margin:0;background:rgba(8,24,38,.88);padding:4px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.3);opacity:.85}.miga-float:hover{opacity:1}' +
-    '.miga-float .miga-badge{border:0;padding:3px 6px}' +
-    '.miga-badge{cursor:help;position:relative}.miga-badge .s{display:none}.miga-pop{position:absolute;z-index:9999;top:calc(100% + 6px);right:0;width:min(300px,80vw);white-space:normal;background:#0E2A47;color:#EDEAE0;border:1px solid rgba(111,209,224,.35);border-radius:8px;padding:10px 12px;font:400 12.5px/1.45 "IBM Plex Sans",system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.35)}.miga-float .miga-pop{top:auto;bottom:calc(100% + 6px);left:0;right:auto}' +
+    // Pages with their own design get a slim row above the page header instead of the nav bar.
+    // (It used to float over the page, where it covered text boxes and buttons.)
+    '.miga-float{margin:0;padding:8px clamp(12px,4vw,48px);justify-content:flex-end;background:#081826;flex:none;width:100%;box-sizing:border-box}@media print{.miga-bar{display:none!important}}' +
+    '.miga-badge{cursor:help;position:relative}.miga-badge .s{display:none}.miga-pop{position:absolute;z-index:9999;top:calc(100% + 6px);right:0;width:min(300px,80vw);white-space:normal;background:#0E2A47;color:#EDEAE0;border:1px solid rgba(111,209,224,.35);border-radius:8px;padding:10px 12px;font:400 12.5px/1.45 "IBM Plex Sans",system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.35)}' +
     '.miga-local-note,.miga-paste-note{display:block;margin-top:10px;font-size:12px;color:inherit;opacity:.88}.miga-local-note+.miga-paste-note{margin-top:4px}' +
     '.miga-card strong{display:block;color:#6FD1E0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin:8px 0 3px}.miga-card strong:first-child{margin-top:0}.miga-card ul{margin:0;padding-left:16px}.miga-card li{margin:2px 0}.miga-card{width:min(340px,86vw);max-height:70vh;overflow:auto;cursor:auto}' +
     '@media(max-width:620px){.miga-badge .l{display:none}.miga-badge .s{display:inline}' +
@@ -83,7 +83,7 @@
     '.miga-bar{gap:6px}.miga-bar>button,.miga-bar>.miga-badge{min-height:36px;min-width:38px;display:inline-flex;align-items:center;justify-content:center}.miga-bar>button{padding:4px 9px}.miga-bar>button[hidden]{display:none}.miga-bar .miga-l{display:none}' +
     // iPhones zoom the whole page when a text box or drop-down under 16px is tapped.
     'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{font-size:max(16px,1em)}' +
-    '.miga-float{flex-wrap:nowrap;max-width:calc(100vw - 20px);left:8px;bottom:8px;opacity:.94}body.miga-float-pad{padding-bottom:64px}}';
+    '.miga-float{flex-wrap:nowrap}}';
   document.head.appendChild(st);
 
   const bar = document.createElement('div'); bar.className = 'miga-bar' + (nav ? '' : ' miga-float');
@@ -114,7 +114,7 @@
     ['net', /api\.inaturalist\.org/, 'Species names, photos and maps are loaded from iNaturalist and OpenStreetMap; only what you search for and open is sent.'],
     ['net', /wikipedia/i, 'Some facts are loaded from Wikipedia.'],
     ['net', /wiktionary\.org/, 'Dictionary meanings are loaded from Wiktionary; only the words you look up are sent.'],
-    ['net', /loremflickr/, 'Stock photos, if you choose them, are loaded from LoremFlickr.']
+    ['net', /MigaPhotos/, 'Stock photos, if you choose them, are loaded from Wikimedia Commons.']
   ];
   const facts = { dl: [], perm: [], net: [] };
   FACTS.forEach(([kind, re, text]) => { if (re.test(pageCode)) facts[kind].push(text); });
@@ -153,9 +153,7 @@
     ? ['miga-badge miga-badge-ai', 'This tool runs in your browser, except its AI steps. When you use an AI step, the text for that step is sent to the AI you pick: the free Gemini option goes through MigaBuilder\'s proxy to Google; OpenAI and Anthropic are called directly with your own key.', nav ? 'Runs in your browser · AI steps send text to the AI you pick' : 'AI steps go online']
     : ['miga-badge', 'This tool works inside your browser. Your text and files are not uploaded unless you use a sharing feature.', nav ? 'Private · runs in your browser' : 'Private'];
   bar.innerHTML = '<span class="' + badge[0] + '" tabindex="0" role="button" aria-expanded="false" title="' + badge[1].replace(/"/g, '&quot;') + '">' + (usesAI ? '🌐 ' : '🔒 ') + '<span class="l">' + badge[2] + '</span><span class="s">' + (usesAI ? 'AI goes online' : 'Private') + '</span></span>' + (lightPanels ? '<button type="button" class="miga-theme" aria-label="Toggle dark mode"></button>' : '');
-  (nav || document.body).appendChild(bar);
-  // Leave room under the floating pill so it never covers the end of a scrolling page.
-  if (!nav && document.documentElement.scrollHeight > innerHeight + 80) document.body.classList.add('miga-float-pad');
+  if (nav) nav.appendChild(bar); else document.body.prepend(bar);
   // Tooltips do not work on phones, so tapping the badge shows the explanation.
   const badgeEl = bar.querySelector('.miga-badge');
   const togglePop = () => { const open = badgeEl.querySelector('.miga-pop'); if (open) { open.remove(); badgeEl.setAttribute('aria-expanded', 'false'); return; } const pop = buildCard(); badgeEl.appendChild(pop); if (badgeEl.getBoundingClientRect().left < innerWidth / 2) { pop.style.left = '0'; pop.style.right = 'auto'; } badgeEl.setAttribute('aria-expanded', 'true'); };

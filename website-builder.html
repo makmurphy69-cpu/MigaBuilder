@@ -33,7 +33,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js"></script>
 <script src="i18n.js"></script>
-<script src="i18n/website-builder.js"></script><script src="miga-send.js"></script>
+<script src="i18n/website-builder.js"></script><script src="site-photos.js"></script><script src="site-facts.js"></script><script src="miga-send.js"></script>
 <script src="site-checks.js"></script>
 
 <!--
@@ -500,6 +500,12 @@
   .canvas-bar button:hover:not(:disabled) { border-color: var(--line-cyan); color: var(--line-cyan); }
   .canvas-bar button[aria-pressed="true"] { background: var(--line-cyan); color: var(--navy-deep); border-color: var(--line-cyan); font-weight: 600; }
   .canvas-bar button:disabled { opacity: .4; cursor: not-allowed; }
+  .facts-panel { background: var(--paper); color: var(--ink); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; font-size: 14px; }
+  .facts-panel[hidden] { display: none; }
+  .facts-panel .health-actions button:not(.health-fix) { color: var(--ink); border-color: rgba(22, 32, 43, 0.35); }
+  .facts-panel .hint { margin: 4px 0 10px; }
+  .fact-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; max-height: 290px; overflow: auto; margin-bottom: 12px; padding: 3px; }
+  .fact-rows label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; margin: 0; }
   .canvas-bar .canvas-note { font-size: 12px; color: rgba(237, 234, 224, 0.6); }
   .sheet.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 560px; }
   .sheet.split iframe { height: 100%; min-height: 560px; }
@@ -652,7 +658,7 @@
 <main>
   <section class="panel">
 
-    <div class="section-title">Connection</div>
+    <details class="ai-settings"><summary>⚙️ <span>AI settings</span> <small>· <span>free, nothing to set up</span></small></summary>
 
     <div class="field">
       <label for="provider">AI provider</label>
@@ -690,6 +696,7 @@
       <input type="password" id="openaiImageKey" placeholder="sk-..." autocomplete="off">
       <p class="hint">Only needed if you pick "AI-generated images" below — image generation always goes through OpenAI, even when Claude or Gemini is writing the text.</p>
     </div>
+    </details>
 
     <div class="section-title">The brief</div>
 
@@ -897,6 +904,16 @@
       <p class="hint" style="color: rgba(237,234,224,0.55);">Only works if that site allows cross-site requests (most don't, for security). If it fails, open the page yourself, press Ctrl/Cmd+S → "Webpage, HTML only", and upload that file above instead. Only import sites you own or have permission to reuse — copying someone else's live site's content isn't something to publish as your own.</p>
     </div>
 
+    <div class="facts-panel" id="missingPages" hidden>
+      <strong>Some pages are not finished yet:</strong> <span id="missingNames"></span>
+      <div class="health-actions"><button type="button" class="health-fix" id="missingBtn">↻ Write the missing pages</button></div>
+    </div>
+    <div class="facts-panel" id="factsPanel" hidden>
+      <strong>✏️ Facts only you know</strong>
+      <p class="hint">We never make up reviews, prices, addresses or phone numbers. Fill these in and they replace the yellow notes on every page. Read every page before you publish: the rest of the text is an AI draft.</p>
+      <div class="fact-rows" id="factRows"></div>
+      <div class="health-actions"><button type="button" class="health-fix" id="factsFill">✓ Put them on the site</button><button type="button" id="factsDrop">Leave out the empty ones</button></div>
+    </div>
     <div class="canvas-bar" id="canvasBar">
       <button type="button" id="editModeBtn" aria-pressed="false" disabled title="Click any heading, paragraph or button in the preview and type">✏️ Edit text on the page</button>
       <button type="button" id="splitViewBtn" aria-pressed="false" disabled title="Show the page's HTML beside the preview — it updates as you edit">⟨/⟩ Show code beside it</button>
@@ -1030,6 +1047,7 @@
     </div>
   </section>
 </main>
+<script src="ai-settings.js"></script>
 
 <footer data-i18n="footerText">
   Website Builder writes real HTML pages with AI — free Gemini, or your own OpenAI or Anthropic key. Buy buttons link to your own Stripe payment links — no card data ever passes through this tool. Review generated content and links before publishing.
@@ -1410,7 +1428,26 @@
     return fenceMatch ? fenceMatch[1] : trimmed;
   }
 
+  // The free AI is often busy for a few seconds. Wait and ask again before giving up.
+  const pause = ms => new Promise(r => setTimeout(r, ms));
   async function callChat(apiKey, model, systemPrompt, userPrompt) {
+    const waits = window.MIGA_AI_WAITS || [3000, 8000, 20000];
+    for (let i = 0; ; i++) {
+      let slow;
+      try {
+        // Now and then a request hangs for minutes: a page normally takes 5 to 20 seconds, so stop waiting and ask again.
+        const limit = window.MIGA_AI_LIMIT || (providerSelect.value === 'gemini' ? 45000 : 180000);
+        return await Promise.race([callChatOnce(apiKey, model, systemPrompt, userPrompt), new Promise((ok, no) => { slow = setTimeout(() => no(Object.assign(new Error('The AI took too long.'), { status: 504 })), limit); })]);
+      } catch (err) {
+        const busy = [408, 429, 500, 502, 503, 504, 524, 529].includes(err.status) || err instanceof TypeError || /empty response/.test(err.message);
+        if (!busy) throw err;
+        if (i >= waits.length) throw new Error(I18N.t('The AI is very busy right now. Finished pages are kept. Wait a few minutes and try again, or choose another AI under “AI settings”.', 'The AI is very busy right now. Finished pages are kept. Wait a few minutes and try again, or choose another AI under “AI settings”.'));
+        titleBlockRight.textContent = 'AI IS BUSY · TRYING AGAIN';
+        await pause(waits[i]);
+      } finally { clearTimeout(slow); }
+    }
+  }
+  async function callChatOnce(apiKey, model, systemPrompt, userPrompt) {
     const provider = providerSelect.value;
 
     if (provider === 'gemini') {
@@ -1427,12 +1464,13 @@
         const msg = errBody && errBody.error && errBody.error.message
           ? errBody.error.message
           : (errBody && errBody.error) || ('Request failed with status ' + response.status + ' — the free daily limit may have been reached.');
-        throw new Error(msg);
+        throw Object.assign(new Error(msg), { status: response.status });
       }
       const data = await response.json();
       const cand = data.candidates && data.candidates[0];
-      const raw = cand && cand.content && cand.content.parts && cand.content.parts[0]
-        ? cand.content.parts[0].text
+      const raw = cand && cand.content && cand.content.parts
+        ? cand.content.parts.filter(p => !p.thought).map(p => p.text || '').join('') // an answer can come in several parts
+       
         : '';
       if (!raw) throw new Error('The model returned an empty response.');
       return stripCodeFence(raw);
@@ -1459,7 +1497,7 @@
         const msg = errBody && errBody.error && errBody.error.message
           ? errBody.error.message
           : ('Request failed with status ' + response.status);
-        throw new Error(msg);
+        throw Object.assign(new Error(msg), { status: response.status });
       }
       const data = await response.json();
       const block = data.content && data.content.find(b => b.type === 'text');
@@ -1487,7 +1525,7 @@
       const msg = errBody && errBody.error && errBody.error.message
         ? errBody.error.message
         : ('Request failed with status ' + response.status);
-      throw new Error(msg);
+      throw Object.assign(new Error(msg), { status: response.status });
     }
     const data = await response.json();
     const raw = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
@@ -1536,13 +1574,18 @@
     if (mode === 'none') {
       lines.push('Do not add any other <img> tags beyond the uploaded ones above. Use color, type, and layout for visual interest instead.');
     } else if (mode === 'stock') {
-      lines.push('For any other photos the page needs, use: <img src="{{STOCK:2-3 lowercase keywords describing the photo}}" alt="...">, e.g. <img src="{{STOCK:plumber,repair}}" alt="Plumber at work">.');
+      lines.push('For any other photos the page needs, use: <img src="{{STOCK:2-3 lowercase keywords describing the photo}}" alt="...">, e.g. <img src="{{STOCK:plumber,repair}}" alt="Plumber at work">. The first keyword must be the plain English word for the main thing in the photo (pizza, flowers, office). Use at most 4 such photos on a page.');
     } else if (mode === 'ai') {
       lines.push('For any other photos the page needs, use: <img src="{{AI:a short, specific description of the image to generate}}" alt="...">, e.g. <img src="{{AI:a friendly plumber fixing a kitchen sink, photorealistic}}" alt="Plumber at work">. Use the SAME exact description string again if you want the same image reused elsewhere.');
     }
     return lines.join('\n');
   }
 
+  // A free photo when one fits, or else a drawing in the site's colours: never an empty frame.
+  async function stockPicture(words, html) {
+    const colour = n => ((new RegExp('--' + n + ':\\s*(#[0-9a-f]{6})', 'i').exec(html) || [])[1]);
+    return await MigaPhotos.find(words) || MigaPhotos.drawing(words, [colour('primary') || '#0E2A47', colour('accent') || '#6FD1E0']);
+  }
   async function resolvePlaceholdersInHtml(html, apiKey, mode) {
     // {{id}} uploaded, {{STOCK:...}} , {{AI:...}}
     const matches = Array.from(html.matchAll(/\{\{([^}]+)\}\}/g)).map(m => m[1]);
@@ -1553,14 +1596,14 @@
       let replacement = null;
       if (token.startsWith('STOCK:')) {
         const keywords = token.slice(6).trim().split(/[,\s]+/).filter(Boolean).join(',');
-        replacement = 'https://loremflickr.com/1200/800/' + encodeURIComponent(keywords || 'business') + '?random=' + Math.floor(Math.random() * 100000);
+        replacement = await stockPicture(keywords || 'business', html);
       } else if (token.startsWith('AI:')) {
         const description = token.slice(3).trim();
         try {
           replacement = await generateAiImage(apiKey, description);
         } catch (e) {
           const keywords = description.split(/\s+/).slice(0, 3).join(',');
-          replacement = 'https://loremflickr.com/1200/800/' + encodeURIComponent(keywords || 'business') + '?random=' + Math.floor(Math.random() * 100000);
+          replacement = await stockPicture(keywords || 'business', html);
         }
       } else {
         const uploaded = uploadedImages.find(u => u.id === token);
@@ -1592,16 +1635,17 @@
     if (products && products.length) rules.push('- Include a page (slug "shop", or fold into "services" if that fits better) that lists these paid offerings: ' + products.map(p => p.name + (p.price ? ' (' + p.price + ')' : '')).join(', ') + '.');
     if (dsProducts && dsProducts.length && (!products || !products.length)) rules.push('- Include a page (slug "shop", or fold into "services" if that fits better) that lists these products: ' + dsProducts.map(p => p.name).join(', ') + '.');
 
-    const json = await callChat(apiKey, model, rules.join('\n'), brief);
-    let plan;
-    try {
-      plan = JSON.parse(json);
-    } catch (e) {
-      throw new Error('Could not parse the page plan. Try again.');
+    // Now and then the answer has text around the plan, or is cut off: ask again before giving up.
+    let plan = null;
+    for (let i = 0; i < 3 && !plan; i++) {
+      const text = await callChat(apiKey, model, rules.join('\n'), brief);
+      try { plan = JSON.parse(text); } catch (e) {
+        try { plan = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1).replace(/,\s*([}\]])/g, '$1')); } catch (e2) { plan = null; }
+      }
+      if (plan && (!Array.isArray(plan.pages) || !plan.pages.length)) plan = null;
     }
-    if (!plan.pages || !plan.pages.some(p => p.slug === 'index')) {
-      throw new Error('The page plan was missing a homepage. Try again.');
-    }
+    if (!plan) throw new Error('The AI did not send a usable plan three times in a row. Please try again.');
+    if (!plan.pages.some(p => p.slug === 'index')) plan.pages[0].slug = 'index';
     plan.pages = plan.pages.map(p => Object.assign({}, p, { slug: String(p.slug || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'page', navLabel: String(p.navLabel || p.slug), purpose: String(p.purpose || '') }));
     plan.design = normalizeDesign(plan.design);
     return plan;
@@ -1708,6 +1752,9 @@
       '.split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,5vw,72px);align-items:center}.split img{width:100%;border-radius:var(--radius-lg);box-shadow:var(--shadow);aspect-ratio:5/4;object-fit:cover}',
       '.split.reverse>:first-child{order:2}',
       '.check-list{list-style:none;padding:0;margin:20px 0}.check-list li{position:relative;padding:6px 0 6px 32px}.check-list li::before{content:"✓";position:absolute;left:0;top:7px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:800;background:var(--primary-soft);color:var(--primary)}',
+      // Cards stay light inside a dark band, so their text must be the normal dark text again.
+      '.section-dark :is(.card,.faq details),.hero-image .card,.cta-band .card{color:var(--text)}.section-dark .card :is(h2,h3,h4),.section-dark .faq :is(h3,summary),.cta-band .card :is(h2,h3,h4){color:var(--text)}.section-dark .card :is(.muted,.lead,.price small,.person small){color:var(--muted)}.section-dark .card .eyebrow{color:var(--primary)}.section-dark .section-head,.section-dark .section-head h2{color:#fff}',
+      '.todo{background:#fff3c4;color:#5b4300;border:1px dashed #c99a1b;border-radius:6px;padding:1px 8px;font:600 .95rem/1.5 var(--font-body);letter-spacing:0}[data-todo-href]{outline:2px dashed #c99a1b;outline-offset:2px}',
       '.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:24px;text-align:center}.stat strong{display:block;font-family:var(--font-head);font-size:clamp(2.2rem,4.5vw,3.2rem);line-height:1.05;color:var(--primary)}.section-dark .stat strong{color:var(--accent)}.stat span{color:var(--muted)}.section-dark .stat span{color:rgba(255,255,255,.75)}',
       '.price-card{display:flex;flex-direction:column}.price-card.featured{border:2px solid var(--primary);box-shadow:var(--shadow-lg);position:relative}.price-card.featured .pill{position:absolute;top:-13px;left:24px;background:var(--primary);color:var(--primary-ink)}',
       '.price{font-family:var(--font-head);font-size:2.6rem;font-weight:800;margin:6px 0 4px;letter-spacing:-.03em}.price small{font-size:1rem;color:var(--muted);font-weight:500}.price-card .check-list{flex:1}',
@@ -1787,15 +1834,15 @@
     'Buttons: <a class="btn btn-primary"> (main action), .btn-secondary, .btn-accent, .btn-ghost (on dark backgrounds), add .btn-lg in heroes; group in <div class="actions">.',
     'Grids: <div class="grid grid-2|grid-3|grid-4">. Cards: <article class="card"><div class="icon-badge">emoji</div><h3>…</h3><p class="muted">…</p></article>; picture cards: <article class="card card-media"><img …><div class="card-body">…</div></article>.',
     'Patterns (copy the structure, write your own words):',
-    'HERO with picture — <section class="hero hero-split"><div class="container"><div><span class="eyebrow">…</span><h1>…</h1><p class="lead">…</p><div class="actions"><a class="btn btn-primary btn-lg" href="…">…</a><a class="btn btn-secondary btn-lg" href="…">…</a></div><div class="trust"><span>★ 4.9 from 200+ reviews</span><span>✓ …</span></div></div><div class="hero-media"><img …></div></div></section>',
+    'HERO with picture — <section class="hero hero-split"><div class="container"><div><span class="eyebrow">…</span><h1>…</h1><p class="lead">…</p><div class="actions"><a class="btn btn-primary btn-lg" href="…">…</a><a class="btn btn-secondary btn-lg" href="…">…</a></div><div class="trust"><span>✓ a true strength from the brief</span><span>✓ …</span></div></div><div class="hero-media"><img …></div></div></section>',
     'HERO centred (no picture) — <section class="hero hero-center"><div class="container">eyebrow, h1, lead, actions, trust</div></section>',
     'PAGE HERO (pages other than home) — <section class="hero page-hero"><div class="container"><span class="eyebrow">…</span><h1>…</h1><p class="lead">…</p></div></section>',
     'FEATURES — section-head + <div class="grid grid-3"> of 3 or 6 icon cards.',
     'SPLIT story — <div class="split"><img …><div><span class="eyebrow">…</span><h2>…</h2><p>…</p><ul class="check-list"><li>…</li></ul><a class="btn btn-primary">…</a></div></div> (add "reverse" to swap sides).',
-    'STATS — <div class="stats"><div class="stat"><strong>12k+</strong><span>loaves baked</span></div>…</div> (good inside section-dark).',
+    'STATS (only with numbers the brief gives) — <div class="stats"><div class="stat"><strong>number</strong><span>what it counts</span></div>…</div> (good inside section-dark).',
     'STEPS — <div class="grid grid-3 steps"><div class="step"><h3>…</h3><p class="muted">…</p></div>…</div>',
-    'PRICING — grid-3 of <div class="card price-card"> (middle one also "featured" with <span class="pill">Most popular</span>), each with <h3>, <div class="price">$49<small>/month</small></div>, <ul class="check-list">, and a full-width button.',
-    'TESTIMONIALS — grid-3 of <figure class="card testimonial"><div class="stars">★★★★★</div><blockquote>“…”</blockquote><figcaption class="person"><span class="avatar">A</span><span><strong>Name</strong><small>Role or town</small></span></figcaption></figure>',
+    'PRICING — grid-3 of <div class="card price-card"> (middle one also "featured" with <span class="pill">Most popular</span>), each with <h3>, <div class="price">the price from the brief, or its todo note</div>, <ul class="check-list">, and a full-width button.',
+    'TESTIMONIALS (only real quotes the owner gave; otherwise leave this section out) — grid-3 of <figure class="card testimonial"><div class="stars">★★★★★</div><blockquote>“…”</blockquote><figcaption class="person"><span class="avatar">A</span><span><strong>Name</strong><small>Role or town</small></span></figcaption></figure>',
     'GALLERY — <div class="gallery"> of <img> tags.',
     'FAQ — <div class="faq"><details><summary>Question?</summary><p>Answer.</p></details>…</div>',
     'CTA band (near the end of every page) — <section class="section"><div class="container"><div class="cta-band"><h2>…</h2><p>…</p><div class="actions"><a class="btn btn-accent btn-lg">…</a></div></div></div></section>',
@@ -1804,6 +1851,12 @@
   ].join('\n');
 
   // Split the AI's answer into title, description, page-only styles and the <main> element.
+  function wholePage(raw) {
+    const text = String(raw || '');
+    if (!/<\/main>|<\/body>/i.test(text)) return false;
+    const box = document.createElement('template'); box.innerHTML = parsePageParts(text).main;
+    return !!box.content.querySelector('h1,h2,h3') && box.content.textContent.replace(/\s+/g, ' ').trim().length > 40;
+  }
   function parsePageParts(raw) {
     const text = String(raw || '');
     const title = (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(text) || [])[1];
@@ -1834,6 +1887,12 @@
       '</head>\n<body>\n' + siteHeader(plan, pageMeta.slug) + '\n' + parts.main + '\n' + siteFooter(plan, contact) + '\n</body>\n</html>';
   }
 
+  // Everything the owner has told us: only these facts may appear on the site as they are.
+  function knownFacts(more) {
+    return [briefInput.value, bizEmail.value, bizPhone.value, bizAddress.value, document.getElementById('bizName').value, starterResult.textContent]
+      .concat(collectProducts().concat(collectDsProducts()).map(p => p.name + ' ' + (p.price || '') + ' ' + (p.link || '')), collectTestimonials().map(t => t.quote + ' ' + (t.author || '')), more || []).join('\n');
+  }
+
   // ---------- draft one page ----------
   async function draftPage(apiKey, model, plan, pageMeta, mode, bookingOn, products, contact, contactFormOn, dsProducts, testimonials) {
     const navList = plan.pages.map(p => '"' + p.navLabel + '" -> ' + p.slug + '.html').join(', ');
@@ -1853,7 +1912,8 @@
       pageMeta.slug === 'index'
         ? '- Home page: start with a HERO (with picture if pictures are allowed), then 5 to 7 varied sections (e.g. features, split story, stats, testimonials or steps, FAQ), ending with a CTA band.'
         : '- Start with a PAGE HERO, then 3 to 5 sections that fully cover this page\'s purpose, ending with a CTA band.',
-      '- Write real, specific, persuasive copy for THIS business: concrete details, numbers, names of products and services. Never use placeholder text, lorem ipsum or "[Business Name]".',
+      '- Write specific, persuasive copy for THIS business from what the brief says. Never use lorem ipsum or "[Business Name]".',
+      MigaFacts.RULES,
       '- Headlines are short and punchy (under 10 words); paragraphs are 1-3 sentences.',
       '- Every button links somewhere real: another page from the list above, a #section id on this page, mailto: or tel:.',
       '- Use one fitting emoji per icon-badge. Do not use inline style attributes for colours or spacing; the design system handles that.',
@@ -1877,7 +1937,7 @@
     if (products && products.length && (pageMeta.slug === 'shop' || pageMeta.slug === 'services' || pageMeta.slug === 'index')) {
       const productLines = products.map(p =>
         '- "' + p.name + '"' + (p.price ? ', price ' + p.price : '') +
-        (p.link ? ', link to buy: ' + p.link : ', no payment link provided — use a "Contact to order" button linking to mailto:' + (contact.email || 'your@business.com'))
+        (p.link ? ', link to buy: ' + p.link : ', no payment link provided — use a "Contact to order" button linking to mailto:' + (contact.email || ''))
       );
       rules.push('Where it fits on this page, list these offerings with a real button for each:\n' + productLines.join('\n'));
     }
@@ -1899,8 +1959,13 @@
       rules.push('Contact details (already in the footer; use them in buttons and contact sections where useful): ' + [contact.email, contact.phone].filter(Boolean).join(' · '));
     }
 
-    const raw = await callChat(apiKey, model, rules.join('\n\n'), 'Write the "' + pageMeta.navLabel + '" page now.');
-    return assemblePage(plan, pageMeta, parsePageParts(raw), contact);
+    // An answer that stops half way is not a page: ask again, and otherwise leave it for "Write the missing pages".
+    let raw = '';
+    for (let i = 0; i < 3 && !wholePage(raw); i++) raw = await callChat(apiKey, model, rules.join('\n\n'), 'Write the "' + pageMeta.navLabel + '" page now.');
+    if (!wholePage(raw)) throw new Error('The AI did not finish the page “' + pageMeta.navLabel + '”. Please try again.');
+    const parts = parsePageParts(raw);
+    parts.main = MigaFacts.clean(parts.main, knownFacts());
+    return assemblePage(plan, pageMeta, parts, contact);
   }
 
   // ---------- preview / tabs ----------
@@ -1935,6 +2000,7 @@
     editModeBtn.disabled = false;
     splitViewBtn.disabled = false;
     saveSiteDraft();
+    renderFacts();
     viewSourceBtn.disabled = false;
     downloadBtn.disabled = false;
     downloadZipBtn.disabled = false;
@@ -2004,6 +2070,66 @@
     return lines.length ? '\n\n' + lines.join('\n') : '';
   }
 
+  // Writes the pages that are not finished yet, two at a time. Each one is shown as soon as it is ready,
+  // and one that fails does not take the others with it.
+  let siteJob = null;
+  async function writeMissingPages() {
+    const job = siteJob, queue = job.missing.slice(), total = job.slugs.length; let failed = null;
+    document.getElementById('missingPages').hidden = true;
+    setStage(1);
+    const progress = () => { titleBlockRight.textContent = 'SHEET 0' + sheetCount + ' · DRAFTING ' + (total - job.missing.length) + ' / ' + total; };
+    progress();
+    const worker = async () => {
+      while (queue.length && siteJob === job) {
+        const meta = queue.shift();
+        try {
+          const page = await job.write(meta);
+          if (siteJob !== job) return;
+          const open = generatedPages[activePageIndex];
+          generatedPages = generatedPages.filter(p => p.slug !== page.slug).concat(page).sort((a, b) => job.slugs.indexOf(a.slug) - job.slugs.indexOf(b.slug));
+          activePageIndex = Math.max(0, open ? generatedPages.indexOf(open) : 0);
+          job.missing = job.missing.filter(m => m !== meta);
+          progress(); renderTabs(); if (!open) showActivePage(); else saveSiteDraft(); renderFacts();
+        } catch (err) { failed = failed || err; if (/key|refus|declin/i.test(err.message) && !/busy/.test(err.message)) queue.length = 0; }
+      }
+    };
+    await Promise.all([worker(), worker()]);
+    if (siteJob !== job) return;
+    if (!generatedPages.length) throw failed || new Error('No page could be written. Please try again.');
+    const home = generatedPages.findIndex(p => p.slug === 'index');
+    if (home > -1 && !editMode) { activePageIndex = home; renderTabs(); showActivePage(); }
+    setStage(3);
+    const n = job.missing.length;
+    titleBlockRight.textContent = 'SHEET 0' + sheetCount + ' · READY (' + (n ? generatedPages.length + ' of ' + total : total) + ' pages)';
+    if (n) { document.getElementById('missingNames').textContent = job.missing.map(m => m.navLabel).join(', '); document.getElementById('missingPages').hidden = false; showError(failed.message); }
+  }
+  document.getElementById('missingBtn').addEventListener('click', async function () {
+    if (!siteJob || !siteJob.missing.length) return;
+    clearError(); draftBtn.disabled = true;
+    try { await writeMissingPages(); } catch (err) { showError(err.message); } finally { draftBtn.disabled = false; }
+  });
+
+  // ---------- facts only the owner knows ----------
+  function renderFacts() {
+    const names = MigaFacts.list(generatedPages), box = document.getElementById('factsPanel'), rows = document.getElementById('factRows'), kept = {};
+    rows.querySelectorAll('input').forEach(i => { if (i.value) kept[i.dataset.name] = i.value; });
+    box.hidden = !names.length; rows.innerHTML = '';
+    names.forEach(n => {
+      const label = document.createElement('label'), span = document.createElement('span'), input = document.createElement('input');
+      span.textContent = n; input.type = 'text'; input.dataset.name = n; input.value = kept[n] || ''; label.append(span, input); rows.appendChild(label);
+    });
+  }
+  window.generatedPagesForTest = () => generatedPages;
+  function changeFacts(fn) { flushEdits(); generatedPages.forEach(p => { p.html = fn(p.html); }); showActivePage(); }
+  document.getElementById('factsFill').addEventListener('click', function () {
+    const values = {}; document.querySelectorAll('#factRows input').forEach(i => { if (i.value.trim()) values[i.dataset.name] = i.value.trim(); });
+    if (Object.keys(values).length) changeFacts(html => MigaFacts.fill(html, values)); else document.querySelector('#factRows input').focus();
+  });
+  document.getElementById('factsDrop').addEventListener('click', function () {
+    const empty = [...document.querySelectorAll('#factRows input')].filter(i => !i.value.trim()).map(i => i.dataset.name);
+    changeFacts(html => MigaFacts.drop(html, empty));
+  });
+
   async function draftSite() {
     clearError();
     const key = currentTextApiKey();
@@ -2024,41 +2150,24 @@
     draftBtn.disabled = true;
     draftBtn.textContent = 'Drafting…';
     resetStages();
-    generatedPages = [];
-    activePageIndex = 0;
     sheetCount += 1;
+    MigaPhotos.reset();
     titleBlockRight.textContent = 'SHEET 0' + sheetCount + ' · PLANNING';
 
     try {
       setStage(0);
       const plan = await planPages(key, model, brief, bookingOn, products, contactFormEnabled.checked, dsProducts);
+      generatedPages = []; activePageIndex = 0; // the old site stays on the table until the new plan is ready
 
-      setStage(1);
-      titleBlockRight.textContent = 'SHEET 0' + sheetCount + ' · DRAFTING';
-      for (const pageMeta of plan.pages) {
-        let html = await draftPage(key, model, plan, pageMeta, mode, bookingOn, products, contact, contactFormEnabled.checked, dsProducts, testimonials);
-        html = injectAnalytics(html, gaIdInput.value.trim());
-        generatedPages.push({ slug: pageMeta.slug, navLabel: pageMeta.navLabel, html: html });
-      }
-
-      setStage(2);
-      titleBlockRight.textContent = 'SHEET 0' + sheetCount + ' · IMAGES';
-      for (const page of generatedPages) {
-        page.html = await resolvePlaceholdersInHtml(page.html, imageKey, mode);
-      }
-
-      setStage(3);
-      titleBlockRight.textContent = 'SHEET 0' + sheetCount + ' · READY (' + generatedPages.length + ' pages)';
-
-      activePageIndex = generatedPages.findIndex(p => p.slug === 'index');
-      if (activePageIndex < 0) activePageIndex = 0;
-      renderTabs();
-      showActivePage();
-
-      viewSourceBtn.disabled = false;
-      downloadBtn.disabled = false;
-      publishBtn.disabled = false;
-
+      siteJob = {
+        slugs: plan.pages.map(p => p.slug), missing: plan.pages.slice(),
+        write: async meta => {
+          let html = await draftPage(key, model, plan, meta, mode, bookingOn, products, contact, contactFormEnabled.checked, dsProducts, testimonials);
+          html = injectAnalytics(html, gaIdInput.value.trim());
+          return { slug: meta.slug, navLabel: meta.navLabel, html: await resolvePlaceholdersInHtml(html, imageKey, mode) };
+        }
+      };
+      await writeMissingPages();
     } catch (err) {
       resetStages();
       titleBlockRight.textContent = 'SHEET 0' + sheetCount + ' · FAILED';
@@ -2394,6 +2503,17 @@
   });
 
   // ---------- download all pages as a zip ----------
+  // The .zip carries its own copy of every free photo, so the site does not depend on another website.
+  async function keepOwnPhotos(pages) {
+    const urls = [...new Set(pages.flatMap(p => p.html.match(/https:\/\/(?:upload|thumb)\.wikimedia\.org\/[^"'\s)<>]+/g) || []))], own = new Map();
+    await Promise.all(urls.map(async u => {
+      try {
+        const r = await fetch(u); if (!r.ok) return; const blob = await r.blob(); if (!/^image\/(jpeg|png|webp)$/.test(blob.type)) return;
+        own.set(u, await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(blob); }));
+      } catch (e) { /* the link still works */ }
+    }));
+    pages.forEach(p => { own.forEach((data, u) => { p.html = p.html.split(u).join(data); }); });
+  }
   downloadZipBtn.addEventListener('click', async function () {
     if (typeof JSZip === 'undefined') { showError('The zip library failed to load — check your internet connection and reload the page.'); return; }
     downloadZipBtn.disabled = true;
@@ -2401,6 +2521,7 @@
     try {
       const zip = new JSZip();
       const pages = exportPages();
+      await keepOwnPhotos(pages);
       addSearchFiles(zip, pages);
       if (document.getElementById('zipSplitAssets').checked) addTidyProject(zip, pages);
       else pages.forEach(page => zip.file(page.slug + '.html', page.html));
@@ -2465,11 +2586,13 @@
       'Apply ONLY the requested change. Keep every other section exactly the same unless the change requires it to differ.',
       'Output ONLY the complete updated <main>…</main> element — no markdown fences, no commentary, no <header>, <footer> or <head>.',
       SECTION_COOKBOOK,
+      MigaFacts.RULES,
       imageSystemInstructions(mode)
     ].join('\n') : [
       'You are editing an existing website page.',
       'Below is the current complete HTML document, followed by a requested change.',
       'Apply ONLY the requested change. Keep everything else on the page the same unless the change requires it to differ.',
+      MigaFacts.RULES,
       'If the page uses design-system classes (.section, .card, .btn, .hero …) and CSS variables (--primary, --accent …), keep using them; for a colour or font change, change the variables in :root.',
       'Output ONLY the complete updated HTML document — no markdown fences, no commentary.',
       imageSystemInstructions(mode)
@@ -2481,11 +2604,15 @@
 
     try {
       let updatedHtml = await callChat(key, model, rules, userMsg);
+      if (!wholePage(updatedHtml)) updatedHtml = await callChat(key, model, rules, userMsg);
+      if (!wholePage(updatedHtml)) throw new Error('The AI did not finish the change, so your page is as it was. Please try again.');
       if (mainOnly) {
         const parts = parsePageParts(updatedHtml);
+        parts.main = MigaFacts.clean(parts.main, knownFacts([instruction, currentMain[0]]));
         updatedHtml = page.html.replace(currentMain[0], () => parts.main);
         if (parts.styles.length) updatedHtml = updatedHtml.replace(/<\/head>/i, () => '<style>\n' + parts.styles.join('\n') + '\n</style>\n</head>');
       }
+      else updatedHtml = updatedHtml.replace(/<main\b[\s\S]*<\/main>/i, m => MigaFacts.clean(m, knownFacts([instruction, page.html])));
       updatedHtml = await resolvePlaceholdersInHtml(updatedHtml, imageKey, mode);
       page.html = updatedHtml;
       showActivePage();
@@ -2803,7 +2930,7 @@
   function formInstruction(contact, what) {
     const e = formEndpoint();
     if (e) return 'using method="POST" action="' + e + '" with a name attribute on every field (name="name", name="email", name="message" and so on) so submitting sends ' + what + ' straight to the business inbox. Add a short "Thanks — we will reply soon" note near the button.';
-    return 'using method="post" action="mailto:' + (contact.email || 'your@business.com') + '" enctype="text/plain" so submitting opens the visitor\'s email client with ' + what + ' pre-filled.';
+    return 'using method="post" action="mailto:' + (contact.email || '') + '" enctype="text/plain" so submitting opens the visitor\'s email client with ' + what + ' pre-filled.';
   }
   // Point every mailto / empty form at the endpoint and make sure each field has a name.
   function connectForms(html) {
@@ -3091,6 +3218,7 @@
     if (!token) { showError('Add a GitHub personal access token.'); return; }
     if (!repoInput.includes('/')) { showError('Repo should look like: your-username/repo-name'); return; }
     if (!generatedPages.length) { showError('Draft or load at least one page first.'); return; }
+    if (MigaFacts.list(generatedPages).length && !confirm(I18N.t('Some facts are still missing, and visitors would see the yellow notes. Publish anyway?', 'Some facts are still missing, and visitors would see the yellow notes. Publish anyway?'))) return;
 
     const [owner, repo] = repoInput.split('/');
     publishBtn.disabled = true;

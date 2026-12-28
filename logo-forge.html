@@ -149,7 +149,7 @@
 
 <div class="solo-wrap">
   <div class="panel">
-    <div class="section-title" data-i18n="connectionHeading">Connection</div>
+    <details class="ai-settings"><summary>⚙️ <span>AI settings</span> <small>· <span>free, nothing to set up</span></small></summary>
     <div class="field">
       <label for="provider" data-i18n="providerLabel">AI provider</label>
       <select id="provider">
@@ -177,6 +177,7 @@
         <option value="gpt-6.1-sol">GPT-6.1 Sol (highest quality)</option>
       </select>
     </div>
+    </details>
 
     <div class="section-title" data-i18n="businessHeading">The business</div>
     <div class="field">
@@ -346,8 +347,9 @@
       }
       const data = await response.json();
       const cand = data.candidates && data.candidates[0];
-      const raw = cand && cand.content && cand.content.parts && cand.content.parts[0]
-        ? cand.content.parts[0].text
+      const raw = cand && cand.content && cand.content.parts
+        ? cand.content.parts.filter(p => !p.thought).map(p => p.text || '').join('') // an answer can come in several parts
+       
         : '';
       if (!raw) throw new Error('The model returned an empty response.');
       return stripCodeFence(raw);
@@ -908,5 +910,6 @@
 </script>
 <script>(function(){const h=window.MigaSend&&MigaSend.take('palette');if(!h||!h.data||!h.data.colors)return;const b=document.getElementById('brief');const line='Use these brand colours: '+h.data.colors.join(', ')+' (main colour '+h.data.primary+', accent '+h.data.accent+').';b.value=(b.value.replace(/\n?Use these brand colours:.*$/m,'').trim()+'\n'+line).trim();b.dispatchEvent(new Event('input',{bubbles:true}));MigaSend.note('Your palette from Palette Forge is added to the description.')})();</script>
 <script src="tutorials.js" defer></script>
-</body>
+
+<script src="ai-settings.js"></script></body>
 </html>
