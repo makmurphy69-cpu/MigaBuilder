@@ -172,6 +172,8 @@ async function session(id){
   if(sessions.has(id))return sessions.get(id);
   const v=voiceList.find(x=>x.key===id),total=sizeOf(v)||1;
   progress(true,0,'Getting the voice ready…');
+  // The library keeps one session and hands it back for every voice; clearing it gives each voice its own.
+  tts.TtsSession._instance=null;
   const s=await tts.TtsSession.create({voiceId:id,progress:p=>{if(/\.onnx$/.test(p.url))progress(true,p.loaded/(p.total||total),'Downloading the voice once: '+mb(p.loaded)+' of '+mb(p.total||total))}});
   sessions.set(id,s);refreshSaved();voiceInfo();return s;
 }

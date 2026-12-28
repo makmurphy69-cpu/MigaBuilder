@@ -103,6 +103,13 @@
     }).catch(function (e) { aacReady = null; throw e; });
     return aacReady;
   }
+  // The downloaded sound encoder locks up for good on some sounds that start right after perfect silence.
+  // Noise at -96 dB, far below hearing, keeps silence from being perfect.
+  function neverSilent(d) { for (var i = 0; i < d.length; i++) d[i] += (Math.random() - .5) * 3e-5; }
+  // And if it still gets stuck, say so instead of waiting forever.
+  function orStuck(job, seconds) {
+    var t; return Promise.race([job, new Promise(function (ok, no) { t = setTimeout(function () { no(new Error('The sound could not be added to the video. Please try once more.')); }, seconds * 1000); })]).finally(function () { clearTimeout(t); });
+  }
   var even = function (n) { return Math.max(2, Math.floor(n / 2) * 2); };
 
   // Returns an MP4 blob, or null when this browser can't do the job itself.
@@ -119,7 +126,10 @@
     var job = await M.Conversion.init({
       input: input, output: output,
       video: { width: w, height: h, fit: 'fill', frameRate: 30, codec: 'avc', quality: new M.Quality('high'), forceTranscode: true },
-      audio: { codec: 'aac', sampleRate: 48000, quality: new M.Quality('high') }
+      audio: { codec: 'aac', sampleRate: 48000, quality: new M.Quality('high'), process: function (s) {
+        var d = new Float32Array(s.allocationSize({ format: 'f32', planeIndex: 0 }) / 4); s.copyTo(d, { format: 'f32', planeIndex: 0 }); neverSilent(d);
+        return new M.AudioSample({ data: d, format: 'f32', numberOfChannels: s.numberOfChannels, sampleRate: s.sampleRate, timestamp: s.timestamp });
+      } }
     });
     // Losing the sound or the picture silently would be worse than being slow.
     if (!job.isValid || job.discardedTracks.length) return null;
@@ -153,7 +163,7 @@
       if (sound) {
         var len = Math.min(o.audio.length, Math.ceil(o.count / o.fps * o.audio.sampleRate));
         var cut = new AudioBuffer({ length: Math.max(1, len), numberOfChannels: Math.min(2, o.audio.numberOfChannels), sampleRate: o.audio.sampleRate });
-        for (var c = 0; c < cut.numberOfChannels; c++) cut.copyToChannel(o.audio.getChannelData(c).subarray(0, len), c);
+        for (var c = 0; c < cut.numberOfChannels; c++) { var part = o.audio.getChannelData(c).slice(0, len); neverSilent(part); cut.copyToChannel(part, c); }
         // Not awaited here: the file interleaves sound and pictures, so both are fed together.
         var soundDone = sound.add(cut).then(function () { sound.close(); });
         soundDone.catch(function () {});
@@ -165,8 +175,8 @@
         if (o.onProgress) o.onProgress((i + 1) / o.count);
       }
       frames.close();
-      if (sound) await soundDone;
-      await output.finalize();
+      if (sound) await orStuck(soundDone, 60);
+      await orStuck(output.finalize(), 120);
     } catch (e) { try { await output.cancel(); } catch (x) { /* already stopped */ } throw e; }
     return new Blob([output.target.buffer], { type: mp4 ? 'video/mp4' : 'video/webm' });
   }
