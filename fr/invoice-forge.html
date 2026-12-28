@@ -126,6 +126,20 @@
     padding: 9px; font-size: 13px; cursor: pointer; color: var(--ink);
   }
 
+  .book { margin: 0 clamp(20px, 4vw, 48px) 40px; background: var(--paper); color: var(--ink); border-radius: var(--radius); padding: 22px; min-width: 0; }
+  .book h2 { font: 700 20px 'Space Grotesk', sans-serif; margin: 0; }
+  .book button, .bk-btn { font: 600 13px 'IBM Plex Sans', sans-serif; background: #fff; color: var(--ink); border: 1px solid rgba(22, 32, 43, 0.28); border-radius: var(--radius); padding: 8px 11px; cursor: pointer; text-decoration: none; display: inline-block; }
+  .book button:hover, .bk-btn:hover { border-color: var(--ink); } .book button.on { background: #fbe9c4; border-color: var(--amber); }
+  .bk-btn input { position: absolute; opacity: 0; width: 1px; height: 1px; } .bk-btn:focus-within { outline: 2px solid #1f5a7a; }
+  .bk-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0; } .bk-bar label > span { font-size: 13px; font-weight: 600; } .bk-bar select { width: auto; }
+  .bk-msg { margin: 10px 0 0; font-weight: 600; font-size: 14px; color: #1d5a3b; } .bk-msg:empty { display: none; }
+  .bk-news { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; background: #fbe9c4; padding: 9px 12px; border-radius: var(--radius); margin-top: 10px; font-size: 14px; } .bk-news.late { background: #f6d4cc; }
+  .bk-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin: 0 0 12px; } .bk-tile { background: #fff; border-radius: var(--radius); padding: 11px 13px; border-top: 3px solid var(--line-cyan); min-width: 0; } .bk-tile span { font-size: 12.5px; color: rgba(22, 32, 43, 0.75); display: block; } .bk-tile b { font: 700 18px 'Space Grotesk', sans-serif; overflow-wrap: anywhere; } .bk-tile.ok { border-color: var(--success); } .bk-tile.late { border-color: var(--error); }
+  .bk-row { display: grid; grid-template-columns: minmax(180px, 1fr) auto minmax(0, auto); gap: 8px 18px; align-items: center; background: #fff; border-radius: var(--radius); padding: 11px 13px; margin-bottom: 8px; }
+  .bk-main { min-width: 0; overflow-wrap: anywhere; } .bk-main small { display: block; color: rgba(22, 32, 43, 0.7); } .bk-sum { text-align: right; } .bk-sum b { display: block; } .bk-state { font-size: 12.5px; font-weight: 600; } .bk-state.ok { color: #1d6b43; } .bk-state.late { color: #a5321d; } .bk-state.open { color: #7a5108; } .bk-state.quote { color: rgba(22, 32, 43, 0.7); }
+  .bk-acts { display: flex; flex-wrap: wrap; gap: 6px; } .bk-remind { grid-column: 1 / -1; display: grid; gap: 8px; border-top: 1px solid rgba(22, 32, 43, 0.14); padding-top: 10px; } .bk-remind select { width: auto; } .bk-remind label { font-size: 13px; font-weight: 600; }
+  @media (max-width: 900px) { .bk-row { grid-template-columns: minmax(0, 1fr) auto; } .bk-row .bk-acts { grid-column: 1 / -1; } .book { padding: 18px 14px; } .book button, .bk-btn { min-height: 40px; } }
+
   .totals-row { display: flex; gap: 10px; }
   .totals-row .field { flex: 1; min-width: 0; }
   @media (max-width: 520px) { .totals-row { flex-wrap: wrap; } .totals-row .field { flex: 1 1 140px; } }
@@ -311,6 +325,21 @@
     <div class="preview-wrap"><iframe id="previewFrame" title="Document preview" sandbox></iframe></div>
   </section>
 </main>
+  <section class="book" id="book" aria-labelledby="bookH">
+    <h2 id="bookH">📒 Your saved invoices</h2>
+    <p class="hint">Every invoice you download or print is kept here, only in this browser. Repeat it next month, mark it as paid, write a reminder and see the total of the year.</p>
+    <p class="hint" id="bookEmpty"><b>Nothing saved yet.</b> <span>Download or print an invoice and it shows up here.</span></p>
+    <p class="bk-msg" id="bookMsg" role="status"></p>
+    <div id="bookFull" hidden>
+      <div id="bookNews"></div>
+      <div class="bk-bar"><label><span>Year</span> <select id="bookYear"></select></label>
+        <label><span>Show</span> <select id="bookShow"><option value="all">Everything</option><option value="open">Not paid yet</option><option value="late">Late</option></select></label>
+        <button type="button" id="bookCsv">⬇ Year as a spreadsheet (CSV)</button></div>
+      <div id="bookTotals"></div>
+      <div id="bookRows"></div>
+    </div>
+    <div class="bk-bar"><button type="button" id="bookBackup">Save a backup</button><label class="bk-btn"><span>Open a backup</span><input type="file" id="bookRestoreFile" accept=".json,application/json"></label></div>
+  </section>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Invoice Forge</h2>
   <p>Invoice Forge makes clean quotes, invoices and receipts. Enter your business, your client and the line items, and it adds up the discount, tax, shipping and total in your currency. It numbers each document, adds the date and the due date, shows how to pay you, and downloads a PDF.</p>
@@ -323,7 +352,7 @@
   <h3>Are my files uploaded?</h3>
   <p>No. It runs entirely in your browser, so your files and text stay on your device.</p>
   <h3 class="miga-tips">Tips for better results</h3>
-  <ul><li>Add your logo once: your business name, address and logo are remembered in this browser.</li><li>Choose Quote / Estimate for a price offer, Invoice to ask for payment, and Receipt to confirm a payment.</li><li>Write clear payment details, such as your bank account or a payment link, in “How to pay you”.</li></ul>
+  <ul><li>Do you send the same invoice every month? Press “Repeat next month” in the saved list: the date, the number and the name of the month move on by themselves.</li><li>Add your logo once: your business name, address and logo are remembered in this browser.</li><li>Choose Quote / Estimate for a price offer, Invoice to ask for payment, and Receipt to confirm a payment.</li><li>Write clear payment details, such as your bank account or a payment link, in “How to pay you”.</li></ul>
   <h3>Can I add tax and a discount?</h3>
   <p>Yes. Enter a tax rate and a discount in percent, and add shipping if needed. The total is worked out for you.</p>
   <h3>Is it a valid invoice for my country?</h3>
@@ -503,7 +532,7 @@
     const nums = readNums(); nums[docType.value] = docNumberInput.value.trim() || nums[docType.value];
     try { localStorage.setItem(NUM_KEY, JSON.stringify(nums)); } catch (e) {}
   }
-  function afterSave() { rememberClient(); rememberNumber(); setTimeout(function () { suggestNumber(true); renderPreview(); }, 1500); }
+  function afterSave() { const rec = readForm(), known = window.InvoiceBook && InvoiceBook.list().some(function (r) { return r.type === rec.type && r.number === rec.number; }); rememberClient(); if (!known) rememberNumber(); if (window.InvoiceBook) InvoiceBook.save(rec); setTimeout(function () { suggestNumber(true); renderPreview(); }, 1500); }
 
   function buildDocument() {
     const items = Array.from(itemRowsEl.querySelectorAll('.item-row')).map(row => {
@@ -579,7 +608,7 @@
       '<style>' + css('') + '@media print{body{margin:0;}}</style></head><body>' + bodyHtml + '</body></html>';
     const safeName = (type.toLowerCase() + '-' + docNumber).replace(/[^\w.\-]+/g, '-');
 
-    return { html: html, css: css, body: bodyHtml, filename: safeName + '.html', base: safeName, hasItems: items.length > 0, total: total };
+    return { html: html, css: css, body: bodyHtml, filename: safeName + '.html', base: safeName, hasItems: items.length > 0, total: total, taxAmt: taxAmt, items: items, due: type === 'Invoice' ? (dueIso || issued) : '', issued: issued, number: docNumber };
   }
 
   /* Payment QR: EPC (SEPA credit transfer), Swish and UPI payloads for the balance due. */
@@ -608,7 +637,11 @@
     if (payload !== qrKey) {
       qrKey = payload;
       if (!payload) qrDataUrl = '';
-      else { loadQrLib().then(function () { if (qrKey !== payload) return; const box = document.createElement('div'); new QRCode(box, { text: payload, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M }); const c = box.querySelector('canvas'); qrDataUrl = c ? c.toDataURL('image/png') : ''; previewFrame.srcdoc = buildDocument().html; }).catch(function () { qrDataUrl = ''; }); }
+      else {
+        const drawQr = function () { const box = document.createElement('div'); new QRCode(box, { text: payload, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M }); const c = box.querySelector('canvas'); qrDataUrl = c ? c.toDataURL('image/png') : ''; };
+        if (window.QRCode) drawQr(); // at once, so a download never holds the code of the previous version
+        else loadQrLib().then(function () { if (qrKey !== payload) return; drawQr(); previewFrame.srcdoc = buildDocument().html; }).catch(function () { qrDataUrl = ''; });
+      }
       doc = buildDocument();
     }
     previewFrame.srcdoc = doc.html;
@@ -638,8 +671,27 @@
   fillClientList(); showQuoteBtn();
   window.InvoiceExtras = { qrPayload: function () { return qrKey; }, get qr() { return qrDataUrl; }, rememberClient: rememberClient, readClients: readClients };
 
+  /* The saved list (invoice-book.js) reads the form as one record and can put a record back into it. */
+  function readForm() {
+    const d = buildDocument();
+    return { type: docType.value, number: d.number, client: clientName.value.trim(), address: clientAddress.value.trim(), email: clientEmail.value.trim(), date: d.issued, due: d.due, dueSel: dueSel.value, dueDate: dueDate.value, currency: currencySel.value,
+      items: d.items.map(function (i) { return { desc: i.desc, qty: i.qty, rate: i.rate }; }), discount: discountPctInput.value.trim(), tax: taxPctInput.value.trim(), shipping: shippingInput.value.trim(), notes: notesInput.value.trim(), pay: payDetails.value.trim(), biz: bizNameInput.value.trim(), total: d.total, taxAmt: d.taxAmt };
+  }
+  function writeForm(r) {
+    docType.value = r.type; clientName.value = r.client || ''; clientAddress.value = r.address || ''; clientEmail.value = r.email || ''; issueDate.value = r.date;
+    dueSel.value = Array.from(dueSel.options).some(function (o) { return o.value === r.dueSel; }) ? r.dueSel : '30'; dueDate.value = r.dueDate || ''; dueDateField.style.display = dueSel.value === 'custom' ? '' : 'none';
+    if (CURRENCIES.includes(r.currency)) currencySel.value = r.currency;
+    itemRowsEl.innerHTML = ''; (r.items.length ? r.items : [{ desc: '', qty: 1, rate: '' }]).forEach(function (i) { addRow(i.desc, i.qty, i.rate); });
+    discountPctInput.value = r.discount || ''; taxPctInput.value = r.tax || ''; shippingInput.value = r.shipping || ''; notesInput.value = r.notes || '';
+    if (r.number) { docNumberInput.value = r.number; numberTyped = true; } else suggestNumber(true);
+    clearError(); showQuoteBtn(); renderPreview(); docType.scrollIntoView({ block: 'center' });
+  }
+  window.InvoiceForge = { get: readForm, set: writeForm, showDate: showDate, todayIso: todayIso, addDays: addDays, money: function (n, c) { try { return new Intl.NumberFormat((window.I18N && I18N.getLang && I18N.getLang()) || undefined, { style: 'currency', currency: c }).format(n); } catch (e) { return c + ' ' + n.toFixed(2); } } };
+  // Printing and then downloading the same invoice gives both the same number.
+  function sameDocument() { if (numberTyped || !window.InvoiceBook) return; const now = readForm(), n = InvoiceBook.sameNumber(now); if (n) { if (n !== docNumberInput.value) { docNumberInput.value = n; renderPreview(); } } else if (InvoiceBook.list().some(function (r) { return r.type === now.type && r.number === now.number; })) { suggestNumber(true); renderPreview(); } }
+
   printBtn.addEventListener('click', function () {
-    clearError();
+    clearError(); sameDocument();
     const doc = buildDocument();
     if (!doc.hasItems) { showError(I18N.t('errorNoItems')); return; }
     const win = window.open('', '_blank');
@@ -654,7 +706,7 @@
   });
 
   downloadBtn.addEventListener('click', function () {
-    clearError();
+    clearError(); sameDocument();
     const doc = buildDocument();
     if (!doc.hasItems) { showError(I18N.t('errorNoItems')); return; }
     const blob = new Blob([doc.html], { type: 'text/html' });
@@ -686,7 +738,7 @@
     pdf.setPage(1);
   }
   pdfBtn.addEventListener('click', async function () {
-    clearError();
+    clearError(); sameDocument();
     const doc = buildDocument();
     if (!doc.hasItems) { showError(I18N.t('errorNoItems')); return; }
     const label = pdfBtn.textContent; pdfBtn.disabled = true; pdfBtn.textContent = I18N.t('pdfWorking');
@@ -1469,6 +1521,7 @@
   });
 })();
 </script>
+<script src="invoice-book.js"></script>
 <script src="tutorials.js" defer></script>
 </body>
 </html>

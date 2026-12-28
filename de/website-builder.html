@@ -34,7 +34,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js"></script>
 <script src="i18n.js"></script>
-<script src="i18n/website-builder.js"></script><script src="site-photos.js"></script><script src="site-facts.js"></script><script src="miga-send.js"></script>
+<script src="i18n/website-builder.js"></script><script src="site-photos.js"></script><script src="site-facts.js"></script><script src="price-list.js"></script><script src="miga-send.js"></script>
 <script src="site-checks.js"></script>
 
 <!--
@@ -503,6 +503,11 @@
   .canvas-bar button:disabled { opacity: .4; cursor: not-allowed; }
   .facts-panel { background: var(--paper); color: var(--ink); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; font-size: 14px; }
   .facts-panel[hidden] { display: none; }
+  .price-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .price-cols label { font-weight: 600; } .price-cols textarea { width: 100%; margin-top: 4px; }
+  .price-seen { max-height: 260px; overflow: auto; border: 1px dashed rgba(22, 32, 43, .3); border-radius: 6px; padding: 8px 12px; min-height: 100%; font-size: 13.5px; } .price-seen h4 { margin: 8px 0 2px; font-size: 14px; } .price-seen div { display: flex; justify-content: space-between; gap: 12px; } .price-seen b { white-space: nowrap; } .price-seen small { display: block; opacity: .7; }
+  .price-opts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0; } .price-opts label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; min-width: 0; } .price-opts select { width: 100%; max-width: 360px; } .price-opts input { width: 200px; max-width: 100%; }
+  .photo-swap { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; } .photo-swap p { grid-column: 1 / -1; margin: 0; } .photo-swap button { position: relative; padding: 0; border: 2px solid rgba(22, 32, 43, .2); border-radius: 8px; overflow: hidden; cursor: pointer; background: #dfe5ea; aspect-ratio: 3 / 2; } .photo-swap button:hover, .photo-swap button:focus-visible { border-color: var(--amber, #E2A63B); } .photo-swap img { width: 100%; height: 100%; object-fit: cover; display: block; } .photo-swap span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(13, 27, 42, .78); color: #fff; font-size: 12px; font-weight: 600; padding: 4px; } .photo-swap button[aria-busy=true] { opacity: .55; }
+  @media (max-width: 700px) { .price-cols { grid-template-columns: 1fr; } }
   .facts-panel .health-actions button:not(.health-fix) { color: var(--ink); border-color: rgba(22, 32, 43, 0.35); }
   .facts-panel .hint { margin: 4px 0 10px; }
   .fact-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; max-height: 290px; overflow: auto; margin-bottom: 12px; padding: 3px; }
@@ -920,6 +925,8 @@
       <button type="button" id="splitViewBtn" aria-pressed="false" disabled title="Show the page's HTML beside the preview — it updates as you edit">⟨/⟩ Show code beside it</button>
       <button type="button" id="starterSiteBtn" title="Load a ready-made landing page you can edit">✨ Starter template</button>
       <button type="button" id="blocksBtn" aria-expanded="false" aria-controls="blockShelf" title="Click in ready-made, responsive sections — hero, pricing, FAQ, contact form, footer…">🧩 Add a block</button>
+      <button type="button" id="priceListBtn" aria-expanded="false" aria-controls="pricePanel" title="Paste your prices and get a neat price page">💰 Paste a price list</button>
+      <button type="button" id="photosBtn" aria-expanded="false" aria-controls="photosPanel" disabled title="Press a photo to get another one of the same subject">🖼️ Swap photos</button>
       <button type="button" id="healthBtn" aria-expanded="false" aria-controls="healthPanel" disabled title="Score every page for SEO, accessibility and mobile problems, then fix them">🩺 Check &amp; fix</button>
       <button type="button" id="undoBlockBtn" disabled title="Take back the last block, fix or style reset">↶ Undo</button>
       <span class="device-toggle" role="group" aria-label="Preview size">
@@ -936,6 +943,24 @@
         <span class="hint">Blocks pick up your page's <code>--brand</code> colour, work on phones, and can be edited like any other text.</span>
       </div>
       <div class="block-grid" id="blockGrid"></div>
+    </div>
+    <div class="facts-panel" id="pricePanel" hidden>
+      <strong>💰 Paste your price list</strong>
+      <p class="hint">From a message, a menu or a spreadsheet: one thing and its price on each line. A line without a price becomes a heading, or the description of the line above. Nothing is made up.</p>
+      <div class="price-cols">
+        <label>Your prices<textarea id="priceText" rows="10" placeholder="Hair&#10;Haircut 45&#10;Colour from 80&#10;&#10;Beard&#10;Trim 20"></textarea></label>
+        <div><div class="price-seen" id="priceSeen" aria-live="polite" data-no-i18n></div></div>
+      </div>
+      <div class="price-opts">
+        <label>Heading <input type="text" id="priceTitle" value="Prices" maxlength="60"></label>
+        <label>Put it <select id="priceWhere"><option value="page">on a page of its own, with a link in the menu</option><option value="here">on the page I am looking at</option></select></label>
+      </div>
+      <div class="health-actions"><button type="button" class="health-fix" id="priceMake" disabled>✓ Put the prices on the site</button></div>
+    </div>
+    <div class="facts-panel" id="photosPanel" hidden>
+      <strong>🖼️ Photos on this page</strong>
+      <p class="hint">Press a photo to get another one of the same subject. ↶ Undo brings the old one back.</p>
+      <div class="photo-swap" id="photoSwap"></div>
     </div>
     <div class="health-panel" id="healthPanel" hidden>
       <div class="health-head">
@@ -980,7 +1005,7 @@
         <label>Rounded corners <span><input type="range" id="stRadius" min="0" max="48" step="1"><output id="stRadiusOut"></output></span></label>
         <label id="stHrefRow" hidden>Link goes to <input type="text" id="stHref" spellcheck="false" placeholder="https://… or #contact or page.html"></label>
         <label id="stAltRow" hidden>Picture description <input type="text" id="stAlt" placeholder="What the picture shows"></label>
-        <label id="stImgRow" hidden>Replace picture <input type="file" id="stImg" accept="image/*"></label>
+        <label id="stImgRow" hidden>Replace picture <input type="file" id="stImg" accept="image/*"><button type="button" id="stImgNext">🔄 Another photo</button></label>
       </div>
     </div>
     <div class="sheet" id="sheet">
@@ -2002,6 +2027,7 @@
     splitViewBtn.disabled = false;
     saveSiteDraft();
     renderFacts();
+    renderPhotos();
     viewSourceBtn.disabled = false;
     downloadBtn.disabled = false;
     downloadZipBtn.disabled = false;
@@ -2811,6 +2837,15 @@
     reader.readAsDataURL(file);
     this.value = '';
   });
+  st('stImgNext').addEventListener('click', async function (e) {
+    e.preventDefault();
+    const el = styleSel; if (!el || el.tagName !== 'IMG') return;
+    this.disabled = true;
+    const next = await MigaPhotos.another(el.getAttribute('src'), el.getAttribute('alt'), photosOnSite());
+    this.disabled = false;
+    if (!next) { canvasNote.textContent = NO_PHOTO(); return; }
+    if (styleSel === el) applyStyle((s, img) => { img.setAttribute('src', next); img.removeAttribute('srcset'); });
+  });
   st('styleResetBtn').addEventListener('click', () => applyStyle((s, el) => {
     const was = originalStyle.get(el);
     if (was == null) el.removeAttribute('style'); else el.setAttribute('style', was);
@@ -3077,6 +3112,7 @@
     flushEdits();
     const last = blockUndo.pop();
     if (!last) return;
+    if (last.site) { undoBlockBtn.disabled = !blockUndo.length; if (last.pagesRef !== generatedPages) return; /* another site by now */ generatedPages.splice(0, generatedPages.length, ...last.site); activePageIndex = last.active; undoBlockBtn.disabled = !blockUndo.length; renderTabs(); showActivePage(); canvasNote.textContent = last.note; return; }
     // An entry is one page ({ index, html }) or, for "Fix all", every page it changed ({ pages: [...] }).
     const restore = (last.pages || [last]).filter(e => generatedPages[e.index]);
     if (!restore.length) return;
@@ -3091,6 +3127,95 @@
     if (!scrollToBlock) return;
     const id = scrollToBlock; scrollToBlock = '';
     try { const el = preview.contentDocument.querySelector('[data-mb-block="' + id + '"]'); if (el) el.scrollIntoView({ block: 'start' }); } catch (e) {}
+  });
+
+  function remember(entry) { blockUndo.push(entry); if (blockUndo.length > 20) blockUndo.shift(); undoBlockBtn.disabled = false; }
+
+  // ---------- swap a photo for another one of the same subject ----------
+  const say = (text, v) => { let s = window.I18N ? I18N.tr(text) : text; for (const k in v || {}) s = s.replace('{' + k + '}', v[k]); return s; };
+  const NO_PHOTO = () => say('There is no other free photo of this. Turn on “Edit text on the page”, click the picture and choose your own.');
+  const IMG_TAG = /<img\b[^>]*>/gi, plain = s => { const t = document.createElement('textarea'); t.innerHTML = s || ''; return t.value; };
+  const attr = (tag, name) => plain((new RegExp('\\s' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')', 'i').exec(tag) || []).slice(1).find(x => x !== undefined));
+  const photosOnSite = () => generatedPages.flatMap(p => [...p.html.matchAll(IMG_TAG)].map(m => attr(m[0], 'src')));
+  const photosBtn = document.getElementById('photosBtn'), photosPanel = document.getElementById('photosPanel'), photoSwap = document.getElementById('photoSwap');
+  function renderPhotos() {
+    photosBtn.disabled = !generatedPages.length;
+    if (photosPanel.hidden || !generatedPages.length) return;
+    photoSwap.innerHTML = '';
+    [...generatedPages[activePageIndex].html.matchAll(IMG_TAG)].forEach((m, i) => {
+      const src = attr(m[0], 'src'), alt = attr(m[0], 'alt');
+      if (!/^(https?:|data:image|blob:)/i.test(src) || /\blogo\b/i.test(alt)) return;
+      const b = document.createElement('button'), img = new Image(), t = document.createElement('span');
+      b.type = 'button'; b.title = alt; img.src = src; img.alt = alt; t.textContent = '🔄 ' + say('Another photo'); b.append(img, t);
+      b.addEventListener('click', () => swapPhoto(i, b));
+      photoSwap.appendChild(b);
+    });
+    if (!photoSwap.children.length) { const p = document.createElement('p'); p.textContent = say('There are no photos on this page.'); photoSwap.appendChild(p); }
+  }
+  async function swapPhoto(n, button) {
+    flushEdits();
+    const index = activePageIndex, page = generatedPages[index], tag = [...page.html.matchAll(IMG_TAG)][n]; if (!tag) return;
+    button.setAttribute('aria-busy', 'true'); button.disabled = true;
+    const next = await MigaPhotos.another(attr(tag[0], 'src'), attr(tag[0], 'alt'), photosOnSite());
+    button.removeAttribute('aria-busy'); button.disabled = false;
+    if (!next) { canvasNote.textContent = NO_PHOTO(); return; }
+    flushEdits();
+    const now = [...page.html.matchAll(IMG_TAG)][n]; if (!now || now[0] !== tag[0] || !generatedPages.includes(page)) return; // the page changed while we were looking
+    remember({ index, html: page.html, note: say('The old photo is back.') });
+    const safe = next.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    page.html = page.html.slice(0, now.index) + now[0].replace(/\ssrcset\s*=\s*("[^"]*"|'[^']*')/i, '').replace(/(\ssrc\s*=\s*)("[^"]*"|'[^']*')/i, (x, a) => a + '"' + safe + '"') + page.html.slice(now.index + now[0].length);
+    if (activePageIndex === index) showActivePage(); else saveSiteDraft();
+    canvasNote.textContent = say('✓ New photo. Press again for the next one.');
+  }
+  photosBtn.addEventListener('click', () => { flushEdits(); photosPanel.hidden = !photosPanel.hidden; photosBtn.setAttribute('aria-expanded', String(!photosPanel.hidden)); renderPhotos(); });
+
+  // ---------- paste a price list, get a price page ----------
+  const priceText = document.getElementById('priceText'), priceTitle = document.getElementById('priceTitle'), priceSeen = document.getElementById('priceSeen'), priceMake = document.getElementById('priceMake'), pricePanel = document.getElementById('pricePanel'), priceListBtn = document.getElementById('priceListBtn');
+  const PRICE_KEY = 'website-builder-prices_v1', PRICE_SECTION = /<section class="mb-prices"[\s\S]*?<\/section>/i;
+  try { const saved = JSON.parse(localStorage.getItem(PRICE_KEY)); if (saved) { priceText.value = saved.text || ''; priceTitle.value = saved.title || 'Prices'; } } catch (e) { /* nothing saved */ }
+  function showPrices() {
+    const groups = MigaPriceList.parse(priceText.value);
+    priceMake.disabled = !groups.count;
+    priceSeen.innerHTML = !priceText.value.trim() ? '<p class="hint">' + escHtml(say('This is how it will be read.')) + '</p>'
+      : (groups.count ? '<p class="hint">' + escHtml(say('{n} prices found', { n: groups.count })) + '</p>' : '<p class="hint">' + escHtml(say('No prices found yet. Write a price at the end of each line.')) + '</p>') +
+      groups.map(g => (g.title ? '<h4>' + escHtml(g.title) + '</h4>' : '') + (g.note ? '<small>' + escHtml(g.note) + '</small>' : '') + g.items.map(i => '<div><span>' + escHtml(i.name) + (i.note ? '<small>' + escHtml(i.note) + '</small>' : '') + '</span><b>' + escHtml(i.price) + '</b></div>').join('')).join('');
+    return groups;
+  }
+  priceText.addEventListener('input', showPrices);
+  priceListBtn.addEventListener('click', () => { pricePanel.hidden = !pricePanel.hidden; priceListBtn.setAttribute('aria-expanded', String(!pricePanel.hidden)); if (!pricePanel.hidden) { showPrices(); priceText.focus(); } });
+  priceMake.addEventListener('click', () => {
+    const groups = showPrices(); if (!groups.count) return;
+    const title = priceTitle.value.trim() || 'Prices';
+    try { localStorage.setItem(PRICE_KEY, JSON.stringify({ text: priceText.value, title })); } catch (e) { /* only a convenience */ }
+    if (!generatedPages.length) loadStarterSite();
+    flushEdits();
+    const before = generatedPages.map(p => Object.assign({}, p)), was = activePageIndex;
+    if (document.getElementById('priceWhere').value === 'here') {
+      const page = generatedPages[activePageIndex], block = MigaPriceList.section(groups, title);
+      page.html = PRICE_SECTION.test(page.html) ? page.html.replace(PRICE_SECTION, () => block) : insertBlock(page.html, block, 'footer');
+    } else {
+      const home = generatedPages.find(p => p.slug === 'index') || generatedPages[0], contact = generatedPages.find(p => /contact|kontakt|contacto|contato/i.test(p.slug));
+      const block = MigaPriceList.section(groups, title, contact ? { href: contact.slug + '.html', label: contact.navLabel } : null);
+      let at = generatedPages.findIndex(p => p.priceList || p.slug === 'prices');
+      if (at >= 0 && PRICE_SECTION.test(generatedPages[at].html)) generatedPages[at].html = generatedPages[at].html.replace(PRICE_SECTION, () => block);
+      else {
+        // The home page's head, menu and footer around the prices, so it belongs to the same site.
+        const bodyAt = /<body\b[^>]*>/i.exec(home.html), headEnd = bodyAt ? bodyAt.index + bodyAt[0].length : 0, body = home.html.slice(headEnd);
+        const headerEnd = /<\/header>/i.exec(body), nav = headerEnd ? null : /<\/nav>/i.exec(body), top = headerEnd ? headerEnd.index + headerEnd[0].length : nav ? nav.index + nav[0].length : 0, foot = body.toLowerCase().lastIndexOf('<footer'), end = foot > top ? foot : Math.max(top, body.search(/<\/body>/i));
+        const site = (/<title>([^<]*)<\/title>/i.exec(home.html) || ['', ''])[1].split(/\s[—|–-]\s/)[0], full = escHtml(title) + (site ? ' — ' + site : '');
+        const head = home.html.slice(0, headEnd).replace(/<title>[^<]*<\/title>/i, () => '<title>' + full + '</title>').replace(/(<meta (?:name|property)="(?:og:)?(title|description)" content=")[^"]*"/gi, (x, a, kind) => a + (kind.toLowerCase() === 'title' ? full : full + ': ' + escHtml(groups.map(g => g.title).filter(Boolean).slice(0, 5).join(', ') || groups.flatMap(g => g.items).slice(0, 4).map(i => i.name).join(', '))) + '"').replace(/<link rel="canonical"[^>]*>\s*/i, '');
+        const toHome = part => part.replace(/href="#([\w-]*)"/g, (x, id) => 'href="' + home.slug + '.html' + (id ? '#' + id : '') + '"'); // a menu link to a place on the home page
+        const html = head + toHome(body.slice(0, top)).replace(/\saria-current="page"/g, '') + '\n<main>\n' + block + '\n</main>\n' + toHome(body.slice(end));
+        const last = contact ? generatedPages.indexOf(contact) : generatedPages.length;
+        let slug = 'prices'; while (generatedPages.some(p => p.slug === slug)) slug += '-list';
+        generatedPages.splice(last, 0, { slug, navLabel: title, html, priceList: true }); at = last;
+        generatedPages.forEach((p, i) => { p.html = MigaPriceList.addToMenu(p.html, slug, title); if (i === at) p.html = p.html.replace(new RegExp('(<nav\\b[\\s\\S]*?href="' + slug + '\\.html")', 'i'), '$1 aria-current="page"'); });
+      }
+      activePageIndex = at;
+    }
+    remember({ site: before, pagesRef: generatedPages, active: was, note: say('The prices are off the site again.') });
+    renderTabs(); showActivePage();
+    canvasNote.textContent = say('✓ {n} prices are on the site. Paste a new list to replace them.', { n: groups.count });
   });
 
   // ---------- website health: Site Checkup's score and "Fix all" for every page ----------

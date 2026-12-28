@@ -91,6 +91,9 @@ const TESTS = [];
 const test = (name, file, run, opts) => TESTS.push(Object.assign({ name, file, run }, opts || {}));
 
 // ---------- the tests ----------
+// A fixture as file data: Playwright does not accept paths and made-up files in the same choice.
+const fixture = (name, mimeType) => ({ name, mimeType, buffer: fs.readFileSync(path.join(FIX, name)) });
+
 test('media-convert: compress a video to a smaller MP4', 'media-convert.html', async (page) => {
   await page.click('.tab[data-mode="convert"]');
   await page.setInputFiles('#ffFile', path.join(FIX, 'clip.mp4'));
@@ -110,6 +113,17 @@ test('media-convert: extract MP3 audio', 'media-convert.html', async (page) => {
   expect(/\.mp3$/.test(out.name), 'expected an .mp3, got ' + out.name);
   expect(ascii(out.buf, 0, 'ID3') || (out.buf[0] === 0xff && (out.buf[1] & 0xe0) === 0xe0), 'download is not an MP3 file');
 }, { timeout: 300000 });
+
+test('media-convert: several files become MP3 in one ZIP, and a broken one is skipped', 'media-convert.html', async (page) => {
+  await page.click('.tab[data-mode="convert"]');
+  await page.setInputFiles('#ffFile', [fixture('clip.mp4', 'video/mp4'), { name: 'broken.mp4', mimeType: 'video/mp4', buffer: Buffer.from('this is no video') }, fixture('clip.webm', 'video/webm')]);
+  await page.selectOption('#ffMode', 'mp3');
+  const out = await downloadOf(page, () => page.click('#ffConvert'), 240000);
+  const names = await page.evaluate(async b => Object.keys((await JSZip.loadAsync(b, { base64: true })).files), out.buf.toString('base64'));
+  expect(names.join() === 'clip.mp3,clip-2.mp3', 'the ZIP holds: ' + names.join());
+  await page.waitForFunction(() => /2 of 3 files are ready/.test(document.querySelector('#ffProgress').textContent));
+  expect(await page.locator('.ff-row.done a').count() === 2 && await page.locator('.ff-row.bad').count() === 1, 'the list does not show two downloads and one failure');
+});
 
 test('media-convert: remove location data keeps the video', 'media-convert.html', async (page) => {
   expect(fs.readFileSync(path.join(FIX, 'clip.mp4')).includes('+59.3293'), 'fixture should carry a GPS tag');
@@ -626,6 +640,25 @@ test('pdf-edit-forge: a black-out box really removes the text under it', 'pdf-ed
   expect(stored === pages, 'the removed page is still stored in the file (' + stored + ' page objects for ' + pages + ' pages)');
 });
 
+test('document-forge: many files at once come back in one ZIP, or as one PDF', 'document-forge.html', async (page) => {
+  const files = [fixture('three-pages.pdf', 'application/pdf'), fixture('small-photo.png', 'image/png'), { name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('Hello from the note') }, { name: 'note.md', mimeType: 'text/plain', buffer: Buffer.from('# Second note') }, { name: 'broken.docx', mimeType: 'application/octet-stream', buffer: Buffer.from('not a Word file') }];
+  await page.waitForFunction(() => document.getElementById('file').onchange, null, { timeout: 30000 });
+  await page.setInputFiles('#file', files);
+  expect(await page.locator('.batch-row').count() === 5, 'the list does not show the five files');
+  const z = await downloadOf(page, () => page.click('#convert'), 60000);
+  const names = await page.evaluate(async b => Object.keys((await JSZip.loadAsync(b, { base64: true })).files).sort(), z.buf.toString('base64'));
+  expect(names.join() === 'note-2.pdf,note.pdf,small-photo.pdf,three-pages.pdf', 'the ZIP holds the wrong files: ' + names.join());
+  expect(/4 of 5 files are ready/.test(await page.textContent('#status')) && await page.locator('.batch-row.bad').count() === 1, 'the broken file is not reported: ' + await page.textContent('#status'));
+  await page.selectOption('#output', 'onepdf');
+  const one = await downloadOf(page, () => page.click('#convert'), 60000);
+  expect(await page.evaluate(async b => (await PDFLib.PDFDocument.load(b)).getPageCount(), one.buf.toString('base64')) === 6, 'the one PDF should have 3 + 1 + 1 + 1 pages');
+  await page.selectOption('#output', 'docx');
+  expect(await page.locator('.batch-row small:text("Left out")').count() === 4, 'files that cannot become Word are not marked');
+  // choosing one file again works as before
+  await page.setInputFiles('#file', files[2]); await page.waitForFunction(() => /Hello from the note/.test(document.getElementById('preview').textContent));
+  expect(/Hello/.test((await downloadOf(page, async () => { await page.selectOption('#output', 'txt'); await page.click('#convert'); })).buf.toString()), 'a single file no longer converts');
+});
+
 test('document-forge: mail merge makes one letter per row', 'document-forge.html', async (page) => {
   await page.fill('#mmTpl', 'Dear {{Name}}, your seat is {{Seat}}.');
   await page.fill('#mmCsv', 'Name;Seat\n"Ana, Jr";12A\nBen;14C\n');
@@ -652,6 +685,37 @@ test('form-forge: rating, tick-boxes and a question that only shows after Yes re
   out = await downloadOf(page, () => f.locator('button').click());
   a = JSON.parse(out.buf.toString('utf8')).answers;
   expect(a['Your email'] === 'ana@example.com', 'email missing after Yes: ' + JSON.stringify(a));
+});
+
+test('invoice-forge: saved invoices repeat next month, remind, and add up the year', 'invoice-forge.html', async (page) => {
+  await page.fill('#bizName', 'Kim Design'); await page.fill('#clientName', 'Acme AB'); await page.fill('#clientEmail', 'acme@example.com');
+  await page.selectOption('#docType', 'Invoice'); await page.fill('#issueDate', '2025-01-31'); await page.selectOption('#dueSel', '14'); await page.fill('#taxPct', '25');
+  await page.fill('.item-row .i-desc', 'Cleaning, January 2025'); await page.fill('.item-row .i-qty', '1'); await page.fill('.item-row .i-rate', '1000');
+  let out = await downloadOf(page, () => page.click('#downloadBtn'));
+  await page.waitForFunction(() => document.getElementById('docNumber').value === 'INV-0002', null, { timeout: 5000 });
+  out = await downloadOf(page, () => page.click('#downloadBtn')); // the same invoice again keeps its number and is one invoice
+  expect(/INV-0001/.test(out.buf.toString()) && await page.evaluate(() => InvoiceBook.list().length) === 1, 'the same invoice was saved twice');
+  await page.waitForFunction(() => document.getElementById('docNumber').value === 'INV-0002', null, { timeout: 5000 });
+  expect(await page.evaluate(() => InvoiceBook.addMonths('2025-01-31', 1) + InvoiceBook.addMonths('2024-12-31', 2)) === '2025-02-282025-02-28', 'one month after 31 January should be 28 February');
+  await page.click('.bk-row [data-a=remind]');
+  const text = await page.inputValue('#remindText'), mail = await page.getAttribute('#remindMail', 'href');
+  expect(/Acme AB/.test(text) && /INV-0001/.test(text) && /1,250\.00/.test(text) && /February 14, 2025/.test(text), 'the reminder is missing facts: ' + text);
+  expect(/^mailto:acme@example\.com\?subject=/.test(mail), 'the reminder e-mail has no address: ' + mail.slice(0, 80));
+  await page.click('.bk-row [data-a=every]'); await page.click('#bookNews [data-a=repeat]');
+  const now = await page.evaluate(() => new Date(InvoiceForge.todayIso() + 'T12:00:00').toLocaleDateString('en', { month: 'long', year: 'numeric' }));
+  expect(await page.inputValue('.item-row .i-desc') === 'Cleaning, ' + now, 'the month in the line was not moved: ' + await page.inputValue('.item-row .i-desc'));
+  await downloadOf(page, () => page.click('#downloadBtn'));
+  const list = await page.evaluate(() => InvoiceBook.list().map(r => [r.number, r.every, r.total]));
+  expect(JSON.stringify(list) === '[["INV-0002",true,1250],["INV-0001",false,1250]]', 'the repeated invoice is wrong: ' + JSON.stringify(list));
+  await page.selectOption('#bookYear', '2025'); await page.click('.bk-row [data-a=paid]');
+  expect(/Paid\s*\$1,250\.00/.test(await page.innerText('#bookTotals')) && /Not paid yet\s*\$0\.00/.test(await page.innerText('#bookTotals')), 'the totals of 2025 are wrong: ' + await page.innerText('#bookTotals'));
+  out = await downloadOf(page, () => page.click('#bookCsv'));
+  expect(/"INV-0001","Invoice","Acme AB","2025-01-31","2025-02-14","\d{4}-\d\d-\d\d","USD","1000\.00","250\.00","1250\.00","0\.00"/.test(out.buf.toString('utf8')) && !/INV-0002/.test(out.buf.toString('utf8')), 'the CSV is wrong: ' + out.buf.toString('utf8'));
+  // the list survives a reload, and a backup brings it back
+  const backup = await downloadOf(page, () => page.click('#bookBackup')); await page.evaluate(() => localStorage.clear()); await page.reload();
+  expect(await page.isHidden('#bookFull'), 'the list should be empty now');
+  await page.setInputFiles('#bookRestoreFile', { name: 'b.json', mimeType: 'application/json', buffer: backup.buf });
+  await page.waitForFunction(() => InvoiceBook.list().length === 2, null, { timeout: 5000 });
 });
 
 test('invoice-forge: download holds the business and client names', 'invoice-forge.html', async (page) => {
@@ -951,6 +1015,82 @@ test('website-builder: AI site has a shared design and downloads as a tidy ZIP',
     expect(/href="contact.html"/.test(files[n]), n + ' navigation does not link the contact page');
   });
 }, { setup: ctx => fakeAi(ctx, body => /information architect/.test(body.systemPrompt) ? JSON.stringify(SITE_PLAN) : SITE_PAGE) });
+
+test('website-builder: a pasted price list becomes a page in the menu, and a photo is swapped for another of the same subject', 'website-builder.html', async (page) => {
+  await page.fill('#brief', 'Sunrise Bakery is a neighbourhood bakery in Nairobi.');
+  await page.click('#draftBtn');
+  await page.waitForFunction(() => /READY/.test(document.querySelector('#titleBlockRight').textContent), null, { timeout: 60000 });
+  await page.click('#priceListBtn');
+  await page.fill('#priceText', 'BREAD\nSourdough ..... KSh 450\nstone baked, <b>800 g</b>\nRye loaf\tKSh 380\n\nCakes\nChocolate cake from KSh 1,900\nWedding cake on request');
+  expect(/4 prices found/.test(await page.textContent('#priceSeen')), 'the preview says: ' + await page.textContent('#priceSeen'));
+  await page.fill('#priceTitle', 'Our prices');
+  await page.click('#priceMake');
+  const pages = await page.evaluate(() => generatedPagesForTest().map(p => ({ slug: p.slug, html: p.html })));
+  const prices = pages.find(p => p.slug === 'prices');
+  expect(prices, 'no price page, only ' + pages.map(p => p.slug).join(', '));
+  expect(/<h1>Our prices<\/h1>/.test(prices.html) && /<h2>BREAD<\/h2>/.test(prices.html) && /<b>KSh 1,900<\/b>|<b>from KSh 1,900<\/b>/.test(prices.html) && /<b>on request<\/b>/.test(prices.html), 'heading, groups or prices are missing');
+  expect(/&lt;b&gt;800 g/.test(prices.html), 'pasted text was not escaped');
+  expect(!/Real sourdough/.test(prices.html) && /class="site-header"/.test(prices.html) && /class="site-footer"/.test(prices.html), 'the page should have the site header and footer and nothing else of the home page');
+  expect(pages.every(p => (p.html.match(/href="prices\.html"/g) || []).length === 2), 'every page should link the prices once in the menu and once in the footer');
+  await page.fill('#priceText', 'Sourdough KSh 500');
+  await page.click('#priceMake');
+  expect(await page.evaluate(() => { const p = generatedPagesForTest(); return p.length === 4 && /KSh 500/.test(p.find(x => x.slug === 'prices').html) && !/KSh 450/.test(p.find(x => x.slug === 'prices').html); }), 'a new list should replace the old one');
+  await page.click('#undoBlockBtn'); await page.click('#undoBlockBtn');
+  expect(await page.evaluate(() => generatedPagesForTest().length === 3 && !/prices\.html/.test(generatedPagesForTest()[0].html)), 'Undo should take the price page away again');
+  await page.evaluate(() => [...document.querySelectorAll('#pageTabs button')].find(b => b.textContent === 'Home').click());
+  const src = () => page.evaluate(() => /<img[^>]*src="([^"]*)"/.exec(generatedPagesForTest()[0].html)[1]);
+  const first = await src(); expect(/wikimedia/.test(first), 'the page has no library photo: ' + first.slice(0, 80));
+  await page.click('#photosBtn');
+  await page.click('#photoSwap button');
+  await page.waitForFunction(() => /New photo/.test(document.querySelector('#canvasNote').textContent));
+  const second = await src(); expect(second !== first && /wikimedia/.test(second), 'the photo did not change');
+  expect(await page.evaluate(u => { const l = MigaPhotoList; return l.photos.bread.concat(l.photos.cake, l.photos.breakfast).some(p => u.includes(p)); }, second), 'the new photo is not of the same subject: ' + second);
+  await page.click('#undoBlockBtn');
+  expect(await src() === first, 'Undo did not bring the old photo back');
+}, { setup: ctx => fakeAi(ctx, body => /information architect/.test(body.systemPrompt) ? JSON.stringify(SITE_PLAN) : SITE_PAGE.replace('</section></main>', '<img src="{{STOCK:bread,bakery}}" alt="Loaf of bread"></section></main>')) });
+
+test('coloring-forge: colour a page on the screen, undo, and put it with the pages to print', 'coloring-forge.html', async (page) => {
+  await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 600; c.height = 800; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 600, 800); x.lineWidth = 6; x.strokeRect(100, 100, 200, 200); x.strokeRect(300, 100, 200, 200);
+    window.painted = null; ColoringPaint.open({ cv: c }, { name: 'test', done: k => { window.painted = k; } });
+  });
+  await page.waitForFunction(() => document.querySelector('dialog[open] .cp-stage') && ColoringPaint.size[0]);
+  const at = (fx, fy) => page.evaluate(([a, b]) => { const s = { w: ColoringPaint.size[0], h: ColoringPaint.size[1] }, p = ColoringPaint.pixel(Math.round(s.w * a), Math.round(s.h * b)); return Array.from(p).slice(0, 3); }, [fx, fy]);
+  const white = c => c.every(v => v > 240);
+  const box = await page.locator('dialog[open] .cp-stage').boundingBox(), view = await page.evaluate(() => { const v = ColoringPaint.view(), s = ColoringPaint.size; return { v: { x: v.x, y: v.y, k: v.k }, s: { w: s[0], h: s[1] } }; });
+  const tap = (fx, fy) => page.mouse.click(box.x + view.v.x + view.s.w * fx * view.v.k, box.y + view.v.y + view.s.h * fy * view.v.k);
+  await tap(200 / 600, 200 / 800); await page.waitForTimeout(300);
+  expect(!white(await at(200 / 600, 200 / 800)), 'the tapped square is not coloured');
+  expect(white(await at(400 / 600, 200 / 800)) && white(await at(50 / 600, 600 / 800)), 'the colour ran out of the lines');
+  expect(await page.evaluate(() => ColoringPaint.isWall(Math.round(ColoringPaint.size[0] / 6), Math.round(ColoringPaint.size[1] / 4))), 'the black line is gone');
+  await page.click('dialog[open] [data-act=undo]'); expect(white(await at(200 / 600, 200 / 800)), 'undo did not take the colour away');
+  await tap(200 / 600, 200 / 800); await page.waitForTimeout(300);
+  await page.click('dialog[open] [data-act=done]');
+  expect(await page.evaluate(() => !!painted && painted.getContext('2d').getImageData(painted.width / 3 | 0, painted.height / 4 | 0, 1, 1).data.slice(0, 3).some(v => v < 240)), 'the coloured page was not handed back');
+});
+
+test('cad-forge: furniture goes to scale against the wall, warns when it is in the way, and is in the list and the DXF', 'cad-forge.html', async (page) => {
+  const load = f => page.setInputFiles('#openJsonInput', { name: 'room.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(f)) });
+  const room = { app: 'cad-forge', version: 1, name: 'Room', walls: [['a', 0, 0, 5000, 0], ['b', 5000, 0, 5000, 4000], ['c', 5000, 4000, 0, 4000], ['d', 0, 4000, 0, 0]].map(w => ({ id: w[0], x1: w[1], y1: w[2], x2: w[3], y2: w[4], kind: 'ext' })), openings: [{ id: 'o1', wallId: 'c', type: 'door', offset: 2500, width: 900, height: 2100, sill: 0, flip: 0 }], rooms: [], furniture: [] };
+  await load(room);
+  await page.waitForFunction(() => document.querySelectorAll('#plan [data-x], #plan path').length > 0);
+  await page.click('[data-tool=furniture]'); await page.click('[data-piece=sofa3]');
+  // the plan's own coordinates: where 2500,700 mm is on the screen
+  const spot = (x, y) => page.evaluate(([a, b]) => { const s = document.querySelector('#plan'), m = s.getScreenCTM(); return { x: a * m.a + m.e, y: b * m.d + m.f }; }, [x, y]);
+  const p = await spot(2500, 700); await page.mouse.click(p.x, p.y);
+  const values = () => page.evaluate(() => ({ w: +document.querySelector('#pFW').value, d: +document.querySelector('#pFD').value, r: +document.querySelector('#pFR').value }));
+  const v = await values(); expect(v.w === 2200 && v.d === 950 && v.r === 0, 'the sofa is ' + JSON.stringify(v));
+  expect(!/⚠/.test(await page.textContent('#props')), 'a free sofa should not be warned about: ' + await page.textContent('#props'));
+  const from = await spot(2500, 700), to = await spot(2500, 3400);
+  await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(from.x, from.y + 30, { steps: 3 }); await page.mouse.move(to.x, to.y, { steps: 5 }); await page.mouse.up();
+  expect(Math.round((await values()).r) === 180, 'the back should turn to the other wall, it is turned ' + (await values()).r);
+  await page.waitForFunction(() => /⚠/.test(document.querySelector('#hud').textContent));
+  await page.click('[data-tab=materials]');
+  expect(/2200 × 950/.test(await page.textContent('#bomTable')), 'the sofa is not in the material list');
+  await page.click('[data-tab=drawings]');
+  const dxf = (await downloadOf(page, () => page.click('#dxfBtn'))).buf.toString();
+  expect(/FURNITURE/.test(dxf), 'no FURNITURE layer in the DXF');
+});
 
 test('website-builder: a site loaded from a multi-site ZIP keeps its design and settings', 'website-builder.html', async (page) => {
   await page.setInputFiles('#loadPageInput', path.join(FIX, 'two-sites.zip'));
