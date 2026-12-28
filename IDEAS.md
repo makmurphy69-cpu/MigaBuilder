@@ -406,3 +406,24 @@ in the table are still open.
 | Pocket Book story | ⭐ Child who cannot draw yet: turn the picture ideas into simple line drawings to colour in. Bilingual family: the same story in two languages, one on each side. |
 | Air Band song game | ⭐ Party: type in or import your own song (from Music Forge). Two players side by side, best score wins. |
 | Stitch ticking | ⭐ Stitcher: move the ticks from the tablet to the phone with the device link, and see how many stitches a day. |
+
+### Check-up of all 112 tools (December 2026)
+
+Every tool was opened at phone size and its buttons pressed. The faults that were found are repaired: Website Builder no longer
+invents facts, keeps finished pages when the AI is busy and uses hand-picked free photos; the AI settings are folded away;
+the toolbar no longer covers text boxes. Still open:
+
+| Tool | Who it is for → what to add |
+| --- | --- |
+| Website Builder | ⭐ Restaurant or salon: paste a price list and get the price page. Club secretary: an events page. Shop with visitors from two countries: a second language. Owner: choose another photo from the same subject with one click. |
+| Invoice Forge | ⭐ Small company: repeat last month's invoice, a reminder for unpaid ones and a yearly total. |
+| Document Forge, Media Convert | ⭐ Office worker: convert many files at once. |
+| Coloring Forge | ⭐ Child with a tablet: colour on the screen with a finger. |
+| CAD Forge | ⭐ Home owner: furniture to scale in the floor plan. |
+| Post Forge | Shop owner: plan a month of posts. |
+| Contract Forge | Tenant: a move-in checklist with photos. |
+| Timer Forge | Coach: a helper at the finish line uses their own phone. |
+| Focus Forge | Student: study with friends through a link. |
+| Sing Forge | Singer: karaoke that shows where you were off key. |
+| Name Forge | Founder: check social media names too. |
+| Image Forge | Photographer: rename many files in order. |

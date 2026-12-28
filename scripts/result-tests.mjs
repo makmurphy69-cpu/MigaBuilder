@@ -74,9 +74,11 @@ async function fakeAi(ctx, answer) {
   await ctx.route(/migabuilder-gemini/, async route => {
     const body = JSON.parse(route.request().postData() || '{}');
     const text = answer(body);
-    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }) });
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ candidates: [{ content: { parts: inTwo(text) } }] }) });
   });
 }
+// Google sometimes sends one answer in several parts; a tool that reads only the first loses the rest.
+function inTwo(text) { const t = String(text), h = t.length >> 1; return h ? [{ text: t.slice(0, h) }, { text: t.slice(h) }] : [{ text: t }]; }
 
 // Letter Forge: what the page sent to the AI, and a canned explanation that uses the labels.
 const letterSent = [];
@@ -1018,6 +1020,72 @@ test('website-builder: the industry and style start step reaches the AI planner'
 }, { setup: ctx => fakeAi(ctx, body => { if (/information architect/.test(body.systemPrompt)) { plannerBrief = JSON.stringify(body); return JSON.stringify(SITE_PLAN); } return SITE_PAGE; }) });
 let plannerBrief = '';
 
+// What a careless AI writes: reviews, ratings, contact details and prices nobody gave it.
+const LYING_PAGE = '<title>Bella Forno</title>\n<main><section class="hero"><div class="container"><h1>Pizza</h1><p>Baked at 450 degrees.</p><div class="trust"><span>★ 4.9 from 350+ foodies</span><span>✓ Kids welcome</span></div><img src="{{STOCK:pizza,oven}}" alt="Pizza"><img src="{{STOCK:zeppelin}}" alt="Airship"><img src="{{STOCK:unicycle}}" alt="Unicycle"><a class="btn" href="tel:+4618123456">Call us</a><a class="btn" id="mailus" href="mailto:<mark class="todo">Email address</mark>?subject=Hi">Mail us</a><form action="mailto:<mark class="todo">Email address</mark>" enctype="text/plain"><input name="n"></form></div></section>' +
+  '<section class="section section-dark"><div class="container"><div class="grid"><article class="card"><h3>Margherita</h3><p class="muted">Tomato and basil</p><p class="price">145 kr</p></article><article class="card"><h3>Lunch</h3><p>Lunch deal 99 kr</p></article><article class="card"><h3>Diavola</h3><p><mark class="todo">Price of Margherita</mark></p><p>Only a 10-minute walk from the station</p></article></div></div></section>' +
+  '<section class="section" id="reviews"><h2>Warm words</h2><figure class="card testimonial"><blockquote>“Best crust in town!”</blockquote><figcaption>Eva</figcaption></figure></section>' +
+  '<section class="section"><ul class="info-list"><li><strong>Call</strong> <a href="tel:+4618123456">+46 18 12 34 56</a></li><li><strong>Write</strong> hej@bellaforno.se</li><li><strong>Monday</strong> 11:00 – 14:00</li></ul></section></main>';
+test('website-builder: invented facts are taken out, the owner fills in the real ones, cards on dark bands can be read and no picture is empty', 'website-builder.html', async (page, ctx) => {
+  await ctx.route(/commons\.wikimedia\.org/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(/zeppelin/.test(r.request().url()) ? { query: { pages: { 1: { index: 1, title: 'File:Zeppelin (Unsplash).jpg', imageinfo: [{ mime: 'image/jpeg', width: 3000, height: 2000, thumburl: 'https://upload.wikimedia.org/x/1280px-Zeppelin.jpg' }] } } } } : {}) }));
+  await ctx.route(/(upload|thumb)\.wikimedia\.org/, r => r.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(path.join(FIX, 'gps-photo.jpg')) }));
+  await page.fill('#brief', 'Pizza restaurant Bella Forno in Uppsala. Lunch deal 99 kr.'); await page.click('#draftBtn');
+  const ready = () => page.waitForFunction(() => /READY/.test(document.querySelector('#titleBlockRight').textContent), null, { timeout: 30000 }); await ready();
+  const site = () => page.evaluate(() => generatedPagesForTest().map(p => /<main[\s\S]*<\/main>/.exec(p.html)[0]).join('\n')); let html = await site();
+  expect(!/4\.9|foodies|Best crust|Warm words|hej@bella|123456|12 34 56|145 kr|11:00|minute walk/.test(html), 'an invented fact is still on the site: ' + (/.{30}(4\.9|foodies|Best crust|Warm words|hej@bella|123456|12 34 56|145 kr|11:00).{20}/.exec(html) || [])[0]);
+  expect(/99 kr/.test(html) && /450 degrees/.test(html) && /Kids welcome/.test(html), 'a true fact was taken out');
+  const pics = await page.evaluate(() => [...generatedPagesForTest()[0].html.matchAll(/<img[^>]* src="([^"]*)/g)].map(m => [m[1].slice(0, 60), MigaPhotoList.photos.pizza.some(p => m[1].includes(p))])).then(l => l.slice(-3));
+  expect(pics[0][1], 'the pizza photo is not from the hand-picked list: ' + pics[0][0]); expect(/Zeppelin/.test(html), 'a rare subject was not searched for'); expect(/^data:image\/svg/.test(pics[2][0]), 'no drawing where no photo exists: ' + pics[2][0]);
+  const names = await page.$$eval('#factRows input', i => i.map(x => x.dataset.name)); expect(['Phone number', 'Email address', 'Price of Margherita', 'Price of Diavola', 'Opening hours: Monday'].every(n => names.includes(n)), 'facts asked for: ' + names.join(', '));
+  const cards = await page.evaluate(async () => { const f = document.createElement('iframe'); document.body.append(f); await new Promise(r => { f.onload = r; f.srcdoc = generatedPagesForTest()[0].html; }); const c = f.contentDocument.querySelector('.section-dark .card'), cs = e => f.contentWindow.getComputedStyle(e); const o = [cs(c).backgroundColor, cs(c.querySelector('h3')).color, cs(c.querySelector('.muted')).color]; f.remove(); return o; });
+  expect(cards[1] !== cards[0] && !/255, 255, 255/.test(cards[1] + cards[2]), 'white text on a white card: ' + cards.join(' '));
+  await page.fill('#factRows input[data-name="Phone number"]', '+46 70 111 22 33'); await page.click('#factsFill'); html = await site();
+  expect(/href="tel:\+46701112233"/.test(html) && /class="btn" href="tel:\+46701112233"|href="tel:\+46701112233"[^>]*class="btn"/.test(html), 'the phone number is not on the site');
+  expect(!/subject=Hi"|&gt;Mail us|enctype="text\/plain"&gt;/.test(html) && /<form action="mailto:" enctype="text\/plain" data-todo-action="Email address">/.test(html), 'a note inside a link or form broke the page: ' + (/<a class="btn" id="mailus[\s\S]{0,330}/.exec(html) || [html.slice(0, 900)])[0]);
+  await page.click('#factsDrop'); html = await site(); expect(!/data-fact|data-todo/.test(html) && /Margherita/.test(html) && await page.isHidden('#factsPanel'), 'notes are left after leaving them out');
+  const out = await downloadOf(page, () => page.click('#downloadZipBtn'));
+  const inZip = await page.evaluate(async b64 => { const z = await JSZip.loadAsync(b64, { base64: true }); return [Object.keys(z.files).filter(n => /^images\/.*jpe?g$/.test(n)).length, /wikimedia/.test(await z.file('index.html').async('string'))]; }, out.buf.toString('base64'));
+  expect(inZip[0] >= 1 && !inZip[1], 'the download does not carry its own photo: ' + inZip);
+}, { setup: ctx => fakeAi(ctx, body => /information architect/.test(body.systemPrompt) ? JSON.stringify(SITE_PLAN) : LYING_PAGE) });
+
+test('cartoon-forge: an AI answer that comes in two parts is read to the end', 'cartoon-forge.html', async (page) => {
+  await page.fill('#brief', 'A fox finds a lamp.'); await page.click('#generateBtn');
+  await page.waitForFunction(() => [...document.querySelectorAll('iframe')].some(f => /THE-LAST-LINE/.test(f.srcdoc || '')), null, { timeout: 15000 });
+}, { setup: ctx => fakeAi(ctx, () => '<!DOCTYPE html><html><body><h1>The fox</h1><canvas></canvas>' + '<p>Scene with the lamp</p>'.repeat(30) + '<b>THE-LAST-LINE</b></body></html>') });
+for (const atlas of ['weapons', 'surgery', 'medicine', 'castle', 'invention', 'space']) test(atlas + '-atlas: the guide text is complete and buttons do not stumble over it', atlas + '-atlas.html', async (page) => {
+  await page.waitForTimeout(400); const text = await page.evaluate(() => { const b = document.querySelector('main button'); if (b) b.click(); return document.body.innerText; }); expect(!/", "/.test(text), 'the guide shows broken text');
+});
+test('circuit-forge: the share button copies a link and does not fail', 'circuit-forge.html', async (page) => {
+  await page.click('#linkBtn'); await page.waitForFunction(() => /[#?]./.test(location.href), null, { timeout: 5000 });
+});
+test('form-forge: the example questions are on lines of their own', 'form-forge.html', async (page) => {
+  const hint = await page.$eval('textarea[placeholder*="|"]', t => t.placeholder); expect(hint.split('\n').length > 2 && !hint.includes('\\n'), 'the example is on one line: ' + hint);
+});
+
+test('website-builder: a busy AI is asked again, finished pages survive a failure and the missing one can be written later', 'website-builder.html', async (page, ctx) => {
+  let plans = 0, tries = 0, halves = 0, hung = 0, down = true;
+  await ctx.route(/migabuilder-gemini/, async route => {
+    const sys = JSON.parse(route.request().postData() || '{}').systemPrompt || '', send = (status, text) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(status === 200 ? { candidates: [{ content: { parts: inTwo(text) } }] } : { error: { code: status, message: 'This model is currently experiencing high demand.' } }) });
+    if (/information architect/.test(sys)) { plans++; return plans === 1 ? send(503) : plans === 2 ? send(503) : plans === 3 ? send(200, '{"siteName": "Sun') : send(200, 'Here is the plan:\n' + JSON.stringify(SITE_PLAN) + '\nEnjoy!'); }
+    if (/This page: "Menu"/.test(sys) && down) { tries++; return send(503); }
+    if (/This page: "Home"/.test(sys) && !hung++) return; // never answers
+    if (/This page: "Contact"/.test(sys) && !halves++) return send(200, '<title>Contact</title>\n<meta name="description" content="Find us" class'); return send(200, SITE_PAGE);
+  });
+  await page.evaluate(() => { window.MIGA_AI_WAITS = [50, 50]; window.MIGA_AI_LIMIT = 1500; }); await page.fill('#brief', 'Sunrise Bakery in Nairobi.'); await page.click('#draftBtn');
+  await page.waitForFunction(() => /READY/.test(document.querySelector('#titleBlockRight').textContent), null, { timeout: 30000 });
+  const tabs = () => page.$$eval('#pageTabs button', b => b.map(x => x.textContent).join()); expect(plans === 4 && tries >= 3, 'plan asked ' + plans + ' times, menu ' + tries);
+  expect(await tabs() === 'Home,Contact' && await page.isVisible('#missingPages') && /Menu/.test(await page.textContent('#missingNames')), 'finished pages were lost: ' + await tabs());
+  expect(/very busy/.test(await page.textContent('#errorBox')), 'the message does not help: ' + await page.textContent('#errorBox'));
+  expect(halves === 2 && await page.evaluate(() => /Real sourdough/.test(generatedPagesForTest()[1].html)), 'a page that stopped half way was not asked for again');
+  down = false; await page.click('#missingBtn'); await page.waitForFunction(() => /3 pages/.test(document.querySelector('#titleBlockRight').textContent), null, { timeout: 15000 });
+  expect(await tabs() === 'Home,Menu,Contact' && await page.isHidden('#missingPages'), 'the missing page was not added in its place: ' + await tabs());
+});
+
+for (const tool of ['website-builder', 'cartoon-forge', 'game-forge', 'app-forge', 'logo-forge', 'slide-forge']) test(tool + ': opens with the question, the AI settings are folded away and open when a key is needed', tool + '.html', async (page) => {
+  expect(await page.isHidden('#provider') && await page.isVisible('.ai-settings summary'), 'the AI settings are not folded'); await page.click('.ai-settings summary'); await page.selectOption('#provider', 'openai'); expect(await page.isVisible('#apiKey'), 'no key field');
+  await page.click('.ai-settings summary'); await page.selectOption('#provider', 'anthropic', { force: true }).catch(() => {});
+  const over = await page.evaluate(() => { const b = document.querySelector('.miga-bar'); return b && getComputedStyle(b).position; }); expect(over !== 'fixed', 'the toolbar still floats over the page');
+});
+
 const APP = bug => '<!DOCTYPE html><html><head><title>Tally</title></head><body><div class="app"><header class="app-header"><div class="app-title"><span class="logo">➕</span><h1>Tally</h1></div></header><div class="card"><button class="btn btn-primary" id="inc">Add one</button> <span id="n">0</span></div></div><script>' + (bug ? 'missingFunction();' : '') + 'let n=0;document.getElementById("inc").onclick=()=>{document.getElementById("n").textContent=++n};</' + 'script></body></html>';
 test('app-forge: a broken app is fixed automatically and downloads as an installable ZIP', 'app-forge.html', async (page) => {
   await page.fill('#appName', 'Tally');
@@ -1957,7 +2025,7 @@ test('ai-client: when the free Gemini model is overloaded, the answer comes from
     const body = JSON.parse(route.request().postData() || '{}');
     aiModelsAsked.push(body.model);
     if (body.model === 'gemini-3.5-flash') return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.' }) });
-    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(DICT_AI) }] } }] }) });
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ candidates: [{ content: { parts: inTwo(JSON.stringify(DICT_AI)) } }] }) });
   });
 } });
 
@@ -2109,7 +2177,7 @@ test('gemini-fallback: Game Forge (an older AI tool) switches to Flash-Lite when
     fallbackModels.push(body.model);
     if (body.model === 'gemini-3.5-flash') return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: { code: 503, message: 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.' } }) });
     const game = '<!doctype html><html><body><canvas width="400" height="300"></canvas><script>/* fish-game-ok */</script></body></html>';
-    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ candidates: [{ content: { parts: [{ text: game }] } }] }) });
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ candidates: [{ content: { parts: inTwo(game) } }] }) });
   });
 } });
 

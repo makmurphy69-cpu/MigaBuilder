@@ -196,7 +196,7 @@
 <main>
   <section class="panel">
 
-    <div class="section-title" data-i18n="connectionHeading">Connection</div>
+    <details class="ai-settings"><summary>⚙️ <span>AI settings</span> <small>· <span>free, nothing to set up</span></small></summary>
     <div class="field">
       <label for="provider" data-i18n="providerLabel">AI provider</label>
       <select id="provider">
@@ -220,6 +220,7 @@
       <label for="model" data-i18n="modelLabel">Text model</label>
       <select id="model"></select>
     </div>
+    </details>
 
     <div class="section-title" data-i18n="yourAppHeading">Your app</div>
     <div class="field">
@@ -285,6 +286,7 @@
     <p class="hint" id="modeHint" style="color: rgba(237,234,224,0.55); margin-top: 8px;"></p>
   </section>
 </main>
+<script src="ai-settings.js"></script>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About App Forge</h2>
   <p>App Forge builds a working app from a description: an installable web app, a small utility tool or a starter project for a real Android or iOS app.</p>
@@ -431,7 +433,9 @@
       }
       const data = await response.json();
       const cand = data.candidates && data.candidates[0];
-      const raw = cand && cand.content && cand.content.parts && cand.content.parts[0] ? cand.content.parts[0].text : '';
+      const raw = cand && cand.content && cand.content.parts
+        ? cand.content.parts.filter(p => !p.thought).map(p => p.text || '').join('') // an answer can come in several parts
+        : '';
       if (!raw) throw new Error(I18N.t('errorEmptyResponse'));
       return stripCodeFence(raw);
     }

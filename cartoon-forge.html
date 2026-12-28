@@ -53,10 +53,12 @@
 </header><style>.real-demo{max-width:1120px;margin:22px auto;padding:0 20px}.real-demo-inner{display:grid;grid-template-columns:minmax(230px,.75fr) minmax(0,1.4fr);gap:24px;align-items:center;padding:20px;background:#081826;border:1px solid rgba(111,209,224,.28);border-radius:10px;color:#EDEAE0}.real-demo h2{margin:8px 0 10px}.real-demo p{color:rgba(237,234,224,.72);line-height:1.55}.demo-kicker{color:#6FD1E0;font-size:12px;font-weight:800;letter-spacing:.11em}.real-demo video{display:block;width:100%;border-radius:8px;background:#000}@media(max-width:780px){.real-demo-inner{grid-template-columns:1fr;padding:15px}}</style><section class="real-demo" aria-label="Real demonstration"><div class="real-demo-inner"><div><span class="demo-kicker">REAL WALKTHROUGH</span><h2>Watch a real cartoon being generated and played</h2><p>This walkthrough describes Lumi and the Lost Star, generates the cartoon and social copy, then plays the animated result.</p></div><video controls playsinline preload="metadata"><source src="assets/demos/cartoon-forge.mp4" type="video/mp4">Your browser does not support embedded video.</video></div></section>
 <main>
   <section class="panel">
-    <div class="section-title">Connection</div>
+    <details class="ai-settings"><summary>⚙️ <span>AI settings</span> <small>· <span>free, nothing to set up</span></small></summary>
     <div class="field"><label for="provider">AI provider</label><select id="provider"><option value="gemini">Gemini — free, no key needed</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic (Claude)</option></select></div>
     <div class="field" id="keyField" style="display:none"><label id="keyLabel" for="apiKey">API key</label><div class="key-row"><input id="apiKey" type="password" autocomplete="off"><button class="small-btn" id="toggleKey" type="button">Show</button></div><p class="hint">Used directly from your browser and never stored.</p></div>
     <div class="field"><label for="model">Text model</label><select id="model"></select></div>
+    </details>
+
     <div class="section-title">The cartoon</div>
     <div class="field"><label>Start with a template</label><div class="template-grid"><button class="template-btn" type="button" data-template="story">📖 Children's story</button><button class="template-btn" type="button" data-template="lesson">🎓 Educational</button><button class="template-btn" type="button" data-template="music">🎵 Music video</button><button class="template-btn" type="button" data-template="ad">📣 Product advert</button></div></div>
     <div class="row">
@@ -83,6 +85,7 @@
     <textarea class="source" id="source" readonly></textarea>
   </section>
 </main>
+<script src="ai-settings.js"></script>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Cartoon Forge</h2>
   <p>Cartoon Forge turns a story into a playable animated cartoon. Describe the characters, setting and dialogue, refine the scenes, then download it or record it as a video.</p>
@@ -112,7 +115,7 @@
   function fail(message){error.textContent=message;error.classList.add('show')}function clearError(){error.classList.remove('show')}
   function stripFence(v){v=(v||'').trim();const m=v.match(/^```(?:html)?\s*([\s\S]*?)\s*```$/i);return m?m[1]:v}
   async function callAI(systemPrompt,userPrompt){const p=provider.value,k=apiKey.value.trim(),m=model.value;if(p!=='gemini'&&!k)throw new Error('Add your API key first.');let response;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),180000);const request=(url,options)=>fetch(url,{...options,signal:controller.signal});try{
-    if(p==='gemini'){response=await request(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:m,systemPrompt:systemPrompt,userPrompt:userPrompt})});const data=await response.json().catch(()=>null);if(!response.ok)throw new Error(data?.error?.message||data?.error||'The free Gemini request failed. Its daily limit may have been reached.');const text=data?.candidates?.[0]?.content?.parts?.[0]?.text;if(!text)throw new Error('Gemini returned an empty response.');return stripFence(text)}
+    if(p==='gemini'){response=await request(PROXY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:m,systemPrompt:systemPrompt,userPrompt:userPrompt})});const data=await response.json().catch(()=>null);if(!response.ok)throw new Error(data?.error?.message||data?.error||'The free Gemini request failed. Its daily limit may have been reached.');const text=(data?.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');if(!text)throw new Error('Gemini returned an empty response.');return stripFence(text)}
     if(p==='anthropic'){response=await request('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:m,max_tokens:24000,system:systemPrompt,messages:[{role:'user',content:userPrompt}]})});const data=await response.json().catch(()=>null);if(!response.ok)throw new Error(data?.error?.message||'Anthropic request failed.');const text=data?.content?.find(x=>x.type==='text')?.text;if(!text)throw new Error('Claude returned an empty response.');return stripFence(text)}
     response=await request('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k},body:JSON.stringify({model:m,messages:[{role:'system',content:systemPrompt},{role:'user',content:userPrompt}]})});const data=await response.json().catch(()=>null);if(!response.ok)throw new Error(data?.error?.message||'OpenAI request failed.');const text=data?.choices?.[0]?.message?.content;if(!text)throw new Error('OpenAI returned an empty response.');return stripFence(text)
   }catch(e){if(e?.name==='AbortError')throw new Error('Generation took longer than 3 minutes. Please try the faster model or a shorter cartoon.');throw e}finally{clearTimeout(timeout)}

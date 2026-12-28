@@ -223,7 +223,7 @@
 <main>
   <section class="panel">
 
-    <div class="section-title" data-i18n="connectionHeading">Connection</div>
+    <details class="ai-settings"><summary>⚙️ <span>AI settings</span> <small>· <span>free, nothing to set up</span></small></summary>
     <div class="field">
       <label for="provider" data-i18n="providerLabel">AI provider</label>
       <select id="provider">
@@ -247,6 +247,7 @@
       <label for="model" data-i18n="modelLabel">Text model</label>
       <select id="model"></select>
     </div>
+    </details>
 
     <div class="section-title" data-i18n="presentationHeading">The presentation</div>
     <div class="field">
@@ -316,6 +317,7 @@ Not useful</textarea><p class="hint" style="color: rgba(237,234,224,0.7)">People
     <p class="hint" data-i18n-html="mediaHint" style="color: rgba(237,234,224,0.55); margin-top: 8px;">Photos and videos you attach stay in your browser and are embedded directly into the .pptx file — nothing is uploaded anywhere. For best PowerPoint compatibility, use .mp4 video clips; .webm clips (e.g. from Record Forge or Clip Forge) often play in Google Slides but not always in Microsoft PowerPoint. Large videos make for a large file — trim clips short in <a href="clip-forge.html" style="color:var(--line-cyan);">Clip Forge</a> first if needed.</p>
   </section>
 </main>
+<script src="ai-settings.js"></script>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Slide Forge</h2>
   <p>Slide Forge writes a presentation from a description. Choose the number of slides, add your own photos and videos to specific slides, and download a real PowerPoint file.</p>
@@ -451,8 +453,9 @@ Not useful</textarea><p class="hint" style="color: rgba(237,234,224,0.7)">People
       }
       const data = await response.json();
       const cand = data.candidates && data.candidates[0];
-      const raw = cand && cand.content && cand.content.parts && cand.content.parts[0]
-        ? cand.content.parts[0].text
+      const raw = cand && cand.content && cand.content.parts
+        ? cand.content.parts.filter(p => !p.thought).map(p => p.text || '').join('') // an answer can come in several parts
+       
         : '';
       if (!raw) throw new Error(I18N.t('errorEmptyResponse'));
       return stripCodeFence(raw);
