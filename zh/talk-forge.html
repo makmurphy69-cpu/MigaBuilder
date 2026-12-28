@@ -251,6 +251,12 @@
     <div class="section-title" data-i18n="scriptHeading">Script</div>
     <div id="linesList"></div>
     <button type="button" class="draft-btn secondary" id="addLineBtn" data-i18n="addLineBtnLabel">+ Add line</button>
+    <button type="button" class="draft-btn secondary" id="talkBtn" aria-expanded="false" aria-controls="talkBox" style="margin-top:8px;">📋 Paste a whole dialogue</button>
+    <div id="talkBox" hidden>
+      <p class="hint">Start each line with a name and a colon. Every line then goes to the right person. Give the people above the same names, or let us do it for you.</p>
+      <textarea id="talkText" rows="6" style="margin-top:10px;" placeholder="Anna: Good morning, Tom!&#10;Tom: Hello, Anna. How are you?" aria-label="The dialogue"></textarea>
+      <button type="button" class="draft-btn secondary" id="talkGo" style="margin-top:6px;">✓ Use this dialogue</button>
+    </div>
     <input type="file" id="soundInput" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.ogg" style="display:none;">
 
     <div class="section-title">The video</div>
@@ -382,7 +388,7 @@
       const s = await openPhoto(await r.blob(), 'sample.png');
       addScene(s); addFace(s, { rot: 0, eyes: [{ x: 336, y: 370, hw: 31, hh: 23 }, { x: 466, y: 370, hw: 31, hh: 23 }], mouth: { x: 401, y: 505, hw: 43, curve: 6, chin: 62, jaw: 118, teeth: true } });
       const empty = lines.find(l => !l.text.trim() && !l.snd);
-      if (empty) empty.text = I18N.t('sampleLine'); else addLine(s.id, s.faces[0].id, I18N.t('sampleLine'));
+      if (empty) empty.text = I18N.t('sampleLine'); else if (!lines.some(l => l.faceId === s.faces[0].id)) addLine(s.id, s.faces[0].id, I18N.t('sampleLine'));
       render(); showStatus('Sample loaded. Press Preview to hear it talk, then try your own photo.');
     } catch (x) { showError(I18N.t('sampleFailed')); }
   });
@@ -539,8 +545,44 @@
   // ================= the script =================
   function addLine(sceneId, faceId, text) { const s = scenes.find(s => s.id === sceneId) || active(); let f = faceId; if (f === undefined) { const last = lines[lines.length - 1], fs = s ? s.faces : []; const i = last ? fs.findIndex(x => x.id === last.faceId) : -1; f = fs.length ? fs[(i + 1) % fs.length].id : null; } lines.push({ id: ++ids, sceneId: s ? s.id : null, faceId: f, auto: faceId === undefined, text: text || '', snd: null }); }
   $('addLineBtn').onclick = () => { addLine(); render(); const t = $('linesList').querySelectorAll('textarea'); t[t.length - 1].focus(); };
+  // ---- a whole dialogue at once ----
+  const flat = s => String(s || '').normalize('NFKC').trim().toLowerCase();
+  const TELLER = /^(narrator|narrador|الراوي|旁白|msimulizi|berättaren?|erzähler(in)?|narrat(eur|rice))$/;
+  /* "Anna: Hello" → { who: 'Anna', text: 'Hello' }. Lines without a name go on with the one before. */
+  function readTalk(text) {
+    const out = [];
+    text.split(/\r?\n/).forEach(raw => {
+      const row = raw.replace(/\*\*|__/g, '').replace(/^\s*(?:[-–—•*>]|\d+[.)])\s+/, '').trim(); if (!row || /^[([][^)\]]*[)\]]$/.test(row)) return; // (they laugh)
+      const m = /^([^:：.!?…。！？"“„«]{1,40}?)\s*(?:[([（][^)\]）]*[)\]）])?\s*[:：]\s*(.*)$/.exec(row), who = m && m[1].trim();
+      const name = who && /\p{L}/u.test(who) && who.split(/\s+/).length < 4 && !m[2].startsWith('//') && !(/\d$/.test(who) && /^\d/.test(m[2]));
+      if (name) out.push({ who, text: m[2] }); else if (out.length) out[out.length - 1].text += ' ' + row; else out.push({ who: '', text: row });
+    });
+    return out.map(o => ({ who: o.who, text: o.text.replace(/\s+/g, ' ').trim() })).filter(o => o.text);
+  }
+  // Gives waiting lines to the face with that name, or else to the next face without a name.
+  function cast() {
+    const all = scenes.flatMap(s => s.faces.map(f => ({ s, f })));
+    const give = (want, x) => { if (!x.f.label && flat(tr('Person ' + x.f.n)) !== flat(want)) x.f.label = want; lines.forEach(l => { if (l.want && flat(l.want) === flat(want)) { l.sceneId = x.s.id; l.faceId = x.f.id; l.want = ''; } }); };
+    const waiting = () => { const m = new Map(); lines.forEach(l => { if (l.want && !m.has(flat(l.want))) m.set(flat(l.want), l.want); }); return [...m.values()]; };
+    waiting().forEach(w => { const x = all.find(x => [x.f.label, x.f.label ? '' : tr('Person ' + x.f.n), x.f.label ? '' : 'Person ' + x.f.n].some(n => n && flat(n) === flat(w))); if (x) give(w, x); });
+    const taken = new Set(lines.map(l => l.faceId)); waiting().forEach(w => { const x = all.find(x => !x.f.label && !taken.has(x.f.id)); if (x) { taken.add(x.f.id); give(w, x); } });
+    let at = null; lines.forEach(l => { if (faceOf(l)) at = l.sceneId; else if (at && l.teller) l.sceneId = at; });
+    return waiting().length;
+  }
+  function openTalk(text) { $('talkBox').hidden = false; $('talkBtn').setAttribute('aria-expanded', 'true'); if (text) $('talkText').value = text; $('talkText').focus(); }
+  $('talkBtn').onclick = () => { if ($('talkBox').hidden) openTalk(); else { $('talkBox').hidden = true; $('talkBtn').setAttribute('aria-expanded', 'false'); } };
+  $('talkGo').onclick = () => {
+    clearError(); const list = readTalk($('talkText').value), names = new Set(list.filter(o => o.who).map(o => flat(o.who)));
+    if (!names.size) return showError('No names found. Start each line with a name and a colon, for example Anna: Hello!');
+    if (spoken().length && !confirm(tr('Replace the lines you have now with this dialogue?'))) return;
+    stopPlay(); const s = active() || scenes[0];
+    lines = list.map(o => { const teller = !o.who || TELLER.test(flat(o.who)); return { id: ++ids, sceneId: s ? s.id : null, faceId: null, auto: false, text: o.text, snd: null, want: teller ? '' : o.who, teller }; });
+    const left = cast(); $('talkText').value = ''; $('talkBox').hidden = true; $('talkBtn').setAttribute('aria-expanded', 'false'); if (lines[0].sceneId && lines[0].sceneId !== activeId) pick(lines[0].sceneId); render();
+    showStatus(!scenes.length ? 'The dialogue is ready. Now add a photo: the people get their lines by themselves.' : left ? 'There are more names than faces. The narrator reads their lines until you add a photo or place a face.' : 'Every line has its speaker. Press Preview to hear the dialogue.');
+  };
+
   // Lines written before the photo was added go to that photo's first face.
-  function adoptLines() { const s = active() || scenes[0]; lines.forEach(l => { if (s && !scenes.some(x => x.id === l.sceneId)) l.sceneId = s.id; const o = scenes.find(x => x.id === l.sceneId); if (l.auto && !faceOf(l) && o && o.faces[0]) l.faceId = o.faces[0].id; }); }
+  function adoptLines() { cast(); const s = active() || scenes[0]; lines.forEach(l => { if (s && !scenes.some(x => x.id === l.sceneId)) l.sceneId = s.id; const o = scenes.find(x => x.id === l.sceneId); if (l.auto && !faceOf(l) && o && o.faces[0]) l.faceId = o.faces[0].id; }); }
   const secs = n => n.toFixed(1) + ' s';
   function renderLines() {
     const box = $('linesList'); box.textContent = '';
@@ -549,11 +591,13 @@
       const who = document.createElement('select'); who.className = 'line-face-select'; who.setAttribute('aria-label', 'Who says this line');
       if (!scenes.length) { const o = document.createElement('option'); o.textContent = 'Add a photo first'; who.appendChild(o); who.disabled = true; }
       scenes.forEach(s => { const pre = scenes.length > 1 ? sceneLabel(s.id) + ' · ' : ''; s.faces.forEach(f => { const o = document.createElement('option'); o.value = s.id + '/' + f.id; o.textContent = pre + faceName(f); o.selected = l.faceId === f.id; who.appendChild(o); }); const o = document.createElement('option'); o.value = s.id + '/'; o.textContent = pre + tr('Narrator (not in the picture)'); o.selected = l.sceneId === s.id && !faceOf(l); who.appendChild(o); });
-      who.onchange = () => { const [a, b] = who.value.split('/'); l.sceneId = +a; l.faceId = b ? +b : null; l.auto = false; if (activeId !== +a) pick(+a); render(); };
+      who.onchange = () => { const [a, b] = who.value.split('/'); l.sceneId = +a; l.faceId = b ? +b : null; l.auto = false; l.want = ''; if (activeId !== +a) pick(+a); render(); };
       const b = (t, title, fn, off, cls) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = t; e.title = title; e.setAttribute('aria-label', title); e.onclick = fn; e.disabled = !!off; if (cls) e.className = cls; return e; };
       const mv = d => () => { lines.splice(i, 1); lines.splice(i + d, 0, l); render(); };
       head.append(who, b('↑', 'Move up', mv(-1), !i), b('↓', 'Move down', mv(1), i === lines.length - 1), b('✕', 'Remove this line', () => { lines.splice(i, 1); if (!lines.length) addLine(); render(); }, false, 'remove'));
-      const t = document.createElement('textarea'); t.value = l.text; t.rows = 2; t.placeholder = l.snd ? 'What is said here, for the captions (optional)' : 'What they say…'; t.setAttribute('aria-label', 'What they say'); t.oninput = () => { l.text = t.value; const had = l.said; l.said = !!l.text.trim(); if (had !== l.said) renderFaces(); buttons(); keep(); };
+      const t = document.createElement('textarea'); t.value = l.text; t.rows = 2; t.placeholder = l.snd ? 'What is said here, for the captions (optional)' : 'What they say…'; t.setAttribute('aria-label', 'What they say');
+      t.onpaste = e => { const p = e.clipboardData && e.clipboardData.getData('text'); if (p && !t.value.trim() && readTalk(p).filter(o => o.who).length > 1) { e.preventDefault(); openTalk(p); } }; // a whole dialogue pasted into one line
+      t.oninput = () => { l.text = t.value; const had = l.said; l.said = !!l.text.trim(); if (had !== l.said) renderFaces(); buttons(); keep(); };
       const s = document.createElement('div'); s.className = 'line-sound';
       if (rec && rec.line === l) s.append(b('⏹ Stop recording', 'Stop recording', () => rec.stop(), false, 'chip recording'));
       else if (l.snd) { const n = document.createElement('span'); n.textContent = '🎤 Own sound, ' + secs(l.snd.pcm.length / l.snd.rate); s.append(n, b('▶', 'Listen', () => listen(l.snd.pcm, l.snd.rate), false, 'chip'), b('✕', 'Remove the sound and use the voice again', () => { l.snd = null; render(); }, false, 'chip')); }
@@ -755,7 +799,7 @@
   // ================= kept on this device between visits =================
   let saveT = null, loaded = false;
   const V = w => ({ voice: w.voice, pitch: w.pitch, speed: w.speed, auto: w.auto });
-  function pack() { return { v: 1, shape: $('shape').value, captions: $('captions').checked, move: $('move').checked, narrator: V(narrator), at: scenes.findIndex(s => s.id === activeId), scenes: scenes.map(s => ({ blob: s.blob, name: s.name, faces: s.faces.map(f => Object.assign(V(f), { label: f.label, n: f.n, rot: f.rot, eyes: f.eyes, mouth: f.mouth, seed: f.seed })) })), lines: lines.map(l => { const s = scenes.findIndex(x => x.id === l.sceneId); return { s, f: s < 0 ? -1 : scenes[s].faces.findIndex(f => f.id === l.faceId), text: l.text, auto: l.auto, snd: l.snd ? l.snd.blob : null }; }) }; }
+  function pack() { return { v: 1, shape: $('shape').value, captions: $('captions').checked, move: $('move').checked, narrator: V(narrator), at: scenes.findIndex(s => s.id === activeId), scenes: scenes.map(s => ({ blob: s.blob, name: s.name, faces: s.faces.map(f => Object.assign(V(f), { label: f.label, n: f.n, rot: f.rot, eyes: f.eyes, mouth: f.mouth, seed: f.seed })) })), lines: lines.map(l => { const s = scenes.findIndex(x => x.id === l.sceneId); return { s, f: s < 0 ? -1 : scenes[s].faces.findIndex(f => f.id === l.faceId), text: l.text, auto: l.auto, want: l.want || '', teller: !!l.teller, snd: l.snd ? l.snd.blob : null }; }) }; }
   let saving = null, again = false; // one save at a time, so an older one can never land on top of a newer one
   function store() {
     clearTimeout(saveT); saveT = null; if (saving) { again = true; return; }
@@ -767,7 +811,7 @@
     const d = await MigaStore.get('talkforge'); if (!d || scenes.length || spoken().length) return;
     $('shape').value = d.shape || 'photo'; $('captions').checked = d.captions !== false; $('move').checked = d.move !== false; Object.assign(narrator, d.narrator);
     const list = []; for (const s of d.scenes || []) { try { const o = await openPhoto(s.blob, s.name); (s.faces || []).forEach(f => { const n = Object.assign({ id: ++ids }, f); n.tone = TalkFace.tone(o.photo, n); o.faces.push(n); }); list.push(o); } catch (e) { list.push(null); } }
-    const ls = []; for (const l of d.lines || []) { const s = list[l.s], o = { id: ++ids, sceneId: s ? s.id : null, faceId: s && s.faces[l.f] ? s.faces[l.f].id : null, text: l.text || '', auto: l.auto, snd: null }; if (l.snd) try { const a = await decode(l.snd); o.snd = { blob: l.snd, rate: a.rate, pcm: TalkVoice.even(TalkVoice.trim(a.pcm, a.rate)) }; } catch (e) { /* the words are still there */ } ls.push(o); }
+    const ls = []; for (const l of d.lines || []) { const s = list[l.s], o = { id: ++ids, sceneId: s ? s.id : null, faceId: s && s.faces[l.f] ? s.faces[l.f].id : null, text: l.text || '', auto: l.auto, want: l.want || '', teller: !!l.teller, snd: null }; if (l.snd) try { const a = await decode(l.snd); o.snd = { blob: l.snd, rate: a.rate, pcm: TalkVoice.even(TalkVoice.trim(a.pcm, a.rate)) }; } catch (e) { /* the words are still there */ } ls.push(o); }
     if (scenes.length || spoken().length) return; scenes = list.filter(Boolean); if (ls.length) lines = ls; pick((list[d.at] || scenes[0] || { id: null }).id); if (scenes.length) showStatus('Welcome back. Your photos and words are still here.');
   }
   $('freshBtn').onclick = () => { if (!confirm(tr('Remove the photos, the words and the recordings, and start over?'))) return; showStage(); scenes = []; lines = []; clips.clear(); Object.assign(narrator, { voice: '', pitch: 1, speed: 1, auto: true }); if (result) URL.revokeObjectURL(result.url); result = null; $('mp4Box').hidden = true; $('prog').textContent = ''; addLine(); pick(null); showStatus(''); render(); };
@@ -968,7 +1012,7 @@
   render();
   if (!painter.ok) showError('This browser cannot draw the moving face (WebGL is switched off). Try another browser.');
   const ready = restore().catch(() => {}).then(() => { loaded = true; render(); });
-  window.TalkForge = { ready, plan, mix, drawFilm, viewOf, sizeOf, blink, setSound, get scenes() { return scenes; }, get lines() { return lines; }, get playing() { return playing; }, get result() { return result; }, narrator };
+  window.TalkForge = { ready, plan, mix, drawFilm, viewOf, sizeOf, blink, setSound, readTalk, get scenes() { return scenes; }, get lines() { return lines; }, get playing() { return playing; }, get result() { return result; }, narrator };
 })();
 </script>
 
