@@ -3071,7 +3071,9 @@ test('talk-forge: Stop stops, a removed face hands its lines over, a broken phot
   expect(f[0][0] !== f[1][0] && Math.abs(f[1][1] - 200) < 8 && Math.abs(f[1][2] - 744) < 8, 'the face is in the wrong place or has no voice of its own: ' + f);
   await page.locator('.line-row select').nth(1).selectOption({ label: 'Person 2' }); await page.locator('.face-item .remove').nth(1).click();
   expect(await page.evaluate(() => TalkForge.lines.every(l => l.faceId === TalkForge.scenes[0].faces[0].id)), 'the line was left without a face');
-  await page.fill('.face-row input', 'Anna'); await page.selectOption('#shape', '1080x1080'); await page.waitForTimeout(900); await page.reload(); await page.evaluate(() => TalkForge.ready);
+  await page.fill('.face-row input', 'Anna'); await page.selectOption('#shape', '1080x1080');
+  // A slow computer may need a moment to save.
+  await page.evaluate(async () => { for (let i = 0; i < 100; i++) { const d = await MigaStore.get('talkforge'); if (d && d.shape === '1080x1080' && d.scenes[0].faces[0].label === 'Anna') return; await new Promise(r => setTimeout(r, 100)); } throw new Error('the work was not saved within ten seconds'); }); await page.reload(); await page.evaluate(() => TalkForge.ready);
   const k = await page.evaluate(() => [TalkForge.scenes.length, TalkForge.scenes[0] && TalkForge.scenes[0].faces[0].label, TalkForge.lines.map(l => l.text).join('|').slice(-16), document.getElementById('shape').value, !document.getElementById('previewBtn').disabled]);
   expect(k.join() === '1,Anna,The second line.,1080x1080,true', 'the work was not kept: ' + k);
 }, { timeout: 90000 });

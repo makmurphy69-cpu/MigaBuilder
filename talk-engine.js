@@ -63,7 +63,7 @@ void main(){
 
   function create() {
     const cv = document.createElement('canvas');
-    let gl = null, at = null, tex = new WeakMap();
+    let gl = null, at = null, tex = new WeakMap(), drawn = '', last = null;
     function start() {
       gl = cv.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true });
       if (!gl) return false;
@@ -72,7 +72,7 @@ void main(){
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
       at = {}; ['T', 'S', 'O', 'K', 'HD', 'A', 'B', 'C', 'L', 'R', 'H', 'G', 'M'].forEach(n => { at[n] = gl.getUniformLocation(pr, n); });
-      tex = new WeakMap(); return true;
+      tex = new WeakMap(); drawn = ''; return true;
     }
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; });
     function bind(photo) {
@@ -85,13 +85,15 @@ void main(){
     }
     return {
       get ok() { return !!gl || start(); },
-      forget(photo) { const t = tex.get(photo); if (t && gl) gl.deleteTexture(t); tex.delete(photo); },
+      forget(photo) { const t = tex.get(photo); if (t && gl) gl.deleteTexture(t); tex.delete(photo); drawn = ''; },
       /* photo: canvas; view: { sx, sy (photo pixel at the top left), k (photo pixels per output pixel), w, h };
          faces: [{ face, open 0–1, round −1–1, blink 0–1, dx, dy, turn }] */
       paint(photo, view, faces) {
         if (!gl && !start()) return null;
-        if (cv.width !== view.w || cv.height !== view.h) { cv.width = view.w; cv.height = view.h; }
-        gl.viewport(0, 0, view.w, view.h); bind(photo);
+        // No more pixels than the photo has: the page enlarges the result. This keeps slow computers fast.
+        const q = Math.min(1, view.k * 1.25), W = Math.max(2, Math.round(view.w * q)), HH = Math.max(2, Math.round(view.h * q)), K = view.k * view.w / W;
+        if (cv.width !== W || cv.height !== HH) { cv.width = W; cv.height = HH; drawn = ''; }
+        gl.viewport(0, 0, W, HH); bind(photo);
         const f4 = () => new Float32Array(MAX * 4), A = f4(), B = f4(), C = f4(), L = f4(), R = f4(), H = f4(), G = new Float32Array(MAX * 3), M = new Float32Array(MAX * 3);
         faces.slice(0, MAX).forEach((s, i) => {
           const f = s.face, m = f.mouth, c = Math.cos(f.rot), n = Math.sin(f.rot), hd = head(f);
@@ -101,9 +103,21 @@ void main(){
           H.set([s.dx * hd.r, s.dy * hd.r, s.turn, 0], i * 4); G.set([hd.x, hd.y, hd.r], i * 3);
           M.set([f.tone ? f.tone[0] : 1, f.tone ? f.tone[1] : 1, m.teeth === false ? 0 : 1], i * 3);
         });
-        gl.uniform2f(at.S, photo.width, photo.height); gl.uniform2f(at.O, view.sx, view.sy); gl.uniform1f(at.K, view.k); gl.uniform1f(at.HD, view.h);
+        gl.uniform2f(at.S, photo.width, photo.height); gl.uniform2f(at.O, view.sx, view.sy); gl.uniform1f(at.K, K); gl.uniform1f(at.HD, HH);
         gl.uniform4fv(at.A, A); gl.uniform4fv(at.B, B); gl.uniform4fv(at.C, C); gl.uniform4fv(at.L, L); gl.uniform4fv(at.R, R); gl.uniform4fv(at.H, H); gl.uniform3fv(at.G, G); gl.uniform3fv(at.M, M);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        // The rest of the photo stands still, so after the first picture only the heads are drawn again.
+        const key = [view.sx, view.sy, view.k, W, HH, ...faces.map(s => { const h = head(s.face); return [h.x, h.y, h.r, s.face.rot]; })].join(), again = key === drawn && last === photo;
+        drawn = key; last = photo;
+        if (!again) gl.drawArrays(gl.TRIANGLES, 0, 3);
+        else {
+          gl.enable(gl.SCISSOR_TEST);
+          faces.slice(0, MAX).forEach(s => {
+            const h = head(s.face), c = Math.abs(Math.cos(s.face.rot)), n = Math.abs(Math.sin(s.face.rot)), a = h.r * 1.76, b = a / .78, rx = (a * c + b * n) / K, ry = (a * n + b * c) / K, x = (h.x - view.sx) / K, y = HH - (h.y - view.sy) / K;
+            const x0 = Math.max(0, Math.floor(x - rx)), y0 = Math.max(0, Math.floor(y - ry)), x1 = Math.min(W, Math.ceil(x + rx)), y1 = Math.min(HH, Math.ceil(y + ry));
+            if (x1 > x0 && y1 > y0) { gl.scissor(x0, y0, x1 - x0, y1 - y0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+          });
+          gl.disable(gl.SCISSOR_TEST);
+        }
         return cv;
       }
     };

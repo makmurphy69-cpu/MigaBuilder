@@ -653,7 +653,7 @@
     const v = viewOf(s, W, H, null, item && item.face);
     if (v.soft) { g.imageSmoothingEnabled = true; g.drawImage(softBack(s), 0, 0, W, H); }
     const c = painter.paint(s.photo, { sx: v.sx, sy: v.sy, k: v.k, w: v.w, h: v.h }, poses(s, t, item, still));
-    if (c) g.drawImage(c, v.x, v.y); else g.drawImage(s.photo, v.sx, v.sy, v.w * v.k, v.h * v.k, v.x, v.y, v.w, v.h);
+    if (c) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low'; g.drawImage(c, v.x, v.y, v.w, v.h); } else g.drawImage(s.photo, v.sx, v.sy, v.w * v.k, v.h * v.k, v.x, v.y, v.w, v.h);
     return v;
   }
 
@@ -682,10 +682,13 @@
   }
 
   // ---- the picture on the page ----
-  const calmDown = matchMedia('(prefers-reduced-motion: reduce)'); let last = 0;
+  const calmDown = matchMedia('(prefers-reduced-motion: reduce)'); let last = 0, wait = 30, fresh = false;
   function loop(now) {
-    requestAnimationFrame(loop); if (document.hidden || stage.style.display === 'none' || !scenes.length || (busy && !playing) || now - last < (looking ? 1000 : 30)) return;
-    const r = stage.getBoundingClientRect(); if (!playing && (r.bottom < 0 || r.top > innerHeight)) return; last = now;
+    requestAnimationFrame(loop);
+    // On a slow computer the resting picture moves less often, so buttons and saving stay quick.
+    if (fresh) { fresh = false; wait = Math.min(1000, Math.max(30, (now - last - 17) * 4)); }
+    if (document.hidden || stage.style.display === 'none' || !scenes.length || (busy && !playing) || now - last < (looking ? 1000 : playing || adjust ? 30 : wait)) return;
+    const r = stage.getBoundingClientRect(); if (!playing && (r.bottom < 0 || r.top > innerHeight)) return; last = now; fresh = true;
     const [W, H] = sizeOf(); if (stage.width !== W || stage.height !== H) { stage.width = W; stage.height = H; }
     if (playing && playing.p) { const t = playing.ac.currentTime - playing.t0; if (t >= playing.p.sec) return stopPlay(); return drawFilm(ctx, W, H, playing.p, Math.max(0, t)); }
     const s = active(); if (!s) return; const v = drawScene(ctx, W, H, s, now / 1000, null, calmDown.matches || !!manual || !!adjust); if (adjust) drawHandles(adjust, v);
@@ -752,9 +755,13 @@
   let saveT = null, loaded = false;
   const V = w => ({ voice: w.voice, pitch: w.pitch, speed: w.speed, auto: w.auto });
   function pack() { return { v: 1, shape: $('shape').value, captions: $('captions').checked, move: $('move').checked, narrator: V(narrator), at: scenes.findIndex(s => s.id === activeId), scenes: scenes.map(s => ({ blob: s.blob, name: s.name, faces: s.faces.map(f => Object.assign(V(f), { label: f.label, n: f.n, rot: f.rot, eyes: f.eyes, mouth: f.mouth, seed: f.seed })) })), lines: lines.map(l => { const s = scenes.findIndex(x => x.id === l.sceneId); return { s, f: s < 0 ? -1 : scenes[s].faces.findIndex(f => f.id === l.faceId), text: l.text, auto: l.auto, snd: l.snd ? l.snd.blob : null }; }) }; }
-  function store() { clearTimeout(saveT); saveT = null; if (scenes.length || spoken().length) MigaStore.set('talkforge', pack()); else MigaStore.del('talkforge'); }
-  function keep() { if (!loaded) return; clearTimeout(saveT); saveT = setTimeout(store, 500); }
-  addEventListener('pagehide', () => { if (saveT) store(); });
+  let saving = null, again = false; // one save at a time, so an older one can never land on top of a newer one
+  function store() {
+    clearTimeout(saveT); saveT = null; if (saving) { again = true; return; }
+    saving = (scenes.length || spoken().length ? MigaStore.set('talkforge', pack()) : MigaStore.del('talkforge')).then(() => { saving = null; if (again) { again = false; store(); } });
+  }
+  function keep() { if (!loaded) return; clearTimeout(saveT); saveT = setTimeout(store, 150); }
+  addEventListener('pagehide', () => { if (saveT) store(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) store(); });
   async function restore() {
     const d = await MigaStore.get('talkforge'); if (!d || scenes.length || spoken().length) return;
     $('shape').value = d.shape || 'photo'; $('captions').checked = d.captions !== false; $('move').checked = d.move !== false; Object.assign(narrator, d.narrator);
