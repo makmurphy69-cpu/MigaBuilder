@@ -3088,6 +3088,21 @@ test('talk-forge: on a phone the dots of a face move with a finger and the page 
   await page.click('#recordAudioBtn').catch(() => {}); expect(!(await page.locator('.manual-hint.show').count()) && !(await page.locator('.face-row .done').count()), 'the dots stay on while the film is made');
 }, { timeout: 90000 });
 
+test('talk-forge: a pasted dialogue gives every line to the right person, also when the photo comes later', 'talk-forge.html', async (page, ctx) => {
+  await fakePiper(ctx); await page.evaluate(() => TalkForge.ready);
+  const who = () => page.evaluate(() => TalkForge.lines.map(l => { const f = TalkForge.scenes.flatMap(s => s.faces).find(f => f.id === l.faceId); return (f ? f.label : '-') + '=' + l.text; }).join('|'));
+  const read = await page.evaluate(() => TalkForge.readTalk('**Anna** (smiling): Hi!\n(they laugh)\n2. Tom：It is 10:30 now.\nSee you: soon, I hope.\nhttps://a.b/c\n- Old Mr Smith: Bye').map(x => x.who + '=' + x.text).join('|'));
+  expect(read === 'Anna=Hi!|Tom=It is 10:30 now.|See you=soon, I hope. https://a.b/c|Old Mr Smith=Bye', 'the dialogue is read wrongly: ' + read);
+  await page.click('#talkBtn'); await page.fill('#talkText', 'just some words'); await page.click('#talkGo'); expect(/No names/.test(await page.textContent('#errorBox')), 'no hint when there are no names');
+  await page.fill('#talkText', 'Anna: Good morning, Tom!\nTom: Hello.\nNice to see you.\nNarrator: They sat down.\nANNA: Tea?'); await page.click('#talkGo');
+  await talkSample(page, 2); expect(await who() === 'Anna=Good morning, Tom!|Tom=Hello. Nice to see you.|-=They sat down.|Anna=Tea?', 'wrong people: ' + await who());
+  const hz = await page.evaluate(async () => (await TalkForge.plan()).items.map(x => Math.round(hzOf(x.clip.pcm, x.clip.rate, .1, x.d - .1) / 110))); expect(hz[0] === 2 && hz[1] === 1 && hz[3] === 2, 'wrong voices: ' + hz);
+  // Named faces win over their order, and the old lines are only replaced after a question.
+  let asked = 0; page.on('dialog', d => { asked++; d.accept(); }); await page.click('#talkBtn'); await page.fill('#talkText', 'Tom: First.\nAnna: Second.\nEva: Third.'); await page.click('#talkGo');
+  expect(asked === 1 && await who() === 'Tom=First.|Anna=Second.|-=Third.', 'names are not respected: ' + await who()); expect(/more names than faces/.test(await page.textContent('#statusBox')), 'nothing said about the extra name');
+  await page.click('#sampleBtn'); await page.waitForFunction(() => TalkForge.scenes.length === 3 && TalkForge.scenes[2].faces.length); expect((await who()).startsWith('Tom=First.|Anna=Second.|Eva=Third.'), 'the extra person did not get the line: ' + await who());
+}, { timeout: 60000 });
+
 test('voice-forge: a conversation between A and B is read with two different voices', 'voice-forge.html', async page => {
   await page.waitForSelector('#speakBtn:not([disabled])'); await page.evaluate(TALK_HZ);
   await page.selectOption('#voice', 'en_US-hfc_female-medium'); await page.selectOption('#voice2', 'en_US-hfc_male-medium');
