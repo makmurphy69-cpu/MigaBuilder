@@ -118,6 +118,9 @@ S('invoice-forge.html', {
     await h.step('Tell your client how to pay you, and add a note. The preview updates as you type.', async () => { await h.scroll('#payDetails', 'center'); await h.type('#payDetails', 'IBAN: DE89 3704 0044 0532 0130 00'); await h.point('#previewFrame'); });
     await h.sampleDownload('#pdfBtn', 'Invoice made in this video');
     await h.step('Download it as a PDF, print it, or download it as a web page.', () => h.point('#pdfBtn'));
+    await h.step('Every invoice is kept in your own list, only in this browser, with the total of the year and what is not paid yet.', async () => { await page.waitForSelector('.bk-row'); await h.scroll('#book', 'center'); await h.point('#bookTotals'); });
+    await h.step('If a client forgets to pay, press Reminder. The text is written for you, from friendly to firm.', async () => { await h.click('[data-a=remind]'); await h.point('#remindText'); });
+    await h.step('Same invoice next month? Press Repeat next month. The date, the number and the name of the month move on by themselves.', async () => { await h.click('[data-a=closeRemind]'); await h.click('[data-a=repeat]'); await h.wait(700); await h.point('#previewFrame'); });
   }
 });
 
@@ -228,6 +231,17 @@ S('coloring-forge.html', {
     await h.step('Type your child’s name. It goes on the cover and on the tracing sheets.', () => h.type('#kidName', 'Emma'));
     await h.step('Start with a cover, and add it to the book.', async () => { await h.click('[data-tab="cover"]'); await h.click('#coverMake'); await h.click('#addBtn'); });
     await h.step('The picture library has more than three thousand ready coloring pictures, no AI needed. Search for a word, like dinosaur, and tap a picture.', async () => { await h.click('[data-tab="color"]'); await h.type('#libSearch', 'dinosaur'); await h.wait(500); await h.click('#libGrid button >> nth=0'); await h.click('#addBtn'); });
+    await h.step('Want to colour right here? Press Colour it on the screen. A tap fills an area, and the crayon stays inside the lines.', async () => {
+      await h.click('#paintBtn'); await page.waitForSelector('dialog[open] .cp-stage');
+      // The painter is a full-screen dialog: the captions and the cursor of the video have to be inside it to be seen.
+      await page.evaluate(() => document.querySelectorAll('[id^="__tv_"]').forEach(e => document.querySelector('dialog[open]').append(e)));
+      const tap = async (fx, fy, to) => { const p = await page.evaluate(([a, b]) => { const r = document.querySelector('.cp-stage').getBoundingClientRect(), v = ColoringPaint.view(), s = ColoringPaint.size; return [r.x + v.x + s[0] * a * v.k, r.y + v.y + s[1] * b * v.k]; }, [fx, fy]); await page.evaluate(([x, y]) => { __tv.ring(null); __tv.cursor(x, y); }, p); await h.wait(450); await page.mouse.click(p[0], p[1]); await h.wait(250); };
+      const spots = await page.evaluate(() => { const [W, H] = ColoringPaint.size, out = []; for (const [a, b] of [[.55, .54], [.35, .445], [.5, .25]]) { let x = Math.round(W * a), y = Math.round(H * b), n = 0; while (ColoringPaint.isWall(x, y) && n++ < 60) x += 3; out.push([x / W, y / H]); } return out; });
+      const colours = page.locator('dialog[open] .cp-c[data-c]');
+      for (let i = 0; i < spots.length; i++) { await colours.nth([5, 3, 8][i]).click(); await tap(spots[i][0], spots[i][1]); }
+      await h.wait(900);
+      await page.evaluate(() => document.querySelectorAll('[id^="__tv_"]').forEach(e => document.body.append(e))); await page.click('dialog[open] [data-act=done]'); await h.wait(500); await h.click('#addBtn');
+    });
     await h.step('Or browse a group, such as vehicles or flags of the world. Flags come with a small colour guide in the corner.', async () => { await h.fill('#libSearch', 'japan'); await h.wait(500); await h.click('#libGrid button >> nth=0'); await h.click('#addBtn'); });
     await h.step('A coloring page can also be drawn by AI from a description, made from your own photo, or be a mandala.', async () => { await h.check('input[value="mandala"]'); await h.click('#colorMake'); await h.click('#addBtn'); });
     await h.step('Letter tracing: capital letters, small letters, numbers, your own words, or your child’s name.', async () => { await h.click('[data-tab="trace"]'); await h.select('#traceKind', 'name'); await h.click('#traceMake'); await h.click('#addBtn'); });
@@ -1706,10 +1720,18 @@ S('boat-forge.html', {
 S('cad-forge.html', {
   title: 'CAD Forge', subtitle: 'Design a house: plans, 3D model and materials',
   intro: 'Welcome to CAD Forge. Draw a floor plan and get a 3D house, drawings and a material list.',
-  async run(h) {
+  async run(h, page) {
     await h.step('Draw walls, doors and windows on the plan, or start from the sample house.', () => h.click('#sampleBtn'));
     await h.step('Rooms are found automatically, with their areas.', () => h.click('button:has-text("Split")'));
-    await h.step('The 3D model builds itself, with the roof you choose.', async () => { await h.click('button:has-text("3D")'); await h.select('#roofType', 'hip'); });
+    await h.step('Will the furniture fit? Press Furniture, pick a piece and tap in the plan. Everything has its real size, and red means it is in the way.', async () => {
+      await h.click('[data-tool=furniture]'); await h.click('[data-piece=armchair]');
+      await h.unring(); await h.scroll('#furniturePick', 'start'); await h.wait(800); // the whole plan in view, above the caption
+      const spot = (x, y) => page.evaluate(([a, b]) => { const m = document.querySelector('#plan').getScreenCTM(); return [a * m.a + m.e, b * m.d + m.f]; }, [x, y]);
+      const go = async (x, y) => { const p = await spot(x, y); await page.evaluate(([a, b]) => { __tv.ring(null); __tv.cursor(a, b); }, p); await h.wait(700); return p; };
+      let p = await go(4000, 3300); await page.mouse.click(p[0], p[1]); await h.wait(1300);
+      await page.mouse.move(p[0], p[1]); await page.mouse.down(); const q = await go(3100, 5000); await page.mouse.move(q[0], q[1], { steps: 14 }); await page.mouse.up(); await h.wait(900);
+    });
+    await h.step('The 3D model builds itself, with the roof you choose.', async () => { await h.click('button:has-text("3D")'); await h.select('#roofType', 'hip'); await h.wait(600); await h.click('button:has-text("Split")'); }); // back to split view: a big 3D view is too slow to record without a graphics card
     await h.step('Open the drawings for a plan and elevations at a proper scale.', () => h.click('button:has-text("Drawings")'));
     await h.step('The material list counts the timber, boards, roof and windows you need.', () => h.click('button:has-text("Material list")'));
     await h.click('button:has-text("Model")');

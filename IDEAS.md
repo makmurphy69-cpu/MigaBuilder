@@ -415,11 +415,11 @@ the toolbar no longer covers text boxes. Still open:
 
 | Tool | Who it is for → what to add |
 | --- | --- |
-| Website Builder | ⭐ Restaurant or salon: paste a price list and get the price page. Club secretary: an events page. Shop with visitors from two countries: a second language. Owner: choose another photo from the same subject with one click. |
-| Invoice Forge | ⭐ Small company: repeat last month's invoice, a reminder for unpaid ones and a yearly total. |
-| Document Forge, Media Convert | ⭐ Office worker: convert many files at once. |
-| Coloring Forge | ⭐ Child with a tablet: colour on the screen with a finger. |
-| CAD Forge | ⭐ Home owner: furniture to scale in the floor plan. |
+| Website Builder | ✅ Restaurant or salon: paste a price list and get the price page. ✅ Owner: choose another photo from the same subject with one click. Club secretary: an events page. Shop with visitors from two countries: a second language. |
+| Invoice Forge | ✅ Small company: repeat last month's invoice, a reminder for unpaid ones and a yearly total. |
+| Document Forge, Media Convert | ✅ Office worker: convert many files at once. |
+| Coloring Forge | ✅ Child with a tablet: colour on the screen with a finger. |
+| CAD Forge | ✅ Home owner: furniture to scale in the floor plan. |
 | Post Forge | Shop owner: plan a month of posts. |
 | Contract Forge | Tenant: a move-in checklist with photos. |
 | Timer Forge | Coach: a helper at the finish line uses their own phone. |
@@ -427,3 +427,16 @@ the toolbar no longer covers text boxes. Still open:
 | Sing Forge | Singer: karaoke that shows where you were off key. |
 | Name Forge | Founder: check social media names too. |
 | Image Forge | Photographer: rename many files in order. |
+
+✅ = built in December 2026.
+
+### Gaps found while building the five ✅ ideas
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Website Builder prices and photos | ⭐ Restaurant: photograph the paper menu and let the text reader fill in the list. Salon: a "Book" button beside each price. Owner: choose from all photos of a subject side by side, not one at a time. Café: mark a price as today's offer. |
+| Invoice Forge list | ⭐ Small company: a chart of income month by month. Cleaner with ten clients: make all monthly invoices at once. Owner with a phone and a computer: the same list on both through the device link. Bookkeeper: costs and receipts too, so the year shows the profit. |
+| Document Forge, many files | ⭐ Office worker: choose a whole folder. Teacher: put the file names on the pages of the joined PDF. Accountant: rename the results by date or number. |
+| Media Convert, many files | ⭐ Musician: keep title, artist and cover in the MP3 files. Parent: join the short clips into one film afterwards. Teacher: write out many recordings in one go. |
+| Coloring Forge on the screen | ⭐ Child: save the picture and go on tomorrow. Parent and child: paint on the same page from two devices. Child: glitter, stamps and patterns. Teacher: paint by numbers on the screen that says when a number is finished. |
+| CAD Forge furniture | ⭐ Home owner: walk through the rooms in 3D at eye height. Family: type in the size of an own piece and keep it in the list. Wheelchair user: show where the doors and passages are too narrow. Tenant: put a photo of the landlord's floor plan underneath and draw on it. |

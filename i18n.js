@@ -183,7 +183,10 @@
     var dict = strings[currentLang] || {};
     if (Object.prototype.hasOwnProperty.call(dict, key)) return fill(dict[key]);
     var fallbackDict = strings[FALLBACK_LANG] || {};
-    return Object.prototype.hasOwnProperty.call(fallbackDict, key) ? fill(fallbackDict[key]) : (missing != null ? missing : key);
+    if (Object.prototype.hasOwnProperty.call(fallbackDict, key)) return fill(fallbackDict[key]);
+    // Not a named string: the English text itself may be one of the page's phrases (messages, PDFs, e-mails).
+    var english = missing != null ? missing : key, phrase = currentLang === FALLBACK_LANG ? null : lookup(english);
+    return phrase != null ? phrase : english;
   }
 
   function applyToDom() {

@@ -140,6 +140,25 @@
     return keys.length ? url(lib.photos[keys[0]][again++ % lib.photos[keys[0]].length]) : null;
   }
   let again = 0;
+  // Another photo of the same subject for a picture that is already on the site; seen = pictures the site shows now.
+  // Goes round: the subject's own photos first, then its neighbours, and back to the start.
+  const rounds = [];
+  async function another(url, words, seen) {
+    const lib = window.MigaPhotoList, full = p => lib.base + p + '/1280px-' + p.split('/').pop();
+    let round = rounds.find(r => r.includes(url));
+    if (!round) {
+      const w = String(words || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 2);
+      let keys = lib ? Object.keys(lib.photos).filter(k => lib.photos[k].some(p => full(p) === url)) : [];
+      if (lib && !keys.length) keys = [...new Set(w.map(x => Object.keys(lib.words).find(k => lib.words[k].split(' ').includes(stem(x)))).filter(Boolean))].slice(0, 2);
+      if (keys.length) round = [...new Set(keys.concat(keys.flatMap(k => (lib.more[k] || '').split(' ').filter(Boolean))).flatMap(k => lib.photos[k].map(full)))];
+      else if (w.length) round = await search(w[0]);
+      if (!round || !round.length) return null;
+      if (!round.includes(url)) round = [url].concat(round);
+      rounds.push(round);
+    }
+    const at = round.indexOf(url), order = round.slice(at + 1).concat(round.slice(0, at));
+    return order.find(u => !(seen || []).includes(u)) || order[0] || null;
+  }
   async function find(words) {
     const w = String(words || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 2).slice(0, 4); if (!w.length) return null;
     return own(w) || take(await search(w[0])) || (w[1] ? take(await search(w[0] + ' ' + w[1])) : null);
@@ -152,5 +171,5 @@
       '<text x="600" y="400" font-size="190" text-anchor="middle" dominant-baseline="central">' + (hit ? hit[1] : '✨') + '</text></svg>';
     return 'data:image/svg+xml;base64,' + btoa(String.fromCharCode(...new TextEncoder().encode(svg)));
   }
-  window.MigaPhotos = { find, drawing, reset: () => { used.clear(); cache.clear(); off = 0; } };
+  window.MigaPhotos = { find, another, drawing, reset: () => { used.clear(); cache.clear(); off = 0; } };
 })();
