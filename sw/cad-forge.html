@@ -1199,7 +1199,7 @@
     }
     if (tool === 'furniture') {
       var nf = newPiece(p); nf.id = uid('f'); mutate(function () { state.furniture.push(nf); });
-      hover = null; setTool('select'); sel = { type: 'furniture', id: nf.id }; renderPlan(); renderProps(); return;
+      hover = null; setTool('select', true); sel = { type: 'furniture', id: nf.id }; renderPlan(); renderProps(); return;
     }
     // select tool
     var tol = 8 / view.scale;
@@ -1284,11 +1284,12 @@
     renderPlan();
   }, { passive: false });
 
-  function setTool(t) {
+  function setTool(t, keepPick) { // keepPick: the furniture row stays open after a piece is placed, or the plan would jump
+
     tool = t; hover = null; drawing = null; typed = '';
     document.querySelectorAll('[data-tool]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tool') === t); });
     svg.style.cursor = t === 'select' ? 'default' : 'crosshair';
-    $('furniturePick').hidden = t !== 'furniture'; if (t === 'furniture' && show.roof) { show.roof = false; $('roofBtn').classList.remove('active'); schedule3D(); }
+    if (!keepPick) $('furniturePick').hidden = t !== 'furniture'; if (t === 'furniture' && show.roof) { show.roof = false; $('roofBtn').classList.remove('active'); schedule3D(); }
     renderPlan();
   }
   document.querySelectorAll('[data-tool]').forEach(function (b) { b.addEventListener('click', function () { setTool(b.getAttribute('data-tool')); }); });
@@ -1340,7 +1341,7 @@
     });
     $('furniturePick').innerHTML = h;
   }
-  $('furniturePick').addEventListener('click', function (e) { var b = e.target.closest('[data-piece]'); if (!b) return; piece = b.getAttribute('data-piece'); this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); updateHud(); });
+  $('furniturePick').addEventListener('click', function (e) { var b = e.target.closest('[data-piece]'); if (!b) return; piece = b.getAttribute('data-piece'); this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); setTool('furniture', true); });
   drawPick(); if (window.I18N && I18N.onChange) I18N.onChange(function () { drawPick(); renderPlan(); });
   $('dimsChk').addEventListener('change', renderPlan);
   $('gridSel').addEventListener('change', function () { state.grid = Number(this.value); changed(); });
@@ -1474,7 +1475,7 @@
   bindInput('extThk', function (v) { state.extThk = clamp(num(v, state.extThk), 80, 600); state.walls.forEach(function (w) { if (w.kind === 'ext') w.thk = state.extThk; }); });
   bindInput('intThk', function (v) { state.intThk = clamp(num(v, state.intThk), 50, 400); state.walls.forEach(function (w) { if (w.kind === 'int') w.thk = state.intThk; }); });
   bindInput('studSpacing', function (v) { state.studSpacing = Number(v) === 400 ? 400 : 600; });
-  bindInput('roofType', function (v) { state.roof.type = v; });
+  bindInput('roofType', function (v) { state.roof.type = v; if (!show.roof) { show.roof = true; $('roofBtn').classList.add('active'); } });
   bindInput('roofPitch', function (v) { state.roof.pitch = clamp(num(v, 30), 3, 60); });
   bindInput('roofOverhang', function (v) { state.roof.overhang = clamp(num(v, 500), 0, 1500); });
   bindInput('roofRidge', function (v) { state.roof.ridge = v; });

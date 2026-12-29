@@ -236,9 +236,9 @@ S('coloring-forge.html', {
       // The painter is a full-screen dialog: the captions and the cursor of the video have to be inside it to be seen.
       await page.evaluate(() => document.querySelectorAll('[id^="__tv_"]').forEach(e => document.querySelector('dialog[open]').append(e)));
       const tap = async (fx, fy, to) => { const p = await page.evaluate(([a, b]) => { const r = document.querySelector('.cp-stage').getBoundingClientRect(), v = ColoringPaint.view(), s = ColoringPaint.size; return [r.x + v.x + s[0] * a * v.k, r.y + v.y + s[1] * b * v.k]; }, [fx, fy]); await page.evaluate(([x, y]) => { __tv.ring(null); __tv.cursor(x, y); }, p); await h.wait(450); await page.mouse.click(p[0], p[1]); await h.wait(250); };
-      const spots = await page.evaluate(() => { const [W, H] = ColoringPaint.size, out = []; for (const [a, b] of [[.5, .5], [.4, .45], [.6, .55], [.5, .62], [.35, .6], [.65, .42]]) { let x = Math.round(W * a), y = Math.round(H * b), n = 0; while (ColoringPaint.isWall(x, y) && n++ < 60) x += 3; out.push([x / W, y / H]); } return out; });
+      const spots = await page.evaluate(() => { const [W, H] = ColoringPaint.size, out = []; for (const [a, b] of [[.55, .54], [.35, .445], [.5, .25]]) { let x = Math.round(W * a), y = Math.round(H * b), n = 0; while (ColoringPaint.isWall(x, y) && n++ < 60) x += 3; out.push([x / W, y / H]); } return out; });
       const colours = page.locator('dialog[open] .cp-c[data-c]');
-      for (let i = 0; i < spots.length; i++) { await colours.nth([5, 3, 8, 13, 2, 11][i]).click(); await tap(spots[i][0], spots[i][1]); }
+      for (let i = 0; i < spots.length; i++) { await colours.nth([5, 3, 8][i]).click(); await tap(spots[i][0], spots[i][1]); }
       await h.wait(900);
       await page.evaluate(() => document.querySelectorAll('[id^="__tv_"]').forEach(e => document.body.append(e))); await page.click('dialog[open] [data-act=done]'); await h.wait(500); await h.click('#addBtn');
     });
@@ -1725,12 +1725,13 @@ S('cad-forge.html', {
     await h.step('Rooms are found automatically, with their areas.', () => h.click('button:has-text("Split")'));
     await h.step('Will the furniture fit? Press Furniture, pick a piece and tap in the plan. Everything has its real size, and red means it is in the way.', async () => {
       await h.click('[data-tool=furniture]'); await h.click('[data-piece=armchair]');
+      await h.unring(); await h.scroll('#furniturePick', 'start'); await h.wait(800); // the whole plan in view, above the caption
       const spot = (x, y) => page.evaluate(([a, b]) => { const m = document.querySelector('#plan').getScreenCTM(); return [a * m.a + m.e, b * m.d + m.f]; }, [x, y]);
       const go = async (x, y) => { const p = await spot(x, y); await page.evaluate(([a, b]) => { __tv.ring(null); __tv.cursor(a, b); }, p); await h.wait(700); return p; };
       let p = await go(4000, 3300); await page.mouse.click(p[0], p[1]); await h.wait(1300);
-      await page.mouse.move(p[0], p[1]); await page.mouse.down(); const q = await go(3100, 7200); await page.mouse.move(q[0], q[1], { steps: 14 }); await page.mouse.up(); await h.wait(900);
+      await page.mouse.move(p[0], p[1]); await page.mouse.down(); const q = await go(3100, 5000); await page.mouse.move(q[0], q[1], { steps: 14 }); await page.mouse.up(); await h.wait(900);
     });
-    await h.step('The 3D model builds itself, with the roof you choose.', async () => { await h.click('button:has-text("3D")'); await h.select('#roofType', 'hip'); });
+    await h.step('The 3D model builds itself, with the roof you choose.', async () => { await h.click('button:has-text("3D")'); await h.select('#roofType', 'hip'); await h.wait(600); await h.click('button:has-text("Split")'); }); // back to split view: a big 3D view is too slow to record without a graphics card
     await h.step('Open the drawings for a plan and elevations at a proper scale.', () => h.click('button:has-text("Drawings")'));
     await h.step('The material list counts the timber, boards, roof and windows you need.', () => h.click('button:has-text("Material list")'));
     await h.click('button:has-text("Model")');

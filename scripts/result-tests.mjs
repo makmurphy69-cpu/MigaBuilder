@@ -1078,6 +1078,7 @@ test('cad-forge: furniture goes to scale against the wall, warns when it is in t
   // the plan's own coordinates: where 2500,700 mm is on the screen
   const spot = (x, y) => page.evaluate(([a, b]) => { const s = document.querySelector('#plan'), m = s.getScreenCTM(); return { x: a * m.a + m.e, y: b * m.d + m.f }; }, [x, y]);
   const p = await spot(2500, 700); await page.mouse.click(p.x, p.y);
+  const still = await spot(2500, 700); expect(Math.abs(still.y - p.y) < 2 && Math.abs(still.x - p.x) < 2, 'the plan jumped when the sofa was placed');
   const values = () => page.evaluate(() => ({ w: +document.querySelector('#pFW').value, d: +document.querySelector('#pFD').value, r: +document.querySelector('#pFR').value }));
   const v = await values(); expect(v.w === 2200 && v.d === 950 && v.r === 0, 'the sofa is ' + JSON.stringify(v));
   expect(!/⚠/.test(await page.textContent('#props')), 'a free sofa should not be warned about: ' + await page.textContent('#props'));

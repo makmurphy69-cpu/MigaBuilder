@@ -294,7 +294,7 @@ async function record(browser, file, sc, baseUrl) {
     await h.unring();
     await h.card(sc.title, sc.outro || 'Now try it yourself — it’s free.', 'migabuilder.com/' + file);
     await h.step(sc.outroSay || 'Now it is your turn. Open ' + sc.title + ' on MigaBuilder and try it yourself. It is free, and there is nothing to sign up for.');
-  } catch (e) { error = e; console.log('   ✗ ' + e.message.split('\n')[0]); }
+  } catch (e) { error = e; console.log('   ✗ ' + e.message.slice(0, 900)); }
   const total = now();
   const vid = page.video();
   await ctx.close();
