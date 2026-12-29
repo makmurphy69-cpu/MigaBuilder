@@ -3204,7 +3204,7 @@
   priceSeen.addEventListener('click', e => { const b = e.target.closest('[data-offer]'); if (!b || !b.dataset.offer) return; const line = +b.dataset.offer; priceText.value = MigaPriceList.mark(priceText.value, line, b.getAttribute('aria-pressed') !== 'true'); showPrices(); const again = priceSeen.querySelector('[data-offer="' + line + '"]'); if (again) again.focus(); });
   // The site's own e-mail or phone number, or else its contact page, is the first guess of where a booking goes.
   pb('priceBook').addEventListener('change', function () {
-    if (this.checked && !pb('priceBookTo').value) { const all = generatedPages.map(p => p.html).join(' '), mail = /href="mailto:([^"?]+)/i.exec(all), tel = /href="(?:tel:|https:\/\/wa\.me\/)(\+?[\d ()-]{7,})/i.exec(all), page = generatedPages.find(p => /contact|kontakt|contacto|contato/i.test(p.slug)); pb('priceBookTo').value = mail ? mail[1] : tel ? tel[1] : page ? page.slug + '.html' : ''; }
+    if (this.checked && !pb('priceBookTo').value) { const all = generatedPages.map(p => p.html).join(' ').replace(/[\w.+-]+@example\.\w+/gi, ''), mail = /href="mailto:([^"?]+@[^"?]+)/i.exec(all), tel = /href="(?:tel:|https:\/\/wa\.me\/)(\+?[\d ()-]{7,})/i.exec(all), page = generatedPages.find(p => /contact|kontakt|contacto|contato/i.test(p.slug)); pb('priceBookTo').value = mail ? mail[1] : tel ? tel[1] : page ? page.slug + '.html' : ''; }
     showPrices(); if (this.checked && !pb('priceBookTo').value) pb('priceBookTo').focus();
   });
   pb('menuPhoto').addEventListener('change', async function () {
