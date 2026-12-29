@@ -1066,6 +1066,7 @@ test('coloring-forge: colour a page on the screen, undo, and put it with the pag
   await page.click('dialog[open] [data-act=undo]'); expect(white(await at(200 / 600, 200 / 800)), 'undo did not take the colour away');
   await tap(200 / 600, 200 / 800); await page.waitForTimeout(300);
   await page.click('dialog[open] [data-act=done]');
+  await page.waitForFunction(() => window.painted, null, { timeout: 10000 }).catch(() => {}); // the dialog closes a moment after the click
   expect(await page.evaluate(() => !!painted && painted.getContext('2d').getImageData(painted.width / 3 | 0, painted.height / 4 | 0, 1, 1).data.slice(0, 3).some(v => v < 240)), 'the coloured page was not handed back');
 });
 
