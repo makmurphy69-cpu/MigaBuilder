@@ -34,7 +34,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js"></script>
 <script src="i18n.js"></script>
-<script src="i18n/website-builder.js"></script><script src="site-photos.js"></script><script src="site-facts.js"></script><script src="price-list.js"></script><script src="menu-photo.js"></script><script src="miga-send.js"></script>
+<script src="i18n/website-builder.js"></script><script src="site-photos.js"></script><script src="site-facts.js"></script><script src="price-list.js"></script><script src="menu-photo.js"></script><script src="table-qr.js"></script><script src="miga-send.js"></script>
 <script src="site-checks.js"></script>
 
 <!--
@@ -507,6 +507,7 @@
   .price-seen { max-height: 260px; overflow: auto; border: 1px dashed rgba(22, 32, 43, .3); border-radius: 6px; padding: 8px 12px; min-height: 100%; font-size: 13.5px; } .price-seen h4 { margin: 8px 0 2px; font-size: 14px; } .price-seen div { display: flex; justify-content: space-between; gap: 12px; } .price-seen b { white-space: nowrap; } .price-seen small { display: block; opacity: .7; }
   .price-opts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0; } .price-opts label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; min-width: 0; } .price-opts select { width: 100%; max-width: 360px; } .price-opts input { width: 200px; max-width: 100%; }
   .price-photo { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 8px 0 12px; font-size: 13.5px; } .price-photo label { position: relative; cursor: pointer; display: inline-flex; align-items: center; min-height: 40px; padding: 6px 16px; border-radius: 999px; background: var(--amber); color: var(--amber-ink); font-weight: 700; } .price-photo span[role=status] { flex: 1 1 220px; } .price-opts input[type=checkbox] { width: 20px; height: 20px; flex: none; } .price-photo input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } .price-photo label:focus-within { outline: 3px solid #2d7fa6; outline-offset: 2px; } .price-photo label.busy { opacity: .55; pointer-events: none; }
+  #tableQrBox[hidden] { display: none; } #tableQrBox .hint { flex-basis: 100%; margin: 0; } #tableQrBox input { padding: 8px 10px; font: inherit; font-weight: 400; font-size: 16px; min-height: 40px; border: 1px solid rgba(14,42,71,.25); border-radius: 4px; background: #fff; color: #16202b; } #tableQrBox #tableQrUrl { width: 300px; } #tableQrBox #tableQrCount { width: 90px; } #tableQrMake { cursor: pointer; min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 0; background: #E2A63B; color: #16202b; font: inherit; font-weight: 700; }
   .price-more { display: contents; } .price-more[hidden] { display: none; } .price-seen div.on-offer { background: #fdeceb; border-radius: 6px; padding: 0 6px; } .price-seen div > span { flex: 1; min-width: 0; } .price-seen s { opacity: .6; } .price-seen button { border: 0; background: none; cursor: pointer; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; color: #8a5a0c; }
   .photo-item { display: flex; flex-direction: column; gap: 4px; } .photo-item > .photo-all { aspect-ratio: auto; background: #fff; min-height: 34px; font: 600 12px 'IBM Plex Sans', sans-serif; color: #16202B; } .photo-choose { grid-column: 1 / -1; border: 2px solid var(--amber, #E2A63B); border-radius: 8px; padding: 10px; } .photo-choose > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; max-height: 420px; overflow: auto; margin-top: 8px; } .photo-swap .photo-choose button.now { border-color: #1f8a70; border-width: 4px; }
   .photo-swap { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; } .photo-swap p { grid-column: 1 / -1; margin: 0; } .photo-swap button { position: relative; padding: 0; border: 2px solid rgba(22, 32, 43, .2); border-radius: 8px; overflow: hidden; cursor: pointer; background: #dfe5ea; aspect-ratio: 3 / 2; } .photo-swap button:hover, .photo-swap button:focus-visible { border-color: var(--amber, #E2A63B); } .photo-swap img { width: 100%; height: 100%; object-fit: cover; display: block; } .photo-swap span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(13, 27, 42, .78); color: #fff; font-size: 12px; font-weight: 600; padding: 4px; } .photo-swap button[aria-busy=true] { opacity: .55; }
@@ -962,7 +963,13 @@
         <span class="price-more" id="priceBookBox" hidden><label>It goes to <input type="text" id="priceBookTo" placeholder="E-mail, WhatsApp number or web address" maxlength="200"></label><label>Words on the button <input type="text" id="priceBookLabel" value="Book" maxlength="24"></label></span>
         <span class="price-more" id="priceOfferBox" hidden><label>Words over the offer <input type="text" id="priceOffer" value="Today’s offer" maxlength="40"></label><label>Last day (optional) <input type="date" id="priceUntil"></label></span>
       </div>
-      <div class="health-actions"><button type="button" class="health-fix" id="priceMake" disabled>✓ Put the prices on the site</button></div>
+      <div class="health-actions"><button type="button" class="health-fix" id="priceMake" disabled>✓ Put the prices on the site</button><button type="button" id="tableQrBtn" aria-expanded="false" aria-controls="tableQrBox">📱 QR codes for the tables</button></div>
+      <div class="price-opts" id="tableQrBox" hidden><p class="hint">A sheet of cards to print and cut. A guest scans the code and sees your prices. Publish the site first: the code opens this address.</p>
+        <label>Address of the price page <input type="url" id="tableQrUrl" placeholder="https://…" maxlength="300"></label>
+        <label>Words under the code <input type="text" id="tableQrLine" value="Scan to see our menu" maxlength="60"></label>
+        <label>How many tables? <input type="number" id="tableQrCount" min="0" max="200" value="12"></label>
+        <span class="hint">0 gives cards without a table number.</span>
+        <span class="price-more"><button type="button" class="health-fix" id="tableQrMake">🖨 Make the cards</button> <span class="hint" id="tableQrSay" role="status"></span></span></div>
     </div>
     <div class="facts-panel" id="photosPanel" hidden>
       <strong>🖼️ Photos on this page</strong>
@@ -3220,6 +3227,22 @@
     finally { label.classList.remove('busy'); pb('menuPhoto').disabled = false; }
   });
   priceListBtn.addEventListener('click', () => { [['priceTitle', 'Prices'], ['priceBookLabel', 'Book'], ['priceOffer', 'Today’s offer']].forEach(d => { if (pb(d[0]).value === d[1]) pb(d[0]).value = say(d[1]); }); pricePanel.hidden = !pricePanel.hidden; priceListBtn.setAttribute('aria-expanded', String(!pricePanel.hidden)); if (!pricePanel.hidden) { showPrices(); priceText.focus(); } });
+  // ---------- QR codes for the tables: they open the price page of the published site ----------
+  pb('tableQrBtn').addEventListener('click', function () {
+    const box = pb('tableQrBox'); box.hidden = !box.hidden; this.setAttribute('aria-expanded', String(!box.hidden)); if (box.hidden) return;
+    const page = generatedPages.find(p => p.priceList || p.slug === 'prices') || generatedPages.find(p => PRICE_SECTION.test(p.html)), base = zipSiteBase(), saved = (() => { try { return localStorage.getItem('website-builder-table-url') || ''; } catch (e) { return ''; } })();
+    if (!pb('tableQrUrl').value) pb('tableQrUrl').value = base ? base + (page && page.slug !== 'index' ? page.slug + '.html' : '') : saved;
+    if (pb('tableQrLine').value === 'Scan to see our menu') pb('tableQrLine').value = say('Scan to see our menu'); pb('tableQrUrl').focus();
+  });
+  pb('tableQrMake').addEventListener('click', async () => {
+    const url = TableQr.address(pb('tableQrUrl').value), out = pb('tableQrSay'); if (!url) { out.textContent = say('Write the web address where the price page is published.'); pb('tableQrUrl').focus(); return; }
+    try { localStorage.setItem('website-builder-table-url', url); } catch (e) { /* only a convenience */ }
+    const win = window.open('', '_blank'); if (!win) { out.textContent = say('Allow pop-ups for this page, then try again.'); return; }
+    try {
+      const html = await TableQr.cards({ url, title: document.getElementById('bizName').value.trim() || priceTitle.value.trim() || say('Prices'), line: pb('tableQrLine').value.trim(), table: say('Table'), count: +pb('tableQrCount').value });
+      win.document.write(html); win.document.close(); setTimeout(() => { try { win.focus(); win.print(); } catch (e) { /* closed again */ } }, 500); out.textContent = say('Scan one with your own phone before you print them all.');
+    } catch (e) { win.close(); out.textContent = say('The codes could not be made. Check your internet connection and try again.'); }
+  });
   priceMake.addEventListener('click', () => {
     const groups = showPrices(); if (!groups.count) return;
     const title = priceTitle.value.trim() || 'Prices', booking = pb('priceBook').checked;

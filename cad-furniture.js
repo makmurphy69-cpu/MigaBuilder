@@ -21,7 +21,7 @@
   G = 'Bathroom';
   add('toilet', 'Toilet', 380, 680, 800, 1); add('basin', 'Washbasin', 600, 480, 850, 1); add('shower', 'Shower', 900, 900, 2000, 1); add('bath', 'Bathtub', 1700, 750, 580, 1); add('washer', 'Washing machine', 600, 600, 850, 1);
   G = 'Space needed';
-  add('turn', 'Wheelchair turning circle', 1500, 1500, 5); add('stairs', 'Stairs', 900, 2700, 2700, 1); add('car', 'Car', 1850, 4600, 1500);
+  add('turn', 'Wheelchair turning circle', 1500, 1500, 5); add('stairs', 'Stairs', 900, 4000, 2700); add('car', 'Car', 1850, 4600, 1500);
   G = 'My own'; add('own', 'Own piece', 1000, 500, 800, 1);
   var BY = {}; LIST.forEach(function (t) { BY[t.id] = t; });
 

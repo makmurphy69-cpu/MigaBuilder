@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Andika:wght@400;700&family=Noto+Sans+SC:wght@400&family=Noto+Sans+JP:wght@400&family=Noto+Sans+KR:wght@400&family=Noto+Sans+Thai:wght@400&family=Noto+Naskh+Arabic:wght@400&family=Noto+Sans+Hebrew:wght@400&family=Noto+Sans+Devanagari:wght@400&family=Noto+Sans+Georgian:wght@400&family=Noto+Sans:wght@400&family=Noto+Emoji:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css"><script src="miga-progress.js"></script><script src="i18n.js"></script>
 <script src="i18n/coloring-forge.js"></script><script src="alphabet-data.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"O que posso fazer com o Coloring Forge?","acceptedAnswer":{"@type":"Answer","text":"Páginas para colorir de uma biblioteca gratuita com mais de 3.000 desenhos (animais, veículos, comida, contos de fadas, bandeiras com guia de cores e mais), a partir de uma descrição (feita por IA) ou da sua foto, mandalas, páginas do alfabeto, folhas para cobrir letras e nomes, folhas de prática de caracteres chineses com ordem dos traços (além de japonês, coreano, árabe e outros alfabetos), pintura por números a partir de uma foto, labirintos e uma capa com o nome da criança."}},{"@type":"Question","name":"How do I make a coloring book?","acceptedAnswer":{"@type":"Answer","text":"Make a page and press “Add to book”. Repeat for every page you want, add a cover, then download the whole book as one PDF or print it."}},{"@type":"Question","name":"Is it free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free to use, with no account and no watermark. Everything except the AI coloring pages is made on your device."}},{"@type":"Question","name":"Minhas fotos são enviadas?","acceptedAnswer":{"@type":"Answer","text":"Não. Páginas de colorir com foto e pintura por números são feitas no seu navegador. Só as palavras que você digita para uma página de IA são enviadas ao Google Gemini."}}],"inLanguage":"pt"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"O que posso fazer com o Coloring Forge?","acceptedAnswer":{"@type":"Answer","text":"Páginas para colorir de uma biblioteca gratuita com mais de 3.000 desenhos (animais, veículos, comida, contos de fadas, bandeiras com guia de cores e mais), a partir de uma descrição (feita por IA) ou da sua foto, mandalas, páginas do alfabeto, folhas para cobrir letras e nomes, folhas de prática de caracteres chineses com ordem dos traços (além de japonês, coreano, árabe e outros alfabetos), pintura por números a partir de uma foto, labirintos e uma capa com o nome da criança."}},{"@type":"Question","name":"How do I make a coloring book?","acceptedAnswer":{"@type":"Answer","text":"Make a page and press “Add to book”. Repeat for every page you want, add a cover, then download the whole book as one PDF or print it."}},{"@type":"Question","name":"Is it free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free to use, with no account and no watermark. Everything except the AI coloring pages is made on your device."}},{"@type":"Question","name":"Pode uma turma inteira pintar o mesmo desenho?","acceptedAnswer":{"@type":"Answer","text":"Sim. Crie uma página e prima «Mural da turma». O desenho é cortado em 4 a 30 partes, as crianças leem o código e cada parte aparece no ecrã grande enquanto é pintada."}},{"@type":"Question","name":"Minhas fotos são enviadas?","acceptedAnswer":{"@type":"Answer","text":"Não. Páginas de colorir com foto e pintura por números são feitas no seu navegador. Só as palavras que você digita para uma página de IA são enviadas ao Google Gemini."}}],"inLanguage":"pt"}</script>
 <style>
 main{max-width:1240px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
@@ -15,6 +15,7 @@ main{max-width:1240px}
 .tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .tab{display:none}.tab.on{display:block}
 .cg-layout{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:20px;align-items:start}
+.cg-controls{min-width:0}.lib-bar{flex-wrap:wrap}.lib-bar>*{min-width:0;max-width:100%}
 .cg-controls .field{margin-bottom:10px}
 .cg-controls h3{margin:0 0 8px;font-family:'Space Grotesk',sans-serif}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.chips button{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid rgba(22,32,43,.2);background:#fff;cursor:pointer}
@@ -161,7 +162,7 @@ I love you</textarea></div>
 
 <div><div class="pv-wrap" id="pvWrap"><div class="pv-empty" id="pvEmpty">Your page appears here. Choose what to make on the left and press the button.</div></div>
   <div class="pv-nav" id="pvNav" hidden><button type="button" class="secondary" id="pvPrev">‹</button><span id="pvInfo"></span><button type="button" class="secondary" id="pvNext">›</button></div>
-  <div class="actions" style="justify-content:center"><button class="primary" id="paintBtn" type="button" disabled>🎨 Colour it on the screen</button><button class="secondary" id="addBtn" type="button" disabled>➕ Add to book</button><button class="secondary" id="pngBtn" type="button" disabled>Download page (PNG)</button><button class="secondary" id="pdfOneBtn" type="button" disabled>Download as PDF</button><button class="secondary" id="printOne" type="button" disabled>🖨 Print</button><button class="secondary" id="dotsBtn" type="button" disabled title="Turn the outline of this picture into numbered dots to join">🔢 Make it connect-the-dots</button></div>
+  <div class="actions" style="justify-content:center"><button class="primary" id="paintBtn" type="button" disabled>🎨 Colour it on the screen</button><button class="secondary" id="wallBtn" type="button" disabled title="Every child colours a piece on their own device">🧩 Class wall</button><button class="secondary" id="addBtn" type="button" disabled>➕ Add to book</button><button class="secondary" id="pngBtn" type="button" disabled>Download page (PNG)</button><button class="secondary" id="pdfOneBtn" type="button" disabled>Download as PDF</button><button class="secondary" id="printOne" type="button" disabled>🖨 Print</button><button class="secondary" id="dotsBtn" type="button" disabled title="Turn the outline of this picture into numbered dots to join">🔢 Make it connect-the-dots</button></div>
   <div id="savedPics" hidden><h3>Pictures you have started</h3><p class="muted">Tap one to go on. They are kept only in this browser, the last 12.</p><div class="saved-list" id="savedList"></div></div>
 </div></div>
 </section>
@@ -188,13 +189,15 @@ I love you</textarea></div>
   <p>Choose a photo and the number of colours. Coloring Forge finds the main colours, splits the picture into areas big enough to paint and numbers them. The colour key tells you how to mix every colour from red, yellow, blue, white and black.</p>
   <h3>Can my child colour on a phone or tablet?</h3>
   <p>Yes. Make a page and press “Colour it on the screen”. A tap fills an area, and the crayon and the brush stay inside the lines.</p>
+  <h3>Can a whole class colour one picture?</h3>
+  <p>Yes. Make a page and press “Class wall”. The picture is cut into 4 to 30 pieces, the children scan the code, and every piece appears on the big screen while it is being coloured.</p>
   <h3>Are my photos uploaded?</h3>
   <p>No. Photo coloring pages and paint by numbers are made in your browser. Only the words you type for an AI coloring page are sent to Google Gemini.</p>
   <p class="miga-about-rel">Related tools: <a href="/pt/alphabet-forge.html">Alphabet Forge</a> · <a href="/pt/picture-forge.html">Picture Forge</a> · <a href="/pt/paint-forge.html">Paint Forge</a></p>
 </section>
 <footer>Part of <a href="/pt/">MigaBuilder</a>. No account and no customer-file storage.</footer>
 <div id="printArea" aria-hidden="true"></div>
-<script src="miga-store.js"></script><script src="miga-link.js"></script><script src="coloring-paint.js"></script>
+<script src="miga-store.js"></script><script src="miga-link.js"></script><script src="coloring-paint.js"></script><script src="coloring-wall.js"></script>
 <script>
 (function(){'use strict';
 const $=id=>document.getElementById(id);
@@ -223,7 +226,7 @@ function pictureBox(p,alt){const top=p.M+($('nameLine').checked?80:0),bottom=p.H
 
 /* ---------------- preview, pages and book ---------------- */
 let pages=[],idx=0,book=[];
-function show(list,msg){pages=list;idx=0;draw();['paintBtn','addBtn','pngBtn','pdfOneBtn','printOne','dotsBtn'].forEach(id=>$(id).disabled=!pages.length);if(msg)status(msg)}
+function show(list,msg){pages=list;idx=0;draw();['paintBtn','wallBtn','addBtn','pngBtn','pdfOneBtn','printOne','dotsBtn'].forEach(id=>$(id).disabled=!pages.length);if(msg)status(msg)}
 function draw(){const w=$('pvWrap');if(!pages.length){w.replaceChildren($('pvEmpty'));$('pvNav').hidden=true;return}const c=pages[idx].cv;c.setAttribute('aria-label',pages[idx].label||'Page preview');w.replaceChildren(c);$('pvNav').hidden=pages.length<2;$('pvInfo').textContent='Page '+(idx+1)+' of '+pages.length}
 $('pvPrev').onclick=()=>{if(idx>0){idx--;draw()}};$('pvNext').onclick=()=>{if(idx<pages.length-1){idx++;draw()}};
 const toBlob=(cv,type,q)=>new Promise(ok=>cv.toBlob(ok,type||'image/jpeg',q||.92));
@@ -276,11 +279,13 @@ $('dotsBtn').onclick=()=>{if(!pages.length)return;const cv=toDots(pages[idx].cv,
 window.ColorDots={toDots};
 const painted=src=>({name:slug(src.label||'page')||'page',saved:savedPics,done(cv){let c=pages.find(x=>x.of===src);if(!c){c={of:src,label:(src.label||'Page')+' – coloured'};const at=pages.indexOf(src);if(at<0)pages=[c];else pages.splice(at+1,0,c)}c.cv=cv;show(pages);idx=pages.indexOf(c);draw();status('Your coloured page is in the preview. Print it, save it or add it to the book.')}});
 $('paintBtn').onclick=()=>{const p=pages[idx];if(!p)return;const src=p.of||p;ColoringPaint.open(src,painted(src))};
+$('wallBtn').onclick=()=>{const p=pages[idx];if(!p)return;const src=p.of||p;ColoringWall.host(src,painted(src))};
 // Pictures you have started: kept in this browser, so you can go on tomorrow.
 async function savedPics(){const l=await ColoringPaint.saved();$('savedPics').hidden=!l.length;$('savedList').replaceChildren(...l.map(x=>{const d=document.createElement('div'),b=document.createElement('button'),i=new Image(),del=document.createElement('button');d.className='saved-pic';b.type=del.type='button';i.src=x.thumb;i.alt=x.label||I18N.tr('Picture');b.append(i);b.title=I18N.tr('Go on colouring');b.setAttribute('aria-label',I18N.tr('Go on colouring')+(x.label?': '+x.label:''));
   b.onclick=async()=>{const p=await ColoringPaint.reopen(x.id);if(p)ColoringPaint.open(p,painted(p))};del.textContent='✕';del.className='del';del.setAttribute('aria-label',I18N.tr('Remove'));del.onclick=async()=>{if(confirm(I18N.tr('Remove this picture from your started pictures?'))){await ColoringPaint.forget(x.id);savedPics()}};d.append(b,del);return d}))}
 savedPics();
 {const code=new URLSearchParams(location.search).get('paint');if(code){history.replaceState(null,'',location.pathname);ColoringPaint.join(code,Object.assign(painted({label:'Together'}),{status:t=>status(I18N.tr(t))}));}}
+{const q=new URLSearchParams(location.search);if(q.has('wall')){history.replaceState(null,'',location.pathname);ColoringWall.join((q.get('wall')||'').slice(0,10))}}
 $('printOne').onclick=()=>printUrls(pages.map(p=>p.cv.toDataURL('image/jpeg',.92)));
 $('printBook').onclick=()=>{if(!book.length)return status('The book is empty. Make a page and press “Add to book” first.');printUrls(book.map(b=>b.url))};
 

@@ -447,9 +447,19 @@ All of these were built in December 2026:
 
 | Feature | Who it is for → what to add |
 | --- | --- |
-| Website Builder prices | ⭐ Restaurant: a QR code for the tables that opens the price page. Salon: free times to book, not only a message. Café: a different menu for lunch and evening. |
-| Invoice Forge | ⭐ Small company: read the amount and date from the photo of the receipt. Bookkeeper: the year's list and receipts as one ZIP. Freelancer: turn hours from Timer Forge into invoice lines. |
+| Website Builder prices | ✅ Restaurant: a QR code for the tables that opens the price page. Salon: free times to book, not only a message. Café: a different menu for lunch and evening. |
+| Invoice Forge | ✅ Small company: read the amount and date from the photo of the receipt. Bookkeeper: the year's list and receipts as one ZIP. Freelancer: turn hours from Timer Forge into invoice lines. |
 | Document Forge | ⭐ Office worker: a contents page first in the joined PDF. Archivist: search all converted texts at once. |
-| Media Convert | ⭐ Parent: a soft fade between the joined clips and music under them. Teacher: a summary of each written-out recording. |
-| Coloring Forge | ⭐ Teacher: a class wall where every child colours a piece of one big picture. Child: a film of how the picture was painted. |
-| CAD Forge | ⭐ Family: a second floor with stairs. Home owner: colours and materials on walls and floors while walking. Estate agent: send a link that opens the walk. Wheelchair user: show the reach to switches and worktops. |
+| Media Convert | ✅ Parent: a soft fade between the joined clips and music under them. Teacher: a summary of each written-out recording. |
+| Coloring Forge | ✅ Teacher: a class wall where every child colours a piece of one big picture. Child: a film of how the picture was painted. |
+| CAD Forge | ✅ Family: a second floor with stairs. Home owner: colours and materials on walls and floors while walking. Estate agent: send a link that opens the walk. Wheelchair user: show the reach to switches and worktops. |
+
+### Gaps found while building the five ✅ ideas above
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| CAD Forge upper floor | ⭐ Family: other stairs (with a turn, or a spiral) for a small house. Home owner: a terrace or balcony upstairs. Self-builder: a basement or a third floor. Parent: a warning where a railing is missing. |
+| Website Builder table codes | ⭐ Restaurant: guests tick dishes and show or send the order with the table number. Tourist café: the menu in the guest's language. Owner: mark a dish as sold out from the phone. |
+| Invoice Forge receipts | ⭐ Bookkeeper: the year's list and all receipts as one ZIP. Shop owner: read a whole pile of receipt photos at once. Driver: a trip log with distance and purpose. |
+| Media Convert films | ⭐ Parent: a title at the start and photos between the clips. Sports club: the music gets quieter by itself when somebody speaks. Traveller: cut each clip shorter in the list before joining. |
+| Coloring Forge class wall | ⭐ Teacher: print the finished picture large over several A4 sheets. School: keep an unfinished wall for next lesson. Grandparent: a short film of the wall growing. |
