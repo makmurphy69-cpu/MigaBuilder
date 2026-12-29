@@ -3,6 +3,7 @@
  *   MigaFacts.clean(main, known) takes invented reviews, ratings, prices and contact details out of a <main>
  *   MigaFacts.list(pages) / fill(html, values) / drop(html, names)   the yellow "Add: …" notes
  *   MigaPhotos.find(words)       a public-domain photo from Wikimedia Commons, or null
+ *   MigaPhotos.another(url, words, seen) / all(url, words)   the next photo of the same subject, or all of them
  *   MigaPhotos.drawing(words, colours)   a simple picture in the site's colours, when no photo fits */
 (function () {
   'use strict';
@@ -143,7 +144,7 @@
   // Another photo of the same subject for a picture that is already on the site; seen = pictures the site shows now.
   // Goes round: the subject's own photos first, then its neighbours, and back to the start.
   const rounds = [];
-  async function another(url, words, seen) {
+  async function round_(url, words) {
     const lib = window.MigaPhotoList, full = p => lib.base + p + '/1280px-' + p.split('/').pop();
     let round = rounds.find(r => r.includes(url));
     if (!round) {
@@ -152,10 +153,16 @@
       if (lib && !keys.length) keys = [...new Set(w.map(x => Object.keys(lib.words).find(k => lib.words[k].split(' ').includes(stem(x)))).filter(Boolean))].slice(0, 2);
       if (keys.length) round = [...new Set(keys.concat(keys.flatMap(k => (lib.more[k] || '').split(' ').filter(Boolean))).flatMap(k => lib.photos[k].map(full)))];
       else if (w.length) round = await search(w[0]);
-      if (!round || !round.length) return null;
+      if (!round || !round.length) return [];
       if (!round.includes(url)) round = [url].concat(round);
       rounds.push(round);
     }
+    return round;
+  }
+  // Everything there is on the subject, to choose from.
+  const all = async (url, words) => (await round_(url, words)).slice(0, 30);
+  async function another(url, words, seen) {
+    const round = await round_(url, words); if (!round.length) return null;
     const at = round.indexOf(url), order = round.slice(at + 1).concat(round.slice(0, at));
     return order.find(u => !(seen || []).includes(u)) || order[0] || null;
   }
@@ -171,5 +178,5 @@
       '<text x="600" y="400" font-size="190" text-anchor="middle" dominant-baseline="central">' + (hit ? hit[1] : '✨') + '</text></svg>';
     return 'data:image/svg+xml;base64,' + btoa(String.fromCharCode(...new TextEncoder().encode(svg)));
   }
-  window.MigaPhotos = { find, another, drawing, reset: () => { used.clear(); cache.clear(); off = 0; } };
+  window.MigaPhotos = { find, another, all, drawing, reset: () => { used.clear(); cache.clear(); off = 0; } };
 })();

@@ -22,6 +22,7 @@
   add('toilet', 'Toilet', 380, 680, 800, 1); add('basin', 'Washbasin', 600, 480, 850, 1); add('shower', 'Shower', 900, 900, 2000, 1); add('bath', 'Bathtub', 1700, 750, 580, 1); add('washer', 'Washing machine', 600, 600, 850, 1);
   G = 'Space needed';
   add('turn', 'Wheelchair turning circle', 1500, 1500, 5); add('stairs', 'Stairs', 900, 2700, 2700, 1); add('car', 'Car', 1850, 4600, 1500);
+  G = 'My own'; add('own', 'Own piece', 1000, 500, 800, 1);
   var BY = {}; LIST.forEach(function (t) { BY[t.id] = t; });
 
   function corners(f) { var a = f.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), x = f.w / 2, y = f.d / 2; return [[-x, -y], [x, -y], [x, y], [-x, y]].map(function (p) { return [f.x + p[0] * c - p[1] * s, f.y + p[0] * s + p[1] * c]; }); }

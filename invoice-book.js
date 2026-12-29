@@ -1,17 +1,21 @@
 /* Invoice Forge: the book of saved invoices. Every document you download or print is kept in this browser, so you can
  * repeat last month's invoice, see what is unpaid, write a reminder and get the total of the year.
- * The page gives it window.InvoiceForge: { get(), set(record), money(n, currency), showDate, todayIso, addDays }. */
+ * It also keeps your costs (with a photo of the receipt), draws the income of the year, makes all monthly invoices in one go
+ * and can swap the lists with your other device over a direct link (miga-link.js).
+ * The page gives it window.InvoiceForge: { get(), set(record), pdf(), keep(), money(n, currency), showDate, todayIso, addDays }. */
 (function () {
   'use strict';
-  const KEY = 'invoice-forge-book_v1', F = window.InvoiceForge, $ = id => document.getElementById(id), box = $('book');
+  const COSTS = 'invoice-forge-costs_v1', GONE = 'invoice-forge-gone_v1', KEY = 'invoice-forge-book_v1', F = window.InvoiceForge, $ = id => document.getElementById(id), box = $('book');
   if (!F || !box) return;
   const T = (s, map) => { let t = I18N.tr(s); for (const k in map || {}) t = t.split('{' + k + '}').join(map[k]); return t; };
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const lang = () => (I18N.getLang && I18N.getLang()) || 'en';
   const read = () => { try { const l = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+  const load = (k, empty) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && Array.isArray(v) === Array.isArray(empty) ? v : empty; } catch (e) { return empty; } };
+  let costs = load(COSTS, []), gone = load(GONE, {}), link = null, costPhoto = null; // gone: what was removed here, so the other device removes it too
   let list = read(), pending = null, year = '', show = 'all', reminding = null, tone = '';
   function write() {
-    try { localStorage.setItem(KEY, JSON.stringify(list)); return true; }
+    try { localStorage.setItem(KEY, JSON.stringify(list)); localStorage.setItem(COSTS, JSON.stringify(costs)); localStorage.setItem(GONE, JSON.stringify(gone)); return true; }
     catch (e) { say(T('This browser has no room to keep more invoices. Download the backup, then remove old ones.')); return false; }
   }
   const say = t => { $('bookMsg').textContent = t; };
@@ -44,10 +48,10 @@
     sameNumber(rec) { const s = sig(rec), old = list.find(r => sig(r) === s); return old ? old.number : ''; },
     save(rec) {
       const s = sig(rec), i = list.findIndex(r => r.number === rec.number && r.type === rec.type && (sig(r) === s || !r.paid && r.client === rec.client));
-      const row = Object.assign({ id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), paid: '', every: false }, i >= 0 ? list[i] : {}, rec);
+      const row = Object.assign({ id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), paid: '', every: false }, i >= 0 ? list[i] : {}, rec, { t: Date.now() });
       if (pending) {
         const from = list.find(r => r.id === pending.id);
-        if (from && pending.kind === 'repeat' && rec.type === 'Invoice') { if (from.every) { row.every = true; from.every = false; } }
+        if (from && pending.kind === 'repeat' && rec.type === 'Invoice') { if (from.every) { row.every = true; from.every = false; from.t = Date.now(); } }
         if (from && pending.kind === 'receipt' && rec.type === 'Receipt') row.of = from.number;
         pending = null;
       }
@@ -55,16 +59,37 @@
       if (i >= 0) list[i] = row; else list.unshift(row);
       year = ''; if (write()) say(T('{n} is saved in your list below.', { n: rec.number })); render();
     },
-    list: () => list.slice(), addMonths, moveMonth
+    list: () => list.slice(), costs: () => costs.slice(), pack, merge, addMonths, moveMonth
   };
 
-  function repeat(r) {
+  function nextOf(r) {
     const today = F.todayIso(), next = addMonths(r.date, 1), date = next > today ? next : today;
-    pending = { id: r.id, kind: 'repeat' };
-    F.set(Object.assign({}, r, { type: 'Invoice', number: '', date, dueDate: r.dueSel === 'custom' && r.dueDate ? F.addDays(date, Math.max(0, days(r.date, r.dueDate))) : '',
-      items: r.items.map(i => Object.assign({}, i, { desc: moveMonth(i.desc, r.date, date) })), notes: moveMonth(r.notes, r.date, date) }));
+    return Object.assign({}, r, { type: 'Invoice', number: '', date, dueDate: r.dueSel === 'custom' && r.dueDate ? F.addDays(date, Math.max(0, days(r.date, r.dueDate))) : '',
+      items: r.items.map(i => Object.assign({}, i, { desc: moveMonth(i.desc, r.date, date) })), notes: moveMonth(r.notes, r.date, date) });
+  }
+  function repeat(r) {
+    const next = nextOf(r), date = next.date; pending = { id: r.id, kind: 'repeat' }; F.set(next);
     say(T('The new invoice is filled in with the date {date}. Check it, then download the PDF.', { date: F.showDate(date) }));
   }
+  const dueNow = () => list.filter(r => r.every && F.todayIso() >= F.addDays(addMonths(r.date, 1), -3));
+  /* All monthly invoices that are due, made one after the other from their last one and saved in one ZIP. */
+  let making = false;
+  async function makeAll(btn) {
+    const todo = dueNow().reverse(); if (making || !todo.length) return; making = true; btn.disabled = true;
+    const before = F.get(), files = [], made = []; let failed = '';
+    try {
+      const Zip = await zipLib();
+      for (const r of todo) {
+        say(T('Making invoice {i} of {n}: {client}', { i: made.length + 1, n: todo.length, client: r.client || r.number }));
+        pending = { id: r.id, kind: 'repeat' }; F.set(nextOf(r)); const d = await F.pdf(); F.keep(); files.push(d); made.push(r);
+      }
+      const z = new Zip(); files.forEach(d => z.file(d.base + '.pdf', d.blob));
+      saveFile(await z.generateAsync({ type: 'blob' }), 'invoices-' + F.todayIso() + '.zip', 'application/zip');
+    } catch (e) { failed = e.message || String(e); if (files.length) files.forEach(d => saveFile(d.blob, d.base + '.pdf', 'application/pdf')); }
+    pending = null; making = false; F.set(Object.assign(before, { number: '' })); render(); box.scrollIntoView({ block: 'start' });
+    say((made.length ? T('{n} invoices are ready and in your list. Look through them before you send them.', { n: made.length }) : '') + (failed ? ' ' + failed : ''));
+  }
+  function zipLib() { return window.JSZip ? Promise.resolve(window.JSZip) : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js'; sc.onload = () => ok(window.JSZip); sc.onerror = () => no(new Error(T('Could not load the ZIP helper. Check the internet and try again.'))); document.head.appendChild(sc); }); }
   function reminderText(r) {
     const k = tone || (!late(r) ? 'soon' : days(r.due, F.todayIso()) > 30 ? 'last' : days(r.due, F.todayIso()) > 14 ? 'firm' : 'kind');
     const TXT = {
@@ -77,7 +102,7 @@
     return { k, subject: T('Reminder: invoice {n}', { n: r.number }), text: (T('Hello {client},', map) + '\n\n' + T(TXT[k], map) + (r.pay ? '\n\n' + T('How to pay:') + '\n' + r.pay : '') + '\n\n' + T('Kind regards,') + '\n' + (r.biz || '')).trim() };
   }
 
-  function rowsOf() { return list.filter(r => (year === 'all' || r.date.slice(0, 4) === year) && (show === 'all' || show === 'open' && open(r) || show === 'late' && late(r))); }
+  function rowsOf() { return list.filter(r => inYear(r) && (show === 'all' || show === 'open' && open(r) || show === 'late' && late(r))); }
   function totals(rows) {
     const by = {};
     rows.forEach(r => {
@@ -87,19 +112,67 @@
     });
     return by;
   }
+  const inYear = r => year === 'all' || r.date.slice(0, 4) === year;
+  // What is left: the sales without tax minus the costs without tax.
+  function costSums(rows) { const by = {}; rows.forEach(c => { const o = by[c.currency] = by[c.currency] || { sum: 0, tax: 0 }; o.sum += c.amount; o.tax += c.tax || 0; }); return by; }
+
+  /* Income per month (or per year with "All years"): one column, what is paid at the bottom and what is not on top. */
+  function chart(cur) {
+    const all = year === 'all', rows = list.filter(r => r.currency === cur && inYear(r)), cs = costs.filter(c => c.currency === cur && inYear(c)), lg = lang();
+    let keys;
+    if (all) { const ys = rows.concat(cs).map(r => +r.date.slice(0, 4)), a = Math.min(...ys), b = Math.max(...ys); keys = []; for (let y = Math.max(a, b - 14); y <= b; y++) keys.push(String(y)); }
+    else keys = Array.from({ length: 12 }, (_, i) => year + '-' + String(i + 1).padStart(2, '0'));
+    const name = (k, long) => { if (all) return k; try { return new Date(k + '-15T12:00:00').toLocaleDateString(lg, { month: long ? 'long' : 'short' }); } catch (e) { return k.slice(5); } };
+    const data = keys.map(k => { const t = totals(rows.filter(r => r.date.startsWith(k)))[cur] || { sum: 0, paid: 0, open: 0, tax: 0 }, c = costSums(cs.filter(x => x.date.startsWith(k)))[cur] || { sum: 0, tax: 0 }; return { k, sum: t.sum, paid: t.paid, open: t.open, cost: c.sum, left: t.sum - t.tax - (c.sum - c.tax) }; });
+    const max = Math.max(...data.map(d => d.sum)); if (!(max > 0)) return '';
+    const p = Math.pow(10, Math.floor(Math.log10(max))), top = [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= max), best = data.findIndex(d => d.sum === max), m = v => F.money(v, cur);
+    const axis = v => { try { return new Intl.NumberFormat(lg, { notation: v >= 10000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(v); } catch (e) { return String(v); } };
+    const tip = d => name(d.k, true) + ' · ' + T('Paid') + ' ' + m(d.paid) + ' · ' + T('Not paid yet') + ' ' + m(d.open);
+    return '<figure class="bk-chart"><figcaption><b>' + esc(T(all ? 'Income per year' : 'Income per month') + ' (' + cur + ')') + '</b><span class="bk-key"><i class="p"></i>' + esc(T('Paid')) + '</span><span class="bk-key"><i class="o"></i>' + esc(T('Not paid yet')) + '</span></figcaption>' +
+      '<div class="bk-plot" dir="ltr"><div class="bk-axis">' + [top, top / 2, 0].map(v => '<span>' + esc(axis(v)) + '</span>').join('') + '</div><div class="bk-cols">' +
+      data.map((d, i) => '<button type="button" class="bk-col" data-tip="' + esc(tip(d)) + '" aria-label="' + esc(tip(d)) + '"><span class="bk-stack">' + (i === best ? '<em>' + esc(axis(d.sum)) + '</em>' : '') + (d.open ? '<i class="o" style="height:' + d.open / top * 100 + '%"></i>' : '') + (d.paid ? '<i class="p" style="height:' + d.paid / top * 100 + '%"></i>' : '') + '</span><small>' + esc(name(d.k)) + '</small></button>').join('') +
+      '</div></div><p class="bk-tip" aria-live="polite">' + esc(T('Point at a column or tap it to see the amounts.')) + '</p>' +
+      '<details><summary>' + esc(T('Show as a table')) + '</summary><div class="bk-scroll"><table><tr><th></th>' + ['Invoiced', 'Paid', 'Not paid yet', 'Costs', 'Left without tax'].map(h => '<th>' + esc(T(h)) + '</th>').join('') + '</tr>' + data.filter(d => d.sum || d.cost).map(d => '<tr><th>' + esc(name(d.k, true)) + '</th>' + [d.sum, d.paid, d.open, d.cost, d.left].map(v => '<td>' + esc(m(v)) + '</td>').join('') + '</tr>').join('') + '</table></div></details></figure>';
+  }
+
+  /* Costs: what you bought for the work, with a photo of the receipt kept in this browser. */
+  const CATS = ['Material', 'Tools', 'Travel', 'Rent', 'Phone and internet', 'Advertising', 'Food', 'Other'];
+  function renderCosts() {
+    const rows = costs.filter(inYear).sort((a, b) => a.date < b.date ? 1 : -1);
+    $('costCat').innerHTML = CATS.map(c => '<option value="' + c + '">' + esc(T(c)) + '</option>').join('');
+    if (!$('costDate').value) $('costDate').value = F.todayIso();
+    $('costRows').innerHTML = rows.map(c => '<div class="bk-row"><div class="bk-main"><b>' + esc(c.what || T(c.cat)) + '</b> <span>' + esc(T(c.cat)) + '</span><small>' + esc(F.showDate(c.date)) + '</small></div><div class="bk-sum"><b>' + esc(F.money(c.amount, c.currency)) + '</b>' + (c.tax ? '<span class="bk-state">' + esc(T('of which tax {sum}', { sum: F.money(c.tax, c.currency) })) + '</span>' : '') + '</div><div class="bk-acts">' + (c.photo ? '<button type="button" data-c="photo" data-id="' + esc(c.id) + '">' + esc(T('📷 Receipt photo')) + '</button>' : '') + '<button type="button" data-c="del" data-id="' + esc(c.id) + '" aria-label="' + esc(T('Remove')) + '">✕</button></div></div>').join('');
+  }
+  const number = v => { let t = String(v).replace(/[^\d.,-]/g, ''); const c = t.lastIndexOf(','), d = t.lastIndexOf('.'); if (c > d && (d > 0 || t.length - c !== 4)) t = t.replace(/\./g, '').replace(',', '.'); else t = t.replace(/,/g, ''); return parseFloat(t) || 0; };
+  async function small(file) { // a readable copy of the receipt, not the 5 MB original
+    const b = await createImageBitmap(file), k = Math.min(1, 1500 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return new Promise(ok => c.toBlob(ok, 'image/jpeg', .8));
+  }
+  $('costPhoto').onchange = async function () { const f = this.files[0]; costPhoto = null; $('costPhotoName').textContent = ''; if (!f) return; try { costPhoto = await small(f); $('costPhotoName').textContent = '✓ ' + f.name; } catch (e) { $('costPhotoName').textContent = T('This picture could not be opened.'); } };
+  $('costForm').addEventListener('submit', async e => {
+    e.preventDefault(); const amount = number($('costAmount').value); if (!(amount > 0)) { $('costMsg').textContent = T('Type how much it cost.'); $('costAmount').focus(); return; }
+    const c = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), date: $('costDate').value || F.todayIso(), what: $('costWhat').value.trim(), cat: $('costCat').value, amount, tax: Math.min(amount, Math.max(0, number($('costTax').value))), currency: F.get().currency };
+    if (costPhoto && window.MigaStore) c.photo = !!await MigaStore.set('receipt-' + c.id, costPhoto);
+    costs.push(c); year = c.date.slice(0, 4); const cat = c.cat; if (write()) $('costMsg').textContent = T('Added.');
+    ['costWhat', 'costAmount', 'costTax', 'costPhoto'].forEach(id => { $(id).value = ''; }); costPhoto = null; $('costPhotoName').textContent = ''; render(); $('costCat').value = cat; $('costWhat').focus();
+  });
+  $('costRows').addEventListener('click', async e => {
+    const b = e.target.closest('[data-c]'), c = b && costs.find(x => x.id === b.dataset.id); if (!c) return;
+    if (b.dataset.c === 'photo') { const old = b.closest('.bk-row').querySelector('img'); if (old) { old.remove(); return; } const blob = await MigaStore.get('receipt-' + c.id); if (!blob) { $('costMsg').textContent = T('The photo is only on the device where you added it.'); return; } const i = new Image(); i.className = 'bk-photo'; i.alt = T('Receipt photo'); i.src = URL.createObjectURL(blob); i.onload = () => URL.revokeObjectURL(i.src); b.closest('.bk-row').appendChild(i); }
+    else if (confirm(T('Remove this cost?'))) { costs = costs.filter(x => x !== c); gone[c.id] = Date.now(); if (window.MigaStore) MigaStore.del('receipt-' + c.id); write(); render(); }
+  });
   function render() {
-    const years = [...new Set(list.map(r => r.date.slice(0, 4)))].sort().reverse();
+    const years = [...new Set(list.concat(costs).map(r => r.date.slice(0, 4)))].sort().reverse();
     if (!year || year !== 'all' && !years.includes(year)) year = years[0] || 'all';
-    $('bookEmpty').hidden = !!list.length; $('bookFull').hidden = !list.length;
+    $('bookEmpty').hidden = !!(list.length || costs.length); $('bookFull').hidden = !(list.length || costs.length);
     $('bookYear').innerHTML = years.map(y => '<option value="' + y + '">' + y + '</option>').join('') + '<option value="all">' + esc(T('All years')) + '</option>'; $('bookYear').value = year;
     $('bookShow').value = show;
-    const dueSoon = list.filter(r => r.every && F.todayIso() >= F.addDays(addMonths(r.date, 1), -3)), lateRows = list.filter(late);
-    $('bookNews').innerHTML = dueSoon.map(r => '<div class="bk-news"><span>🔁 ' + esc(T('Time for the monthly invoice to {client}', { client: r.client || r.number })) + '</span><button type="button" data-a="repeat" data-id="' + esc(r.id) + '">' + esc(T('Make it now')) + '</button></div>').join('') +
+    const dueSoon = dueNow(), lateRows = list.filter(late);
+    $('bookNews').innerHTML = (dueSoon.length > 1 ? '<div class="bk-news"><span>🔁 ' + esc(T('{n} monthly invoices are due now.', { n: dueSoon.length })) + '</span><button type="button" data-a="all">' + esc(T('Make all of them (ZIP)')) + '</button></div>' : '') + dueSoon.map(r => '<div class="bk-news"><span>🔁 ' + esc(T('Time for the monthly invoice to {client}', { client: r.client || r.number })) + '</span><button type="button" data-a="repeat" data-id="' + esc(r.id) + '">' + esc(T('Make it now')) + '</button></div>').join('') +
       (lateRows.length ? '<div class="bk-news late"><span>⏰ ' + esc(T('Unpaid after the due date: {n}', { n: lateRows.length })) + '</span><button type="button" data-a="late">' + esc(T('Show them')) + '</button></div>' : '');
-    const by = totals(year === 'all' ? list : list.filter(r => r.date.slice(0, 4) === year));
+    const by = totals(list.filter(inYear)), cs = costSums(costs.filter(inYear)); Object.keys(cs).forEach(c => { by[c] = by[c] || { sum: 0, paid: 0, open: 0, late: 0, tax: 0 }; });
     $('bookTotals').innerHTML = Object.keys(by).map(c => { const t = by[c], tile = (label, v, cls) => '<div class="bk-tile ' + (cls || '') + '"><span>' + esc(T(label)) + '</span><b>' + esc(F.money(v, c)) + '</b></div>';
-      return '<div class="bk-tiles">' + tile('Invoiced', t.sum) + tile('Paid', t.paid, 'ok') + tile('Not paid yet', t.open) + (t.late ? tile('Of this, late', t.late, 'late') : '') + (t.tax ? tile('Tax in the total', t.tax) : '') + '</div>'; }).join('');
-    const rows = rowsOf();
+      return '<div class="bk-tiles">' + tile('Invoiced', t.sum) + tile('Paid', t.paid, 'ok') + tile('Not paid yet', t.open) + (t.late ? tile('Of this, late', t.late, 'late') : '') + (t.tax ? tile('Tax in the total', t.tax) : '') + (cs[c] ? tile('Costs', cs[c].sum) + tile('Left without tax', t.sum - t.tax - cs[c].sum + cs[c].tax, 'ok') : '') + '</div>' + chart(c); }).join('');
+    renderCosts(); const rows = rowsOf();
     $('bookRows').innerHTML = rows.length ? rows.map(r => {
       const state = r.type === 'Quote' ? ['quote', T('Quote')] : r.type === 'Receipt' ? ['ok', T('Receipt')] : r.paid ? ['ok', T('Paid {date}', { date: F.showDate(r.paid) })] : late(r) ? ['late', T('{n} days late', { n: days(r.due, F.todayIso()) })] : ['open', r.due ? T('Due {date}', { date: F.showDate(r.due) }) : T('Not paid yet')];
       const b = (a, t, cls) => '<button type="button" data-a="' + a + '" data-id="' + esc(r.id) + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(T(t)) + '</button>';
@@ -115,12 +188,14 @@
   }
   function saveFile(text, name, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
   function csv() {
-    const rows = list.filter(r => year === 'all' || r.date.slice(0, 4) === year).slice().sort((a, b) => a.date < b.date ? -1 : 1), n = v => (Math.round(v * 100) / 100).toFixed(2);
+    const rows = list.filter(inYear).sort((a, b) => a.date < b.date ? -1 : 1), n = v => (Math.round(v * 100) / 100).toFixed(2);
     // a cell that starts with = + - or @ could run as a formula in a spreadsheet
     const cell = v => { let s = String(v == null ? '' : v); if (/^[=+@\t]|^-(?!\d)/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     const head = ['Number', 'Type', 'Client', 'Date', 'Due', 'Paid', 'Currency', 'Before tax', 'Tax', 'Total', 'Not paid yet'].map(h => T(h));
     const lines = rows.map(r => [r.number, T(r.type), r.client, r.date, r.due, r.paid, r.currency, n(r.total - (r.taxAmt || 0)), n(r.taxAmt || 0), n(r.total), n(open(r) ? r.total : 0)]);
+    const cr = costs.filter(inYear).sort((a, b) => a.date < b.date ? -1 : 1); cr.forEach(c => lines.push(['', T('Cost'), c.what || T(c.cat), c.date, '', c.date, c.currency, n(-(c.amount - c.tax)), n(-c.tax), n(-c.amount), '']));
     const by = totals(rows); Object.keys(by).forEach(c => lines.push([T('Total'), '', '', '', '', '', c, n(by[c].sum - by[c].tax), n(by[c].tax), n(by[c].sum), n(by[c].open)]));
+    const cs = costSums(cr); Object.keys(cs).forEach(c => { const s = by[c] || { sum: 0, tax: 0 }; lines.push([T('Left after costs'), '', '', '', '', '', c, n(s.sum - s.tax - cs[c].sum + cs[c].tax), n(s.tax - cs[c].tax), n(s.sum - cs[c].sum), '']); });
     return '\ufeff' + [head].concat(lines).map(l => l.map(cell).join(',')).join('\r\n') + '\r\n';
   }
 
@@ -128,6 +203,7 @@
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a, r = list.find(x => x.id === b.dataset.id);
     if (a === 'late') { show = 'late'; year = 'all'; render(); $('bookRows').scrollIntoView({ block: 'nearest' }); return; }
+    if (a === 'all') return makeAll(b);
     if (a === 'closeRemind') { reminding = null; tone = ''; render(); return; }
     if (a === 'copy') { try { await navigator.clipboard.writeText($('remindText').value); say(T('Copied.')); } catch (x) { $('remindText').select(); } return; }
     if (a === 'share') { try { await navigator.share({ text: $('remindText').value }); } catch (x) {} return; }
@@ -140,7 +216,8 @@
       else if (a === 'unpaid') r.paid = '';
       else if (a === 'every') r.every = !r.every;
       else if (a === 'remind') { reminding = reminding === r.id ? null : r.id; tone = ''; }
-      else if (a === 'del') { if (!confirm(T('Remove {n} from the list? The file you downloaded stays where it is.', { n: r.number }))) return; list = list.filter(x => x !== r); }
+      else if (a === 'del') { if (!confirm(T('Remove {n} from the list? The file you downloaded stays where it is.', { n: r.number }))) return; list = list.filter(x => x !== r); gone[r.id] = Date.now(); }
+      r.t = Date.now();
       write(); render();
       if (a === 'remind' && reminding && $('remindText')) $('remindText').closest('.bk-row').scrollIntoView({ block: 'nearest' });
     }
@@ -150,17 +227,40 @@
   $('bookYear').onchange = () => { year = $('bookYear').value; render(); };
   $('bookShow').onchange = () => { show = $('bookShow').value; render(); };
   $('bookCsv').onclick = () => saveFile(csv(), 'invoices-' + year + '.csv', 'text/csv;charset=utf-8');
-  $('bookBackup').onclick = () => saveFile(JSON.stringify({ app: 'invoice-forge', invoices: list }, null, 1), 'invoice-list-backup.json', 'application/json');
+  /* Backup and the other device use the same package; everything that comes in is checked field by field. */
+  function pack() { return { app: 'invoice-forge', invoices: list, costs, gone }; }
+  function merge(d) {
+    if (!d || d.app !== 'invoice-forge' || !Array.isArray(d.invoices)) throw new Error('not a list');
+    const str = (v, n) => String(v == null ? '' : v).slice(0, n), num = v => Number.isFinite(+v) ? +v : 0, date = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '', cur = v => /^[A-Z]{3}$/.test(v) ? v : 'USD', id = v => str(v, 40).replace(/[^\w]/g, ''); let n = 0;
+    const invoice = r => ({ id: id(r.id), t: num(r.t), type: ['Quote', 'Invoice', 'Receipt'].includes(r.type) ? r.type : 'Invoice', number: str(r.number, 60), client: str(r.client, 200), address: str(r.address, 500), email: str(r.email, 200), date: r.date, due: date(r.due), dueSel: str(r.dueSel, 10), dueDate: date(r.dueDate), currency: cur(r.currency),
+      items: (Array.isArray(r.items) ? r.items : []).slice(0, 200).map(i => ({ desc: str(i && i.desc, 500), qty: num(i && i.qty), rate: num(i && i.rate) })), discount: str(r.discount, 20), tax: str(r.tax, 20), shipping: str(r.shipping, 20), notes: str(r.notes, 3000), pay: str(r.pay, 1000), biz: str(r.biz, 200), total: num(r.total), taxAmt: num(r.taxAmt), paid: date(r.paid), every: !!r.every, of: str(r.of, 60) });
+    const cost = c => ({ id: id(c.id), t: num(c.t), date: c.date, what: str(c.what, 200), cat: CATS.includes(c.cat) ? c.cat : 'Other', amount: num(c.amount), tax: num(c.tax), currency: cur(c.currency), photo: !!c.photo });
+    const take = (into, from, clean) => (Array.isArray(from) ? from : []).slice(0, 20000).forEach(x => { if (!x || !date(x.date) || !id(x.id)) return; const y = clean(x), i = into.findIndex(z => z.id === y.id); if (i >= 0) { if (y.t > (into[i].t || 0)) { into[i] = y; n++; } } else if (!(gone[y.id] >= y.t) || d.file) { delete gone[y.id]; into.push(y); n++; } });
+    if (!d.file && d.gone && typeof d.gone === 'object') Object.keys(d.gone).slice(0, 20000).forEach(k => { const t = num(d.gone[k]), x = list.concat(costs).find(r => r.id === k); if (!x || (x.t || 0) > t) return; gone[k] = t; list = list.filter(r => r.id !== k); costs = costs.filter(r => r.id !== k); n++; });
+    take(list, d.invoices, invoice); take(costs, d.costs, cost);
+    list.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.t || 0) - (a.t || 0)); year = ''; write(); render(); if (F.numbers) F.numbers(list); return n;
+  }
+  $('bookBackup').onclick = () => saveFile(JSON.stringify(pack(), null, 1), 'invoice-list-backup.json', 'application/json');
   $('bookRestoreFile').onchange = async function () {
     const f = this.files[0]; this.value = ''; if (!f) return;
-    try {
-      const d = JSON.parse(await f.text()); if (d.app !== 'invoice-forge' || !Array.isArray(d.invoices)) throw 0;
-      const str = (v, n) => String(v == null ? '' : v).slice(0, n), num = v => +v || 0, date = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '', have = new Set(list.map(r => r.id)); let n = 0;
-      d.invoices.forEach(r => { if (!r || !date(r.date) || !r.id || have.has(r.id)) return; n++;
-        list.push({ id: str(r.id, 40).replace(/[^\w]/g, ''), type: ['Quote', 'Invoice', 'Receipt'].includes(r.type) ? r.type : 'Invoice', number: str(r.number, 60), client: str(r.client, 200), address: str(r.address, 500), email: str(r.email, 200), date: r.date, due: date(r.due), dueSel: str(r.dueSel, 10), dueDate: date(r.dueDate), currency: /^[A-Z]{3}$/.test(r.currency) ? r.currency : 'USD',
-          items: (Array.isArray(r.items) ? r.items : []).slice(0, 200).map(i => ({ desc: str(i.desc, 500), qty: num(i.qty), rate: num(i.rate) })), discount: str(r.discount, 20), tax: str(r.tax, 20), shipping: str(r.shipping, 20), notes: str(r.notes, 3000), pay: str(r.pay, 1000), biz: str(r.biz, 200), total: num(r.total), taxAmt: num(r.taxAmt), paid: date(r.paid), every: !!r.every, of: str(r.of, 60) }); });
-      list.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0); write(); render(); say(T('Added from the backup: {n}', { n }));
-    } catch (x) { say(T('That file is not a backup of your invoice list.')); }
+    try { const n = merge(Object.assign(JSON.parse(await f.text()), { file: true })); say(T('Added from the backup: {n}', { n })); }
+    catch (x) { say(T('That file is not a backup of your invoice list.')); }
   };
+
+  /* The same list on the phone and the computer: both send theirs over a direct link, and the newest version of each row wins. */
+  function handlers(status) {
+    let got = '';
+    return { onStatus: status, onClose: () => { link = null; },
+      onOpen: () => { const t = JSON.stringify(pack()); for (let i = 0; i < t.length; i += 12000) link.send({ part: t.slice(i, i + 12000), end: i + 12000 >= t.length }); },
+      onMessage: m => { if (!m || typeof m.part !== 'string' || got.length > 4e7) return; got += m.part; if (!m.end) return; try { const n = merge(JSON.parse(got)); status(T('Done. Both devices now have the same list. New or changed here: {n}', { n }), 'ok'); } catch (e) { status(T('The other device sent something that is not an invoice list.'), 'bad'); } got = ''; } };
+  }
+  $('bookSync').onclick = () => { if (link) link.close(); let ui; link = MigaLink.host(handlers((t, k) => ui && ui.status(T(t), k))); ui = MigaLink.invite($('syncBox'), location.origin + location.pathname + '?book=' + link.code, link.code, T('Scan this with your other device, or open the link there. Both lists are put together.')); };
+  const code = new URLSearchParams(location.search).get('book');
+  if (code) { // never by itself: whoever sent the link would get the whole list
+    history.replaceState(null, '', location.pathname); $('syncBox').innerHTML = '<div class="bk-news"><span></span><button type="button" id="syncJoin"></button></div>'; const q = $('syncBox').querySelector('span'); q.textContent = T('Put the invoice lists of your two devices together? Only do this if you opened the link yourself on your own other device: it gets your whole list.'); $('syncJoin').textContent = T('Yes, these are my devices');
+    $('syncJoin').onclick = () => { $('syncJoin').remove(); link = MigaLink.join(code, handlers(t => { q.textContent = T(t); })); }; setTimeout(() => $('syncBox').scrollIntoView({ block: 'center' }), 600);
+  }
+  const showTip = e => { const b = e.target.closest('.bk-col'); if (b) b.closest('.bk-chart').querySelector('.bk-tip').textContent = b.dataset.tip; };
+  ['pointerover', 'focusin', 'click'].forEach(t => $('bookTotals').addEventListener(t, showTip));
   I18N.onChange(render); render();
 })();
