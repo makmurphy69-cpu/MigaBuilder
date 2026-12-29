@@ -24,6 +24,7 @@ main{max-width:1240px}
 .pv-wrap{background:#d9dde2;border-radius:6px;padding:14px;text-align:center;position:relative;min-height:300px}
 .pv-wrap canvas{max-width:100%;max-height:78vh;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .pv-nav{display:flex;justify-content:center;gap:10px;align-items:center;margin-top:8px;font-size:14px}
+.saved-list{display:flex;flex-wrap:wrap;gap:10px}.saved-pic{position:relative}.saved-pic button{border:1px solid rgba(22,32,43,.25);background:#fff;border-radius:8px;padding:4px;cursor:pointer;min-height:44px}.saved-pic img{display:block;width:92px;height:auto}.saved-pic .del{position:absolute;top:-6px;inset-inline-end:-6px;min-width:44px;font-weight:700}
 .pv-empty{color:rgba(22,32,43,.6);padding:80px 20px}
 .book{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
 .book figure{margin:0;width:110px;text-align:center;font-size:11px}
@@ -161,6 +162,7 @@ I love you</textarea></div>
 <div><div class="pv-wrap" id="pvWrap"><div class="pv-empty" id="pvEmpty">Your page appears here. Choose what to make on the left and press the button.</div></div>
   <div class="pv-nav" id="pvNav" hidden><button type="button" class="secondary" id="pvPrev">‹</button><span id="pvInfo"></span><button type="button" class="secondary" id="pvNext">›</button></div>
   <div class="actions" style="justify-content:center"><button class="primary" id="paintBtn" type="button" disabled>🎨 Colour it on the screen</button><button class="secondary" id="addBtn" type="button" disabled>➕ Add to book</button><button class="secondary" id="pngBtn" type="button" disabled>Download page (PNG)</button><button class="secondary" id="pdfOneBtn" type="button" disabled>Download as PDF</button><button class="secondary" id="printOne" type="button" disabled>🖨 Print</button><button class="secondary" id="dotsBtn" type="button" disabled title="Turn the outline of this picture into numbered dots to join">🔢 Make it connect-the-dots</button></div>
+  <div id="savedPics" hidden><h3>Pictures you have started</h3><p class="muted">Tap one to go on. They are kept only in this browser, the last 12.</p><div class="saved-list" id="savedList"></div></div>
 </div></div>
 </section>
 
@@ -192,7 +194,7 @@ I love you</textarea></div>
 </section>
 <footer>Part of <a href="/pt/">MigaBuilder</a>. No account and no customer-file storage.</footer>
 <div id="printArea" aria-hidden="true"></div>
-<script src="coloring-paint.js"></script>
+<script src="miga-store.js"></script><script src="miga-link.js"></script><script src="coloring-paint.js"></script>
 <script>
 (function(){'use strict';
 const $=id=>document.getElementById(id);
@@ -272,7 +274,13 @@ function toDots(src,n){const W=src.width,H=src.height,k=Math.max(1,Math.round(W/
   g.font='600 '+Math.round(fs*1.1)+'px "Andika", sans-serif';g.textAlign='left';g.fillStyle='#c62828';g.textBaseline='top';g.fillText('★ Start at 1 and join the dots in order',W*.05,H*.015);return cv}
 $('dotsBtn').onclick=()=>{if(!pages.length)return;const cv=toDots(pages[idx].cv,dotsCount());if(!cv)return status('This picture has no clear outline to turn into dots — try another picture.');pages.push({cv,label:'Connect the dots'});idx=pages.length-1;draw();status('Connect-the-dots page made — it is the last page in the preview. Press ➕ Add to book, Print or Download.')};
 window.ColorDots={toDots};
-$('paintBtn').onclick=()=>{const p=pages[idx];if(!p)return;const src=p.of||p;ColoringPaint.open(src,{name:baseName(),done(cv){let c=pages.find(x=>x.of===src);if(!c){c={of:src,label:(src.label||'Page')+' – coloured'};pages.splice(pages.indexOf(src)+1,0,c)}c.cv=cv;idx=pages.indexOf(c);draw();status('Your coloured page is in the preview. Print it, save it or add it to the book.')}})};
+const painted=src=>({name:slug(src.label||'page')||'page',saved:savedPics,done(cv){let c=pages.find(x=>x.of===src);if(!c){c={of:src,label:(src.label||'Page')+' – coloured'};const at=pages.indexOf(src);if(at<0)pages=[c];else pages.splice(at+1,0,c)}c.cv=cv;show(pages);idx=pages.indexOf(c);draw();status('Your coloured page is in the preview. Print it, save it or add it to the book.')}});
+$('paintBtn').onclick=()=>{const p=pages[idx];if(!p)return;const src=p.of||p;ColoringPaint.open(src,painted(src))};
+// Pictures you have started: kept in this browser, so you can go on tomorrow.
+async function savedPics(){const l=await ColoringPaint.saved();$('savedPics').hidden=!l.length;$('savedList').replaceChildren(...l.map(x=>{const d=document.createElement('div'),b=document.createElement('button'),i=new Image(),del=document.createElement('button');d.className='saved-pic';b.type=del.type='button';i.src=x.thumb;i.alt=x.label||I18N.tr('Picture');b.append(i);b.title=I18N.tr('Go on colouring');b.setAttribute('aria-label',I18N.tr('Go on colouring')+(x.label?': '+x.label:''));
+  b.onclick=async()=>{const p=await ColoringPaint.reopen(x.id);if(p)ColoringPaint.open(p,painted(p))};del.textContent='✕';del.className='del';del.setAttribute('aria-label',I18N.tr('Remove'));del.onclick=async()=>{if(confirm(I18N.tr('Remove this picture from your started pictures?'))){await ColoringPaint.forget(x.id);savedPics()}};d.append(b,del);return d}))}
+savedPics();
+{const code=new URLSearchParams(location.search).get('paint');if(code){history.replaceState(null,'',location.pathname);ColoringPaint.join(code,Object.assign(painted({label:'Together'}),{status:t=>status(I18N.tr(t))}));}}
 $('printOne').onclick=()=>printUrls(pages.map(p=>p.cv.toDataURL('image/jpeg',.92)));
 $('printBook').onclick=()=>{if(!book.length)return status('The book is empty. Make a page and press “Add to book” first.');printUrls(book.map(b=>b.url))};
 
@@ -526,10 +534,11 @@ const paintJob=MigaProgress.create($('paintProgress'));
 async function makePaint(){const f=$('paintPhoto').files[0];if(!f)return status('Choose a photo first.');paintJob.start('Finding the main colours…');$('paintMake').disabled=true;await new Promise(r=>setTimeout(r,30));
   try{await fontsReady('700 60px "Fredoka"');await fontsReady('40px "Andika"');const bmp=await createImageBitmap(f);const r=paintByNumbers(bmp,+$('paintColors').value,$('paintDetail').value);paintJob.update(.8,'Drawing the pages…');await new Promise(q=>setTimeout(q,20));
     const p=newPage(),{ctx,W,H,M}=p;const nRows=Math.ceil(r.colors.length/2),legendH=110+nRows*64,box={x:M,y:M+90,w:W-M*2,h:H-M*2-90-legendH-30};const sc=Math.min(box.w/r.w,box.h/r.h),ox=box.x+(box.w-r.w*sc)/2,oy=box.y+(box.h-r.h*sc)/2;
-    nameLine(p,M+30);ctx.save();ctx.strokeStyle='#4b5560';ctx.lineWidth=1.6;ctx.lineCap='round';ctx.beginPath();const{w,h,lab}=r;
+    nameLine(p,M+30);let clean=null;ctx.save();ctx.strokeStyle='#4b5560';ctx.lineWidth=1.6;ctx.lineCap='round';ctx.beginPath();const{w,h,lab}=r;
     for(let y=0;y<h;y++){let x=0;while(x<w-1){if(lab[y*w+x]!==lab[y*w+x+1]){const sx=ox+(x+1)*sc;ctx.moveTo(sx,oy+y*sc);ctx.lineTo(sx,oy+(y+1)*sc)}x++}}
     for(let y=0;y<h-1;y++){let x=0;while(x<w){if(lab[y*w+x]!==lab[(y+1)*w+x]){const s0=x;while(x<w&&lab[y*w+x]!==lab[(y+1)*w+x])x++;const sy=oy+(y+1)*sc;ctx.moveTo(ox+s0*sc,sy);ctx.lineTo(ox+x*sc,sy)}else x++}}
     ctx.stroke();ctx.lineWidth=2.5;ctx.strokeStyle=INK;ctx.strokeRect(ox,oy,w*sc,h*sc);ctx.fillStyle='#5b6570';ctx.textAlign='center';ctx.textBaseline='middle';
+    clean=document.createElement('canvas');clean.width=p.cv.width;clean.height=p.cv.height;clean.getContext('2d').drawImage(p.cv,0,0); // the same page without the numbers, for painting on the screen
     r.spots.forEach(sp=>{const fs=Math.max(11,Math.min(30,sp.r*sc*1.1));ctx.font=fs+'px "Andika", sans-serif';ctx.fillText(String(sp.n+1),ox+(sp.x+.5)*sc,oy+(sp.y+.5)*sc)});ctx.restore();
     // Colour key
     let ly=H-M-legendH+40;ctx.save();ctx.font='700 40px "Fredoka", sans-serif';ctx.fillStyle=INK;ctx.fillText('Colour key',M,ly);ly+=30;const colW=(W-M*2)/2;
@@ -537,7 +546,7 @@ async function makePaint(){const f=$('paintPhoto').files[0];if(!f)return status(
     const q=newPage();heading(q,'How it will look',q.M+90,64);const qc=document.createElement('canvas');qc.width=w;qc.height=h;const qx=qc.getContext('2d'),im=qx.createImageData(w,h);for(let i=0;i<w*h;i++){const c=r.colors[lab[i]];im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=255}qx.putImageData(im,0,0);
     const qb={x:q.M,y:q.M+160,w:q.W-q.M*2,h:q.H-q.M*2-420},qs=Math.min(qb.w/w,qb.h/h);q.ctx.imageSmoothingEnabled=false;q.ctx.drawImage(qc,q.M+(qb.w-w*qs)/2,qb.y,w*qs,h*qs);
     q.ctx.save();q.ctx.font='34px "Andika"';q.ctx.fillStyle='#4b5560';const tips=['Tips for painting: start with the lightest colour (1) and work towards the darkest.','Mix a little more paint than you think you need, and test it on scrap paper.','Let each colour dry before you paint the area next to it.'];tips.forEach((t,i)=>q.ctx.fillText(t,q.M,q.H-q.M-210+i*58,q.W-q.M*2));q.ctx.restore();footer(q);
-    show([{cv:p.cv,label:'Paint by numbers'},{cv:q.cv,label:'Paint by numbers — how it will look'}]);paintJob.done('Ready: '+r.colors.length+' colours and '+r.spots.length+' areas to paint. Too many small areas? Choose “Big areas” or fewer colours.')}
+    show([{cv:p.cv,label:'Paint by numbers',clean,numbers:{w,h,lab:Uint8Array.from(lab),colors:r.colors,spots:r.spots,ox,oy,sc}},{cv:q.cv,label:'Paint by numbers — how it will look'}]);paintJob.done('Ready: '+r.colors.length+' colours and '+r.spots.length+' areas to paint. Print it, or press Colour it on the screen to paint it here. Too many small areas? Choose “Big areas” or fewer colours.')}
   catch(e){paintJob.fail(e,['Try a smaller photo.','Choose fewer colours or bigger areas.'])}finally{$('paintMake').disabled=false}}
 $('paintMake').onclick=makePaint;
 

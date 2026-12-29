@@ -1732,6 +1732,12 @@ S('cad-forge.html', {
       await page.mouse.move(p[0], p[1]); await page.mouse.down(); const q = await go(3100, 5000); await page.mouse.move(q[0], q[1], { steps: 14 }); await page.mouse.up(); await h.wait(900);
     });
     await h.step('The 3D model builds itself, with the roof you choose.', async () => { await h.click('button:has-text("3D")'); await h.select('#roofType', 'hip'); await h.wait(600); await h.click('button:has-text("Split")'); }); // back to split view: a big 3D view is too slow to record without a graphics card
+    await h.step('Now walk inside. Use the arrow keys or the buttons, and see your rooms at eye height.', async () => {
+      await h.click('#walkBtn'); await h.unring(); await h.scroll('#views', 'center'); await h.wait(700);
+      for (const [k, ms] of [['ArrowRight', 900], ['ArrowUp', 1300], ['ArrowLeft', 700], ['ArrowUp', 900]]) { await page.keyboard.down(k); await h.wait(ms); await page.keyboard.up(k); }
+      await h.click('#walkBtn');
+    });
+    await h.step('The wheelchair check shows in green where a wheelchair can go, and in red where it is too narrow.', async () => { await h.click('#chairBtn'); await h.unring(); await h.scroll('#chairBox', 'start'); await h.wait(1800); await h.click('#chairBtn'); });
     await h.step('Open the drawings for a plan and elevations at a proper scale.', () => h.click('button:has-text("Drawings")'));
     await h.step('The material list counts the timber, boards, roof and windows you need.', () => h.click('button:has-text("Material list")'));
     await h.click('button:has-text("Model")');

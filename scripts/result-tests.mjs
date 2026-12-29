@@ -125,6 +125,20 @@ test('media-convert: several files become MP3 in one ZIP, and a broken one is sk
   expect(await page.locator('.ff-row.done a').count() === 2 && await page.locator('.ff-row.bad').count() === 1, 'the list does not show two downloads and one failure');
 });
 
+test('media-convert: clips of different size and sound become one film, and music keeps its title and cover', 'media-convert.html', async (page) => {
+  await page.click('.tab[data-mode="convert"]'); await page.setInputFiles('#ffFile', [path.join(FIX, 'clip.mp4'), path.join(FIX, 'clip.webm')]);
+  await page.selectOption('#ffWidth', '640'); await page.check('#ffJoin'); let out = await downloadOf(page, () => page.click('#ffConvert'), 240000);
+  const look = (buf, type) => page.evaluate(([d, t]) => new Promise((ok, no) => { const v = document.createElement('video'); v.onloadedmetadata = () => ok([v.videoWidth, v.videoHeight, v.duration]); v.onerror = () => no(new Error('does not play')); v.src = 'data:' + t + ';base64,' + d; }), [buf.toString('base64'), type]);
+  const len = async f => (await look(fs.readFileSync(path.join(FIX, f)), f.endsWith('webm') ? 'video/webm' : 'video/mp4'))[2];
+  const film = await look(out.buf, 'video/mp4'), want = await len('clip.mp4') + await len('clip.webm');
+  expect(out.name === 'joined.mp4' && Math.max(film[0], film[1]) <= 640 && Math.abs(film[2] - want) < .8, 'the film is ' + film + ', expected ' + want + ' seconds');
+  await page.waitForFunction(() => !document.getElementById('ffConvert').disabled); await page.setInputFiles('#ffFile', path.join(FIX, 'music-tags.m4a')); await page.selectOption('#ffMode', 'mp3');
+  out = await downloadOf(page, () => page.click('#ffConvert'), 120000); const t = out.buf.toString('latin1').replace(/\0/g, '');
+  expect(/TIT2/.test(t) && /Blue Song/.test(t) && /Test Band/.test(t) && /APIC/.test(t) && !/secret/.test(t), 'title, artist or cover is missing, or the comment is still there');
+  await page.waitForFunction(() => !document.getElementById('ffConvert').disabled); await page.uncheck('#ffTags'); out = await downloadOf(page, () => page.click('#ffConvert'), 120000);
+  expect(!/Blue Song|APIC/.test(out.buf.toString('latin1').replace(/\0/g, '')), 'the tags should be gone');
+}, { timeout: 300000 });
+
 test('media-convert: remove location data keeps the video', 'media-convert.html', async (page) => {
   expect(fs.readFileSync(path.join(FIX, 'clip.mp4')).includes('+59.3293'), 'fixture should carry a GPS tag');
   await page.click('.tab[data-mode="convert"]');
@@ -181,6 +195,17 @@ test('media-convert: transcribe a spoken file into SRT and VTT subtitles', 'medi
   expect(/weather|welcome|recording/i.test(srt), 'the spoken words are missing: ' + srt.slice(0, 200));
   const vtt = (await downloadOf(page, () => page.click('#txVtt'))).buf.toString('utf8');
   expect(/^WEBVTT\n\n00:00:0\d\.\d{3} --> /.test(vtt), 'not a VTT file: ' + vtt.slice(0, 80));
+}, { timeout: 300000 });
+
+test('media-convert: several recordings are written out and come back in one ZIP', 'media-convert.html', async (page) => {
+  await page.click('.tab[data-mode="filetx"]'); const buffer = fs.readFileSync(path.join(FIX, 'speech.mp3'));
+  await page.setInputFiles('#txFile', [{ name: 'lesson.mp3', mimeType: 'audio/mpeg', buffer }, { name: 'broken.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('nothing') }, { name: 'lesson.mp3', mimeType: 'audio/mpeg', buffer }]);
+  await page.selectOption('#txModel', 'onnx-community/whisper-tiny'); await page.selectOption('#txLang', 'en');
+  const out = await downloadOf(page, () => page.click('#txStart'), 280000);
+  const files = await page.evaluate(async d => { const z = await JSZip.loadAsync(d, { base64: true }), r = {}; for (const k of Object.keys(z.files)) r[k] = await z.file(k).async('string'); return r; }, out.buf.toString('base64'));
+  expect(Object.keys(files).sort().join() === 'lesson-2.srt,lesson-2.txt,lesson-2.vtt,lesson.srt,lesson.txt,lesson.vtt', 'the ZIP holds ' + Object.keys(files));
+  expect(/weather|welcome|recording/i.test(files['lesson-2.txt']) && /^1\n00:00:0/.test(files['lesson-2.srt']), 'the second transcript is wrong');
+  const text = await page.inputValue('#txText'); expect((text.match(/— lesson\.mp3 —/g) || []).length === 2 && /broken\.mp3 —\n⚠/.test(text), 'the box does not show every file: ' + text.slice(0, 200));
 }, { timeout: 300000 });
 
 test('media-convert: cancel a transcription and start again', 'media-convert.html', async (page) => {
@@ -659,6 +684,30 @@ test('document-forge: many files at once come back in one ZIP, or as one PDF', '
   expect(/Hello/.test((await downloadOf(page, async () => { await page.selectOption('#output', 'txt'); await page.click('#convert'); })).buf.toString()), 'a single file no longer converts');
 });
 
+test('document-forge: a whole folder, names of the results, and the file name on every page of the joined PDF', 'document-forge.html', async (page) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'folder-')); fs.mkdirSync(path.join(dir, 'sub'));
+  fs.writeFileSync(path.join(dir, 'b10.txt'), 'ten'); fs.writeFileSync(path.join(dir, 'b2.txt'), 'two'); fs.writeFileSync(path.join(dir, 'sub', 'note.txt'), 'three'); fs.writeFileSync(path.join(dir, 'song.xyz'), 'no'); fs.writeFileSync(path.join(dir, '.hidden.txt'), 'no');
+  await page.setInputFiles('#folder', dir); await page.waitForSelector('#batchList .batch-row');
+  expect((await page.locator('#batchList .batch-row span').allInnerTexts()).join() === 'b2.txt,b10.txt,sub/note.txt', 'the files of the folder are wrong: ' + (await page.locator('#batchList .batch-row span').allInnerTexts()).join());
+  await page.selectOption('#output', 'txt'); await page.selectOption('#names', 'num'); let out = await downloadOf(page, () => page.click('#convert'));
+  const names = b => page.evaluate(async d => Object.keys((await JSZip.loadAsync(d, { base64: true })).files).filter(x => !/\/$/.test(x)).join(), b.toString('base64'));
+  expect(await names(out.buf) === '001-b2.txt,002-b10.txt,sub/003-note.txt', 'numbered names are wrong: ' + await names(out.buf));
+  await page.waitForFunction(() => !document.getElementById('convert').disabled); await page.selectOption('#names', 'own'); await page.fill('#ownName', 'Report/May'); out = await downloadOf(page, () => page.click('#convert'));
+  expect(await names(out.buf) === 'Report-May-001.txt,Report-May-002.txt,sub/Report-May-003.txt', 'own names are wrong: ' + await names(out.buf));
+  await page.waitForFunction(() => !document.getElementById('convert').disabled); await page.setInputFiles('#file', ['b2.txt', 'b10.txt', 'ж.txt'].map(name => ({ name, mimeType: 'text/plain', buffer: Buffer.from('text') }))); await page.selectOption('#output', 'onepdf'); await page.check('#stampNames'); out = await downloadOf(page, () => page.click('#convert'));
+  const at = await page.evaluate(async d => { const pdf = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(d), c => c.charCodeAt(0)) }).promise, r = []; for (let n = 1; n <= pdf.numPages; n++) { const c = await (await pdf.getPage(n)).getTextContent(); r.push(c.items.filter(i => i.transform[5] < 20).map(i => i.str).join('')); } return r; }, out.buf.toString('base64'));
+  expect(at.join('|') === 'b2.txt|b10.txt|', 'the file names at the bottom are wrong: ' + at.join('|')); // the third one is drawn as a picture
+  fs.rmSync(dir, { recursive: true });
+  // a text in letters the PDF font does not have is drawn, never question marks; dashes and euro signs stay text
+  await page.waitForFunction(() => !document.getElementById('convert').disabled);
+  const many = Array.from({ length: 90 }, (_, i) => 'مرحبا بالعالم، هذه رسالة رقم ' + i).join('\n');
+  await page.setInputFiles('#file', { name: 'رسالة.txt', mimeType: 'text/plain', buffer: Buffer.from(many) }); await page.waitForFunction(() => !document.getElementById('convert').disabled); out = await downloadOf(page, () => page.click('#convert'));
+  const dark = await page.evaluate(async d => { const pdf = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(d), c => c.charCodeAt(0)) }).promise, pg = await pdf.getPage(1), v = pg.getViewport({ scale: 1 }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; const im = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let l = 0, r = 0; for (let i = 0; i < im.length; i += 4) if (im[i] < 130) (i / 4 % c.width < c.width / 2) ? l++ : r++; return [pdf.numPages, l, r]; }, out.buf.toString('base64'));
+  expect(dark[0] === 3 && dark[2] > 2000 && dark[2] > dark[1] * 2, 'the Arabic text is not drawn from the right on three pages: ' + dark);
+  await page.setInputFiles('#file', { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('“Price” – 5 €') }); await page.waitForFunction(() => !document.getElementById('convert').disabled); out = await downloadOf(page, () => page.click('#convert'));
+  const words = await page.evaluate(async d => { const pdf = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(d), c => c.charCodeAt(0)) }).promise; return (await (await pdf.getPage(1)).getTextContent()).items.map(i => i.str).join(' '); }, out.buf.toString('base64')); expect(/“Price” – 5 €/.test(words), 'dashes or the euro sign were lost: ' + words);
+});
+
 test('document-forge: mail merge makes one letter per row', 'document-forge.html', async (page) => {
   await page.fill('#mmTpl', 'Dear {{Name}}, your seat is {{Seat}}.');
   await page.fill('#mmCsv', 'Name;Seat\n"Ana, Jr";12A\nBen;14C\n');
@@ -717,6 +766,78 @@ test('invoice-forge: saved invoices repeat next month, remind, and add up the ye
   await page.setInputFiles('#bookRestoreFile', { name: 'b.json', mimeType: 'application/json', buffer: backup.buf });
   await page.waitForFunction(() => InvoiceBook.list().length === 2, null, { timeout: 5000 });
 });
+
+test('coloring-forge: paint by numbers on the screen, go on tomorrow, and paint together on two devices', 'coloring-forge.html', async (page, ctx) => {
+  await page.evaluate(() => { // a "photo" with three plain fields
+    const c = document.createElement('canvas'); c.width = 300; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 300, 300); g.fillStyle = '#d02020'; g.fillRect(0, 0, 150, 300); g.fillStyle = '#2040c0'; g.fillRect(150, 150, 150, 150);
+    return new Promise(ok => c.toBlob(b => { const d = new DataTransfer(); d.items.add(new File([b], 'a.png', { type: 'image/png' })); document.getElementById('paintPhoto').files = d.files; ok(); }));
+  });
+  await page.click('[data-tab=paint]'); await page.selectOption('#paintDetail', 'low'); await page.click('#paintMake'); await page.waitForFunction(() => /Paint by numbers/.test(document.querySelector('#pvWrap canvas') && document.querySelector('#pvWrap canvas').getAttribute('aria-label')), null, { timeout: 60000 });
+  await page.click('#paintBtn'); await page.waitForSelector('dialog.cp[open] .cp-n');
+  const spots = p => p.evaluate(() => { const r = document.querySelector('.cp-stage').getBoundingClientRect(), v = ColoringPaint.view(); return ColoringPaint.spots().map(s => ({ n: s.n, x: r.left + v.x + s.x * v.k, y: r.top + v.y + s.y * v.k })); });
+  const left = p => p.evaluate(() => [...document.querySelectorAll('.cp-n small')].filter(x => x.textContent !== '✓').length);
+  let sp = await spots(page); const kinds = [...new Set(sp.map(s => s.n))]; expect(kinds.length >= 3, 'expected three numbers, got ' + kinds);
+  const first = await page.evaluate(() => +document.querySelector('.cp-n.on').dataset.n), wrong = sp.find(s => s.n !== first);
+  await page.mouse.click(wrong.x, wrong.y); expect(/This area is number/.test(await page.innerText('.cp-say')) && await left(page) === kinds.length, 'a wrong area was painted');
+  for (const s of sp.filter(s => s.n === first)) await page.mouse.click(s.x, s.y);
+  expect(await left(page) === kinds.length - 1, 'the first number should be finished');
+  // tomorrow: the page is opened again and the picture goes on where it was
+  await page.click('[data-act=done]'); await page.waitForSelector('#savedList .saved-pic'); await page.reload(); await page.click('#savedList .saved-pic button'); await page.waitForSelector('dialog.cp[open] .cp-n');
+  expect(await left(page) === kinds.length - 1, 'the kept picture lost its colours');
+  // together: the second device gets the picture and both see each other's colours
+  await page.click('[data-act=two]'); const url = await page.locator('.cp-link .mlink-row input').inputValue();
+  const other = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(other); const p2 = await other.newPage(); await p2.goto(url); await p2.waitForSelector('dialog.cp[open] .cp-n', { timeout: 30000 });
+  expect(await left(p2) === kinds.length - 1, 'the second device did not get the colours');
+  const paintNext = async p => { const n = await p.evaluate(() => +document.querySelector('.cp-n.on').dataset.n); for (const s of (await spots(p)).filter(s => s.n === n)) await p.mouse.click(s.x, s.y); };
+  await paintNext(p2); await page.waitForFunction(n => [...document.querySelectorAll('.cp-n small')].filter(x => x.textContent !== '✓').length === n, kinds.length - 2, { timeout: 10000 });
+  await page.waitForSelector('.cp-link', { state: 'hidden' }); while (await left(page)) await paintNext(page);
+  await p2.waitForFunction(() => /Finished/.test(document.querySelector('.cp-say').textContent), null, { timeout: 10000 });
+  await other.close();
+}, { setup: fakeLink, timeout: 150000 });
+
+test('coloring-forge: patterns, glitter and stamps, and undo takes them back', 'coloring-forge.html', async (page) => {
+  await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 800; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 800); g.lineWidth = 8; g.strokeRect(100, 150, 400, 500); ColoringPaint.open({ cv: c }, {}); });
+  const at = (x, y) => page.evaluate(([x, y]) => { const r = document.querySelector('.cp-stage').getBoundingClientRect(), v = ColoringPaint.view(); return [r.left + v.x + x * v.k, r.top + v.y + y * v.k]; }, [x, y]);
+  const kinds = (x0, y0, x1, y1) => page.evaluate(a => { const s = new Set(); for (let y = a[1]; y < a[3]; y += 3) for (let x = a[0]; x < a[2]; x += 3) s.add(ColoringPaint.pixel(x, y).join()); return s.size; }, [x0, y0, x1, y1]);
+  for (const k of ['dots', 'stripes', 'checks', 'zigzag', 'hearts']) { await page.selectOption('[data-pattern]', k); await page.mouse.click(...await at(300, 400)); expect(await kinds(130, 180, 470, 620) === 2, k + ' should have two colours'); expect(await kinds(10, 10, 80, 100) === 1, k + ' ran out of the frame'); }
+  page.once('dialog', d => d.accept()); await page.click('.cp [data-act=clear]');
+  await page.click('[data-tool=glitter]'); await page.mouse.move(...await at(200, 300)); await page.mouse.down(); await page.mouse.move(...await at(400, 300), { steps: 6 }); await page.mouse.up();
+  expect(await kinds(200, 292, 400, 308) > 3, 'glitter does not sparkle');
+  const before = await page.evaluate(() => ColoringPaint.pixel(300, 550).join()); await page.click('[data-tool=stamp]'); await page.click('.cp-s >> nth=1'); await page.mouse.click(...await at(300, 550));
+  expect(await kinds(270, 520, 330, 580) > 1, 'no stamp'); await page.click('.cp [data-act=undo]'); expect(await page.evaluate(() => ColoringPaint.pixel(300, 550).join()) === before && await kinds(270, 520, 330, 580) <= 2, 'undo left the stamp');
+});
+
+test('invoice-forge: all monthly invoices at once, costs, the income chart and the same list on two devices', 'invoice-forge.html', async (page, ctx) => {
+  const { a, b } = await page.evaluate(() => { const t = InvoiceForge.todayIso(); return { a: InvoiceBook.addMonths(t, -1), b: t.slice(0, 4) }; });
+  const inv = (id, client, number) => ({ id, client, number, type: 'Invoice', date: a, due: a, dueSel: '14', currency: 'EUR', items: [{ desc: 'Cleaning', qty: 1, rate: 100 }], tax: '20', total: 120, taxAmt: 20, every: true, paid: '', t: 5 });
+  await page.evaluate(d => InvoiceBook.merge(d), { app: 'invoice-forge', invoices: [inv('one', 'Acme', 'INV-0001'), inv('two', 'Bolt', 'INV-0002')] });
+  await page.fill('#clientName', 'Half typed');
+  const zip = await downloadOf(page, () => page.click('#bookNews [data-a=all]'));
+  const names = zip.buf.toString('latin1').match(/invoice-INV-\d+\.pdf/g) || [];
+  expect(/\.zip$/.test(zip.name) && new Set(names).size === 2 && names.includes('invoice-INV-0003.pdf') && names.includes('invoice-INV-0004.pdf'), 'the ZIP should hold two new invoices: ' + names.join());
+  await page.waitForFunction(() => /2 invoices are ready/.test(document.getElementById('bookMsg').textContent), null, { timeout: 5000 });
+  const st = await page.evaluate(() => ({ l: InvoiceBook.list().map(r => [r.number, r.client, r.every, r.total]).sort(), form: document.getElementById('clientName').value }));
+  expect(JSON.stringify(st.l) === '[["INV-0001","Acme",false,120],["INV-0002","Bolt",false,120],["INV-0003","Acme",true,120],["INV-0004","Bolt",true,120]]' || JSON.stringify(st.l) === '[["INV-0001","Acme",false,120],["INV-0002","Bolt",false,120],["INV-0003","Bolt",true,120],["INV-0004","Acme",true,120]]', 'the list is wrong: ' + JSON.stringify(st.l));
+  expect(st.form === 'Half typed' && !await page.locator('#bookNews [data-a=repeat]').count(), 'the form was not put back, or the invoices are still asked for');
+  // costs
+  await page.selectOption('#currency', 'EUR'); await page.click('#costBox summary'); await page.fill('#costWhat', 'Paint'); await page.fill('#costAmount', '60,50'); await page.fill('#costTax', '10.50');
+  await page.setInputFiles('#costPhoto', path.join(FIX, 'gps-photo.jpg')); await page.waitForFunction(() => /✓/.test(document.getElementById('costPhotoName').textContent)); await page.click('#costAdd');
+  await page.waitForSelector('#costRows .bk-row'); await page.selectOption('#bookYear', 'all');
+  expect(/Costs\s*€60\.50/.test(await page.innerText('#bookTotals')) && /Left without tax\s*€350\.00/.test(await page.innerText('#bookTotals')), 'costs or profit are wrong: ' + await page.innerText('#bookTotals'));
+  await page.click('#costRows [data-c=photo]'); await page.waitForFunction(() => { const i = document.querySelector('.bk-photo'); return i && i.naturalWidth > 50; });
+  await page.selectOption('#bookYear', b); expect(await page.locator('.bk-col').count() === 12 && await page.locator('.bk-col i').count() > 0, 'the chart should have 12 months');
+  await page.hover('.bk-col:has(i)'); expect(/Not paid yet €/.test(await page.innerText('.bk-tip')), 'the chart shows no amounts');
+  // the other device: asks first, then both have everything, and a removed invoice goes on both
+  await page.click('#bookSync'); const url = await page.locator('#syncBox .mlink-row input').inputValue();
+  const other = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(other); const p2 = await other.newPage();
+  await p2.goto(url); await p2.waitForSelector('#syncJoin'); await p2.waitForTimeout(400);
+  expect(!await p2.evaluate(() => InvoiceBook.list().length), 'the second device should start empty');
+  await p2.evaluate(d => InvoiceBook.merge(d), { app: 'invoice-forge', invoices: [inv('three', 'Phone client', 'INV-0009')], gone: {} }); await p2.click('#syncJoin');
+  for (const p of [page, p2]) await p.waitForFunction(() => InvoiceBook.list().length === 5 && InvoiceBook.costs().length === 1, null, { timeout: 20000 });
+  expect(await p2.evaluate(() => { const t = document.getElementById('docType'); t.value = 'Invoice'; t.dispatchEvent(new Event('change')); return document.getElementById('docNumber').value; }) === 'INV-0010', 'the next number does not go on after the highest one');
+  const left = await page.evaluate(() => { InvoiceBook.merge({ app: 'invoice-forge', invoices: [], gone: { three: Date.now() } }); return InvoiceBook.list().length; }); expect(left === 4, 'a removed invoice should go here too');
+  await other.close();
+}, { setup: fakeLink, timeout: 120000 });
 
 test('invoice-forge: download holds the business and client names', 'invoice-forge.html', async (page) => {
   await page.fill('#bizName', 'Sunrise Bakery');
@@ -1049,6 +1170,47 @@ test('website-builder: a pasted price list becomes a page in the menu, and a pho
   expect(await src() === first, 'Undo did not bring the old photo back');
 }, { setup: ctx => fakeAi(ctx, body => /information architect/.test(body.systemPrompt) ? JSON.stringify(SITE_PLAN) : SITE_PAGE.replace('</section></main>', '<img src="{{STOCK:bread,bakery}}" alt="Loaf of bread"></section></main>')) });
 
+test('website-builder: a photographed menu fills the price list, with offers, Book buttons and all photos of a subject', 'website-builder.html', async (page) => {
+  await page.click('#priceListBtn');
+  // A menu on slightly yellow paper, held a little askew, with the shadow of a hand over one corner; the prices stand in a column of their own.
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 1000; const g = c.getContext('2d'); g.fillStyle = '#efe6cf'; g.fillRect(0, 0, 1200, 1000); g.translate(20, 14); g.rotate(.006); g.fillStyle = '#2b2320';
+    g.font = 'bold 60px Georgia, serif'; g.fillText('Pizza', 120, 150); g.font = '42px Georgia, serif';
+    [['Margherita', '95 kr'], ['Funghi', '105 kr'], ['Quattro Stagioni', '125 kr']].forEach((r, i) => { g.fillText(r[0], 120, 250 + i * 85); g.fillText(r[1], 900, 250 + i * 85); });
+    g.font = 'bold 60px Georgia, serif'; g.fillText('Drinks', 120, 620); g.font = '42px Georgia, serif';
+    [['Lemonade', '35 kr'], ['Coffee', '30 kr']].forEach((r, i) => { g.fillText(r[0], 120, 720 + i * 85); g.fillText(r[1], 900, 720 + i * 85); });
+    const s = g.createLinearGradient(500, 300, 1200, 1000); s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,.5)'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = s; g.fillRect(0, 0, 1200, 1000); return c.toDataURL().split(',')[1];
+  });
+  await page.setInputFiles('#menuPhoto', { name: 'menu.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.waitForFunction(() => /Done|could not|No text/.test(document.querySelector('#menuSay').textContent), null, { timeout: 90000 });
+  const read = await page.inputValue('#priceText'), seen = await page.evaluate(() => MigaPriceList.parse(document.querySelector('#priceText').value).map(g => g.title + ':' + g.items.map(i => i.name + '=' + i.price).join(',')).join('|'));
+  expect(seen === 'Pizza:Margherita=95 kr,Funghi=105 kr,Quattro Stagioni=125 kr|Drinks:Lemonade=35 kr,Coffee=30 kr', 'the menu was read as ' + seen + ' from ' + JSON.stringify(read));
+  // an offer: the star in the list, and a new price after an arrow
+  await page.click('#priceSeen [data-offer]'); expect(/^★ Margherita/m.test(await page.inputValue('#priceText')), 'the star does not mark the line');
+  await page.click('#priceSeen [data-offer]'); expect(!/★/.test(await page.inputValue('#priceText')), 'the star does not go away again');
+  await page.fill('#priceText', 'Hair\nHaircut 45 € → 35 €\nColour <b> from 80 €');
+  await page.fill('#priceOffer', 'This week'); await page.fill('#priceUntil', '2999-01-31');
+  await page.check('#priceBook'); await page.fill('#priceBookTo', 'nonsense'); await page.click('#priceMake');
+  expect(/Write an e-mail/.test(await page.textContent('#canvasNote')), 'a booking address that goes nowhere should be refused');
+  await page.fill('#priceBookTo', '+46 70 123 45 67'); await page.click('#priceMake');
+  const html = () => page.evaluate(() => generatedPagesForTest().find(p => p.slug === 'prices').html);
+  let out = await html();
+  expect(/class="mb-tag">This week</.test(out) && /<s>45 €<\/s><b>35 €<\/b>/.test(out) && (out.match(/class="mb-tag"/g) || []).length === 1, 'the offer is not on the page');
+  expect(/href="https:\/\/wa\.me\/46701234567\?text=Haircut"/.test(out) && (out.match(/class="mb-book"/g) || []).length === 2 && /Colour &lt;b&gt;/.test(out), 'the Book buttons are not right');
+  // the finished page: the offer shows until its last day and then takes itself away
+  const shown = async doc => { const p = await page.context().newPage(); await p.setContent(doc, { waitUntil: 'domcontentloaded' }); const r = await p.evaluate(() => { const li = document.querySelector('.mb-prices li'); return { tag: !!li.querySelector('.mb-tag'), price: li.querySelector('b').textContent, old: !!li.querySelector('s') }; }); await p.close(); return r; };
+  let r = await shown(out); expect(r.tag && r.price === '35 €' && r.old, 'before the last day it shows ' + JSON.stringify(r));
+  r = await shown(out.replace('2999-01-31', '2020-01-31')); expect(!r.tag && r.price === '45 €' && !r.old, 'after the last day it shows ' + JSON.stringify(r));
+  // all photos of a subject side by side
+  await page.evaluate(() => { const p = generatedPagesForTest()[0], u = MigaPhotoList.photos.bread[0]; p.html = p.html.replace(/<img\b[^>]*>/gi, '').replace(/<\/header>/i, '</header><img src="' + MigaPhotoList.base + u + '/1280px-' + u.split('/').pop() + '" alt="Loaf of bread">'); [...document.querySelectorAll('#pageTabs button')][0].click(); });
+  await page.click('#photosBtn'); await page.click('.photo-all'); await page.waitForSelector('.photo-choose button.now');
+  expect(await page.locator('.photo-choose button').count() > 10, 'only ' + await page.locator('.photo-choose button').count() + ' photos to choose from');
+  await page.locator('.photo-choose button').nth(3).click();
+  await page.waitForFunction(() => { const p = generatedPagesForTest()[0]; return p.html.includes('/1280px-' + MigaPhotoList.photos.bread[3].split('/').pop()); }, null, { timeout: 5000 });
+  await page.click('#undoBlockBtn');
+  expect(await page.evaluate(() => generatedPagesForTest()[0].html.includes(MigaPhotoList.photos.bread[0])), 'Undo did not bring the old photo back');
+});
+
 test('coloring-forge: colour a page on the screen, undo, and put it with the pages to print', 'coloring-forge.html', async (page) => {
   await page.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 600; c.height = 800; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 600, 800); x.lineWidth = 6; x.strokeRect(100, 100, 200, 200); x.strokeRect(300, 100, 200, 200);
@@ -1092,6 +1254,46 @@ test('cad-forge: furniture goes to scale against the wall, warns when it is in t
   await page.click('[data-tab=drawings]');
   const dxf = (await downloadOf(page, () => page.click('#dxfBtn'))).buf.toString();
   expect(/FURNITURE/.test(dxf), 'no FURNITURE layer in the DXF');
+});
+
+test('cad-forge: walk through the rooms, check for a wheelchair, keep an own piece, and draw over a photo at the right scale', 'cad-forge.html', async (page) => {
+  const load = f => page.setInputFiles('#openJsonInput', { name: 'room.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(f)) });
+  // two rooms side by side: a wide door from outside into A, a 700 mm door between A and B
+  const wall = w => ({ id: w[0], x1: w[1], y1: w[2], x2: w[3], y2: w[4], kind: w[5] || 'ext' }), door = (id, wallId, offset, width) => ({ id, wallId, type: 'door', offset, width, height: 2100, sill: 0, flip: 0 });
+  const house = (between) => ({ app: 'cad-forge', version: 1, name: 'Two', walls: [['a', 0, 0, 4000, 0], ['b', 4000, 0, 8000, 0], ['c', 8000, 0, 8000, 4000], ['d', 8000, 4000, 4000, 4000], ['e', 4000, 4000, 0, 4000], ['f', 0, 4000, 0, 0], ['g', 4000, 0, 4000, 4000, 'int']].map(wall), openings: [door('o1', 'f', 2000, 1000), door('o2', 'g', 2000, between)], rooms: [{ x: 2000, y: 1000, name: 'Hall' }, { x: 6000, y: 1000, name: 'Study' }], furniture: [] });
+  await load(house(700)); await page.click('#chairBtn');
+  await page.waitForFunction(() => /Study/.test(document.querySelector('#chairBox').textContent));
+  let said = await page.textContent('#chairBox'); expect(/800 mm wide: 1/.test(said) && /cannot get into: Study/.test(said) && !/Hall/.test(said), 'with a 700 mm door it says: ' + said);
+  await load(house(800)); await page.waitForFunction(() => /every room/.test(document.querySelector('#chairBox').textContent), null, { timeout: 5000 }).catch(() => {});
+  said = await page.textContent('#chairBox'); expect(/every room/.test(said), 'with an 800 mm door it says: ' + said);
+  await page.click('#chairBtn');
+  // walking: through the door from the hall to the study, but not through the wall
+  await page.click('#walkBtn'); await page.waitForSelector('#walkPad:not([hidden])');
+  const go = async (x, y, a, ms) => { await page.evaluate(([x, y, a]) => { CadExtras.walker.x = x; CadExtras.walker.y = y; CadExtras.walker.a = a; }, [x, y, a]); await page.keyboard.down('ArrowUp'); await page.waitForTimeout(ms); await page.keyboard.up('ArrowUp'); return page.evaluate(() => CadExtras.walker.x); };
+  await page.evaluate(() => document.querySelector('#view3d').focus());
+  expect(await go(3000, 600, 0, 1800) < 3750, 'you can walk through a wall');
+  await page.evaluate(() => { CadExtras.walker.x = 3000; CadExtras.walker.y = 2000; CadExtras.walker.a = 0; }); await page.keyboard.down('w');
+  await page.waitForFunction(() => document.querySelector('#walkWhere').textContent === 'Study', null, { timeout: 15000 }).catch(() => {}); await page.keyboard.up('w');
+  expect(await page.textContent('#walkWhere') === 'Study', 'the door does not let you through, you are in ' + await page.textContent('#walkWhere'));
+  await page.click('#walkBtn'); expect(await page.isHidden('#walkPad') && !(await page.$('#walker')), 'walking does not stop');
+  // an own piece: in the list, in the plan, in the material list, and still there after a reload
+  await page.click('[data-tool=furniture]'); await page.click('#ownNew'); await page.fill('#ownName', 'Loom'); await page.fill('#ownW', '1450'); await page.fill('#ownD', '1200'); await page.fill('#ownH', '1300'); await page.click('#ownPiece button');
+  const spot = (x, y) => page.evaluate(([a, b]) => { const s = document.querySelector('#plan'), m = s.getScreenCTM(); s.scrollIntoView({ block: 'center' }); const k = s.getScreenCTM(); return { x: a * k.a + k.e, y: b * k.d + k.f }; }, [x, y]);
+  let p = await spot(6000, 2500); await page.mouse.click(p.x, p.y);
+  expect(/Loom/.test(await page.textContent('#props')), 'the own piece has no name in the plan');
+  await page.click('[data-tab=materials]'); expect(/Loom[^]*1450 × 1200/.test(await page.textContent('#bomTable')), 'the own piece is not in the material list'); await page.click('[data-tab=model]');
+  await page.waitForTimeout(500); await page.reload(); await page.click('[data-tool=furniture]');
+  expect(/Loom/.test(await page.textContent('#furniturePick')) && /Loom/.test(await page.evaluate(() => localStorage.getItem('cad-forge-model') || JSON.stringify(localStorage))), 'the own piece is gone after a reload');
+  await page.click('[data-tool=select]');
+  // a photo with a wall of 600 pixels that is 6 metres long
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 800; c.height = 600; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 800, 600); g.fillStyle = '#000'; g.fillRect(100, 100, 600, 14); return c.toDataURL().split(',')[1]; });
+  await page.click('#photoBtn'); await page.setInputFiles('#photoFile', { name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await page.waitForSelector('#photoTools:not([hidden])');
+  page.once('dialog', d => d.accept('6,00'));
+  const inPhoto = (x, y) => page.evaluate(([x, y]) => { const f = CadExtras.photo; return [f.x + f.w * x / 800, f.y + f.h * y / 600]; }, [x, y]);
+  p = await spot(...await inPhoto(100, 107)); await page.mouse.click(p.x, p.y); p = await spot(...await inPhoto(700, 107)); await page.mouse.click(p.x, p.y);
+  await page.waitForFunction(() => CadExtras.photo.w > 7800 && CadExtras.photo.w < 8200, null, { timeout: 5000 }).catch(() => {});
+  const wide = await page.evaluate(() => CadExtras.photo.w); expect(Math.abs(wide - 8000) < 120, 'the photo should be 8 m wide, it is ' + wide + ' mm');
+  await page.waitForTimeout(400); await page.reload(); await page.waitForFunction(() => !!CadExtras.photo && !!document.querySelector('#plan image'), null, { timeout: 8000 });
 });
 
 test('website-builder: a site loaded from a multi-site ZIP keeps its design and settings', 'website-builder.html', async (page) => {

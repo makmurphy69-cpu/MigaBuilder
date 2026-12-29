@@ -432,11 +432,24 @@ the toolbar no longer covers text boxes. Still open:
 
 ### Gaps found while building the five ✅ ideas
 
+All of these were built in December 2026:
+
+| Feature | Who it is for → what was added |
+| --- | --- |
+| Website Builder prices and photos | ✅ Restaurant: photograph the paper menu and the text reader fills in the list. ✅ Salon: a "Book" button beside each price. ✅ Owner: choose from all photos of a subject side by side. ✅ Café: mark a price as an offer, with a last day. |
+| Invoice Forge list | ✅ A chart of income by month, all monthly invoices at once, the same list on two devices, costs and receipts. |
+| Document Forge, many files | ✅ A whole folder, file names on the pages of the joined PDF, results named by date or number. |
+| Media Convert, many files | ✅ Title, artist and cover kept in MP3 files, clips joined into one film, many recordings written out in one go. |
+| Coloring Forge on the screen | ✅ Go on tomorrow, paint together on two devices, glitter, stamps and patterns, paint by numbers on the screen. |
+| CAD Forge furniture | ✅ Walk through the rooms at eye height, own pieces in the list, wheelchair check, a photo of a floor plan underneath. |
+
+### Gaps found while building those
+
 | Feature | Who it is for → what to add |
 | --- | --- |
-| Website Builder prices and photos | ⭐ Restaurant: photograph the paper menu and let the text reader fill in the list. Salon: a "Book" button beside each price. Owner: choose from all photos of a subject side by side, not one at a time. Café: mark a price as today's offer. |
-| Invoice Forge list | ⭐ Small company: a chart of income month by month. Cleaner with ten clients: make all monthly invoices at once. Owner with a phone and a computer: the same list on both through the device link. Bookkeeper: costs and receipts too, so the year shows the profit. |
-| Document Forge, many files | ⭐ Office worker: choose a whole folder. Teacher: put the file names on the pages of the joined PDF. Accountant: rename the results by date or number. |
-| Media Convert, many files | ⭐ Musician: keep title, artist and cover in the MP3 files. Parent: join the short clips into one film afterwards. Teacher: write out many recordings in one go. |
-| Coloring Forge on the screen | ⭐ Child: save the picture and go on tomorrow. Parent and child: paint on the same page from two devices. Child: glitter, stamps and patterns. Teacher: paint by numbers on the screen that says when a number is finished. |
-| CAD Forge furniture | ⭐ Home owner: walk through the rooms in 3D at eye height. Family: type in the size of an own piece and keep it in the list. Wheelchair user: show where the doors and passages are too narrow. Tenant: put a photo of the landlord's floor plan underneath and draw on it. |
+| Website Builder prices | ⭐ Restaurant: a QR code for the tables that opens the price page. Salon: free times to book, not only a message. Café: a different menu for lunch and evening. |
+| Invoice Forge | ⭐ Small company: read the amount and date from the photo of the receipt. Bookkeeper: the year's list and receipts as one ZIP. Freelancer: turn hours from Timer Forge into invoice lines. |
+| Document Forge | ⭐ Office worker: a contents page first in the joined PDF. Archivist: search all converted texts at once. |
+| Media Convert | ⭐ Parent: a soft fade between the joined clips and music under them. Teacher: a summary of each written-out recording. |
+| Coloring Forge | ⭐ Teacher: a class wall where every child colours a piece of one big picture. Child: a film of how the picture was painted. |
+| CAD Forge | ⭐ Family: a second floor with stairs. Home owner: colours and materials on walls and floors while walking. Estate agent: send a link that opens the walk. Wheelchair user: show the reach to switches and worktops. |

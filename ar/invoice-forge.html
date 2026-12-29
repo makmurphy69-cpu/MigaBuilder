@@ -134,6 +134,12 @@
   .bk-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0; } .bk-bar label > span { font-size: 13px; font-weight: 600; } .bk-bar select { width: auto; }
   .bk-msg { margin: 10px 0 0; font-weight: 600; font-size: 14px; color: #1d5a3b; } .bk-msg:empty { display: none; }
   .bk-news { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; background: #fbe9c4; padding: 9px 12px; border-radius: var(--radius); margin-top: 10px; font-size: 14px; } .bk-news.late { background: #f6d4cc; }
+  .bk-chart { margin: 0 0 14px; background: #fff; border-radius: var(--radius); padding: 12px 14px; } .bk-chart figcaption { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; margin-bottom: 14px; } .bk-key { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; } .bk-key i { width: 11px; height: 11px; border-radius: 3px; } .bk-chart i.p { background: #1f8a70; } .bk-chart i.o { background: #c98500; }
+  .bk-plot { display: flex; gap: 8px; } .bk-axis { display: flex; flex-direction: column; justify-content: space-between; height: 150px; font-size: 11.5px; color: rgba(22, 32, 43, .75); text-align: right; line-height: 1; } .bk-cols { flex: 1; min-width: 0; display: flex; background: linear-gradient(#e3e6ea, #e3e6ea) 0 0 / 100% 1px no-repeat, linear-gradient(#e3e6ea, #e3e6ea) 0 75px / 100% 1px no-repeat, linear-gradient(#b8bfc7, #b8bfc7) 0 150px / 100% 1px no-repeat; }
+  .bk-chart .bk-col { all: unset; box-sizing: border-box; flex: 1 1 0; min-width: 0; cursor: pointer; text-align: center; } .bk-chart .bk-col:hover, .bk-chart .bk-col:focus-visible { background: rgba(31, 90, 122, .1); } .bk-chart .bk-col:focus-visible { outline: 2px solid #1f5a7a; } .bk-stack { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: 150px; width: min(24px, 70%); margin: 0 auto; } .bk-stack i { display: block; min-height: 2px; flex-shrink: 1; } .bk-stack i:first-of-type { border-radius: 4px 4px 0 0; } .bk-stack em { font: 600 11.5px 'IBM Plex Sans', sans-serif; margin: 0 -14px; } .bk-col small { display: block; font-size: 11px; margin-top: 5px; overflow: hidden; } .bk-tip { font-size: 13px; margin: 8px 0; min-height: 1.4em; }
+  .bk-chart summary { cursor: pointer; font-size: 13px; padding: 6px 0; } .bk-scroll { overflow-x: auto; } .bk-chart table { border-collapse: collapse; font-size: 13px; width: 100%; } .bk-chart td, .bk-chart th { text-align: right; padding: 5px 8px; border-bottom: 1px solid #e3e6ea; white-space: nowrap; font-variant-numeric: tabular-nums; } .bk-chart tr > :first-child { text-align: start; }
+  .bk-costs { margin-top: 14px; background: #fff; border-radius: var(--radius); padding: 10px 14px; } .bk-costs summary { cursor: pointer; font-weight: 700; padding: 6px 0; } #costForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; align-items: end; margin: 8px 0; } #costForm label { font-size: 13px; font-weight: 600; min-width: 0; } #costForm input, #costForm select { width: 100%; min-height: 44px; margin-top: 3px; } .bk-photo { width: 100%; max-width: 420px; border-radius: 6px; margin-top: 8px; }
+  @media (max-width: 520px) { .bk-col small { font-size: 9.5px; } }
   .bk-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin: 0 0 12px; } .bk-tile { background: #fff; border-radius: var(--radius); padding: 11px 13px; border-top: 3px solid var(--line-cyan); min-width: 0; } .bk-tile span { font-size: 12.5px; color: rgba(22, 32, 43, 0.75); display: block; } .bk-tile b { font: 700 18px 'Space Grotesk', sans-serif; overflow-wrap: anywhere; } .bk-tile.ok { border-color: var(--success); } .bk-tile.late { border-color: var(--error); }
   .bk-row { display: grid; grid-template-columns: minmax(180px, 1fr) auto minmax(0, auto); gap: 8px 18px; align-items: center; background: #fff; border-radius: var(--radius); padding: 11px 13px; margin-bottom: 8px; }
   .bk-main { min-width: 0; overflow-wrap: anywhere; } .bk-main small { display: block; color: rgba(22, 32, 43, 0.7); } .bk-sum { text-align: right; } .bk-sum b { display: block; } .bk-state { font-size: 12.5px; font-weight: 600; } .bk-state.ok { color: #1d6b43; } .bk-state.late { color: #a5321d; } .bk-state.open { color: #7a5108; } .bk-state.quote { color: rgba(22, 32, 43, 0.7); }
@@ -338,7 +344,12 @@
       <div id="bookTotals"></div>
       <div id="bookRows"></div>
     </div>
-    <div class="bk-bar"><button type="button" id="bookBackup">Save a backup</button><label class="bk-btn"><span>Open a backup</span><input type="file" id="bookRestoreFile" accept=".json,application/json"></label></div>
+    <details class="bk-costs" id="costBox"><summary>🧾 Costs and receipts</summary>
+      <p class="hint">Write down what you buy for the work, with a photo of the receipt. The year then shows what is left after costs. It is an overview for you, not your bookkeeping.</p>
+      <form id="costForm"><label><span>Date</span><input type="date" id="costDate"></label><label><span>What was it?</span><input id="costWhat" maxlength="200"></label><label><span>Kind</span><select id="costCat"></select></label><label><span>Amount with tax</span><input id="costAmount" inputmode="decimal"></label><label><span>Tax in the amount (optional)</span><input id="costTax" inputmode="decimal"></label><label><span>Photo of the receipt (optional)</span><input type="file" id="costPhoto" accept="image/*"></label><button type="submit" id="costAdd">Add the cost</button></form>
+      <p class="hint" id="costPhotoName"></p><p class="bk-msg" id="costMsg" role="status"></p><div id="costRows"></div></details>
+    <div class="bk-bar"><button type="button" id="bookBackup">Save a backup</button><label class="bk-btn"><span>Open a backup</span><input type="file" id="bookRestoreFile" accept=".json,application/json"></label><button type="button" id="bookSync">📱 Same list on my other device</button></div>
+    <div id="syncBox"></div>
   </section>
 <section class="miga-about" aria-labelledby="miga-about-h">
   <h2 id="miga-about-h">About Invoice Forge</h2>
@@ -532,6 +543,7 @@
     const nums = readNums(); nums[docType.value] = docNumberInput.value.trim() || nums[docType.value];
     try { localStorage.setItem(NUM_KEY, JSON.stringify(nums)); } catch (e) {}
   }
+  function keepNow() { const rec = readForm(), known = InvoiceBook.list().some(function (r) { return r.type === rec.type && r.number === rec.number; }); if (!known) rememberNumber(); InvoiceBook.save(rec); }
   function afterSave() { const rec = readForm(), known = window.InvoiceBook && InvoiceBook.list().some(function (r) { return r.type === rec.type && r.number === rec.number; }); rememberClient(); if (!known) rememberNumber(); if (window.InvoiceBook) InvoiceBook.save(rec); setTimeout(function () { suggestNumber(true); renderPreview(); }, 1500); }
 
   function buildDocument() {
@@ -737,11 +749,7 @@
       const y = l.y * mm, page = Math.min(pages, Math.floor(y / pageH) + 1); pdf.setPage(page); pdf.setFontSize(Math.max(4, l.size * mm * 72 / 25.4)); pdf.text(text, l.x * mm, y - (page - 1) * pageH, { baseline: 'top', renderingMode: 'invisible' }); });
     pdf.setPage(1);
   }
-  pdfBtn.addEventListener('click', async function () {
-    clearError(); sameDocument();
-    const doc = buildDocument();
-    if (!doc.hasItems) { showError(I18N.t('errorNoItems')); return; }
-    const label = pdfBtn.textContent; pdfBtn.disabled = true; pdfBtn.textContent = I18N.t('pdfWorking');
+  async function makePdf(doc) {
     const host = MigaPdf.host(794);
     host.innerHTML = '<style>' + doc.css('.inv-doc ') + '.inv-doc{margin:0 auto;padding:48px 56px;max-width:none;}</style><div class="inv-doc">' + doc.body + '</div>';
     document.body.appendChild(host);
@@ -750,11 +758,27 @@
       const pdf = await MigaPdf.fromElement(el, { margin: 0 });
       addTextLayer(pdf, lines, el.offsetWidth);
       pdf.setProperties({ title: doc.base, creator: 'Invoice Forge - migabuilder.com' });
-      pdf.save(doc.base + '.pdf');
-      afterSave();
-    } catch (e) { showError(e.message || String(e)); }
-    finally { host.remove(); pdfBtn.disabled = false; pdfBtn.textContent = label; }
+      return pdf;
+    } finally { host.remove(); }
+  }
+  pdfBtn.addEventListener('click', async function () {
+    clearError(); sameDocument();
+    const doc = buildDocument();
+    if (!doc.hasItems) { showError(I18N.t('errorNoItems')); return; }
+    const label = pdfBtn.textContent; pdfBtn.disabled = true; pdfBtn.textContent = I18N.t('pdfWorking');
+    try { (await makePdf(doc)).save(doc.base + '.pdf'); afterSave(); }
+    catch (e) { showError(e.message || String(e)); }
+    finally { pdfBtn.disabled = false; pdfBtn.textContent = label; }
   });
+  // For "Make all of them": the form as a PDF, and the form put in the list at once.
+  window.InvoiceForge.pdf = async function () { if (qrKind.value && !window.QRCode) await loadQrLib().catch(function () {}); renderPreview(); const doc = buildDocument(), pdf = await makePdf(doc); return { base: doc.base, blob: pdf.output('blob') }; };
+  window.InvoiceForge.keep = keepNow;
+  // After a list came in: go on after the highest number of the same kind ("INV-0007"), so two devices do not give one number twice.
+  window.InvoiceForge.numbers = function (rows) {
+    const nums = readNums(), cut = function (n) { const m = String(n || '').match(/^(.*?)(\d+)(\D*)$/); return m ? { a: m[1] + '|' + m[3], n: +m[2] } : null; };
+    rows.forEach(function (r) { const x = cut(r.number), y = cut(nums[r.type] || PREFIX[r.type] + '0000'); if (x && y && x.a === y.a && x.n > y.n) nums[r.type] = r.number; });
+    try { localStorage.setItem(NUM_KEY, JSON.stringify(nums)); } catch (e) {} suggestNumber(false); renderPreview();
+  };
 
   I18N.init({
     en: {
@@ -1521,7 +1545,7 @@
   });
 })();
 </script>
-<script src="invoice-book.js"></script>
+<script src="miga-store.js"></script><script src="miga-link.js"></script><script src="invoice-book.js"></script>
 <script src="tutorials.js" defer></script>
 </body>
 </html>

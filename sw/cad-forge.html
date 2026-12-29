@@ -101,6 +101,7 @@
   .toolbar .sep { width: 1px; align-self: stretch; background: var(--line-cyan-dim); margin: 0 3px; }
   .toolbar select { width: auto; font-size: 12px; padding: 3px 4px; background: var(--navy-deep); color: var(--paper); border-color: var(--line-cyan-dim); }
   .furniture-pick { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 10px; align-items: stretch; } .furniture-pick[hidden] { display: none; }
+  .own-wrap { position: relative; display: flex; } .furniture-pick .own-del { position: absolute; top: -2px; inset-inline-end: -2px; width: 26px; height: 26px; padding: 0; justify-content: center; }
   .furniture-pick b { flex: none; align-self: center; font-size: 12px; color: var(--line-cyan); max-width: 80px; padding: 0 4px; }
   .furniture-pick button { flex: none; width: 86px; background: var(--paper); color: var(--ink); border: 2px solid transparent; border-radius: 4px; padding: 5px 4px; cursor: pointer; font: 600 11.5px/1.2 'IBM Plex Sans', sans-serif; display: flex; flex-direction: column; align-items: center; gap: 4px; } .furniture-pick button.on { border-color: var(--amber); background: #fff3d6; } .furniture-pick svg { width: 44px; height: 40px; }
   .props-name { font: 700 17px 'Space Grotesk', sans-serif; margin-bottom: 8px; } #props label input[type=checkbox] { width: auto; }
@@ -120,7 +121,10 @@
   .hud { position: absolute; left: 8px; bottom: 8px; font: 500 11.5px 'IBM Plex Mono', monospace; background: rgba(8, 24, 38, 0.86); color: var(--paper); padding: 5px 8px; border-radius: 2px; pointer-events: none; max-width: calc(100% - 16px); }
   .view-label { position: absolute; top: 6px; left: 8px; font: 500 10.5px 'IBM Plex Mono', monospace; color: rgba(22, 32, 43, 0.72); pointer-events: none; }
   .view3d-wrap .view-label { color: rgba(237, 234, 224, 0.55); }
-  .view3d-tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+  .own-piece { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; padding: 0 2px 10px; } .own-piece[hidden], .extra-box[hidden], .walk-pad[hidden], .extra-row[hidden] { display: none; } .own-piece label { font-size: 12.5px; color: var(--paper); } .own-piece input { display: block; width: 110px; min-height: 40px; } .own-piece #ownName { width: 160px; } .own-piece button, .extra-btn, .extra-row button { min-height: 40px; padding: 6px 12px; border: 1px solid var(--line-cyan-dim); border-radius: 3px; background: var(--paper); color: var(--ink); font: 600 13px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+  .extra-box { background: var(--paper); color: var(--ink); border-radius: 3px; padding: 10px 14px; margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; } .extra-box p { margin: 4px 0; } .extra-box ul { margin: 4px 0; padding-inline-start: 4px; list-style: none; } .extra-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; } .extra-btn { position: relative; display: inline-flex; align-items: center; background: var(--amber); } .extra-btn input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } .extra-row button.active { background: var(--amber); } .extra-row label { display: inline-flex; gap: 6px; align-items: center; min-height: 40px; }
+  .walk-pad { position: absolute; left: 0; right: 0; bottom: 8px; margin: auto; width: 176px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; justify-items: stretch; text-align: center; } .walk-pad b { grid-column: 1 / 4; justify-self: center; background: rgba(8, 24, 38, .8); color: #fff; font-size: 13px; padding: 3px 10px; border-radius: 10px; } .walk-pad button { height: 48px; border: 1px solid var(--line-cyan); border-radius: 8px; background: rgba(8, 24, 38, .72); color: #fff; font-size: 18px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; } .walk-pad [data-go=up] { grid-area: 2 / 2; } .walk-pad [data-go=left] { grid-area: 3 / 1; } .walk-pad [data-go=down] { grid-area: 3 / 2; } .walk-pad [data-go=right] { grid-area: 3 / 3; } [dir=rtl] .walk-pad { direction: ltr; } .walk-pad small { grid-column: 1 / 4; margin: 0 -60px; font-size: 11.5px; color: #16202b; background: rgba(237, 234, 224, .85); border-radius: 6px; padding: 3px 6px; }
+  .view3d-tools { position: absolute; top: 6px; right: 52px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
   .view3d-tools button { background: rgba(8, 24, 38, 0.8); color: var(--paper); border: 1px solid var(--line-cyan-dim); border-radius: 2px; font-size: 11.5px; padding: 4px 8px; cursor: pointer; }
   .view3d-tools button.active { background: var(--line-cyan); color: var(--navy-deep); }
   .no3d { position: absolute; inset: 0; display: none; place-items: center; text-align: center; padding: 20px; color: rgba(237, 234, 224, 0.75); font-size: 13px; }
@@ -264,8 +268,14 @@
         <button type="button" data-layout="three-only">3D</button>
         <button type="button" id="zoomIn" title="Zoom in" aria-label="Zoom in">＋</button><button type="button" id="zoomOut" title="Zoom out" aria-label="Zoom out">－</button>
         <button type="button" id="fitBtn" title="Zoom to fit">⤢ Fit</button>
+        <button type="button" id="chairBtn" title="Shows where a wheelchair can go">♿ Wheelchair check</button><button type="button" id="photoBtn" title="Put a photo of a floor plan underneath and draw on it">🖼 Photo underneath</button>
       </div>
       <div class="furniture-pick" id="furniturePick" hidden></div>
+      <form class="own-piece" id="ownPiece" hidden><label><span>Name</span><input id="ownName" maxlength="40" required></label><label><span>Width (mm)</span><input id="ownW" type="number" min="100" max="10000" value="1000" required></label><label><span>Depth (mm)</span><input id="ownD" type="number" min="100" max="10000" value="500" required></label><label><span>Height (mm)</span><input id="ownH" type="number" min="5" max="5000" value="800" required></label><button type="submit">Add it to the list</button></form>
+      <div class="extra-box" id="chairBox" role="status" hidden></div>
+      <div class="extra-box" id="photoPanel" hidden><p>Choose a photo or a picture of a floor plan, for example from your landlord. It stays on this device, and is not part of the project file.</p>
+        <div class="extra-row"><label class="extra-btn"><span>Choose the picture</span><input type="file" id="photoFile" accept="image/*"></label>
+        <span class="extra-row" id="photoTools" hidden><button type="button" data-photo="scale">📏 Set the scale</button><button type="button" data-photo="move">✋ Move</button><label><input type="checkbox" id="photoShow" checked> <span>Show it</span></label><label><span>Strength</span> <input type="range" id="photoOp" min="10" max="100"></label><button type="button" id="photoDel">✕ Take it away</button></span></div><p id="photoSay" role="status"></p></div>
       <div class="views" id="views">
         <div class="plan-wrap">
           <svg id="plan" xmlns="http://www.w3.org/2000/svg" aria-label="Floor plan editor"></svg>
@@ -278,8 +288,10 @@
           <div class="view3d-tools">
             <button type="button" id="framingBtn" title="Show the timber frame instead of finished walls">Framing</button>
             <button type="button" id="roofBtn" class="active" title="Show or hide the roof">Roof</button>
+            <button type="button" id="walkBtn">🚶 Walk inside</button>
             <button type="button" id="reset3dBtn">Reset view</button>
           </div>
+          <div class="walk-pad" id="walkPad" hidden><b id="walkWhere"></b><button type="button" data-go="up" aria-label="Forward">▲</button><button type="button" data-go="left" aria-label="Turn left">◀</button><button type="button" data-go="down" aria-label="Back">▼</button><button type="button" data-go="right" aria-label="Turn right">▶</button><small>Arrow keys or these buttons. Drag to look round. Tap in the plan to go there.</small></div>
           <div class="no3d" id="no3d">The 3D view needs WebGL, which is not available in this browser. The plan, drawings and material list still work.</div>
         </div>
       </div>
@@ -357,7 +369,7 @@
 
 <footer>Part of <a href="/sw/">MigaBuilder</a>. Everything you draw stays in your browser. Nothing is uploaded. <a href="feedback.html">Found a bug or have an idea? Send feedback →</a></footer>
 
-<script src="cad-furniture.js"></script>
+<script src="cad-furniture.js"></script><script src="miga-store.js"></script><script src="cad-extras.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
@@ -459,7 +471,7 @@
     });
     (Array.isArray(raw.furniture) ? raw.furniture : []).slice(0, 500).forEach(function (f) {
       var t = f && CadFurniture.get(f.type); if (!t || !isFinite(num(f.x, NaN) + num(f.y, NaN))) return;
-      s.furniture.push({ id: String(f.id || uid('f')).replace(/[^\w-]/g, ''), type: t.id, x: num(f.x, 0), y: num(f.y, 0), rot: ((num(f.rot, 0) % 360) + 360) % 360, w: clamp(num(f.w, t.w), 100, 10000), d: clamp(num(f.d, t.d), 100, 10000), h: clamp(num(f.h, t.h), 5, 5000), free: f.free ? 1 : 0 });
+      s.furniture.push({ id: String(f.id || uid('f')).replace(/[^\w-]/g, ''), type: t.id, name: t.id === 'own' ? String(f.name || '').slice(0, 40) : undefined, x: num(f.x, 0), y: num(f.y, 0), rot: ((num(f.rot, 0) % 360) + 360) % 360, w: clamp(num(f.w, t.w), 100, 10000), d: clamp(num(f.d, t.d), 100, 10000), h: clamp(num(f.h, t.h), 5, 5000), free: f.free ? 1 : 0 });
     });
     return s;
   }
@@ -761,7 +773,7 @@
       var g = groups[k];
       row(g.type === 'door' ? 'Doors' : 'Windows', (g.type === 'door' ? 'Door ' : 'Window ') + g.w + ' × ' + g.h + ' mm', g.n, 'pcs', '');
     });
-    var fur = {}; state.furniture.forEach(function (f) { if (f.type === 'turn') return; var k = T(CadFurniture.get(f.type).name) + '|' + Math.round(f.w) + ' × ' + Math.round(f.d) + ' × ' + Math.round(f.h) + ' mm'; fur[k] = (fur[k] || 0) + 1; });
+    var fur = {}; state.furniture.forEach(function (f) { if (f.type === 'turn') return; var k = pieceName(f).replace(/\|/g, '/') + '|' + Math.round(f.w) + ' × ' + Math.round(f.d) + ' × ' + Math.round(f.h) + ' mm'; fur[k] = (fur[k] || 0) + 1; });
     Object.keys(fur).sort().forEach(function (k) { row('Furniture', k.split('|')[0], fur[k], 'pcs', k.split('|')[1]); });
     return { rows: rows, extLen: extLen, intLen: intLen, slabArea: slabArea, roomArea: roomArea, roof: roof, openArea: openArea };
   }
@@ -775,7 +787,7 @@
     var sel = opts.sel || {};
     topo.rooms.forEach(function (r, i) {
       var hl = sel.type === 'room' && sel.idx === i;
-      s += '<polygon points="' + r.poly.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="' + (hl ? 'rgba(226,166,59,0.22)' : (opts.print ? '#fff' : 'rgba(111,209,224,0.10)')) + '"/>';
+      s += '<polygon points="' + r.poly.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="' + (hl ? 'rgba(226,166,59,0.22)' : (opts.print ? '#fff' : opts.under ? 'none' : 'rgba(111,209,224,0.10)')) + '"/>';
     });
     var pieces = state.furniture.slice().sort(function (a, b) { return (b.type === 'rug') - (a.type === 'rug'); }), flat = opts.print ? '#fff' : '#fffdf6', bad = opts.print ? {} : furnitureTrouble();
     pieces.forEach(function (f) { s += furnitureSymbol(f, u, bad[f.id] ? '#c0392b' : '#4b5966', bad[f.id] ? '#fbe3dd' : flat, sel.type === 'furniture' && sel.id === f.id); });
@@ -838,6 +850,7 @@
     return out;
   }
   // Near a wall a sofa or a cupboard turns its back to it and stands right against it.
+  function pieceName(f) { return f.name || T(CadFurniture.get(f.type).name); }
   function snapToWall(f) {
     var g = state.grid; f.x = Math.round(f.x / g) * g; f.y = Math.round(f.y / g) * g;
     if (f.free || !CadFurniture.get(f.type).wall) return f;
@@ -854,7 +867,12 @@
     for (var i = state.furniture.length - 1; i >= 0; i--) { var f = state.furniture[i]; if ((f.type === 'rug') === !!rugs && pointInPoly(p.x, p.y, CadFurniture.corners(f))) return f; }
     return null;
   }
-  function newPiece(p) { var t = CadFurniture.get(piece); return snapToWall({ id: 'new', type: t.id, x: p.x, y: p.y, rot: 0, w: t.w, d: t.d, h: t.h }); }
+  var OWN = 'cad-own-pieces', own = []; try { own = JSON.parse(localStorage.getItem(OWN) || '[]').filter(function (o) { return o && o.name && o.w > 0 && o.d > 0 && o.h > 0; }).slice(0, 60); } catch (e) { own = []; }
+  function newPiece(p) {
+    var o = /^own:/.test(piece) && own[+piece.slice(4)]; if (/^own:/.test(piece) && !o) piece = 'sofa3';
+    var t = CadFurniture.get(o ? 'own' : piece), f = { id: 'new', type: t.id, x: p.x, y: p.y, rot: 0, w: o ? o.w : t.w, d: o ? o.d : t.d, h: o ? o.h : t.h }; if (o) f.name = o.name;
+    Object.defineProperty(f, 'label', { value: pieceName(f), enumerable: false }); return snapToWall(f);
+  }
   function openingSymbol(w, o, sp, u, bg, ink, hl) {
     var f = wallFrame(w), h = f.h, s = '';
     function P(along, across) { var p = wallPoint(w, along, across); return p[0] + ',' + p[1]; }
@@ -1087,7 +1105,8 @@
       '<pattern id="gMajor" patternUnits="userSpaceOnUse" width="' + major + '" height="' + major + '"><rect width="' + major + '" height="' + major + '" fill="url(#gMinor)"/><path d="M' + major + ' 0 L0 0 0 ' + major + '" fill="none" stroke="rgba(14,42,71,0.18)" stroke-width="' + u + '"/></pattern></defs>';
     s += '<rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" fill="url(#gMajor)"/>';
     s += '<line x1="' + b.x + '" y1="0" x2="' + (b.x + b.w) + '" y2="0" stroke="rgba(216,96,74,0.25)" stroke-width="' + u + '"/><line x1="0" y1="' + b.y + '" x2="0" y2="' + (b.y + b.h) + '" stroke="rgba(78,158,115,0.3)" stroke-width="' + u + '"/>';
-    s += planContent(u, { sel: sel, dims: $('dimsChk').checked, id: 'ed' });
+    s += CadExtras.under();
+    s += planContent(u, { under: !!(CadExtras.photo && CadExtras.photo.show), sel: sel, dims: $('dimsChk').checked, id: 'ed' });
     if (tool === 'select' && sel.type === 'wall') {
       var sw = wallById(sel.id);
       if (sw) [[sw.x1, sw.y1], [sw.x2, sw.y2]].forEach(function (p) { s += '<rect x="' + (p[0] - 5 * u) + '" y="' + (p[1] - 5 * u) + '" width="' + 10 * u + '" height="' + 10 * u + '" fill="#fff" stroke="#E2A63B" stroke-width="' + 2 * u + '"/>'; });
@@ -1114,18 +1133,20 @@
       s += '<line x1="' + (hover.x - 9 * u) + '" y1="' + hover.y + '" x2="' + (hover.x + 9 * u) + '" y2="' + hover.y + '" stroke="' + col + '" stroke-width="' + u + '"/><line x1="' + hover.x + '" y1="' + (hover.y - 9 * u) + '" x2="' + hover.x + '" y2="' + (hover.y + 9 * u) + '" stroke="' + col + '" stroke-width="' + u + '"/>';
     }
     if (tool === 'furniture' && hover && hover.f) s += '<g opacity="0.75">' + furnitureSymbol(hover.f, u, '#8a5a0c', '#fbe9c4', false) + '</g>';
+    s += CadExtras.over(u) + CadExtras.marks(u);
     svg.innerHTML = s;
+    CadExtras.mark();
     updateHud();
   }
 
   function updateHud() {
     var t = '';
-    if (tool === 'select' && sel.type === 'furniture') { var tf = furnitureById(sel.id), tr = tf && furnitureTrouble()[tf.id]; t = tf ? T(CadFurniture.get(tf.type).name) + '. ' + (tr ? '⚠ ' + T(tr) : T('Drag to move, R to turn.')) : ''; }
+    if (tool === 'select' && sel.type === 'furniture') { var tf = furnitureById(sel.id), tr = tf && furnitureTrouble()[tf.id]; t = tf ? pieceName(tf) + '. ' + (tr ? '⚠ ' + T(tr) : T('Drag to move, R to turn.')) : ''; }
     else if (tool === 'select') t = sel.type ? 'Selected: ' + sel.type + '. Drag to move, Delete to remove.' : 'Select tool. Click a wall, door, window or room.';
     else if (tool === 'wall') {
       t = drawing ? 'Click the next corner. Type a length' + (typed ? ': ' + typed + ' mm, Enter to place' : ' + Enter') + '. Esc to stop.' : 'Wall tool. Click to start a wall (' + (state.newKind === 'ext' ? 'outer' : 'inner') + ').';
       if (hover) t += '  [' + Math.round(hover.x) + ', ' + Math.round(hover.y) + ']';
-    } else if (tool === 'furniture') t = T('Tap in the plan to put it there:') + ' ' + T(CadFurniture.get(piece).name) + '.';
+    } else if (tool === 'furniture') t = T('Tap in the plan to put it there:') + ' ' + newPiece({ x: 0, y: 0 }).label + '.';
     else t = hover && hover.prev && hover.prev.bad ? hover.prev.bad : 'Click on a wall to place a ' + tool + '.';
     hud.textContent = t;
   }
@@ -1182,6 +1203,8 @@
     var p = toWorld(e);
     if (e.button === 1 || (e.button === 0 && spaceDown)) { drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, cx: view.cx, cy: view.cy }; return; }
     if (e.button === 2) { if (drawing) endDrawing(); return; }
+    if (CadExtras.moving) { drag = { mode: 'photo', sx: p.x, sy: p.y }; return; }
+    if (CadExtras.point(p)) return;
     if (tool === 'wall') {
       var q = snap(p, drawing ? drawing.start : null);
       if (!drawing) { drawing = { start: { x: q.x, y: q.y }, chainStart: { x: q.x, y: q.y } }; hover = q; renderPlan(); }
@@ -1238,6 +1261,7 @@
       if (drag.mode === 'pan') {
         view.cx = drag.cx - (e.clientX - drag.sx) / view.scale; view.cy = drag.cy - (e.clientY - drag.sy) / view.scale; renderPlan(); return;
       }
+      if (drag.mode === 'photo') { CadExtras.moveBy(p.x - drag.sx, p.y - drag.sy); drag.sx = p.x; drag.sy = p.y; return; }
       if (drag.mode === 'furniture' && !drag.moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) < 5 / view.scale) return; // a tap with a shaky finger is no move
       if (!drag.moved) { drag.moved = true; pushHistory(drag.snap); }
       if (drag.mode === 'furniture') { drag.f.x = p.x + drag.dx; drag.f.y = p.y + drag.dy; snapToWall(drag.f); renderPlan(); schedule3D(); return; }
@@ -1289,7 +1313,7 @@
     tool = t; hover = null; drawing = null; typed = '';
     document.querySelectorAll('[data-tool]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tool') === t); });
     svg.style.cursor = t === 'select' ? 'default' : 'crosshair';
-    if (!keepPick) $('furniturePick').hidden = t !== 'furniture'; if (t === 'furniture' && show.roof) { show.roof = false; $('roofBtn').classList.remove('active'); schedule3D(); }
+    if (!keepPick) { $('furniturePick').hidden = t !== 'furniture'; if (t !== 'furniture') $('ownPiece').hidden = true; } if (t === 'furniture' && show.roof) { show.roof = false; $('roofBtn').classList.remove('active'); schedule3D(); }
     renderPlan();
   }
   document.querySelectorAll('[data-tool]').forEach(function (b) { b.addEventListener('click', function () { setTool(b.getAttribute('data-tool')); }); });
@@ -1335,13 +1359,23 @@
   $('zoomIn').addEventListener('click', function () { zoom(1.35); }); $('zoomOut').addEventListener('click', function () { zoom(1 / 1.35); });
   function drawPick() {
     var last = '', h = '';
+    h += '<b>' + esc(T('My own')) + '</b><button type="button" id="ownNew"><svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M0 -11V11M-11 0H11" stroke="#16202B" stroke-width="3"/></svg><span>' + esc(T('Own piece')) + '</span></button>';
+    own.forEach(function (o, i) { var m = Math.max(o.w, o.d) * 1.08; h += '<span class="own-wrap"><button type="button" data-piece="own:' + i + '"' + (piece === 'own:' + i ? ' class="on"' : '') + ' title="' + o.w + ' × ' + o.d + ' mm"><svg viewBox="' + (-m / 2) + ' ' + (-m / 2) + ' ' + m + ' ' + m + '" aria-hidden="true">' + CadFurniture.symbol({ type: 'own', w: o.w, d: o.d }, m / 40, '#16202B', '#fff') + '</svg><span>' + esc(o.name) + '</span></button><button type="button" class="own-del" data-own-del="' + i + '" aria-label="' + esc(T('Remove')) + ' ' + esc(o.name) + '">✕</button></span>'; });
     CadFurniture.LIST.forEach(function (t) {
+      if (t.id === 'own') return;
       if (t.group !== last) { h += '<b>' + esc(T(t.group)) + '</b>'; last = t.group; }
       var m = Math.max(t.w, t.d) * 1.08; h += '<button type="button" data-piece="' + t.id + '"' + (t.id === piece ? ' class="on"' : '') + ' title="' + t.w + ' × ' + t.d + ' mm"><svg viewBox="' + (-m / 2) + ' ' + (-m / 2) + ' ' + m + ' ' + m + '" aria-hidden="true">' + CadFurniture.symbol({ type: t.id, w: t.w, d: t.d }, m / 40, '#16202B', '#fff') + '</svg><span>' + esc(T(t.name)) + '</span></button>';
     });
     $('furniturePick').innerHTML = h;
   }
-  $('furniturePick').addEventListener('click', function (e) { var b = e.target.closest('[data-piece]'); if (!b) return; piece = b.getAttribute('data-piece'); this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); setTool('furniture', true); });
+  $('ownPiece').addEventListener('submit', function (e) {
+    e.preventDefault(); var g = function (id, a, b) { return clamp(Math.round(num($(id).value, 0)), a, b); }; own.push({ name: $('ownName').value.trim() || T('Own piece'), w: g('ownW', 100, 10000), d: g('ownD', 100, 10000), h: g('ownH', 5, 5000) });
+    try { localStorage.setItem(OWN, JSON.stringify(own)); } catch (x) { /* private window */ } piece = 'own:' + (own.length - 1); this.hidden = true; $('ownName').value = ''; drawPick(); $('furniturePick').scrollLeft = 0; setTool('furniture', true);
+  });
+  $('furniturePick').addEventListener('click', function (e) {
+    if (e.target.closest('#ownNew')) { $('ownPiece').hidden = !$('ownPiece').hidden; if (!$('ownPiece').hidden) $('ownName').focus(); return; }
+    var x = e.target.closest('[data-own-del]'); if (x) { if (!confirm(T('Take this piece out of your list? The ones in the plan stay.'))) return; own.splice(+x.getAttribute('data-own-del'), 1); if (/^own:/.test(piece)) piece = 'sofa3'; try { localStorage.setItem(OWN, JSON.stringify(own)); } catch (z) { /* private window */ } drawPick(); return; }
+    var b = e.target.closest('[data-piece]'); if (!b) return; piece = b.getAttribute('data-piece'); this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); setTool('furniture', true); });
   drawPick(); if (window.I18N && I18N.onChange) I18N.onChange(function () { drawPick(); renderPlan(); });
   $('dimsChk').addEventListener('change', renderPlan);
   $('gridSel').addEventListener('change', function () { state.grid = Number(this.value); changed(); });
@@ -1389,7 +1423,7 @@
       var fp = furnitureById(sel.id);
       if (fp) {
         var why = furnitureTrouble()[fp.id];
-        h += '<div class="props-name">' + esc(T(CadFurniture.get(fp.type).name)) + '</div>' + (why ? '<p class="hint" style="color:#8a2a1a"><b>⚠ ' + esc(T(why)) + '</b></p>' : '');
+        h += '<div class="props-name">' + esc(pieceName(fp)) + '</div>' + (why ? '<p class="hint" style="color:#8a2a1a"><b>⚠ ' + esc(T(why)) + '</b></p>' : '');
         h += '<div class="row-2">' + field('Width', 'pFW', Math.round(fp.w), 'min="100" step="10"') + field('Depth', 'pFD', Math.round(fp.d), 'min="100" step="10"') + '</div><div class="row-2">' + field('Height', 'pFH', Math.round(fp.h), 'min="5" step="10"') + field('Turned (°)', 'pFR', Math.round(fp.rot), 'step="5"') + '</div>';
         h += '<div class="btn-row"><button type="button" class="draft-btn secondary" id="pTurn">↻ Turn 90°</button><button type="button" class="draft-btn secondary" id="pCopy">Copy it</button></div>';
         if (CadFurniture.get(fp.type).wall) h += '<div class="field"><label><input type="checkbox" id="pSnap"' + (fp.free ? '' : ' checked') + '> <span>Turn its back to the wall when it is near one</span></label></div>';
@@ -1525,7 +1559,7 @@
     var scene = new THREE.Scene();
     scene.background = new THREE.Color(0xcfe3ee);
     var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 2000);
-    var controls = THREE.OrbitControls ? new THREE.OrbitControls(camera, renderer.domElement) : null;
+    var last = 0, controls = THREE.OrbitControls ? new THREE.OrbitControls(camera, renderer.domElement) : null;
     if (controls) { controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.495; }
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a70, 0.75));
     var sun = new THREE.DirectionalLight(0xffffff, 0.75);
@@ -1548,12 +1582,14 @@
       door: new THREE.MeshStandardMaterial({ color: 0x9a6a3c, roughness: 0.7 }),
       timber: new THREE.MeshStandardMaterial({ color: 0xd9b27a, roughness: 0.85 }),
       header: new THREE.MeshStandardMaterial({ color: 0xc08a4a, roughness: 0.85 }),
+      floor: new THREE.MeshStandardMaterial({ color: 0xc9a77a, roughness: 0.9, side: THREE.DoubleSide }),
+      ceiling: new THREE.MeshBasicMaterial({ color: 0xf6f4ee, side: THREE.DoubleSide }),
       edge: new THREE.LineBasicMaterial({ color: 0x55606a, transparent: true, opacity: 0.35 })
     };
     three = { renderer: renderer, scene: scene, camera: camera, controls: controls, root: root, mats: mats, fitted: false };
     if (window.ResizeObserver) new ResizeObserver(resize3D).observe($('view3dWrap'));
     resize3D();
-    (function loop() { requestAnimationFrame(loop); if (controls) controls.update(); renderer.render(scene, camera); })();
+    (function loop(t) { requestAnimationFrame(loop); if (CadExtras.walking) CadExtras.step(((t || 0) - last) / 1000); else if (controls) controls.update(); last = t || 0; renderer.render(scene, camera); })();
   }
   function resize3D() {
     if (!three) return;
@@ -1573,6 +1609,7 @@
   }
   function rebuild3D() {
     if (!three) return;
+    if (CadExtras.walking) CadExtras.refresh();
     var T = three, root = T.root, mats = T.mats, H = state.height;
     clearGroup(root);
     function box(w, s0, s1, z0, z1, a0, a1, mat, edges) {
@@ -1604,7 +1641,7 @@
       spans.forEach(function (sp) {
         var o = sp.o, head = openingHead(o);
         if (o.type === 'window') box(w, sp.a, sp.b, o.sill, head, -12, 12, mats.glass, false);
-        else box(w, sp.a + 10, sp.b - 10, 0, head - 10, h - 60, h - 20, mats.door, true);
+        else if (!CadExtras.walking) box(w, sp.a + 10, sp.b - 10, 0, head - 10, h - 60, h - 20, mats.door, true); // doors stand open while you walk
       });
     });
     topo.outlines.forEach(function (poly) {
@@ -1624,7 +1661,11 @@
       });
       root.add(g);
     });
-    if (show.roof) {
+    if (CadExtras.walking) topo.outlines.forEach(function (poly) { // floor and ceiling, seen from inside
+      var shape = new THREE.Shape(poly.map(function (p) { return new THREE.Vector2(p[0], p[1]); }));
+      [[2, mats.floor], [H, mats.ceiling]].forEach(function (l) { var mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), l[1]); mesh.rotation.x = Math.PI / 2; mesh.position.y = l[0]; root.add(mesh); });
+    });
+    if (show.roof && !CadExtras.walking) {
       roofFaces().forEach(function (f) {
         var pos = [];
         for (var i = 1; i < f.p.length - 1; i++) [f.p[0], f.p[i], f.p[i + 1]].forEach(function (p) { pos.push(p[0], p[2], p[1]); });
@@ -1672,7 +1713,25 @@
   }
   $('framingBtn').addEventListener('click', function () { show.framing = !show.framing; this.classList.toggle('active', show.framing); if (show.framing && show.roof) { show.roof = false; $('roofBtn').classList.remove('active'); } rebuild3D(); });
   $('roofBtn').addEventListener('click', function () { show.roof = !show.roof; this.classList.toggle('active', show.roof); rebuild3D(); });
-  $('reset3dBtn').addEventListener('click', reset3D);
+  $('reset3dBtn').addEventListener('click', function () { CadExtras.stop(); reset3D(); });
+
+  /* What cad-extras.js may see and do: the walls without their doors, the furniture on the floor, the rooms, and the 3D camera. */
+  CadExtras.init({
+    toast: toast, render: renderPlan, view: vb,
+    show: function (b) { var r = svg.getBoundingClientRect(); view.cx = b.x + b.w / 2; view.cy = b.y + b.h / 2; view.scale = clamp(Math.min((r.width || 600) / (b.w * 1.1), (r.height || 400) / (b.h * 1.1)), 0.004, 2); renderPlan(); },
+    plan: function () {
+      var solid = [], doors = [];
+      state.walls.forEach(function (w) {
+        var f = wallFrame(w), cur = -f.e0, cut = function (a, b) { if (b - a > 1) solid.push([wallPoint(w, a, f.h), wallPoint(w, b, f.h), wallPoint(w, b, -f.h), wallPoint(w, a, -f.h)]); };
+        openingsOf(w).filter(function (o) { return o.type === 'door'; }).map(function (o) { return { o: o, s: openingSpan(o, w) }; }).filter(function (x) { return x.s; }).sort(function (a, b) { return a.s.a - b.s.a; }).forEach(function (x) { cut(cur, x.s.a); cur = Math.max(cur, x.s.b); var c = wallPoint(w, (x.s.a + x.s.b) / 2, 0); doors.push({ id: x.o.id, width: x.o.width, x: c[0], y: c[1] }); });
+        cut(cur, f.L + f.e1);
+      });
+      state.furniture.forEach(function (f) { if (f.type !== 'rug' && f.type !== 'turn') CadFurniture.shapes(f).forEach(function (c) { solid.push(c); }); });
+      return { solid: solid, doors: doors, rooms: topo.rooms.map(function (r) { return { name: r.name, poly: r.poly, area: r.area }; }) };
+    },
+    walkMode: function (on) { if (!three) return; if (three.controls) three.controls.enabled = !on; three.camera.fov = on ? 72 : 40; three.camera.near = on ? 0.05 : 0.1; three.camera.updateProjectionMatrix(); rebuild3D(); if (!on) reset3D(); },
+    look: function (x, y, z, a, up) { if (!three) return; three.camera.position.set(x, y, z); three.camera.lookAt(x + Math.cos(a) * Math.cos(up), y + Math.sin(up), z + Math.sin(a) * Math.cos(up)); }
+  });
 
   // ================= drawing sheet =================
   var SCALES = [20, 25, 50, 75, 100, 125, 150, 200, 250, 500, 1000, 2000];
@@ -1812,7 +1871,7 @@
         }
       }
     });
-    state.furniture.forEach(function (f) { var c = CadFurniture.corners(f); c.forEach(function (p, i) { line('FURNITURE', p, c[(i + 1) % 4]); }); text('FURNITURE', [f.x - f.w / 3, f.y], 80, T(CadFurniture.get(f.type).name).normalize('NFD').replace(/[^\x20-\x7E]/g, '') || f.type); });
+    state.furniture.forEach(function (f) { var c = CadFurniture.corners(f); c.forEach(function (p, i) { line('FURNITURE', p, c[(i + 1) % 4]); }); text('FURNITURE', [f.x - f.w / 3, f.y], 80, pieceName(f).normalize('NFD').replace(/[^\x20-\x7E]/g, '') || f.type); });
     topo.rooms.forEach(function (r) {
       text('ROOMS', [r.cx, r.cy], 200, r.name);
       text('ROOMS', [r.cx, r.cy + 300], 150, (r.area / 1e6).toFixed(1) + ' m2');
