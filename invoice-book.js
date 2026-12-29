@@ -12,6 +12,7 @@
   const lang = () => (I18N.getLang && I18N.getLang()) || 'en';
   const read = () => { try { const l = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
   const load = (k, empty) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && Array.isArray(v) === Array.isArray(empty) ? v : empty; } catch (e) { return empty; } };
+  const HERE = document.currentScript.src;
   let costs = load(COSTS, []), gone = load(GONE, {}), link = null, costPhoto = null; // gone: what was removed here, so the other device removes it too
   let list = read(), pending = null, year = '', show = 'all', reminding = null, tone = '';
   function write() {
@@ -147,13 +148,26 @@
   async function small(file) { // a readable copy of the receipt, not the 5 MB original
     const b = await createImageBitmap(file), k = Math.min(1, 1500 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return new Promise(ok => c.toBlob(ok, 'image/jpeg', .8));
   }
-  $('costPhoto').onchange = async function () { const f = this.files[0]; costPhoto = null; $('costPhotoName').textContent = ''; if (!f) return; try { costPhoto = await small(f); $('costPhotoName').textContent = '✓ ' + f.name; } catch (e) { $('costPhotoName').textContent = T('This picture could not be opened.'); } };
+  $('costPhoto').onchange = async function () { const f = this.files[0]; costPhoto = null; $('costReadRow').hidden = !f; $('costReadSay').textContent = T('The photo is read on your device.'); $('costPhotoName').textContent = ''; if (!f) return; try { costPhoto = await small(f); $('costPhotoName').textContent = '✓ ' + f.name; } catch (e) { $('costPhotoName').textContent = T('This picture could not be opened.'); } };
+  /* The amount, tax, date and shop from the photo. Only empty boxes are filled, and the person checks them. */
+  $('costRead').onclick = async function () {
+    const f = $('costPhoto').files[0], out = $('costReadSay'); if (!f) return; this.disabled = true;
+    try {
+      if (!window.MenuPhoto) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('menu-photo.js', HERE).href; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      const cur = F.get().currency, text = await MenuPhoto.read(f, lang().slice(0, 2), (t, p) => { out.textContent = p === undefined ? T('Getting the text reader ready (downloads once)…') : T('Reading the receipt…') + ' ' + p + '%'; });
+      if ($('costPhoto').files[0] !== f) return;
+      const r = ReceiptRead.parse(text, { today: F.todayIso(), monthFirst: cur === 'USD' }), num = v => v.toFixed(2);
+      if (!r.total) { out.textContent = T('No amount was found. Try a sharper photo, straight from above, or type it.'); $('costAmount').focus(); return; }
+      if (!$('costAmount').value) $('costAmount').value = num(r.total); if (!$('costTax').value && r.tax) $('costTax').value = num(r.tax); if (!$('costWhat').value) $('costWhat').value = r.shop; if (r.date) $('costDate').value = r.date;
+      out.textContent = T('Filled in from the photo. Check it against the receipt before you add it.') + (r.date ? '' : ' ' + T('The date was not found.')); $('costAmount').focus();
+    } catch (e) { out.textContent = T('The photo could not be read. Check your internet connection and try again.'); } finally { this.disabled = false; }
+  };
   $('costForm').addEventListener('submit', async e => {
     e.preventDefault(); const amount = number($('costAmount').value); if (!(amount > 0)) { $('costMsg').textContent = T('Type how much it cost.'); $('costAmount').focus(); return; }
     const c = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), date: $('costDate').value || F.todayIso(), what: $('costWhat').value.trim(), cat: $('costCat').value, amount, tax: Math.min(amount, Math.max(0, number($('costTax').value))), currency: F.get().currency };
     if (costPhoto && window.MigaStore) c.photo = !!await MigaStore.set('receipt-' + c.id, costPhoto);
     costs.push(c); year = c.date.slice(0, 4); const cat = c.cat; if (write()) $('costMsg').textContent = T('Added.');
-    ['costWhat', 'costAmount', 'costTax', 'costPhoto'].forEach(id => { $(id).value = ''; }); costPhoto = null; $('costPhotoName').textContent = ''; render(); $('costCat').value = cat; $('costWhat').focus();
+    ['costWhat', 'costAmount', 'costTax', 'costPhoto'].forEach(id => { $(id).value = ''; }); costPhoto = null; $('costPhotoName').textContent = ''; $('costReadRow').hidden = true; render(); $('costCat').value = cat; $('costWhat').focus();
   });
   $('costRows').addEventListener('click', async e => {
     const b = e.target.closest('[data-c]'), c = b && costs.find(x => x.id === b.dataset.id); if (!c) return;

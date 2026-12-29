@@ -155,7 +155,7 @@
 </style>
 <script src="i18n.js"></script>
 <script src="i18n/cad-forge.js"></script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Which files can I download?", "acceptedAnswer": {"@type": "Answer", "text": "Plan and elevation drawings, a material list, and DXF, SVG, OBJ and STL files."}}, {"@type": "Question", "name": "Is CAD Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free to use, with no account, no watermark and no paywall."}}, {"@type": "Question", "name": "Are my files uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. It runs entirely in your browser, so your files and text stay on your device."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Which files can I download?", "acceptedAnswer": {"@type": "Answer", "text": "Plan and elevation drawings, a material list, and DXF, SVG, OBJ and STL files."}}, {"@type": "Question", "name": "Can the house have an upper floor?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Press “Upper floor”. It gets the same outer walls, you place the stairs and draw the rooms. In “Walk inside” you walk up the stairs, and the drawings and the material list count both floors."}}, {"@type": "Question", "name": "Is CAD Forge free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free to use, with no account, no watermark and no paywall."}}, {"@type": "Question", "name": "Are my files uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. It runs entirely in your browser, so your files and text stay on your device."}}]}</script>
 <!-- language versions (scripts/build-language-pages.mjs) -->
 <link rel="alternate" hreflang="en" href="https://migabuilder.com/cad-forge.html">
 <link rel="alternate" hreflang="es" href="https://migabuilder.com/es/cad-forge.html">
@@ -262,6 +262,8 @@
         <label title="Lock walls to horizontal and vertical. Hold Shift to switch temporarily."><input type="checkbox" id="orthoChk" checked> Ortho</label>
         <label><input type="checkbox" id="dimsChk" checked> Dimensions</label>
         <span class="sep"></span>
+        <button type="button" id="floor0" hidden>Ground floor</button><button type="button" id="floor1">＋ Upper floor</button><button type="button" id="floorDel" title="Take the upper floor away" aria-label="Take the upper floor away" hidden>✕</button>
+        <span class="sep"></span>
         <button type="button" data-layout="plan-only">Plan</button>
         <button type="button" data-layout="" class="active">Split</button>
         <button type="button" data-layout="three-only">3D</button>
@@ -278,7 +280,7 @@
       <div class="views" id="views">
         <div class="plan-wrap">
           <svg id="plan" xmlns="http://www.w3.org/2000/svg" aria-label="Floor plan editor"></svg>
-          <div class="view-label">PLAN</div>
+          <div class="view-label" id="planLabel">PLAN</div>
           <div class="hud" id="hud">Select tool</div>
         </div>
         <div class="view3d-wrap" id="view3dWrap">
@@ -356,6 +358,8 @@
   <p>Yes. Press “Furniture”, pick a sofa, a bed or a kitchen and tap in the plan. Every piece has its real size, which you can change to yours, and it turns red when it is in the way of a door or a wall. You see it in 3D too.</p>
   <h3>Which files can I download?</h3>
   <p>Plan and elevation drawings, a material list, and DXF, SVG, OBJ and STL files.</p>
+  <h3>Can the house have an upper floor?</h3>
+  <p>Yes. Press “Upper floor”. It gets the same outer walls, you place the stairs and draw the rooms. In “Walk inside” you walk up the stairs, and the drawings and the material list count both floors.</p>
   <h3>Is CAD Forge free?</h3>
   <p>Yes. It is free to use, with no account, no watermark and no paywall.</p>
   <h3>Are my files uploaded?</h3>
@@ -397,7 +401,8 @@
     return {
       name: 'My house', height: 2700, extThk: 300, intThk: 120, slabThk: 150, studSpacing: 600, grid: 100, newKind: 'ext',
       roof: { type: 'gable', pitch: 30, overhang: 500, ridge: 'auto' },
-      walls: [], openings: [], rooms: [], furniture: []
+      walls: [], openings: [], rooms: [], furniture: [],
+      level: 0, other: null // two floors: the four lists above are the floor you draw on, "other" keeps those of the other floor
     };
   }
 
@@ -434,6 +439,7 @@
   function normalise(raw) {
     var s = defaults();
     if (!raw || typeof raw !== 'object') return s;
+    if (raw.other && typeof raw.other === 'object') { s.other = pickFloor(normalise(Object.assign({}, raw, pickFloor(raw.other), { other: null }))); s.level = raw.level === 1 ? 1 : 0; }
     s.name = String(raw.name || s.name).slice(0, 80);
     s.height = clamp(num(raw.height, s.height), 2000, 6000);
     s.extThk = clamp(num(raw.extThk, s.extThk), 80, 600);
@@ -475,8 +481,19 @@
     return s;
   }
 
+  var LISTS = ['walls', 'openings', 'rooms', 'furniture'], JOISTS = 300; // JOISTS: the thickness of the floor between two storeys
+  function pickFloor(x) { var o = {}; LISTS.forEach(function (k) { o[k] = Array.isArray(x[k]) ? x[k] : []; }); return o; }
   var state = defaults();
   try { var saved = localStorage.getItem(STORE); state = saved ? normalise(JSON.parse(saved)) : sampleHouse(); } catch (e) { state = sampleHouse(); }
+
+  // ================= floors =================
+  function baseOf(n) { return n * (state.height + JOISTS); }
+  function swapFloor() { var o = pickFloor(state); LISTS.forEach(function (k) { state[k] = state.other[k]; }); state.other = o; state.level = 1 - state.level; }
+  // Runs fn as if floor n was the one you draw on. The other floor is put back as it was.
+  function onFloor(n, fn) { if (n === state.level || !state.other) return fn(n); var t = topo; swapFloor(); computeTopology(); try { return fn(n); } finally { swapFloor(); topo = t; } }
+  function eachFloor(fn) { onFloor(0, fn); if (state.other) onFloor(1, fn); }
+  function wallsUp() { return !!state.other && (state.level ? state.walls : state.other.walls).length > 0; }
+  function stairsBelow() { return state.other ? (state.level ? state.other : state).furniture.filter(function (f) { return f.type === 'stairs'; }) : []; }
 
   // ================= geometry =================
   function wlen(w) { return Math.hypot(w.x2 - w.x1, w.y2 - w.y1); }
@@ -621,6 +638,10 @@
 
   // Roof as a list of 3D polygons in plan coordinates: [x, y, height].
   function roofFaces() {
+    var n = wallsUp() ? 1 : 0, up = baseOf(n);
+    return onFloor(n, roofOf).map(function (f) { return { k: f.k, p: f.p.map(function (p) { return [p[0], p[1], p[2] + up]; }) }; });
+  }
+  function roofOf() {
     var r = state.roof, bb = buildingBox();
     if (r.type === 'none' || !bb) return [];
     var H = state.height, o = r.overhang, t = Math.tan(r.pitch * Math.PI / 180);
@@ -664,10 +685,10 @@
     return f;
   }
   function roofInfo() {
-    var r = state.roof, bb = buildingBox();
-    if (r.type === 'none' || !bb) return { area: 0, top: state.height, eavesLen: 0 };
+    var n = wallsUp() ? 1 : 0, r = state.roof, bb = onFloor(n, buildingBox), wallTop = baseOf(n) + state.height;
+    if (r.type === 'none' || !bb) return { area: 0, top: wallTop, eavesLen: 0 };
     var o = r.overhang, w = bb.x1 - bb.x0 + 2 * o, d = bb.y1 - bb.y0 + 2 * o, plan = w * d / 1e6;
-    var top = state.height;
+    var top = wallTop;
     roofFaces().forEach(function (f) { f.p.forEach(function (p) { top = Math.max(top, p[2]); }); });
     return { area: r.type === 'flat' ? plan : plan / Math.cos(r.pitch * Math.PI / 180), top: top, eavesLen: 2 * (w + d) / 1000 };
   }
@@ -712,6 +733,7 @@
     var rows = [], H = state.height;
     var studs = { ext: { n: 0, lm: 0 }, int: { n: 0, lm: 0 } }, plates = { ext: 0, int: 0 }, headers = { n: 0, lm: 0 }, sills = 0;
     var extLen = 0, intLen = 0, extNet = 0, intNet = 0, openArea = 0;
+    eachFloor(function () {
     state.walls.forEach(function (w) {
       var L = wlen(w), gross = L * H / 1e6, cut = 0;
       openingsOf(w).forEach(function (o) { var s = openingSpan(o, w); if (s) cut += (s.b - s.a) * (openingHead(o) - (o.type === 'door' ? 0 : o.sill)) / 1e6; });
@@ -724,12 +746,23 @@
         else if (f.kind === 'sill') sills += len / 1000;
       });
     });
-    var slabArea = 0; topo.outlines.forEach(function (p) { slabArea += Math.abs(polyArea(p)) / 1e6; });
-    var roomArea = 0; topo.rooms.forEach(function (r) { roomArea += r.area / 1e6; });
+    });
+    var slabArea = 0, upArea = 0, roomArea = 0, roomCount = 0;
+    eachFloor(function (n) {
+      topo.outlines.forEach(function (p) { var a = Math.abs(polyArea(p)) / 1e6; if (n) upArea += a; else slabArea += a; });
+      topo.rooms.forEach(function (r) { roomArea += r.area / 1e6; roomCount++; });
+    });
     var roof = roofInfo();
     function row(group, item, qty, unit, note) { rows.push({ group: group, item: item, qty: qty, unit: unit, note: note || '' }); }
     row('Foundation', 'Concrete floor slab', r2(slabArea), 'm²', state.slabThk + ' mm thick');
     row('Foundation', 'Concrete volume', r2(slabArea * state.slabThk / 1000), 'm³', 'Order about 5% extra');
+    if (upArea) {
+      var hole = stairsBelow().reduce(function (t, f) { return t + f.w * f.d / 1e6; }, 0), deck = Math.max(0, upArea - hole);
+      row('Upper floor', 'Floor joists 45×220', r1(deck / (state.studSpacing / 1000) * 1.1), 'm', T('{n} mm apart + 10%. Ask a builder which size your span needs.').replace('{n}', state.studSpacing));
+      row('Upper floor', 'Floor boards 22 mm', r2(deck * 1.1), 'm²', r2(deck) + ' m² + 10% for cuts');
+      row('Upper floor', 'Ceiling boards 1200×2700', Math.ceil(deck / BOARD * 1.1), 'pcs', 'Under the upper floor');
+      stairsBelow().forEach(function (f) { var rise = baseOf(1), n = Math.ceil(rise / 185); row('Upper floor', T('Stairs with {n} steps').replace('{n}', n), 1, 'pcs', T('{a} mm up and {b} mm deep per step').replace('{a}', Math.round(rise / n)).replace('{b}', Math.round(f.d / n))); });
+    }
     if (studs.ext.n) row('Wall framing', 'Studs 45×145 (outer walls)', studs.ext.n, 'pcs', r1(studs.ext.lm) + ' m total');
     if (studs.int.n) row('Wall framing', 'Studs 45×70 (inner walls)', studs.int.n, 'pcs', r1(studs.int.lm) + ' m total');
     if (plates.ext) row('Wall framing', 'Plates 45×145 (bottom + double top)', r1(plates.ext), 'm', '');
@@ -747,8 +780,9 @@
     // Paint and flooring per room: the floor, the ceiling, and the walls around it less its doors and windows.
     function segDist(px, py, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / L2)) : 0; return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy); }
     var paintTotal = 0;
+    eachFloor(function (n) {
     topo.rooms.forEach(function (r) {
-      var per = 0; r.poly.forEach(function (pt, i) { var q = r.poly[(i + 1) % r.poly.length]; per += Math.hypot(q[0] - pt[0], q[1] - pt[1]); });
+      var label = n ? T(r.name) + ' (' + T('upper floor') + ')' : r.name, per = 0; r.poly.forEach(function (pt, i) { var q = r.poly[(i + 1) % r.poly.length]; per += Math.hypot(q[0] - pt[0], q[1] - pt[1]); });
       var cut = 0;
       state.openings.forEach(function (o) {
         var w = wallById(o.wallId), sp = w && openingSpan(o, w); if (!sp) return;
@@ -757,24 +791,27 @@
       });
       var floor = r.area / 1e6, walls = Math.max(0, per * H / 1e6 - cut), paint = walls + floor;
       paintTotal += paint;
-      row('Rooms: paint and flooring', r.name + ' — flooring', r2(floor * 1.1), 'm²', r2(floor) + ' m² floor + 10% for cuts');
-      row('Rooms: paint and flooring', r.name + ' — paint, walls + ceiling', Math.ceil(paint * 2 / 10), 'L', r1(walls) + ' m² walls + ' + r1(floor) + ' m² ceiling, 2 coats at about 10 m² per litre');
-      row('Rooms: paint and flooring', r.name + ' — skirting board', r1(per / 1000 * 1.05), 'm', 'Room edge + 5%');
+      row('Rooms: paint and flooring', label + ' — flooring', r2(floor * 1.1), 'm²', r2(floor) + ' m² floor + 10% for cuts');
+      row('Rooms: paint and flooring', label + ' — paint, walls + ceiling', Math.ceil(paint * 2 / 10), 'L', r1(walls) + ' m² walls + ' + r1(floor) + ' m² ceiling, 2 coats at about 10 m² per litre');
+      row('Rooms: paint and flooring', label + ' — skirting board', r1(per / 1000 * 1.05), 'm', 'Room edge + 5%');
+    });
     });
     var groups = {};
+    eachFloor(function () {
     state.openings.forEach(function (o) {
       var w = wallById(o.wallId); if (!w || !openingSpan(o, w)) return;
       var k = o.type + ' ' + o.width + '×' + o.height;
       groups[k] = groups[k] || { type: o.type, w: o.width, h: o.height, n: 0 };
       groups[k].n++;
     });
+    });
     Object.keys(groups).sort().forEach(function (k) {
       var g = groups[k];
       row(g.type === 'door' ? 'Doors' : 'Windows', (g.type === 'door' ? 'Door ' : 'Window ') + g.w + ' × ' + g.h + ' mm', g.n, 'pcs', '');
     });
-    var fur = {}; state.furniture.forEach(function (f) { if (f.type === 'turn') return; var k = pieceName(f).replace(/\|/g, '/') + '|' + Math.round(f.w) + ' × ' + Math.round(f.d) + ' × ' + Math.round(f.h) + ' mm'; fur[k] = (fur[k] || 0) + 1; });
+    var fur = {}; eachFloor(function () { state.furniture.forEach(function (f) { if (f.type === 'turn' || (f.type === 'stairs' && state.other)) return; var k = pieceName(f).replace(/\|/g, '/') + '|' + Math.round(f.w) + ' × ' + Math.round(f.d) + ' × ' + Math.round(f.h) + ' mm'; fur[k] = (fur[k] || 0) + 1; }); });
     Object.keys(fur).sort().forEach(function (k) { row('Furniture', k.split('|')[0], fur[k], 'pcs', k.split('|')[1]); });
-    return { rows: rows, extLen: extLen, intLen: intLen, slabArea: slabArea, roomArea: roomArea, roof: roof, openArea: openArea };
+    return { rows: rows, extLen: extLen, intLen: intLen, slabArea: slabArea, floorArea: slabArea + upArea, roomCount: roomCount, roomArea: roomArea, roof: roof, openArea: openArea };
   }
 
   // ================= plan renderer (shared by editor and drawing sheet) =================
@@ -788,6 +825,7 @@
       var hl = sel.type === 'room' && sel.idx === i;
       s += '<polygon points="' + r.poly.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="' + (hl ? 'rgba(226,166,59,0.22)' : (opts.print ? '#fff' : opts.under ? 'none' : 'rgba(111,209,224,0.10)')) + '"/>';
     });
+    if (state.level) stairsBelow().forEach(function (f) { s += stairHole(f, u, ink); });
     var pieces = state.furniture.slice().sort(function (a, b) { return (b.type === 'rug') - (a.type === 'rug'); }), flat = opts.print ? '#fff' : '#fffdf6', bad = opts.print ? {} : furnitureTrouble();
     pieces.forEach(function (f) { s += furnitureSymbol(f, u, bad[f.id] ? '#c0392b' : '#4b5966', bad[f.id] ? '#fbe3dd' : flat, sel.type === 'furniture' && sel.id === f.id); });
     var rects = state.walls.map(wallRect);
@@ -824,19 +862,29 @@
     return s;
   }
 
+  // The stairs seen from the upper floor: a hole you must not put anything on.
+  function stairHole(f, u, ink) {
+    var x = -f.w / 2, y = -f.d / 2, n = Math.max(3, Math.round(f.d / 250)), d = ''; for (var i = 1; i < n; i++) d += 'M' + x + ' ' + (y + f.d * i / n) + 'h' + f.w;
+    return '<g transform="translate(' + f.x + ' ' + f.y + ') rotate(' + f.rot + ')"><rect x="' + x + '" y="' + y + '" width="' + f.w + '" height="' + f.d + '" fill="rgba(22,32,43,.08)" stroke="' + ink + '" stroke-width="' + 1.6 * u + '" stroke-dasharray="' + 6 * u + ' ' + 4 * u + '"/><path d="' + d + 'M0 ' + (-f.d * .44) + 'V' + f.d * .42 + 'l' + (-f.w * .1) + ' ' + (-f.w * .14) + 'M0 ' + f.d * .42 + 'l' + f.w * .1 + ' ' + (-f.w * .14) + '" fill="none" stroke="' + ink + '" stroke-width="' + .8 * u + '"/></g>';
+  }
   function furnitureSymbol(f, u, ink, bg, hl) {
     return '<g transform="translate(' + f.x + ' ' + f.y + ') rotate(' + f.rot + ')">' + CadFurniture.symbol(f, u, ink, bg) + (hl ? '<rect x="' + (-f.w / 2 - 4 * u) + '" y="' + (-f.d / 2 - 4 * u) + '" width="' + (f.w + 8 * u) + '" height="' + (f.d + 8 * u) + '" fill="rgba(226,166,59,0.16)" stroke="#E2A63B" stroke-width="' + 2.2 * u + '"/>' : '') + '</g>';
   }
   // What is wrong with each piece: it stands in a wall, in the way of a door, or on another piece.
   function furnitureTrouble() {
     var out = {}, F = state.furniture.map(function (f) { return { f: f, c: CadFurniture.shapes(f) }; }); if (!F.length) return out;
-    var walls = state.walls.map(wallRect), doors = [];
+    var walls = state.walls.map(wallRect), doors = [], holes = state.level ? stairsBelow().map(CadFurniture.shapes) : [];
     state.openings.forEach(function (o) {
       var w = o.type === 'door' && wallById(o.wallId), sp = w && openingSpan(o, w); if (!sp) return;
       var side = (o.flip & 2) ? -1 : 1, h = wallFrame(w).h; doors.push([wallPoint(w, sp.a, side * h), wallPoint(w, sp.b, side * h), wallPoint(w, sp.b, side * (h + (sp.b - sp.a))), wallPoint(w, sp.a, side * (h + (sp.b - sp.a)))]);
     });
     F.forEach(function (a, i) {
       if (walls.some(function (w) { return CadFurniture.meets(a.c, [w]); })) out[a.f.id] = 'It stands in a wall.';
+      if (holes.some(function (h) { return CadFurniture.meets(a.c, h); })) out[a.f.id] = 'It stands over the stairs.';
+      if (a.f.type === 'stairs' && state.other && !state.level) { // somewhere to step off upstairs
+        var k = a.f.rot * Math.PI / 180, c = CadFurniture.corners(a.f), off = [[c[0][0], c[0][1]], [c[1][0], c[1][1]]].map(function (q) { return [q[0] + Math.sin(k) * 750, q[1] - Math.cos(k) * 750]; }), land = [c[0], c[1], off[1], off[0]];
+        if (state.other.walls.some(function (w) { return CadFurniture.meets([land], [wallRect(w)]); })) out[a.f.id] = out[a.f.id] || 'There is no room to step off at the top. Leave 800 mm free there.';
+      }
       if (a.f.type === 'rug') return;
       if (a.f.type !== 'turn' && doors.some(function (d) { return CadFurniture.meets(a.c, [d]); })) out[a.f.id] = out[a.f.id] || 'It is in the way of a door.';
       F.slice(i + 1).forEach(function (b) {
@@ -900,12 +948,12 @@
 
   function wallsBox() {
     var b = null;
-    state.walls.forEach(function (w) {
+    eachFloor(function () { state.walls.forEach(function (w) {
       wallRect(w).forEach(function (p) {
         if (!b) b = { x0: p[0], y0: p[1], x1: p[0], y1: p[1] };
         b.x0 = Math.min(b.x0, p[0]); b.y0 = Math.min(b.y0, p[1]); b.x1 = Math.max(b.x1, p[0]); b.y1 = Math.max(b.y1, p[1]);
       });
-    });
+    }); });
     return b;
   }
   function dimLine(x1, y1, x2, y2, text, u, ink, vertical) {
@@ -935,8 +983,8 @@
     right: { U: function (x, y) { return -y; }, D: function (x, y) { return -x; }, ax: [0, -1], title: 'RIGHT ELEVATION' }
   };
   function elevation(view, u) {
-    var V = VIEW_AXES[view], H = state.height, items = [], ink = '#16202B', box = { u0: Infinity, u1: -Infinity, z1: H };
-    state.walls.forEach(function (w) {
+    var V = VIEW_AXES[view], H = state.height, items = [], ink = '#16202B', box = { u0: Infinity, u1: -Infinity, z1: H }, two = wallsUp();
+    eachFloor(function (n) { state.walls.forEach(function (w) {
       var rect = wallRect(w), us = rect.map(function (p) { return V.U(p[0], p[1]); }), ds = rect.map(function (p) { return V.D(p[0], p[1]); });
       var u0 = Math.min.apply(null, us), u1 = Math.max.apply(null, us);
       box.u0 = Math.min(box.u0, u0); box.u1 = Math.max(box.u1, u1);
@@ -956,8 +1004,9 @@
           s += '<circle cx="' + hx + '" cy="' + (-1000) + '" r="' + Math.max(25, 2 * u) + '" fill="' + ink + '"/>';
         }
       });
-      items.push({ d: ds.reduce(function (a, b) { return a + b; }, 0) / 4, s: s });
-    });
+      items.push({ d: ds.reduce(function (a, b) { return a + b; }, 0) / 4, s: n ? '<g transform="translate(0 ' + (-baseOf(1)) + ')">' + s + '</g>' : s });
+    }); });
+    if (two) { box.z1 = baseOf(1) + H; items.push({ d: -Infinity, s: '<rect x="' + box.u0 + '" y="' + (-baseOf(1)) + '" width="' + (box.u1 - box.u0) + '" height="' + JOISTS + '" fill="#d9d2c2" stroke="' + ink + '" stroke-width="' + 1.3 * u + '"/>' }); }
     items.sort(function (a, b) { return b.d - a.d; });
     var out = items.map(function (i) { return i.s; }).join('');
     var faces = roofFaces().map(function (f) {
@@ -973,8 +1022,9 @@
     if (!isFinite(box.u0)) return { s: '', box: null };
     out += '<line x1="' + (box.u0 - 1200) + '" y1="0" x2="' + (box.u1 + 1200) + '" y2="0" stroke="' + ink + '" stroke-width="' + 2.5 * u + '"/>';
     // level markers
-    var levels = [[0, '±0.000 floor'], [H, '+' + (H / 1000).toFixed(3) + ' wall top']];
-    if (box.z1 > H + 50) levels.push([box.z1, '+' + (box.z1 / 1000).toFixed(3) + ' roof top']);
+    var levels = [[0, '±0.000 floor'], [H, '+' + (H / 1000).toFixed(3) + ' wall top']], wallTop = two ? baseOf(1) + H : H;
+    if (two) { levels = [levels[0], [baseOf(1), '+' + (baseOf(1) / 1000).toFixed(3) + ' upper floor'], [wallTop, '+' + (wallTop / 1000).toFixed(3) + ' wall top']]; }
+    if (box.z1 > wallTop + 50) levels.push([box.z1, '+' + (box.z1 / 1000).toFixed(3) + ' roof top']);
     levels.forEach(function (l) {
       var x = box.u1 + 500;
       out += '<line x1="' + x + '" y1="' + (-l[0]) + '" x2="' + (x + 30 * u) + '" y2="' + (-l[0]) + '" stroke="#1f5a7a" stroke-width="' + 0.8 * u + '"/>';
@@ -1105,6 +1155,7 @@
     s += '<rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" fill="url(#gMajor)"/>';
     s += '<line x1="' + b.x + '" y1="0" x2="' + (b.x + b.w) + '" y2="0" stroke="rgba(216,96,74,0.25)" stroke-width="' + u + '"/><line x1="0" y1="' + b.y + '" x2="0" y2="' + (b.y + b.h) + '" stroke="rgba(78,158,115,0.3)" stroke-width="' + u + '"/>';
     s += CadExtras.under();
+    if (state.other && state.level) s += '<g opacity=".35">' + state.other.walls.map(function (w) { var d = wdir(w), h = w.thk / 2; return '<polygon points="' + [[w.x1 - d.y * h, w.y1 + d.x * h], [w.x2 - d.y * h, w.y2 + d.x * h], [w.x2 + d.y * h, w.y2 - d.x * h], [w.x1 + d.y * h, w.y1 - d.x * h]].map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="#7f93a6"/>'; }).join('') + '</g>';
     s += planContent(u, { under: !!(CadExtras.photo && CadExtras.photo.show), sel: sel, dims: $('dimsChk').checked, id: 'ed' });
     if (tool === 'select' && sel.type === 'wall') {
       var sw = wallById(sel.id);
@@ -1171,6 +1222,7 @@
     renderPlan();
     renderProps();
     renderStats();
+    floorButtons();
     schedule3D();
     if (activeTab === 'drawings') renderSheet();
     if (activeTab === 'materials') renderBOM();
@@ -1486,7 +1538,7 @@
   function renderStats() {
     var b = computeBOM(), bb = wallsBox();
     var items = [
-      [r1(b.slabArea) + ' m²', 'Floor area'], [topo.rooms.length, 'Rooms'],
+      [r1(b.floorArea) + ' m²', 'Floor area'], [b.roomCount, 'Rooms'],
       [r1(b.extLen / 1000) + ' m', 'Outer walls'], [r1(b.intLen / 1000) + ' m', 'Inner walls'],
       [bb ? m(bb.x1 - bb.x0) : '—', 'Width'], [bb ? m(bb.y1 - bb.y0) : '—', 'Depth'],
       [m(b.roof.top), 'Total height'], [r1(b.roof.area) + ' m²', 'Roof area']
@@ -1505,8 +1557,8 @@
   bindInput('projName', function (v) { state.name = v.trim().slice(0, 80) || 'My house'; });
   bindInput('wallHeight', function (v) { state.height = clamp(num(v, state.height), 2000, 6000); });
   bindInput('slabThk', function (v) { state.slabThk = clamp(num(v, state.slabThk), 50, 600); });
-  bindInput('extThk', function (v) { state.extThk = clamp(num(v, state.extThk), 80, 600); state.walls.forEach(function (w) { if (w.kind === 'ext') w.thk = state.extThk; }); });
-  bindInput('intThk', function (v) { state.intThk = clamp(num(v, state.intThk), 50, 400); state.walls.forEach(function (w) { if (w.kind === 'int') w.thk = state.intThk; }); });
+  bindInput('extThk', function (v) { state.extThk = clamp(num(v, state.extThk), 80, 600); state.walls.concat(state.other ? state.other.walls : []).forEach(function (w) { if (w.kind === 'ext') w.thk = state.extThk; }); });
+  bindInput('intThk', function (v) { state.intThk = clamp(num(v, state.intThk), 50, 400); state.walls.concat(state.other ? state.other.walls : []).forEach(function (w) { if (w.kind === 'int') w.thk = state.intThk; }); });
   bindInput('studSpacing', function (v) { state.studSpacing = Number(v) === 400 ? 400 : 600; });
   bindInput('roofType', function (v) { state.roof.type = v; if (!show.roof) { show.roof = true; $('roofBtn').classList.add('active'); } });
   bindInput('roofPitch', function (v) { state.roof.pitch = clamp(num(v, 30), 3, 60); });
@@ -1528,10 +1580,32 @@
     fitView(); reset3D(); toast('Outline added. Use the Wall tool with "Inner walls" to divide it into rooms.');
   });
   $('clearBtn').addEventListener('click', function () {
-    if (!state.walls.length && !state.furniture.length) return;
-    mutate(function () { state.walls = []; state.openings = []; state.rooms = []; state.furniture = []; });
+    if (!state.walls.length && !state.furniture.length && !state.other) return;
+    mutate(function () { state.walls = []; state.openings = []; state.rooms = []; state.furniture = []; state.other = null; state.level = 0; });
     sel = {}; toast('Drawing cleared. Press Undo to bring it back.');
   });
+  // ---------- two floors ----------
+  function floorButtons() {
+    var two = !!state.other; $('floor0').classList.toggle('active', state.level === 0); $('floor1').classList.toggle('active', state.level === 1); $('floor0').hidden = $('floorDel').hidden = !two;
+    $('floor1').textContent = two ? T('Upper floor') : T('＋ Upper floor'); $('planLabel').textContent = !two ? T('PLAN') : state.level ? T('Upper floor') : T('Ground floor');
+  }
+  function goFloor(n) { if (!state.other || state.level === n) return; drawing = null; hover = null; sel = {}; swapFloor(); changed(); }
+  $('floor0').addEventListener('click', function () { CadExtras.stop(); goFloor(0); });
+  $('floor1').addEventListener('click', function () {
+    CadExtras.stop(); if (state.other) { goFloor(1); return; }
+    if (!state.walls.some(function (w) { return w.kind === 'ext'; })) { toast(T('Draw the outer walls of the ground floor first.')); return; }
+    var stairs = state.furniture.some(function (f) { return f.type === 'stairs'; });
+    mutate(function () { // the same outer walls and their windows, so only the rooms are left to draw
+      var ids = {}, up = { walls: [], openings: [], rooms: [], furniture: [] };
+      state.walls.forEach(function (w) { if (w.kind === 'ext') { ids[w.id] = uid('w'); up.walls.push(Object.assign({}, w, { id: ids[w.id] })); } });
+      state.openings.forEach(function (o) { if (o.type === 'window' && ids[o.wallId]) up.openings.push(Object.assign({}, o, { id: uid('o'), wallId: ids[o.wallId] })); });
+      state.other = up; state.level = 0; sel = {}; if (stairs) swapFloor();
+    });
+    reset3D();
+    if (stairs) toast(T('This is the upper floor, with the same outer walls. Draw the inner walls here.'));
+    else { piece = 'stairs'; drawPick(); setTool('furniture'); var row = $('furniturePick'), on = row.querySelector('.on'); if (on) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - 60; toast(T('The upper floor is there. Now tap in the ground floor where the stairs go: the arrow points up.')); }
+  });
+  $('floorDel').addEventListener('click', function () { if (!state.other || !confirm(T('Take the upper floor away? Undo brings it back.'))) return; CadExtras.stop(); mutate(function () { if (state.level) swapFloor(); state.other = null; sel = {}; }); });
   $('saveJsonBtn').addEventListener('click', function () { download(fileBase() + '.cadforge.json', JSON.stringify(state, null, 2), 'application/json'); });
   $('openJsonBtn').addEventListener('click', function () { $('openJsonInput').click(); });
   $('openJsonInput').addEventListener('change', function () {
@@ -1546,7 +1620,7 @@
   });
 
   // ================= 3D =================
-  var rebuildTimer = null;
+  var rebuildTimer = null, wholeHouse = false;
   function init3D() {
     var canvas = $('view3d');
     if (typeof THREE === 'undefined') { $('no3d').style.display = 'grid'; $('no3d').textContent = 'The 3D library could not load. Check your connection and reload the page. The plan, drawings and material list still work.'; return; }
@@ -1574,7 +1648,7 @@
     var mats = {
       ext: new THREE.MeshStandardMaterial({ color: 0xf1ece0, roughness: 0.9 }),
       int: new THREE.MeshStandardMaterial({ color: 0xe0dbd0, roughness: 0.9 }),
-      slab: new THREE.MeshStandardMaterial({ color: 0xa7a9ab, roughness: 1 }),
+      slab: new THREE.MeshStandardMaterial({ color: 0xa7a9ab, roughness: 1 }), deck: new THREE.MeshStandardMaterial({ color: 0xc9b48f, roughness: 0.9 }),
       roof: new THREE.MeshStandardMaterial({ color: 0x8f4e3a, roughness: 0.8, side: THREE.DoubleSide }),
       gable: new THREE.MeshStandardMaterial({ color: 0xf1ece0, roughness: 0.9, side: THREE.DoubleSide }),
       glass: new THREE.MeshStandardMaterial({ color: 0x86b8d4, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.55 }),
@@ -1609,8 +1683,10 @@
   function rebuild3D() {
     if (!three) return;
     if (CadExtras.walking) CadExtras.refresh();
-    var T = three, root = T.root, mats = T.mats, H = state.height;
-    clearGroup(root);
+    var T = three, all = T.root, root = all, mats = T.mats, H = state.height, seeUp = wholeHouse || CadExtras.walking || show.roof || state.level === 1;
+    clearGroup(all);
+    function hole(shape) { stairsBelow().forEach(function (f) { var c = CadFurniture.corners(f); if (c.every(function (p) { return pointInPoly(p[0], p[1], shape.poly); })) shape.holes.push(new THREE.Path(c.map(function (p) { return new THREE.Vector2(p[0], p[1]); }))); }); return shape; }
+    function flat(poly) { var sh = new THREE.Shape(poly.map(function (p) { return new THREE.Vector2(p[0], p[1]); })); sh.poly = poly; return sh; }
     function box(w, s0, s1, z0, z1, a0, a1, mat, edges) {
       if (s1 - s0 < 1 || z1 - z0 < 1) return;
       var f = wallFrame(w), geo = new THREE.BoxGeometry(s1 - s0, z1 - z0, a1 - a0), mesh = new THREE.Mesh(geo, mat);
@@ -1621,6 +1697,9 @@
       if (edges) mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), mats.edge));
       root.add(mesh);
     }
+    eachFloor(function (n) {
+    if (n && !seeUp) return; // with the roof off you look into the floor you draw on
+    root = new THREE.Group(); root.position.y = baseOf(n); all.add(root);
     state.walls.forEach(function (w) {
       var f = wallFrame(w), h = f.h, mat = w.kind === 'ext' ? mats.ext : mats.int;
       var spans = openingsOf(w).map(function (o) { var s = openingSpan(o, w); return s ? { o: o, a: s.a, b: s.b } : null; }).filter(Boolean).sort(function (x, y) { return x.a - y.a; });
@@ -1644,13 +1723,13 @@
       });
     });
     topo.outlines.forEach(function (poly) {
-      var shape = new THREE.Shape(poly.map(function (p) { return new THREE.Vector2(p[0], p[1]); }));
-      var geo = new THREE.ExtrudeGeometry(shape, { depth: state.slabThk, bevelEnabled: false });
-      var mesh = new THREE.Mesh(geo, mats.slab);
-      mesh.rotation.x = Math.PI / 2; mesh.receiveShadow = true;
+      var geo = new THREE.ExtrudeGeometry(n ? hole(flat(poly)) : flat(poly), { depth: n ? JOISTS : state.slabThk, bevelEnabled: false });
+      var mesh = new THREE.Mesh(geo, n ? mats.deck : mats.slab);
+      mesh.rotation.x = Math.PI / 2; mesh.receiveShadow = true; mesh.castShadow = !!n;
       root.add(mesh);
     });
     state.furniture.forEach(function (f) {
+      if (f.type === 'stairs' && state.other && !n) f = Object.assign({}, f, { h: baseOf(1) }); // up to the next floor
       var g = new THREE.Group(); g.position.set(f.x, 0, f.y); g.rotation.y = -f.rot * Math.PI / 180;
       CadFurniture.parts(f).forEach(function (b) {
         var W = b[1] - b[0], D = b[3] - b[2], Hh = b[5] - b[4]; if (W < 1 || D < 1 || Hh < 1) return;
@@ -1661,9 +1740,10 @@
       root.add(g);
     });
     if (CadExtras.walking) topo.outlines.forEach(function (poly) { // floor and ceiling, seen from inside
-      var shape = new THREE.Shape(poly.map(function (p) { return new THREE.Vector2(p[0], p[1]); }));
-      [[2, mats.floor], [H, mats.ceiling]].forEach(function (l) { var mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), l[1]); mesh.rotation.x = Math.PI / 2; mesh.position.y = l[0]; root.add(mesh); });
+      [[2, mats.floor, n], [H, mats.ceiling, !n]].forEach(function (l) { var mesh = new THREE.Mesh(new THREE.ShapeGeometry(l[2] ? hole(flat(poly)) : flat(poly)), l[1]); mesh.rotation.x = Math.PI / 2; mesh.position.y = l[0]; root.add(mesh); });
     });
+    });
+    root = all;
     if (show.roof && !CadExtras.walking) {
       roofFaces().forEach(function (f) {
         var pos = [];
@@ -1676,7 +1756,7 @@
         root.add(mesh);
       });
     }
-    if (!T.fitted && state.walls.length) { reset3D(); T.fitted = true; }
+    if (!T.fitted && wallsBox()) { reset3D(); T.fitted = true; }
   }
   // Place a camera looking at the whole building from the front-left, far enough away for the given aspect ratio.
   function fitCamera(cam, target) {
@@ -1700,13 +1780,14 @@
   // Render the model at a chosen size without disturbing the on-screen view.
   function snapshot3D(w, h, type) {
     var r = three.renderer, old = r.getSize(new THREE.Vector2()), cam = three.camera.clone();
-    rebuild3D();
+    wholeHouse = true; rebuild3D(); wholeHouse = false;
     r.setSize(w, h, false);
     cam.aspect = w / h;
     fitCamera(cam, new THREE.Vector3());
     r.render(three.scene, cam);
     var url = r.domElement.toDataURL(type || 'image/png', 0.9);
     r.setSize(old.x, old.y, false);
+    if (state.other) rebuild3D();
     r.render(three.scene, three.camera);
     return url;
   }
@@ -1718,16 +1799,23 @@
   CadExtras.init({
     toast: toast, render: renderPlan, view: vb,
     show: function (b) { var r = svg.getBoundingClientRect(); view.cx = b.x + b.w / 2; view.cy = b.y + b.h / 2; view.scale = clamp(Math.min((r.width || 600) / (b.w * 1.1), (r.height || 400) / (b.h * 1.1)), 0.004, 2); renderPlan(); },
-    plan: function () {
-      var solid = [], doors = [];
+    // foot: for someone walking the stairs are not in the way, only their sides are
+    plan: function (foot) {
+      var solid = [], doors = [], stairs = [];
       state.walls.forEach(function (w) {
         var f = wallFrame(w), cur = -f.e0, cut = function (a, b) { if (b - a > 1) solid.push([wallPoint(w, a, f.h), wallPoint(w, b, f.h), wallPoint(w, b, -f.h), wallPoint(w, a, -f.h)]); };
         openingsOf(w).filter(function (o) { return o.type === 'door'; }).map(function (o) { return { o: o, s: openingSpan(o, w) }; }).filter(function (x) { return x.s; }).sort(function (a, b) { return a.s.a - b.s.a; }).forEach(function (x) { cut(cur, x.s.a); cur = Math.max(cur, x.s.b); var c = wallPoint(w, (x.s.a + x.s.b) / 2, 0); doors.push({ id: x.o.id, width: x.o.width, x: c[0], y: c[1] }); });
         cut(cur, f.L + f.e1);
       });
-      state.furniture.forEach(function (f) { if (f.type !== 'rug' && f.type !== 'turn') CadFurniture.shapes(f).forEach(function (c) { solid.push(c); }); });
-      return { solid: solid, doors: doors, rooms: topo.rooms.map(function (r) { return { name: r.name, poly: r.poly, area: r.area }; }) };
+      if (state.other) stairsBelow().forEach(function (f) {
+        var c = CadFurniture.corners(f), a = f.rot * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a), side = function (p, q) { solid.push([p, q, [q[0] + 1, q[1] + 1], [p[0] + 1, p[1] + 1]]); };
+        if (!foot) { if (state.level) solid.push(c); return; }
+        stairs.push({ poly: c, x: f.x, y: f.y, ux: ux, uy: uy, d: f.d }); side(c[0], c[3]); side(c[1], c[2]); if (state.level) side(c[3], c[2]); else side(c[0], c[1]);
+      });
+      state.furniture.forEach(function (f) { if (f.type !== 'rug' && f.type !== 'turn' && !(foot && state.other && f.type === 'stairs')) CadFurniture.shapes(f).forEach(function (c) { solid.push(c); }); });
+      return { solid: solid, doors: doors, stairs: stairs, level: state.level, up: baseOf(1), rooms: topo.rooms.map(function (r) { return { name: r.name, poly: r.poly, area: r.area }; }) };
     },
+    floor: goFloor,
     walkMode: function (on) { if (!three) return; if (three.controls) three.controls.enabled = !on; three.camera.fov = on ? 72 : 40; three.camera.near = on ? 0.05 : 0.1; three.camera.updateProjectionMatrix(); rebuild3D(); if (!on) reset3D(); },
     look: function (x, y, z, a, up) { if (!three) return; three.camera.position.set(x, y, z); three.camera.lookAt(x + Math.cos(a) * Math.cos(up), y + Math.sin(up), z + Math.sin(a) * Math.cos(up)); }
   });
@@ -1746,7 +1834,12 @@
     var probeU = 1;
     var planW = (b.x1 - b.x0) + 4000, planH = (b.y1 - b.y0) + 4000;
     var ev = pair.map(function (v) { return elevation(v, probeU); });
-    var need = Math.max(planW / boxes.plan[2], planH / boxes.plan[3]);
+    var plans = [boxes.plan];
+    if (state.other) { // two plans share the space, under or beside each other: whichever lets them be larger
+      var under = [[10, 12, 236, 108], [10, 130, 236, 108]], beside = [[10, 12, 116, 226], [130, 12, 116, 226]], fit = function (l) { return Math.max(planW / l[0][2], planH / l[0][3]); };
+      plans = fit(under) <= fit(beside) ? under : beside;
+    }
+    var need = Math.max(planW / plans[0][2], planH / plans[0][3]);
     [boxes.e1, boxes.e2].forEach(function (bx, i) {
       var eb = ev[i].box; if (!eb) return;
       need = Math.max(need, (eb.u1 - eb.u0 + 1500) / bx[2], (eb.z1 + 1600) / (bx[3] - 8));
@@ -1754,9 +1847,11 @@
     var scale = SCALES.filter(function (x) { return x >= need; })[0] || Math.ceil(need / 100) * 100;
     var u = 0.3 * scale; // 0.3 mm on paper per nominal pixel
     // plan
-    var pw = boxes.plan[2] * scale, ph = boxes.plan[3] * scale, pcx = (b.x0 + b.x1) / 2 + 800, pcy = (b.y0 + b.y1) / 2 + 600;
-    s += '<svg x="' + boxes.plan[0] + '" y="' + boxes.plan[1] + '" width="' + boxes.plan[2] + '" height="' + boxes.plan[3] + '" viewBox="' + (pcx - pw / 2) + ' ' + (pcy - ph / 2) + ' ' + pw + ' ' + ph + '">' + planContent(u, { print: true, dims: true, overall: true, bg: '#fff', id: 'sh' }) + '</svg>';
-    s += viewTitle(boxes.plan[0], boxes.plan[1] + boxes.plan[3] + 6, 'GROUND FLOOR PLAN', scale);
+    var pcx = (b.x0 + b.x1) / 2 + 800, pcy = (b.y0 + b.y1) / 2 + 600;
+    plans.forEach(function (pb, n) {
+      s += '<svg x="' + pb[0] + '" y="' + pb[1] + '" width="' + pb[2] + '" height="' + pb[3] + '" viewBox="' + (pcx - pb[2] * scale / 2) + ' ' + (pcy - pb[3] * scale / 2) + ' ' + pb[2] * scale + ' ' + pb[3] * scale + '">' + onFloor(n, function () { return planContent(u, { print: true, dims: true, overall: true, bg: '#fff', id: 'sh' + n }); }) + '</svg>';
+      s += viewTitle(pb[0], pb[1] + pb[3] + 6, n ? 'UPPER FLOOR PLAN' : 'GROUND FLOOR PLAN', scale);
+    });
     // north arrow
     s += '<g transform="translate(236 24)"><circle r="6" fill="none" stroke="' + ink + '" stroke-width="0.4"/><path d="M0 -5 L2.4 3 L0 1.6 L-2.4 3 Z" fill="' + ink + '"/><text y="-7.5" font-size="3.4" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-weight="600">N</text></g>';
     // elevations
@@ -1785,8 +1880,8 @@
     }
     s += cell(14, 257, 'PROJECT', state.name, true);
     s += cell(14, 276, 'DRAWING', 'Plan, elevations and 3D view');
-    s += cell(154, 257, 'FLOOR AREA (SLAB)', r1(bom.slabArea) + ' m²');
-    s += cell(154, 270, 'ROOMS', topo.rooms.length + ' rooms, ' + r1(bom.roomArea) + ' m² to wall centres');
+    s += cell(154, 257, state.other ? 'FLOOR AREA (BOTH FLOORS)' : 'FLOOR AREA (SLAB)', r1(bom.floorArea) + ' m²');
+    s += cell(154, 270, 'ROOMS', bom.roomCount + ' rooms, ' + r1(bom.roomArea) + ' m² to wall centres');
     s += cell(254, 257, 'SCALE', '1:' + scale + ' at A3');
     s += cell(254, 270, 'DATE', new Date().toISOString().slice(0, 10));
     s += cell(334, 257, 'DIMENSIONS', 'millimetres');
@@ -1813,7 +1908,7 @@
   // ================= material list =================
   function renderBOM() {
     var b = computeBOM(), last = '', h = '<table><thead><tr><th>Item</th><th style="text-align:right">Quantity</th><th>Unit</th><th>Notes</th></tr></thead><tbody>';
-    if (!state.walls.length) { $('bomTable').innerHTML = '<p class="props-empty">Draw some walls on the Model tab to calculate materials.</p>'; return; }
+    if (!wallsBox()) { $('bomTable').innerHTML = '<p class="props-empty">Draw some walls on the Model tab to calculate materials.</p>'; return; }
     b.rows.forEach(function (r) {
       if (r.group !== last) { h += '<tr class="group"><td colspan="4">' + esc(r.group) + '</td></tr>'; last = r.group; }
       h += '<tr><td>' + esc(r.item) + '</td><td class="num">' + r.qty + '</td><td>' + r.unit + '</td><td>' + esc(r.note) + '</td></tr>';
@@ -1836,9 +1931,12 @@
 
   function buildDXF() {
     var out = ['0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '9', '$INSUNITS', '70', '4', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES'];
+    var dx = 0, pre = '', bb = wallsBox(); // the upper floor stands beside the ground floor, on layers of its own
     function f(v) { return (Math.round(v * 100) / 100).toString(); }
-    function line(layer, a, b) { out.push('0', 'LINE', '8', layer, '10', f(a[0]), '20', f(-a[1]), '30', '0', '11', f(b[0]), '21', f(-b[1]), '31', '0'); }
-    function text(layer, p, h, str) { out.push('0', 'TEXT', '8', layer, '10', f(p[0]), '20', f(-p[1]), '30', '0', '40', f(h), '1', str.replace(/[\r\n]/g, ' ')); }
+    function line(layer, a, b) { layer = pre + layer; a = [a[0] + dx, a[1]]; b = [b[0] + dx, b[1]]; out.push('0', 'LINE', '8', layer, '10', f(a[0]), '20', f(-a[1]), '30', '0', '11', f(b[0]), '21', f(-b[1]), '31', '0'); }
+    function text(layer, p, h, str) { layer = pre + layer; p = [p[0] + dx, p[1]]; out.push('0', 'TEXT', '8', layer, '10', f(p[0]), '20', f(-p[1]), '30', '0', '40', f(h), '1', str.replace(/[\r\n]/g, ' ')); }
+    eachFloor(function (n) {
+    if (n) { dx = bb.x1 - bb.x0 + 3000; pre = 'UPPER-'; stairsBelow().forEach(function (f) { var c = CadFurniture.corners(f); c.forEach(function (p, i) { line('STAIRS', p, c[(i + 1) % 4]); }); }); }
     state.walls.forEach(function (w) {
       var fr = wallFrame(w), cuts = openingsOf(w).map(function (o) { return openingSpan(o, w); }).filter(Boolean).sort(function (a, b) { return a.a - b.a; });
       var layer = w.kind === 'ext' ? 'WALLS-OUTER' : 'WALLS-INNER';
@@ -1875,17 +1973,18 @@
       text('ROOMS', [r.cx, r.cy], 200, r.name);
       text('ROOMS', [r.cx, r.cy + 300], 150, (r.area / 1e6).toFixed(1) + ' m2');
     });
+    });
     out.push('0', 'ENDSEC', '0', 'EOF');
     return out.join('\r\n') + '\r\n';
   }
   $('dxfBtn').addEventListener('click', function () {
-    if (!state.walls.length) { toast('Draw some walls first.'); return; }
+    if (!wallsBox()) { toast('Draw some walls first.'); return; }
     download(fileBase() + '-plan.dxf', buildDXF(), 'application/dxf');
   });
   function exportModel(kind) {
     if (!three) { toast('3D export needs the 3D view, which is not available here.'); return; }
-    if (!state.walls.length) { toast('Draw some walls first.'); return; }
-    rebuild3D();
+    if (!wallsBox()) { toast('Draw some walls first.'); return; }
+    wholeHouse = true; rebuild3D(); wholeHouse = false;
     three.root.updateMatrixWorld(true);
     var exporter = kind === 'stl' ? (THREE.STLExporter && new THREE.STLExporter()) : (THREE.OBJExporter && new THREE.OBJExporter());
     if (!exporter) { toast('The exporter could not load. Check your connection and reload the page.'); return; }
@@ -1926,6 +2025,7 @@
   syncInputs();
   updateUndoButtons();
   computeTopology();
+  floorButtons();
   init3D();
   fitView();
   renderProps();

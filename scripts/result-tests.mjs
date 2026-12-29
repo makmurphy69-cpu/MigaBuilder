@@ -3698,6 +3698,87 @@ test('share: files and text shared from the phone arrive through the service wor
   for (const [, tool, input] of fs.readFileSync(path.join(ROOT, 'share.html'), 'utf8').matchAll(/^ \['([a-z-]+)','(\w+)'/gm)) expect(new RegExp('id="?' + input + '["\\s>]').test(fs.readFileSync(path.join(ROOT, tool + '.html'), 'utf8')), tool + ' has no file input #' + input);
 }, { timeout: 90000 });
 
+test('cad-forge: an upper floor with stairs you can walk up, in the drawings, the material list and the project file', 'cad-forge.html', async (page) => {
+  await page.click('#floor1'); expect(await page.isVisible('#floor0'), 'there is no button for the ground floor');
+  const spot = (x, y) => page.evaluate(([a, b]) => { const s = document.querySelector('#plan'); s.scrollIntoView({ block: 'center' }); const k = s.getScreenCTM(); return { x: a * k.a + k.e, y: b * k.d + k.f }; }, [x, y]);
+  // the stairs wait to be placed; close to the wall there is no room to step off
+  let p = await spot(3900, 2300); await page.mouse.move(p.x, p.y); await page.mouse.click(p.x, p.y); expect(/no room to step off|in the way|overlaps/.test(await page.textContent('#props')), 'stairs against the wall should be marked');
+  await page.click('#undoBtn'); await page.evaluate(() => { document.querySelector('[data-piece=stairs]').click(); }); p = await spot(3900, 3900); await page.mouse.move(p.x, p.y); await page.mouse.click(p.x, p.y);
+  expect(/^Stairs/.test(await page.textContent('#hud')), 'the stairs were not placed: ' + await page.textContent('#hud'));
+  // an inner wall upstairs makes two rooms there
+  await page.click('#floor1'); await page.selectOption('#newWallKind', 'int'); await page.click('[data-tool=wall]');
+  for (const q of [[6000, 0], [6000, 8000]]) { p = await spot(...q); await page.mouse.move(p.x, p.y); await page.mouse.click(p.x, p.y); } await page.keyboard.press('Escape');
+  const stats = await page.innerText('#stats'); expect(/204\.2 m²/.test(stats) && /\b6\b/.test(stats) && /8\.10 m/.test(stats), 'the building is ' + stats.replace(/\s+/g, ' '));
+  await page.click('[data-tab=materials]'); const list = await page.innerText('#bomTable'); expect(/Floor joists/.test(list) && /Stairs with 17 steps/.test(list) && /upper floor/.test(list), 'the material list has no upper floor');
+  await page.click('[data-tab=drawings]'); const sheet = await page.textContent('#sheet'); expect(/GROUND FLOOR PLAN/.test(sheet) && /UPPER FLOOR PLAN/.test(sheet) && /\+3\.000 upper floor/.test(sheet), 'the drawing sheet has no upper floor');
+  await page.click('[data-tab=model]'); const dxf = (await downloadOf(page, () => page.click('#dxfBtn'))).buf.toString('latin1'); expect(/UPPER-WALLS-OUTER/.test(dxf) && /UPPER-STAIRS/.test(dxf), 'the DXF has no upper floor');
+  // up the stairs and down again
+  await page.click('#floor0'); await page.click('#walkBtn'); await page.waitForSelector('#walkPad:not([hidden])');
+  await page.evaluate(() => { const w = CadExtras.walker; w.x = 3900; w.y = 6200; w.a = -Math.PI / 2; document.querySelector('#view3d').focus(); }); await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(() => CadExtras.walker.y < 1700, null, { timeout: 20000 }).catch(() => {}); await page.keyboard.up('ArrowUp');
+  expect(await page.textContent('#planLabel') === 'Upper floor' && await page.evaluate(() => CadExtras.walker.y) < 1750, 'the stairs do not lead up');
+  await page.evaluate(() => { CadExtras.walker.a = Math.PI / 2; }); await page.keyboard.down('ArrowUp'); await page.waitForFunction(() => CadExtras.walker.y > 6000, null, { timeout: 20000 }).catch(() => {}); await page.keyboard.up('ArrowUp');
+  expect(await page.textContent('#planLabel') === 'Ground floor', 'the stairs do not lead down'); await page.click('#walkBtn');
+  // the file, a reload, and taking the floor away
+  const file = JSON.parse((await downloadOf(page, () => page.click('#saveJsonBtn'))).buf.toString()); expect(file.other && file.other.walls.length === 5, 'the project file has no upper floor');
+  await page.waitForTimeout(500); await page.reload(); expect(await page.isVisible('#floor0'), 'the upper floor is gone after a reload');
+  page.once('dialog', d => d.accept()); await page.click('#floorDel'); expect(await page.isHidden('#floor0') && /102\.1 m²/.test(await page.innerText('#stats')), 'the upper floor stays'); await page.click('#undoBtn'); expect(await page.isVisible('#floor0'), 'Undo does not bring it back');
+}, { timeout: 150000 });
+
+test('invoice-forge: the photo of a receipt fills in the amount, tax, date and shop', 'invoice-forge.html', async (page) => {
+  await page.click('#costBox summary');
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 1200; const g = c.getContext('2d'); g.fillStyle = '#f3f1ea'; g.fillRect(0, 0, 900, 1200); g.fillStyle = '#222'; g.font = 'bold 50px Arial'; g.fillText('CITY HARDWARE', 230, 110); g.font = '38px Arial';
+    [['2026-12-03 14:22', ''], ['Screws', '89.00'], ['Timber', '156.00'], ['', ''], ['TOTAL', '245.00'], ['VAT 25%', '49.00'], ['Cash', '300.00'], ['Change', '55.00']].forEach((r, i) => { g.fillText(r[0], 90, 220 + i * 90); g.fillText(r[1], 650, 220 + i * 90); }); return c.toDataURL().split(',')[1]; });
+  expect(await page.isHidden('#costReadRow'), 'the button should wait for a photo'); await page.setInputFiles('#costPhoto', { name: 'receipt.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await page.click('#costRead');
+  await page.waitForFunction(() => /Filled in|No amount|could not/.test(document.querySelector('#costReadSay').textContent), null, { timeout: 90000 });
+  const got = await page.evaluate(() => ['costAmount', 'costTax', 'costDate', 'costWhat'].map(id => document.getElementById(id).value).join('|')); expect(got === '245.00|49.00|2026-12-03|CITY HARDWARE', 'the receipt was read as ' + got);
+  // other receipts, as text
+  const r = await page.evaluate(() => [['Kvitto\nICA Nära\nDelsumma 112,00\nSumma 112\nMoms 12% 12,00\nKontant 200,00\nVäxel 88,00\n2026-11-30'], ['BYGG AB\n2026-12-03\nTotalt SEK 245,00\nMoms% Moms Netto Brutto\n25,00 49,00 196,00 245,00'], ['DEPOT\n12/05/2026\nSUBTOTAL 19.97\nSALES TAX 1.65\nTOTAL $21.62\nCASH 40.00', true], ['REWE Markt\nSumme EUR 1.234,56\nA 19% MwSt 197,11\n03.10.2026'], ['no numbers here']].map(a => { const x = ReceiptRead.parse(a[0], { today: '2026-12-29', monthFirst: a[1] }); return [x.total, x.tax, x.date].join(); }).join(' | '));
+  expect(r === '112,12,2026-11-30 | 245,49,2026-12-03 | 21.62,1.65,2026-12-05 | 1234.56,197.11,2026-10-03 | 0,0,', 'read as ' + r);
+}, { timeout: 150000 });
+
+test('website-builder: a sheet of QR codes for the tables opens the published price page', 'website-builder.html', async (page) => {
+  await page.click('#priceListBtn'); await page.fill('#priceText', 'Coffee 30 kr\nTea 25 kr'); await page.click('#priceMake'); await page.click('#tableQrBtn'); await page.click('#tableQrMake');
+  expect(/web address/.test(await page.textContent('#tableQrSay')), 'an empty address should be refused'); await page.fill('#tableQrUrl', 'cafe.example.com/prices.html'); await page.fill('#tableQrCount', '10');
+  const [win] = await Promise.all([page.waitForEvent('popup'), page.click('#tableQrMake')]); await win.waitForSelector('.card >> nth=9');
+  const cards = await win.evaluate(() => ({ n: document.querySelectorAll('.card').length, last: document.querySelector('.card:last-child b').textContent, img: document.querySelector('.card img').src })); expect(cards.n === 10 && cards.last === 'Table 10', 'the sheet holds ' + cards.n + ' cards, the last is ' + cards.last);
+  const read = await page.evaluate(async src => { if (!window.jsQR) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height); return r && r.data; }, cards.img);
+  expect(read === 'https://cafe.example.com/prices.html', 'the code opens ' + read);
+});
+
+test('coloring-forge: a class wall, where two children colour their pieces of one picture', 'coloring-forge.html', async (page, ctx) => {
+  await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 800; c.height = 1130; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 800, 1130); g.lineWidth = 8; g.strokeRect(60, 60, 680, 1010); window.wallDone = null; ColoringWall.host({ cv: c, label: 'Frame' }, { done: x => { window.wallDone = x; } }); });
+  await page.selectOption('dialog.cw select', '4'); await page.click('.cw [data-a=start]'); await page.waitForFunction(() => /^[A-Z2-9]{8}$/.test(document.querySelector('.cw-code').textContent)); const code = await page.textContent('.cw-code');
+  const child = async (name, color) => {
+    const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(page.url().split('?')[0] + '?wall=' + code); await p.fill('[data-f=name]', name); await p.click('[data-k=join]'); await p.waitForSelector('dialog.cp[open]', { timeout: 40000 });
+    await p.click('.cp-c[data-c="' + color + '"]'); const r = await p.locator('.cp-stage').boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); return { c, p };
+  };
+  const a = await child('Ada', '#1e88e5'), b = await child('Bo', '#e53935');
+  await page.waitForFunction(() => [...document.querySelectorAll('.cw-grid span')].map(s => s.textContent).join() === 'Ada,Bo', null, { timeout: 15000 });
+  const seen = () => page.evaluate(() => { const c = document.querySelector('.cw-pic canvas'), g = c.getContext('2d'), at = (x, y) => [...g.getImageData(c.width * x, c.height * y, 1, 1).data].slice(0, 3).join(); return [at(.25, .25), at(.75, .25), at(.25, .75), at(.01, .01)]; });
+  await page.waitForFunction(() => { const c = document.querySelector('.cw-pic canvas'), g = c.getContext('2d'), at = x => g.getImageData(c.width * x, c.height * .25, 1, 1).data[1]; return at(.25) < 200 && at(.75) < 200; }, null, { timeout: 15000 }).catch(() => {});
+  const s = await seen(); expect(s[0] === '30,136,229' && s[1] === '229,57,53' && s[2] === '255,255,255' && s[3] === '255,255,255', 'the wall shows ' + s.join(' / '));
+  // finished: the piece gets its tick, and the child can take another
+  await a.p.click('.cp [data-act=done]'); await a.p.click('[data-k=more]', { timeout: 10000 }); await a.p.waitForSelector('dialog.cp[open]'); expect(/✓ Ada/.test(await page.textContent('.cw-grid')) && /1 of 4/.test(await page.textContent('.cw-say')), 'the finished piece has no tick');
+  page.once('dialog', d => d.accept()); await page.click('.cw [data-a=done]'); expect(await page.evaluate(() => window.wallDone && window.wallDone.width) === 800, 'no finished picture');
+  await b.p.waitForFunction(() => /big picture is finished/.test(document.body.innerText), null, { timeout: 10000 }); await a.c.close(); await b.c.close();
+}, { setup: fakeLink, timeout: 180000 });
+
+test('media-convert: joined clips with a soft fade and music that repeats under them', 'media-convert.html', async (page) => {
+  await page.click('.tab[data-mode="convert"]'); await page.setInputFiles('#ffFile', [path.join(FIX, 'clip.mp4'), path.join(FIX, 'clip.webm')]); await page.selectOption('#ffWidth', '640'); expect(await page.isHidden('#ffFade'), 'the fade belongs to joining'); await page.check('#ffJoin');
+  // one second of a 440 Hz tone, shorter than the film
+  const n = 22050, wav = Buffer.alloc(44 + n * 2); wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(n, 24); wav.writeUInt32LE(n * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) wav.writeInt16LE(Math.round(Math.sin(i / n * 440 * 6.28318) * 12000), 44 + i * 2);
+  await page.selectOption('#ffFade', '1'); await page.setInputFiles('#ffMusic', { name: 'tone.wav', mimeType: 'audio/wav', buffer: wav }); await page.selectOption('#ffMusicVol', 'only');
+  const out = await downloadOf(page, () => page.click('#ffConvert'), 240000);
+  const r = await page.evaluate(async b64 => {
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' })); await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; });
+    const c = document.createElement('canvas'); c.width = 32; c.height = 32; const g = c.getContext('2d', { willReadFrequently: true }), light = async t => { v.currentTime = t; await new Promise(ok => { v.onseeked = ok; }); g.drawImage(v, 0, 0, 32, 32); const d = g.getImageData(0, 0, 32, 32).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / 3072; };
+    const a = (await new OfflineAudioContext(1, 1, 22050).decodeAudioData(bytes.buffer.slice(0))), x = a.getChannelData(0), loud = t => { let s = 0; const i = Math.floor(t * 22050); for (let k = 0; k < 2000; k++) s += Math.abs(x[i + k] || 0); return s / 2000; };
+    return { len: v.duration, start: await light(0), later: await light(.9), one: loud(.5), two: loud(1.6) };
+  }, out.buf.toString('base64'));
+  expect(r.start < r.later * .5, 'the film does not fade in: ' + JSON.stringify(r)); expect(r.one > .05 && (r.len < 4 || r.two > .05), 'the music is not there or does not repeat: ' + JSON.stringify(r));
+}, { timeout: 300000 });
+
 // ---------- runner ----------
 const words = process.argv.slice(2).map(w => w.toLowerCase());
 const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number);

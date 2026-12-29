@@ -52,11 +52,11 @@
     const src = p.lines || p.cv, s = Math.min(1, 1600 / Math.max(src.width, src.height)); W = Math.round(src.width * s); H = Math.round(src.height * s);
     lines = make(W, H); lines.className = 'cp-lines'; const lg = lines.getContext('2d', { willReadFrequently: true }); lg.imageSmoothingQuality = 'high'; lg.drawImage(src, 0, 0, W, H);
     const d = lg.getImageData(0, 0, W, H).data; wall = new Uint8Array(W * H); for (let i = 0; i < wall.length; i++) wall[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11 < 140 ? 1 : 0;
-    forgetWords(); dist = distances(); last = null;
+    if (!p.part) forgetWords(); dist = distances(); last = null;
     paint = p.paint && p.paint.width === W ? p.paint : make(W, H); pg = paint.getContext('2d', { willReadFrequently: true }); if (paint !== p.paint) { pg.fillStyle = '#fff'; pg.fillRect(0, 0, W, H); } p.paint = paint;
     before = make(W, H); bg2 = before.getContext('2d', { willReadFrequently: true });
     base = null; hint = make(W, H); hint.className = 'cp-hint'; if (p.numbers) { base = make(W, H); base.getContext('2d').drawImage(lines, 0, 0); areas(); }
-    $('.cp-page').replaceChildren(paint, hint, lines); $('.cp-link').hidden = true; if (!o || !o.keep) stopLink(); $('[data-act=two]').hidden = !window.MigaLink; say(''); el.showModal(); const c = result(); $('[data-act=share]').hidden = !(navigator.canShare && window.File && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })); c.width = 1;
+    $('.cp-page').replaceChildren(paint, hint, lines); $('.cp-link').hidden = true; if (!o || !o.keep) stopLink(); $('[data-act=two]').hidden = !window.MigaLink || !!opts.part; say(''); el.showModal(); const c = result(); $('[data-act=share]').hidden = !(navigator.canShare && window.File && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })); c.width = 1;
     marks(); fitPage();
   }
   function fitPage() { const r = $('.cp-stage').getBoundingClientRect(); fit = Math.min((r.width - 16) / W, (r.height - 16) / H); view = { k: fit, x: (r.width - W * fit) / 2, y: (r.height - H * fit) / 2 }; place(); }
@@ -168,7 +168,8 @@
   let outbox = null, inbox = '';
   const post = o => { if (!link || !link.open) return; const t = JSON.stringify(o); for (let i = 0; i < t.length; i += 12000) link.send({ part: t.slice(i, i + 12000), end: i + 12000 >= t.length }); };
   function changed(x0, y0, x1, y1) {
-    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1)); marks(); clearTimeout(saveTimer); saveTimer = setTimeout(keep, 1200);
+    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1)); marks(); clearTimeout(saveTimer); if (!opts.part) saveTimer = setTimeout(keep, 1200);
+    if (opts.piece && x1 > x0 && y1 > y0) { const c = make(x1 - x0, y1 - y0); c.getContext('2d').drawImage(paint, -x0, -y0); opts.piece({ x: x0, y: y0, img: c.toDataURL('image/png') }); } // a piece of a class wall
     if (!link || !link.open || x1 <= x0 || y1 <= y0) return; const c = make(x1 - x0, y1 - y0); c.getContext('2d').drawImage(paint, -x0, -y0); post({ x: x0, y: y0, img: c.toDataURL('image/png') });
   }
   const loadPic = async u => { if (!/^data:image\/png;base64,[\w+/=]+$/.test(u)) throw new Error('bad picture'); return picture(await (await fetch(u)).blob()); };
@@ -257,7 +258,7 @@
   }
   // The finished picture at the full size of the page.
   function result() { const src = page.numbers ? lines : page.lines || page.cv, full = page.lines || page.cv, c = make(full.width, full.height), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(paint, 0, 0, c.width, c.height); g.globalCompositeOperation = 'multiply'; g.drawImage(src, 0, 0, c.width, c.height); return c; }
-  function finish() { stopLink(); if (saveTimer) keep(); if (page && opts.done && (hist.length || page.painted)) { page.painted = true; opts.done(result()); } }
+  function finish() { stopLink(); if (opts.closed) opts.closed(); if (opts.part) return; if (saveTimer) keep(); if (page && opts.done && (hist.length || page.painted)) { page.painted = true; opts.done(result()); } }
   async function action(a) {
     if (a === 'two') together(); else if (a === 'undo') undo(); else if (a === 'fit') fitPage(); else if (a === 'done') el.close();
     else if (a === 'clear') { if (!confirm(T('Remove all the colours from this page?'))) return; remember(0, 0, W, H, pg); pg.fillStyle = '#fff'; pg.fillRect(0, 0, W, H); say(''); changed(0, 0, W, H); }
@@ -265,5 +266,5 @@
       if (a === 'share') { try { await navigator.share({ files: [new File([blob], name, { type: 'image/png' })] }); } catch (e) {} return; }
       const l = document.createElement('a'), u = URL.createObjectURL(blob); l.href = u; l.download = name; el.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
   }
-  window.ColoringPaint = { open, join, reopen, forget, saved: index, keep, spots: () => spotAt.filter(Boolean), get size() { return [W, H]; }, pixel: (x, y) => [...pg.getImageData(x, y, 1, 1).data].slice(0, 3), view: () => view, isWall: (x, y) => wall[y * W + x] === 1 };
+  window.ColoringPaint = { open, close: () => { if (el && el.open) el.close(); }, join, reopen, forget, saved: index, keep, spots: () => spotAt.filter(Boolean), get size() { return [W, H]; }, pixel: (x, y) => [...pg.getImageData(x, y, 1, 1).data].slice(0, 3), view: () => view, isWall: (x, y) => wall[y * W + x] === 1 };
 })();
