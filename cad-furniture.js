@@ -4,6 +4,7 @@
  *   CadFurniture.parts(f)        boxes for the 3D view: [x0, x1, y0, y1, z0, z1, colour, round]
  *   CadFurniture.corners(f)      the four corners in the plan
  *   CadFurniture.shapes(f), .meets(A, B)   the floor it covers as convex shapes, and whether two such lists overlap
+ *   CadFurniture.stairs(f)       a flight of stairs in the plan: { steps, hole, rails, enter, leave, out, line, n }, see below
  *   CadFurniture.overlap(a, b)   true when two convex shapes overlap by more than 15 mm */
 (function () {
   'use strict';
@@ -21,13 +22,57 @@
   G = 'Bathroom';
   add('toilet', 'Toilet', 380, 680, 800, 1); add('basin', 'Washbasin', 600, 480, 850, 1); add('shower', 'Shower', 900, 900, 2000, 1); add('bath', 'Bathtub', 1700, 750, 580, 1); add('washer', 'Washing machine', 600, 600, 850, 1);
   G = 'Space needed';
-  add('turn', 'Wheelchair turning circle', 1500, 1500, 5); add('stairs', 'Stairs', 900, 4000, 2700); add('car', 'Car', 1850, 4600, 1500);
+  add('turn', 'Wheelchair turning circle', 1500, 1500, 5); add('stairs', 'Stairs', 900, 4000, 2700); add('stairsL', 'Stairs with a turn', 2300, 2700, 2700); add('stairsU', 'Stairs that turn back', 1900, 2900, 2700); add('spiral', 'Spiral stairs', 1900, 1900, 2700); add('car', 'Car', 1850, 4600, 1500);
   G = 'My own'; add('own', 'Own piece', 1000, 500, 800, 1);
   var BY = {}; LIST.forEach(function (t) { BY[t.id] = t; });
 
   function corners(f) { var a = f.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), x = f.w / 2, y = f.d / 2; return [[-x, -y], [x, -y], [x, y], [-x, y]].map(function (p) { return [f.x + p[0] * c - p[1] * s, f.y + p[0] * s + p[1] * c]; }); }
+  /* Every kind of stairs, in the plan. steps: the treads from the bottom to the top, each a convex shape; hole: the opening upstairs;
+   * rails: the sides you cannot walk through; enter / leave: the edge you step on at the bottom and off at the top; out: the way you
+   * walk when you leave; line: the middle of the way up. f.flip turns it the other way round. */
+  function isStairs(t) { return t === 'stairs' || t === 'stairsL' || t === 'stairsU' || t === 'spiral'; }
+  function local(f) {
+    var w = f.w, d = f.d, X = -w / 2, Y = -d / 2, x1 = w / 2, y1 = d / 2, S = [], o, i, n, b;
+    function box(a, c, e, g) { S.push([[a, c], [e, c], [e, g], [a, g]]); }
+    if (f.type === 'stairsL') {
+      b = Math.min(1000, w * .45, d * .45); n = Math.max(2, Math.round((d - b) / 225)); for (i = 0; i < n; i++) box(X, y1 - (d - b) * (i + 1) / n, X + b, y1 - (d - b) * i / n);
+      var t = b * Math.tan(Math.PI / 6), px = X + b, py = Y + b; S.push([[px, py], [X, py], [X, py - t]], [[px, py], [X, py - t], [X, Y], [px - t, Y]], [[px, py], [px - t, Y], [px, Y]]); // three steps round the corner
+      n = Math.max(2, Math.round((w - b) / 225)); for (i = 0; i < n; i++) box(px + (w - b) * i / n, Y, px + (w - b) * (i + 1) / n, py);
+      o = { hole: [[X, y1], [X, Y], [x1, Y], [x1, py], [px, py], [px, y1]], enter: [[X, y1], [px, y1]], leave: [[x1, Y], [x1, py]], out: [1, 0], line: [[X + b / 2, y1], [X + b / 2, Y + b / 2], [x1, Y + b / 2]] };
+    } else if (f.type === 'stairsU') {
+      b = Math.min(w * .48, d * .45); n = Math.max(2, Math.round((d - b) / 225)); for (i = 0; i < n; i++) box(X, y1 - (d - b) * (i + 1) / n, X + b, y1 - (d - b) * i / n);
+      box(X, Y, x1, Y + b); for (i = 0; i < n; i++) box(x1 - b, Y + b + (d - b) * i / n, x1, Y + b + (d - b) * (i + 1) / n); // a landing between the flights
+      o = { hole: [[X, y1], [X, Y], [x1, Y], [x1, y1]], enter: [[X, y1], [X + b, y1]], leave: [[x1 - b, y1], [x1, y1]], out: [0, 1], line: [[X + b / 2, y1], [X + b / 2, Y + b / 2], [x1 - b / 2, Y + b / 2], [x1 - b / 2, y1]], mid: [[X + b, y1], [X + b, Y + b], [x1 - b, Y + b], [x1 - b, y1]] };
+    } else if (f.type === 'spiral') { // round a post, with a gap of 60 degrees at the front where you step on and off
+      n = 15; b = .08; var at = function (k, r) { var a = (120 + 300 * k / n) * Math.PI / 180; return [Math.cos(a) * w / 2 * r, Math.sin(a) * d / 2 * r]; }, rim = []; for (i = 0; i < n; i++) { S.push([at(i, b), at(i, 1), at(i + 1, 1), at(i + 1, b)]); rim.push(at(i, 1)); } rim.push(at(n, 1));
+      o = { hole: rim.concat([[0, 0]]), enter: [at(0, b), at(0, 1)], leave: [at(n, b), at(n, 1)], out: [0, 1], land: [at(0, 1), at(n, 1)], line: rim.map(function (p) { return [p[0] * .6, p[1] * .6]; }), rim: rim, post: b };
+    } else {
+      n = Math.max(3, Math.round(d / 250)); for (i = 0; i < n; i++) box(X, y1 - d * (i + 1) / n, x1, y1 - d * i / n);
+      o = { hole: [[X, y1], [X, Y], [x1, Y], [x1, y1]], enter: [[X, y1], [x1, y1]], leave: [[X, Y], [x1, Y]], out: [0, -1], line: [[0, y1], [0, Y]] };
+    }
+    o.steps = S; o.n = S.length; o.rails = [];
+    if (o.rim) o.rim.forEach(function (p, k) { if (k) o.rails.push([o.rim[k - 1], p]); });
+    else o.hole.forEach(function (p, k) { var q = o.hole[(k + 1) % o.hole.length]; if (!same(p, q, o.enter) && !same(p, q, o.leave) && !(o.mid && p[1] === y1 && q[1] === y1)) o.rails.push([p, q]); });
+    if (o.mid) o.mid.forEach(function (p, k) { o.rails.push([p, o.mid[(k + 1) % o.mid.length]]); });
+    o.land = o.land || o.leave; return o;
+  }
+  function same(p, q, e) { function eq(a, b) { return Math.abs(a[0] - b[0]) < 1 && Math.abs(a[1] - b[1]) < 1; } return (eq(p, e[0]) && eq(q, e[1])) || (eq(p, e[1]) && eq(q, e[0])); }
+  function stairs(f, inPlan) { // inPlan: turned and put in its place, else round 0,0
+    var o = local(f), m = f.flip ? -1 : 1, a = inPlan ? f.rot * Math.PI / 180 : 0, c = Math.cos(a), s = Math.sin(a), x = inPlan ? f.x : 0, y = inPlan ? f.y : 0;
+    function P(p) { var u = p[0] * m; return [x + u * c - p[1] * s, y + u * s + p[1] * c]; } function L(l) { return l.map(P); }
+    var u = o.out[0] * m; return { n: o.n, steps: o.steps.map(L), hole: L(o.hole), rails: o.rails.map(L), enter: L(o.enter), leave: L(o.leave), land: L(o.land), line: L(o.line), out: [u * c - o.out[1] * s, u * s + o.out[1] * c], post: o.post ? o.post * f.w / 2 : 0 };
+  }
+  // Drawn in the plan: the treads and an arrow that points up, or down when you look at it from upstairs.
+  function flight(f, k, down) {
+    var o = stairs(f), l = down ? o.line.slice().reverse() : o.line, e = l[l.length - 1], b = l[l.length - 2], q = Math.hypot(e[0] - b[0], e[1] - b[1]) || 1, ux = (e[0] - b[0]) / q, uy = (e[1] - b[1]) / q, r = Math.min(f.w, f.d) * .1, z = function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); };
+    l = l.slice(0, -1).concat([[e[0] - ux * 80, e[1] - uy * 80]]); e = l[l.length - 1];
+    return { hole: 'M' + o.hole.map(z).join('L') + 'Z', steps: o.steps.map(function (p) { return 'M' + p.map(z).join('L') + 'Z'; }).join(''), arrow: 'M' + l.map(z).join('L') + 'M' + z([e[0] - ux * r * 1.3 - uy * r, e[1] - uy * r * 1.3 + ux * r]) + 'L' + z(e) + 'L' + z([e[0] - ux * r * 1.3 + uy * r, e[1] - uy * r * 1.3 - ux * r]) };
+  }
+
   // The floor it really covers: a corner sofa is an L, so a table fits in its corner.
   function shapes(f) {
+    if (f.type === 'stairsL') return stairs(f, true).steps;
+    if (f.type === 'spiral') return stairs(f, true).steps;
     if (f.type !== 'corner') return [corners(f)];
     var q = Math.min(950, f.d * .56, f.w * .4), a = f.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
     return [[-f.w / 2, -f.d / 2, f.w / 2, -f.d / 2 + q], [f.w / 2 - q, -f.d / 2, f.w / 2, f.d / 2]].map(function (r) { return [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]].map(function (p) { return [f.x + p[0] * c - p[1] * s, f.y + p[0] * s + p[1] * c]; }); });
@@ -68,7 +113,7 @@
       case 'shower': R(X, Y, w, d); P('M' + X + ' ' + Y + 'l' + w + ' ' + d + 'M' + (X + w) + ' ' + Y + 'l' + (-w) + ' ' + d); C(0, 0, 45); break;
       case 'bath': R(X, Y, w, d); R(X + 60, Y + 60, w - 120, d - 120, d * .3); C(X + w * .13, 0, 30); break;
       case 'turn': s += '<ellipse cx="0" cy="0" rx="' + w / 2 + '" ry="' + d / 2 + '" fill="rgba(111,209,224,0.18)" stroke="' + ink + '" stroke-width="' + sw + '" stroke-dasharray="' + 6 * u + ' ' + 4 * u + '"/><text x="0" y="' + m * .13 + '" font-size="' + m * .36 + '" text-anchor="middle" fill="' + ink + '">♿</text>'; break;
-      case 'stairs': R(X, Y, w, d); n = Math.max(3, Math.round(d / 250)); P(Array.from({ length: n - 1 }, function (_, k) { return 'M' + X + ' ' + (Y + d * (k + 1) / n) + 'h' + w; }).join('') + 'M0 ' + (Y + d * .95) + 'V' + (Y + d * .06) + 'l' + (-w * .1) + ' ' + w * .14 + 'M0 ' + (Y + d * .06) + 'l' + w * .1 + ' ' + w * .14); break;
+      case 'stairs': case 'stairsL': case 'stairsU': case 'spiral': var v = flight(f); s += '<path d="' + v.steps + '" fill="' + bg + '" stroke="' + ink + '" stroke-width="' + sw + '" stroke-linejoin="round"/>'; P(v.arrow); break;
       case 'car': R(X, Y, w, d, w * .2); R(X + w * .1, Y + d * .26, w * .8, d * .13, w * .06); R(X + w * .1, Y + d * .76, w * .8, d * .09, w * .06); P('M' + (X + w * .1) + ' ' + (Y + d * .39) + 'v' + d * .37 + 'M' + (X + w * .9) + ' ' + (Y + d * .39) + 'v' + d * .37); break;
       case 'drawers': case 'night': R(X, Y, w, d); P('M' + (-w * .1) + ' ' + (Y + d * .85) + 'h' + w * .2); break;
       default: R(X, Y, w, d, m * .03);
@@ -102,11 +147,13 @@
       case 'shower': B(X, x1, Y, y1, 0, 50, WHITE); B(x1 - 15, x1, Y, y1, 50, h, 0x9fd0e6); break;
       case 'bath': B(X, x1, Y, y1, 0, h - 60, WHITE); B(X, x1, Y, Y + 60, h - 60, h, WHITE); B(X, x1, y1 - 60, y1, h - 60, h, WHITE); B(X, X + 60, Y, y1, h - 60, h, WHITE); B(x1 - 60, x1, Y, y1, h - 60, h, WHITE); break;
       case 'turn': break;
-      case 'stairs': var n = Math.max(3, Math.round(d / 250)); for (var i = 0; i < n; i++) B(X, x1, y1 - d * (i + 1) / n, y1 - d * i / n, 0, h * (i + 1) / n, WOOD); break;
+      case 'stairs': case 'stairsL': case 'stairsU': case 'spiral': break; // see solid()
       case 'car': B(X, x1, Y, y1, 250, h * .58, 0xb23b3b); B(X + w * .08, x1 - w * .08, Y + d * .28, Y + d * .85, h * .58, h, 0x34424d); [[X, .16], [x1 - 200, .16], [X, .76], [x1 - 200, .76]].forEach(function (p) { B(p[0], p[0] + 200, Y + d * p[1], Y + d * p[1] + 640, 0, 640, 0x1b1f24); }); break;
       default: B(X, x1, Y, y1, 0, h, WOOD);
     }
     return o;
   }
-  window.CadFurniture = { LIST: LIST, get: function (id) { return BY[id]; }, symbol: symbol, parts: parts, corners: corners, shapes: shapes, meets: meets, overlap: overlap };
+  // The steps in 3D: { poly, z0, z1 }. A spiral hangs on its post, the others stand on the floor.
+  function solid(f) { if (!isStairs(f.type)) return []; var o = stairs(f); return o.steps.map(function (p, i) { var z = f.h * (i + 1) / o.n; return { poly: p, z0: f.type === 'spiral' ? Math.max(0, z - 60) : 0, z1: z, color: WOOD }; }); }
+  window.CadFurniture = { LIST: LIST, get: function (id) { return BY[id]; }, symbol: symbol, parts: parts, corners: corners, shapes: shapes, meets: meets, overlap: overlap, isStairs: isStairs, stairs: stairs, flight: flight, solid: solid };
 })();

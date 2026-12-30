@@ -458,8 +458,18 @@ All of these were built in December 2026:
 
 | Feature | Who it is for → what to add |
 | --- | --- |
-| CAD Forge upper floor | ⭐ Family: other stairs (with a turn, or a spiral) for a small house. Home owner: a terrace or balcony upstairs. Self-builder: a basement or a third floor. Parent: a warning where a railing is missing. |
-| Website Builder table codes | ⭐ Restaurant: guests tick dishes and show or send the order with the table number. Tourist café: the menu in the guest's language. Owner: mark a dish as sold out from the phone. |
-| Invoice Forge receipts | ⭐ Bookkeeper: the year's list and all receipts as one ZIP. Shop owner: read a whole pile of receipt photos at once. Driver: a trip log with distance and purpose. |
-| Media Convert films | ⭐ Parent: a title at the start and photos between the clips. Sports club: the music gets quieter by itself when somebody speaks. Traveller: cut each clip shorter in the list before joining. |
-| Coloring Forge class wall | ⭐ Teacher: print the finished picture large over several A4 sheets. School: keep an unfinished wall for next lesson. Grandparent: a short film of the wall growing. |
+| CAD Forge upper floor | ✅ Family: other stairs (with a turn, or a spiral) for a small house. Home owner: a terrace or balcony upstairs. Self-builder: a basement or a third floor. Parent: a warning where a railing is missing. |
+| Website Builder table codes | ✅ Restaurant: guests tick dishes and show or send the order with the table number. Tourist café: the menu in the guest's language. Owner: mark a dish as sold out from the phone. |
+| Invoice Forge receipts | ✅ Bookkeeper: the year's list and all receipts as one ZIP. Shop owner: read a whole pile of receipt photos at once. Driver: a trip log with distance and purpose. |
+| Media Convert films | ✅ Parent: a title at the start and photos between the clips. Sports club: the music gets quieter by itself when somebody speaks. Traveller: cut each clip shorter in the list before joining. |
+| Coloring Forge class wall | ✅ Teacher: print the finished picture large over several A4 sheets. School: keep an unfinished wall for next lesson. Grandparent: a short film of the wall growing. |
+
+### Gaps found while building stairs, orders, the year ZIP, titles and large prints
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| CAD Forge stairs | ⭐ Parent: a railing round the opening upstairs, and a warning where one is missing. Self-builder: a check of step height and depth against common building rules. Home owner: a balcony or a terrace. |
+| Website Builder orders | ⭐ Waiter: a screen in the kitchen where orders from the tables appear by themselves. Owner: mark a dish as sold out from the phone. Guest: the menu in their own language. |
+| Invoice Forge year ZIP | ⭐ Shop owner: read a whole pile of receipt photos at once. Bookkeeper: a summary of tax per quarter. Driver: a trip log with distance and purpose. |
+| Media Convert films | ⭐ Family: photos that zoom slowly while they are shown. Sports club: a line of text over a clip (name, score). Traveller: cut each clip shorter in the list before joining. |
+| Coloring Forge large prints | ⭐ Teacher: keep an unfinished class wall for the next lesson. Parent: a poster from any photo as paint by numbers. Grandparent: a short film of the wall growing. |

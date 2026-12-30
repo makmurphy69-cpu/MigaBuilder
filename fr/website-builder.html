@@ -961,6 +961,8 @@
         <label>Put it <select id="priceWhere"><option value="page">on a page of its own, with a link in the menu</option><option value="here">on the page I am looking at</option></select></label>
         <label><input type="checkbox" id="priceBook"> <span>A “Book” button at each price</span></label>
         <span class="price-more" id="priceBookBox" hidden><label>It goes to <input type="text" id="priceBookTo" placeholder="E-mail, WhatsApp number or web address" maxlength="200"></label><label>Words on the button <input type="text" id="priceBookLabel" value="Book" maxlength="24"></label></span>
+        <label><input type="checkbox" id="priceOrder"> <span>Guests can put an order together</span></label>
+        <span class="price-more" id="priceOrderBox" hidden><label>Send the order to (optional) <input type="text" id="priceOrderTo" placeholder="E-mail or WhatsApp number" maxlength="200"></label><span class="hint">Empty: the guest shows the list to the staff. With an address, the guest’s own e-mail or WhatsApp opens with the order written, and the guest presses Send.</span></span>
         <span class="price-more" id="priceOfferBox" hidden><label>Words over the offer <input type="text" id="priceOffer" value="Today’s offer" maxlength="40"></label><label>Last day (optional) <input type="date" id="priceUntil"></label></span>
       </div>
       <div class="health-actions"><button type="button" class="health-fix" id="priceMake" disabled>✓ Put the prices on the site</button><button type="button" id="tableQrBtn" aria-expanded="false" aria-controls="tableQrBox">📱 QR codes for the tables</button></div>
@@ -3198,14 +3200,14 @@
   const priceText = document.getElementById('priceText'), priceTitle = document.getElementById('priceTitle'), priceSeen = document.getElementById('priceSeen'), priceMake = document.getElementById('priceMake'), pricePanel = document.getElementById('pricePanel'), priceListBtn = document.getElementById('priceListBtn');
   const pb = id => document.getElementById(id);
   const PRICE_KEY = 'website-builder-prices_v1', PRICE_SECTION = /<section class="mb-prices"[\s\S]*?<\/section>/i;
-  try { const saved = JSON.parse(localStorage.getItem(PRICE_KEY)); if (saved) { priceText.value = saved.text || ''; priceTitle.value = saved.title || 'Prices'; pb('priceBook').checked = !!saved.book; pb('priceBookTo').value = saved.to || ''; pb('priceBookLabel').value = saved.label || 'Book'; pb('priceOffer').value = saved.offer || 'Today’s offer'; pb('priceUntil').value = saved.until || ''; } } catch (e) { /* nothing saved */ }
+  try { const saved = JSON.parse(localStorage.getItem(PRICE_KEY)); if (saved) { priceText.value = saved.text || ''; priceTitle.value = saved.title || 'Prices'; pb('priceBook').checked = !!saved.book; pb('priceBookTo').value = saved.to || ''; pb('priceBookLabel').value = saved.label || 'Book'; pb('priceOffer').value = saved.offer || 'Today’s offer'; pb('priceUntil').value = saved.until || ''; pb('priceOrder').checked = !!saved.order; pb('priceOrderTo').value = saved.orderTo || ''; } } catch (e) { /* nothing saved */ }
   function showPrices() {
     const groups = MigaPriceList.parse(priceText.value);
     priceMake.disabled = !groups.count;
     priceSeen.innerHTML = !priceText.value.trim() ? '<p class="hint">' + escHtml(say('This is how it will be read.')) + '</p>'
       : (groups.count ? '<p class="hint">' + escHtml(say('{n} prices found', { n: groups.count })) + '</p>' : '<p class="hint">' + escHtml(say('No prices found yet. Write a price at the end of each line.')) + '</p>') +
       groups.map(g => (g.title ? '<h4>' + escHtml(g.title) + '</h4>' : '') + (g.note ? '<small>' + escHtml(g.note) + '</small>' : '') + g.items.map(i => '<div' + (i.offer ? ' class="on-offer"' : '') + '><button type="button" data-offer="' + (i.line === undefined ? '' : i.line) + '" aria-pressed="' + !!i.offer + '" title="' + escHtml(say('Offer')) + '" aria-label="' + escHtml(say('Offer') + ': ' + i.name) + '"' + (i.line === undefined ? ' hidden' : '') + '>' + (i.offer ? '★' : '☆') + '</button><span>' + escHtml(i.name) + (i.note ? '<small>' + escHtml(i.note) + '</small>' : '') + '</span>' + (i.was ? '<s>' + escHtml(i.was) + '</s>' : '') + '<b>' + escHtml(i.price) + '</b></div>').join('')).join('');
-    pb('priceOfferBox').hidden = !groups.some(g => g.items.some(i => i.offer)); pb('priceBookBox').hidden = !pb('priceBook').checked;
+    pb('priceOfferBox').hidden = !groups.some(g => g.items.some(i => i.offer)); pb('priceBookBox').hidden = !pb('priceBook').checked; pb('priceOrderBox').hidden = !pb('priceOrder').checked;
     return groups;
   }
   priceText.addEventListener('input', showPrices);
@@ -3215,6 +3217,7 @@
     if (this.checked && !pb('priceBookTo').value) { const all = generatedPages.map(p => p.html).join(' ').replace(/[\w.+-]+@example\.\w+/gi, ''), mail = /href="mailto:([^"?]+@[^"?]+)/i.exec(all), tel = /href="(?:tel:|https:\/\/wa\.me\/)(\+?[\d ()-]{7,})/i.exec(all), page = generatedPages.find(p => /contact|kontakt|contacto|contato/i.test(p.slug)); pb('priceBookTo').value = mail ? mail[1] : tel ? tel[1] : page ? page.slug + '.html' : ''; }
     showPrices(); if (this.checked && !pb('priceBookTo').value) pb('priceBookTo').focus();
   });
+  pb('priceOrder').addEventListener('change', showPrices);
   pb('menuPhoto').addEventListener('change', async function () {
     const file = this.files[0], label = this.parentElement, info = pb('menuSay'); this.value = ''; if (!file) return;
     label.classList.add('busy'); this.disabled = true;
@@ -3239,7 +3242,7 @@
     try { localStorage.setItem('website-builder-table-url', url); } catch (e) { /* only a convenience */ }
     const win = window.open('', '_blank'); if (!win) { out.textContent = say('Allow pop-ups for this page, then try again.'); return; }
     try {
-      const html = await TableQr.cards({ url, title: document.getElementById('bizName').value.trim() || priceTitle.value.trim() || say('Prices'), line: pb('tableQrLine').value.trim(), table: say('Table'), count: +pb('tableQrCount').value });
+      const html = await TableQr.cards({ url, title: document.getElementById('bizName').value.trim() || priceTitle.value.trim() || say('Prices'), line: pb('tableQrLine').value.trim(), table: say('Table'), count: +pb('tableQrCount').value, own: generatedPages.some(p => /<section class="mb-prices"[^>]* data-order=/.test(p.html)) });
       win.document.write(html); win.document.close(); setTimeout(() => { try { win.focus(); win.print(); } catch (e) { /* closed again */ } }, 500); out.textContent = say('Scan one with your own phone before you print them all.');
     } catch (e) { win.close(); out.textContent = say('The codes could not be made. Check your internet connection and try again.'); }
   });
@@ -3247,8 +3250,10 @@
     const groups = showPrices(); if (!groups.count) return;
     const title = priceTitle.value.trim() || 'Prices', booking = pb('priceBook').checked;
     if (booking && !MigaPriceList.bookLink(pb('priceBookTo').value, 'x')) { canvasNote.textContent = say('Write an e-mail, a WhatsApp number or a web address for the “Book” buttons.'); pb('priceBookTo').focus(); return; }
-    const opts = { offer: pb('priceOffer').value.trim(), until: pb('priceUntil').value, book: booking ? { to: pb('priceBookTo').value, label: pb('priceBookLabel').value.trim() || 'Book' } : null };
-    try { localStorage.setItem(PRICE_KEY, JSON.stringify({ text: priceText.value, title, book: pb('priceBook').checked, to: pb('priceBookTo').value, label: pb('priceBookLabel').value, offer: pb('priceOffer').value, until: pb('priceUntil').value })); } catch (e) { /* only a convenience */ }
+    if (pb('priceOrder').checked && MigaPriceList.orderTo(pb('priceOrderTo').value) === null) { canvasNote.textContent = say('Orders can go to an e-mail address or a WhatsApp number. Leave it empty if guests show the list to the staff.'); pb('priceOrderTo').focus(); return; }
+    const opts = { offer: pb('priceOffer').value.trim(), until: pb('priceUntil').value, book: booking ? { to: pb('priceBookTo').value, label: pb('priceBookLabel').value.trim() || 'Book' } : null,
+      order: pb('priceOrder').checked ? { to: pb('priceOrderTo').value, words: { bar: say('Your order'), table: say('Table'), total: say('Total'), wish: say('Wishes or allergies'), show: say('Show this to the staff.'), send: say('Send the order'), back: say('Back to the menu'), empty: say('Empty it') } } : null };
+    try { localStorage.setItem(PRICE_KEY, JSON.stringify({ text: priceText.value, title, book: pb('priceBook').checked, to: pb('priceBookTo').value, label: pb('priceBookLabel').value, offer: pb('priceOffer').value, until: pb('priceUntil').value, order: pb('priceOrder').checked, orderTo: pb('priceOrderTo').value })); } catch (e) { /* only a convenience */ }
     if (!generatedPages.length) loadStarterSite();
     flushEdits();
     const before = generatedPages.map(p => Object.assign({}, p)), was = activePageIndex;

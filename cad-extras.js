@@ -86,7 +86,7 @@
   function moveBy(dx, dy) { if (!photo || mode !== 'move') return false; photo.x += dx; photo.y += dy; first = null; A.render(); clearTimeout(moveBy.t); moveBy.t = setTimeout(keepPhoto, 500); return true; }
 
   // ---------- walking ----------
-  var walking = false, walker = { x: 0, y: 0, a: 0, up: 0 }, keys = {}, solids = [], stairs = [], level = 0, rise = 0, EYE = 1600, BODY = 200;
+  var walking = false, walker = { x: 0, y: 0, a: 0, up: 0 }, keys = {}, eye = 0, solids = [], stairs = [], level = 0, rise = 0, EYE = 1600, BODY = 200;
   function blocked(x, y) { return solids.some(function (p) { return away(x, y, p) < BODY; }); }
   function freeSpot() { // the freest place in the biggest room
     var best = null; A.plan().rooms.slice().sort(function (a, b) { return b.area - a.area; }).slice(0, 1).forEach(function (r) { var xs = r.poly.map(function (p) { return p[0]; }), ys = r.poly.map(function (p) { return p[1]; }), a = Math.min.apply(0, xs), b = Math.max.apply(0, xs), c = Math.min.apply(0, ys), d = Math.max.apply(0, ys); for (var i = 1; i < 16; i++) for (var j = 1; j < 16; j++) { var x = a + (b - a) * i / 16, y = c + (d - c) * j / 16; if (!inside(x, y, r.poly)) continue; var g = Math.min(1500, Math.min.apply(0, solids.map(function (p) { return away(x, y, p); }))); if (!best || g > best.g) best = { x: x, y: y, g: g, cx: (a + b) / 2, cy: (c + d) / 2 }; } });
@@ -94,18 +94,18 @@
   }
   function start() {
     var plan = A.plan(); if (!plan.rooms.length) { A.toast(T('Draw a closed room first. Then you can walk through it.')); return; }
-    walking = true; keys = {}; refresh(); walker.up = 0; freeSpot(); A.walkMode(true); $('walkPad').hidden = false; $('walkBtn').classList.add('active'); $('walkBtn').firstChild.nodeValue = T('✕ Stop walking'); $('view3d').tabIndex = 0; $('view3d').focus({ preventScroll: true }); mark();
+    walking = true; keys = {}; refresh(); walker.up = 0; freeSpot(); eye = footing(); A.walkMode(true); $('walkPad').hidden = false; $('walkBtn').classList.add('active'); $('walkBtn').firstChild.nodeValue = T('✕ Stop walking'); $('view3d').tabIndex = 0; $('view3d').focus({ preventScroll: true }); mark();
   }
   function stop() { if (!walking) return; walking = false; keys = {}; $('walkPad').hidden = true; $('walkBtn').classList.remove('active'); $('walkBtn').firstChild.nodeValue = T('🚶 Walk inside'); A.walkMode(false); mark(); }
   function refresh() { var p = A.plan(true); solids = p.solid; stairs = p.stairs; level = p.level; rise = p.up; }
   // How high the floor is under your feet: 0 downstairs, the upper floor, or somewhere on the stairs. Half way up you are on the next floor.
   function footing() {
-    var z = level * rise; stairs.forEach(function (s) { if (!inside(walker.x, walker.y, s.poly)) return; var t = Math.max(0, Math.min(1, ((walker.x - s.x) * s.ux + (walker.y - s.y) * s.uy) / s.d + .5)); z = t * rise; if (level ? t < .45 : t > .55) { A.floor(1 - level); refresh(); } }); return z;
+    var z = level * rise; stairs.forEach(function (s) { for (var i = 0; i < s.steps.length; i++) if (inside(walker.x, walker.y, s.steps[i])) { var t = (i + 1) / s.steps.length; z = t * rise; if (level ? t < .45 : t > .55) { A.floor(1 - level); refresh(); } return; } }); return z;
   }
   function step(dt) {
     if (!walking) return; dt = Math.min(.1, dt); var go = (keys.up ? 1 : 0) - (keys.down ? 1 : 0), turn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), moved = go || turn;
     walker.a += turn * dt * 1.6; if (go) { var d = go * dt * 1500, x = walker.x + Math.cos(walker.a) * d, y = walker.y + Math.sin(walker.a) * d, stuck = blocked(walker.x, walker.y); if (stuck || !blocked(x, y)) { walker.x = x; walker.y = y; } else if (!blocked(x, walker.y)) walker.x = x; else if (!blocked(walker.x, y)) walker.y = y; } // along the wall instead of stopping dead
-    A.look(walker.x / 1000, (EYE + footing()) / 1000, walker.y / 1000, walker.a, walker.up); if (moved) mark();
+    eye += (footing() - eye) * Math.min(1, dt * 7); A.look(walker.x / 1000, (EYE + eye) / 1000, walker.y / 1000, walker.a, walker.up); if (moved) mark();
   }
   function mark() { // you, in the plan
     var svg = $('plan'), g = svg.querySelector('#walker'); if (!walking) { if (g) g.remove(); return; } if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'walker'; g.innerHTML = '<path d="M0 0L1500 -650A1650 1650 0 0 1 1500 650Z" fill="rgba(226,166,59,.35)"/><circle r="210" fill="#E2A63B" stroke="#16202B" stroke-width="40"/>'; svg.appendChild(g); }

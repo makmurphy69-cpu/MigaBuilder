@@ -241,6 +241,28 @@
   $('bookYear').onchange = () => { year = $('bookYear').value; render(); };
   $('bookShow').onchange = () => { show = $('bookShow').value; render(); };
   $('bookCsv').onclick = () => saveFile(csv(), 'invoices-' + year + '.csv', 'text/csv;charset=utf-8');
+  /* Everything a bookkeeper asks for: the list, each invoice as a PDF, and the receipts with a list that says which photo belongs to which cost. */
+  let zipping = null; // { stop } while it runs
+  $('bookZip').onclick = async function () {
+    if (zipping) { zipping.stop = true; return; } if (making) return; const run = zipping = { stop: false }, out = $('zipSay'), btn = this, label = btn.textContent, before = F.get(), mine = pending;
+    const inv = list.filter(inYear).sort((a, b) => a.date < b.date ? -1 : 1), cs = costs.filter(inYear).sort((a, b) => a.date < b.date ? -1 : 1), used = {}, missing = [];
+    const safe = s => String(s || '').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40), unique = n => { const k = n.toLowerCase(); used[k] = (used[k] || 0) + 1; return used[k] > 1 ? n + '-' + used[k] : n; };
+    making = true; btn.textContent = T('Cancel');
+    try {
+      const z = new (await zipLib())(), cell = v => { let s = String(v == null ? '' : v); if (/^[=+@\t]|^-(?!\d)/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, rows = [['Date', 'What was it?', 'Kind', 'Amount with tax', 'Tax', 'Currency', 'Photo'].map(h => T(h))];
+      z.file('invoices-' + year + '.csv', csv());
+      for (const c of cs) {
+        const blob = c.photo && window.MigaStore ? await MigaStore.get('receipt-' + c.id) : null; let file = '';
+        if (blob) { file = 'receipts/' + unique([c.date, safe(c.what || T(c.cat)), c.amount.toFixed(2)].filter(Boolean).join('_')) + (/png/.test(blob.type) ? '.png' : /webp/.test(blob.type) ? '.webp' : '.jpg'); z.file(file, blob); } else if (c.photo) { file = T('on the other device'); missing.push(c); }
+        rows.push([c.date, c.what, T(c.cat), c.amount.toFixed(2), (c.tax || 0).toFixed(2), c.currency, file]);
+      }
+      if (cs.length) z.file('receipts-' + year + '.csv', '\ufeff' + rows.map(l => l.map(cell).join(',')).join('\r\n') + '\r\n');
+      for (let i = 0; i < inv.length && !run.stop; i++) { out.textContent = T('Making PDF {i} of {n}…', { i: i + 1, n: inv.length }); F.set(inv[i]); const d = await F.pdf(); z.file('invoices/' + unique(inv[i].date + '_' + safe(inv[i].number || inv[i].type)) + '.pdf', d.blob); }
+      if (run.stop) out.textContent = T('Cancelled.');
+      else { saveFile(await z.generateAsync({ type: 'blob' }), 'year-' + year + '.zip', 'application/zip'); out.textContent = T('Ready: {n} invoices and {r} receipt photos are in the ZIP.', { n: inv.length, r: cs.filter(c => c.photo).length - missing.length }) + (missing.length ? ' ' + T('{n} photos are only on the device where you added them.', { n: missing.length }) : ''); }
+    } catch (e) { out.textContent = e.message || String(e); }
+    F.set(before); pending = mine; making = false; zipping = null; btn.textContent = label;
+  };
   /* Backup and the other device use the same package; everything that comes in is checked field by field. */
   function pack() { return { app: 'invoice-forge', invoices: list, costs, gone }; }
   function merge(d) {

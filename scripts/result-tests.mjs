@@ -3779,6 +3779,75 @@ test('media-convert: joined clips with a soft fade and music that repeats under 
   expect(r.start < r.later * .5, 'the film does not fade in: ' + JSON.stringify(r)); expect(r.one > .05 && (r.len < 4 || r.two > .05), 'the music is not there or does not repeat: ' + JSON.stringify(r));
 }, { timeout: 300000 });
 
+test('cad-forge: stairs with a turn, stairs that turn back and spiral stairs lead up and down, both ways round', 'cad-forge.html', async (page) => {
+  const wall = (id, a) => ({ id, x1: a[0], y1: a[1], x2: a[2], y2: a[3], kind: 'ext' }), box = k => [[0, 0, 8000, 0], [8000, 0, 8000, 7000], [8000, 7000, 0, 7000], [0, 7000, 0, 0]].map((a, i) => wall(k + i, a));
+  for (const [type, rot, flip, w, d, name] of [['stairsL', 0, 0, 2300, 2700, 'Stairs with a turn'], ['stairsU', 90, 1, 1900, 2900, 'Stairs that turn back'], ['spiral', 0, 1, 1900, 1900, 'Spiral stairs']]) {
+    await page.setInputFiles('#openJsonInput', { name: 'h.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'cad-forge', version: 1, name: 'S', walls: box('a'), openings: [], rooms: [], furniture: [{ id: 's1', type, x: 4000, y: 3500, rot, flip, w, d, h: 2700 }], other: { walls: box('b'), openings: [], rooms: [], furniture: [] }, level: 0 })) });
+    await page.waitForTimeout(300); await page.click('[data-tab=materials]'); const list = await page.textContent('#bomTable'); expect(list.includes(name + ': Stairs with'), 'the material list does not say ' + name); await page.click('[data-tab=model]');
+    await page.click('#walkBtn'); await page.waitForSelector('#walkPad:not([hidden])');
+    const r = await page.evaluate(f => {
+      const W = CadExtras.walker, o = CadFurniture.stairs(f, true), mid = e => [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2], l = o.line, end = [mid(o.land)[0] + o.out[0] * 500, mid(o.land)[1] + o.out[1] * 500], a = l[1][0] - l[0][0], b = l[1][1] - l[0][1], q = Math.hypot(a, b), start = f.type === 'spiral' ? end : [l[0][0] - a / q * 500, l[0][1] - b / q * 500], floor = () => document.querySelector('#planLabel').textContent;
+      const go = pts => { let n = 0; for (const t of pts) while (Math.hypot(t[0] - W.x, t[1] - W.y) > 40) { W.a = Math.atan2(t[1] - W.y, t[0] - W.x); CadExtras.step(.02); if (n++ > 1500) return false; } return true; };
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' })); W.x = start[0]; W.y = start[1]; const out = [go([...l, end]), floor(), go([...l.slice().reverse(), start]), floor()]; W.x = l[0][0]; W.y = l[0][1]; document.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' })); return out.join();
+    }, { type, rot, flip, w, d, x: 4000, y: 3500, h: 2700 });
+    expect(r === 'true,Upper floor,true,Ground floor', name + ': ' + r); await page.click('#walkBtn');
+  }
+  const dxf = (await downloadOf(page, () => page.click('#dxfBtn'))).buf.toString('latin1'); expect((dxf.match(/UPPER-STAIRS/g) || []).length > 60, 'the steps are not in the DXF');
+  // turned the other way in the properties, and the names of new rooms follow the language
+  const before = await page.evaluate(() => document.querySelector('#plan').innerHTML.length && JSON.stringify(document.querySelector('#plan').innerHTML)); await page.evaluate(() => { const s = document.querySelector('#plan'); s.scrollIntoView({ block: 'center' }); }); const p = await page.evaluate(() => { const k = document.querySelector('#plan').getScreenCTM(); return { x: 4400 * k.a + k.e, y: 3300 * k.d + k.f }; });
+  await page.click('[data-tool=select]'); await page.mouse.click(p.x, p.y); await page.click('#pFlip'); expect(JSON.stringify(await page.evaluate(() => document.querySelector('#plan').innerHTML)) !== before, 'the stairs do not turn');
+  await page.evaluate(() => I18N.setLang('sv')); await page.waitForFunction(() => /Rum 1/.test(document.querySelector('#plan').textContent), null, { timeout: 5000 });
+}, { timeout: 120000 });
+
+test('website-builder: guests put an order together, with the table from the QR code, and send it or show it', 'website-builder.html', async (page) => {
+  await page.click('#priceListBtn'); await page.fill('#priceText', 'Pizza\nMargherita <b> 95 kr\nFunghi 105,50 kr\n\nDrinks\nLemonade 35 kr\nWine from 60 kr'); await page.check('#priceOrder'); await page.fill('#priceOrderTo', 'our-website'); await page.click('#priceMake');
+  expect(/Orders can go to/.test(await page.textContent('#canvasNote')), 'an address that goes nowhere should be refused'); await page.fill('#priceOrderTo', '+46 70 123 45 67'); await page.click('#priceMake');
+  const html = () => page.evaluate(() => generatedPagesForTest().find(p => p.slug === 'prices').html), visit = async doc => { const p = await page.context().newPage(); await p.setViewportSize({ width: 400, height: 800 }); await p.route('https://cafe.test/**', r => r.fulfill({ contentType: 'text/html; charset=utf-8', body: doc })); await p.goto('https://cafe.test/prices.html?table=7', { waitUntil: 'domcontentloaded' }); return p; };
+  let p = await visit(await html()); const plus = n => p.locator('.mb-qty button:last-child').nth(n).click(); expect(await p.isHidden('.mb-bar'), 'an empty order should not show'); await plus(0); await plus(0); await plus(1); await p.click('.mb-bar');
+  expect(/^2 × Margherita <b>1 × Funghi$/.test(await p.textContent('.mb-prices dialog ul')) && await p.textContent('.mb-sum') === 'Total: 295,50 kr' && await p.inputValue('.mb-table') === '7', 'the order reads ' + await p.textContent('.mb-prices dialog'));
+  await p.fill('.mb-wish', 'no onions'); const to = decodeURIComponent(await p.getAttribute('.mb-send', 'href')); expect(to === 'https://wa.me/46701234567?text=Table 7\n2 × Margherita <b>\n1 × Funghi\nTotal: 295,50 kr\nWishes or allergies: no onions', 'the message is ' + to);
+  await p.click('.mb-shut'); await plus(3); await p.click('.mb-bar'); expect(await p.textContent('.mb-sum') === '', 'a price that starts "from" cannot be added up'); await p.reload(); expect(await p.textContent('.mb-bar b') === '4', 'the order is gone after a reload'); await p.click('.mb-bar'); await p.click('.mb-empty'); expect(await p.isHidden('.mb-bar'), 'the order is not empty'); await p.close();
+  // without an address the guest shows the list
+  await page.fill('#priceOrderTo', ''); await page.click('#priceMake'); p = await visit(await html()); await plus(2); await p.click('.mb-bar'); expect(/Show this to the staff/.test(await p.textContent('.mb-prices dialog')) && !(await p.$('.mb-send')), 'there should be nothing to send'); await p.close();
+  // every table has its own code
+  await page.click('#tableQrBtn'); await page.fill('#tableQrUrl', 'cafe.example.com/prices.html'); await page.fill('#tableQrCount', '3'); const [win] = await Promise.all([page.waitForEvent('popup'), page.click('#tableQrMake')]); await win.waitForSelector('.card >> nth=2'); const src = await win.evaluate(() => [...document.querySelectorAll('.card img')].map(i => i.src));
+  const read = await page.evaluate(async list => { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); const out = []; for (const u of list) { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height); out.push(r && r.data); } return out.join(' '); }, src);
+  expect(read === [1, 2, 3].map(n => 'https://cafe.example.com/prices.html?table=' + n).join(' '), 'the codes open ' + read);
+}, { timeout: 90000 });
+
+test('invoice-forge: the whole year in one ZIP, with the list, the invoices as PDF and the receipts', 'invoice-forge.html', async (page) => {
+  await page.evaluate(() => { const r = (n, date) => ({ id: 'i' + n, t: 1, type: 'Invoice', number: 'INV-' + n, date, due: date, paid: '', currency: 'EUR', client: 'Client ' + n, total: 100 * n, taxAmt: 0, items: [{ desc: 'Work', qty: '1', price: String(100 * n) }] }); localStorage.setItem('invoice-forge-book_v1', JSON.stringify([r(2, '2026-05-03'), r(1, '2026-02-01'), r(3, '2025-02-01')])); });
+  await page.reload(); await page.click('#costBox summary'); await page.fill('#costWhat', '=Paint / brushes'); await page.fill('#costAmount', '60,50'); await page.fill('#costTax', '10.50'); await page.fill('#costDate', '2026-03-04'); await page.setInputFiles('#costPhoto', path.join(FIX, 'small-photo.png')); await page.waitForFunction(() => /✓/.test(document.querySelector('#costPhotoName').textContent)); await page.locator('#costBox button', { hasText: 'Add the cost' }).click(); await page.waitForFunction(() => /Added/.test(document.querySelector('#costMsg').textContent));
+  await page.fill('#costWhat', 'Bus'); await page.fill('#costAmount', '4'); await page.fill('#costDate', '2026-03-05'); await page.locator('#costBox button', { hasText: 'Add the cost' }).click(); await page.waitForTimeout(300); await page.selectOption('#bookYear', '2026');
+  const out = await downloadOf(page, () => page.click('#bookZip'), 90000); expect(out.name === 'year-2026.zip', 'the file is called ' + out.name);
+  const z = await page.evaluate(async b => { const f = (await JSZip.loadAsync(b, { base64: true })).files, o = {}; for (const k in f) if (!f[k].dir) o[k] = /csv$/.test(k) ? await f[k].async('string') : (await f[k].async('uint8array')).length; return o; }, out.buf.toString('base64'));
+  expect(Object.keys(z).sort().join() === 'invoices-2026.csv,invoices/2026-02-01_INV-1.pdf,invoices/2026-05-03_INV-2.pdf,receipts-2026.csv,receipts/2026-03-04_Paint-brushes_60.50.jpg', 'the ZIP holds ' + Object.keys(z).join(', '));
+  expect(z['invoices/2026-02-01_INV-1.pdf'] > 2000 && /"'=Paint \/ brushes","Material","60\.50","10\.50","EUR|"'=Paint \/ brushes"/.test(z['receipts-2026.csv']) && /"receipts\/2026-03-04_Paint-brushes_60\.50\.jpg"/.test(z['receipts-2026.csv']) && /"Bus"/.test(z['receipts-2026.csv']), 'the list of receipts is wrong: ' + z['receipts-2026.csv']);
+  expect(await page.textContent('#bookZip') === '📦 The whole year in one ZIP' && await page.evaluate(() => JSON.parse(localStorage.getItem('invoice-forge-book_v1')).length) === 3, 'the invoice list changed');
+}, { timeout: 150000 });
+
+test('media-convert: a title and a photo between the clips', 'media-convert.html', async (page) => {
+  await page.click('.tab[data-mode="convert"]'); await page.setInputFiles('#ffFile', [path.join(FIX, 'clip.mp4'), path.join(FIX, 'small-photo.png'), path.join(FIX, 'clip.webm')]);
+  expect(await page.isChecked('#ffJoin') && await page.isDisabled('#ffJoin') && await page.isVisible('#ffPhotoSecs'), 'with a photo the files belong together'); await page.selectOption('#ffWidth', '640'); await page.selectOption('#ffPhotoSecs', '3'); await page.fill('#ffTitle', 'Our summer by the sea'); await page.fill('#ffTitle2', 'July 2026');
+  const out = await downloadOf(page, () => page.click('#ffConvert'), 240000);
+  const len = f => page.evaluate(([d, t]) => new Promise(ok => { const v = document.createElement('video'); v.onloadedmetadata = () => ok(v.duration); v.src = 'data:' + t + ';base64,' + d; }), [fs.readFileSync(path.join(FIX, f)).toString('base64'), f.endsWith('webm') ? 'video/webm' : 'video/mp4']), a = await len('clip.mp4'), b = await len('clip.webm');
+  const r = await page.evaluate(async ([d, at]) => {
+    const v = document.createElement('video'); v.muted = true; v.src = 'data:video/mp4;base64,' + d; await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('does not play')); }); const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const g = c.getContext('2d', { willReadFrequently: true });
+    const see = async t => { v.currentTime = t; await new Promise(ok => { v.onseeked = ok; }); g.drawImage(v, 0, 0); const p = g.getImageData(0, 0, c.width, c.height).data; let white = 0, same = 0; for (let i = 0; i < p.length; i += 4) { if (p[i] > 200 && p[i + 1] > 200 && p[i + 2] > 200) white++; if (Math.abs(p[i] - p[0]) < 12) same++; } return { white: white / (p.length / 4), px: [...p.slice(0, 3)] }; };
+    const i = new Image(); i.src = 'scripts/fixtures/small-photo.png'; await i.decode(); await see(at); const q = document.createElement('canvas'); q.width = q.height = 8; const s = q.getContext('2d'), k = Math.min(c.width / i.width, c.height / i.height), w = i.width * k, h = i.height * k; s.drawImage(c, (c.width - w) / 2, (c.height - h) / 2, w, h, 0, 0, 8, 8); const x = [...s.getImageData(0, 0, 8, 8).data]; s.drawImage(i, 0, 0, 8, 8); const y = [...s.getImageData(0, 0, 8, 8).data];
+    const same = x.reduce((t, n, j) => t + Math.abs(n - y[j]), 0) / x.length; return { len: v.duration, title: await see(2), photo: same };
+  }, [out.buf.toString('base64'), 4 + a + 1.5]);
+  expect(Math.abs(r.len - (4 + a + 3 + b)) < .8, 'the film is ' + r.len + ' seconds, expected ' + (7 + a + b)); expect(r.title.white > .005 && r.title.white < .3 && r.title.px[0] < 60, 'no title at the start: ' + JSON.stringify(r.title)); expect(r.photo < 25, 'the photo is not in its place, difference ' + r.photo);
+}, { timeout: 300000 });
+
+test('coloring-forge: a page printed large on several sheets of paper', 'coloring-forge.html', async (page) => {
+  await page.click('[data-tab=maze]'); await page.click('#mazeMake'); await page.waitForSelector('#largeBtn:enabled');
+  await page.click('#largeBtn'); await page.selectOption('.pp select', '3'); expect(await page.locator('.pp-map i').count() === 9 && /9 sheets: about 5\d × (7|8)\d cm/.test(await page.textContent('.pp option:checked')), 'the size is ' + await page.textContent('.pp option:checked'));
+  const pdf = await downloadOf(page, () => page.click('.pp .go')); expect(/-large\.pdf$/.test(pdf.name) && ascii(pdf.buf, 0, '%PDF') && (pdf.buf.toString('latin1').match(/\/Type \/Page\b/g) || []).length === 9, 'the PDF does not have 9 pages'); await page.click('.pp [data-x]');
+  // the sheets cover the whole picture, and neighbours share a strip
+  const bad = await page.evaluate(() => { const out = []; for (const [w, h] of [[1000, 1414], [1414, 1000], [800, 800], [300, 1500]]) for (const n of [2, 3, 5]) for (const paper of ['a4', 'letter']) { const p = PosterPrint.plan(w, h, n, paper), l = p.tiles[p.tiles.length - 1]; if (Math.abs(l.x + l.w - p.W) > .1 || Math.abs(l.y + l.h - p.H) > .1 || Math.abs(p.W / p.H - w / h) > .01 || p.tiles.some(t => t.w < 12 || t.h < 12 || t.w > p.pw - 19.9 || t.h > p.ph - 19.9)) out.push([w, h, n, paper]); } return JSON.stringify(out); }); expect(bad === '[]', 'sheets do not fit: ' + bad);
+});
+
 // ---------- runner ----------
 const words = process.argv.slice(2).map(w => w.toLowerCase());
 const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number);
