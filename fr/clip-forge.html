@@ -171,6 +171,10 @@
   }
   .table-actions button:hover:not(:disabled) { border-color: var(--line-cyan); }
   .table-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .save-nudge { margin: 10px 0 0; padding: 10px 12px; border-radius: 6px; background: rgba(240,180,60,0.14); border: 1px solid var(--amber); color: var(--paper); font-weight: 600; }
+  #downloadVideoBtn.ready { animation: saveGlow 1.6s ease-in-out infinite; font-size: 1.05rem; padding: 12px 20px; }
+  @keyframes saveGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(240,180,60,0.6); } 50% { box-shadow: 0 0 0 8px rgba(240,180,60,0); } }
+  @media (prefers-reduced-motion: reduce) { #downloadVideoBtn.ready { animation: none; } }
   .table-actions button.primary { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); font-weight: 600; }
 
   .status-box {
@@ -676,6 +680,7 @@
       <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
     </div>
 
+    <p class="save-nudge" id="saveNudge" hidden role="status"></p>
     <div class="table-actions">
       <button type="button" id="cancelRenderBtn" style="display:none;" data-i18n="cancelRenderLabel">✕ Cancel render</button>
       <button type="button" id="downloadVideoBtn" disabled class="primary" data-i18n="downloadVideoLabel">⬇ Download video (.webm)</button>
@@ -2051,6 +2056,20 @@
   });
   // Count where visitors stop (opened → video loaded → render started →
   // finished → downloaded), shown in Site Visits. Only step names are sent.
+  // A finished video is only kept once it is downloaded (or sent to YouTube), so say so
+  // clearly and ask before the visitor closes the page without it.
+  const saveNudge = document.getElementById('saveNudge');
+  let savedThisVideo = true;
+  function markSaved() {
+    savedThisVideo = true;
+    saveNudge.hidden = true;
+    downloadVideoBtn.classList.remove('ready');
+    document.title = baseTitle;
+  }
+  I18N.onChange(function () { if (!saveNudge.hidden) saveNudge.textContent = I18N.t('saveNudge'); });
+  window.addEventListener('beforeunload', function (e) {
+    if (!savedThisVideo && renderedVideoBlob && !usingSample) { e.preventDefault(); e.returnValue = ''; }
+  });
   function usageStep(name) { try { if (window.MigaUsage && MigaUsage.step) MigaUsage.step(name); } catch (e) { /* not essential */ } }
   usageStep('opened');
   document.addEventListener('change', function (e) {
@@ -2066,6 +2085,7 @@
       lockScreen();
       quickRender.hidden = true;
       if (finishedOnce) usageStep('rerender');
+      saveNudge.hidden = true; downloadVideoBtn.classList.remove('ready');
       usageStep('started');
     } else {
       if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
@@ -2073,10 +2093,17 @@
       if (!done && videoObjectUrl && !renderedVideoBlob) quickRender.hidden = false;
       if (done) finishedOnce = true;
       if (done) { usageStep('finished'); if (!usingSample) usageStep('own_finished'); }
+      if (done) {
+        savedThisVideo = false;
+        saveNudge.textContent = I18N.t('saveNudge');
+        saveNudge.hidden = false;
+        downloadVideoBtn.classList.add('ready');
+        try { downloadVideoBtn.scrollIntoView({ behavior: 'smooth', block: 'center' }); downloadVideoBtn.focus({ preventScroll: true }); } catch (e) { /* old browsers */ }
+      }
       document.getElementById('afterRenderMusic').hidden = !done || document.getElementById('musicOptions').style.display !== 'none';
-      document.title = done ? '✓ ' + I18N.t('renderReadyTitle') + ' · ' + baseTitle : baseTitle;
+      document.title = done ? '✓ ' + I18N.t('saveNudgeTitle') + ' · ' + baseTitle : baseTitle;
       if (done && wentHidden) showError(I18N.t('renderWentHidden'));
-      setTimeout(function () { if (!rendering) document.title = baseTitle; }, 15000);
+      setTimeout(function () { if (!rendering && savedThisVideo) document.title = baseTitle; }, 15000);
     }
   }).observe(progressWrap, { attributes: true, attributeFilter: ['class'] });
 
@@ -2140,6 +2167,7 @@
     if (!renderedVideoBlob) return;
     usageStep('saved');
     if (!usingSample) usageStep('own_saved');
+    markSaved();
     const url = URL.createObjectURL(renderedVideoBlob);
     const a = document.createElement('a');
     a.href = url;
@@ -2919,7 +2947,7 @@
   // ---------- YouTube upload (shared module; same flow as Record Forge / Video Forge) ----------
   const ytUpload = YouTubeUpload.init({ getBlob: function () { return renderedVideoBlob; }, noBlobErrorKey: 'ytErrorRecordFirst' });
   function refreshUploadEnabled() { ytUpload.refreshUploadEnabled(); }
-  document.getElementById('uploadYtBtn').addEventListener('click', function () { usageStep('youtube'); });
+  document.getElementById('uploadYtBtn').addEventListener('click', function () { usageStep('youtube'); markSaved(); });
 
   I18N.onChange(function () {
     applyProvider();
@@ -3015,6 +3043,8 @@
       renderTimeHint: "Saving takes about {time}: the video plays through once while it is recorded. Keep this tab open and in front until it finishes.",
       renderTimeLeft: "about {time} left",
       renderReadyTitle: "Video ready",
+      saveNudge: "✓ Your video is ready. Press Download video to save it — it is not saved until you do.",
+      saveNudgeTitle: "Download it now – it is not saved yet",
       renderWentHidden: "This tab was in the background during the render, so parts of the video may be frozen. If it looks wrong, render it again and keep the tab open.",
       cancelRenderLabel: '✕ Cancel render',
       downloadVideoLabel: '⬇ Download video (.webm)',
@@ -3172,6 +3202,8 @@
       renderTimeHint: "Guardar tarda unos {time}: el video se reproduce una vez mientras se graba. Mantén esta pestaña abierta y al frente hasta que termine.",
       renderTimeLeft: "quedan unos {time}",
       renderReadyTitle: "Video listo",
+      saveNudge: "✓ Tu video está listo. Pulsa Descargar video para guardarlo: no se guarda hasta que lo hagas.",
+      saveNudgeTitle: "Descárgalo ahora: aún no está guardado",
       renderWentHidden: "Esta pestaña estuvo en segundo plano durante el renderizado, así que partes del video pueden haberse congelado. Si se ve mal, vuelve a renderizarlo con la pestaña abierta.",
       cancelRenderLabel: '✕ Cancelar renderizado',
       downloadVideoLabel: '⬇ Descargar video (.webm)',
@@ -3329,6 +3361,8 @@
       renderTimeHint: "يستغرق الحفظ نحو {time}: يُشغَّل الفيديو مرة واحدة أثناء تسجيله. أبقِ هذا التبويب مفتوحًا وفي المقدمة حتى ينتهي.",
       renderTimeLeft: "يتبقى نحو {time}",
       renderReadyTitle: "الفيديو جاهز",
+      saveNudge: "✓ الفيديو جاهز. اضغط تنزيل الفيديو لحفظه — لن يُحفظ حتى تفعل ذلك.",
+      saveNudgeTitle: "نزّله الآن — لم يُحفظ بعد",
       renderWentHidden: "كان هذا التبويب في الخلفية أثناء العرض، لذلك قد تكون أجزاء من الفيديو متجمدة. إذا بدا غير صحيح، فأعد عرضه مع إبقاء التبويب مفتوحًا.",
       cancelRenderLabel: '✕ إلغاء العرض',
       downloadVideoLabel: '⬇ تنزيل الفيديو (.webm)',
@@ -3486,6 +3520,8 @@
       renderTimeHint: "保存大约需要 {time}：视频会在录制时完整播放一遍。请保持此标签页打开并处于前台，直到完成。",
       renderTimeLeft: "还剩约 {time}",
       renderReadyTitle: "视频已就绪",
+      saveNudge: "✓ 视频已做好。点击“下载视频”保存——不点就不会保存。",
+      saveNudgeTitle: "现在就下载——还没有保存",
       renderWentHidden: "渲染期间此标签页处于后台，视频的部分画面可能会卡住。如果效果不对，请保持标签页打开并重新渲染。",
       cancelRenderLabel: '✕ 取消渲染',
       downloadVideoLabel: '⬇ 下载视频（.webm）',
@@ -3643,6 +3679,8 @@
       renderTimeHint: "Kuhifadhi huchukua takriban {time}: video huchezwa mara moja huku ikirekodiwa. Acha kichupo hiki wazi na mbele hadi kimalize.",
       renderTimeLeft: "zimebaki takriban {time}",
       renderReadyTitle: "Video iko tayari",
+      saveNudge: "✓ Video yako iko tayari. Bonyeza Pakua video ili kuihifadhi — haihifadhiwi hadi ufanye hivyo.",
+      saveNudgeTitle: "Ipakue sasa – bado haijahifadhiwa",
       renderWentHidden: "Kichupo hiki kilikuwa nyuma wakati wa kutoa video, kwa hiyo sehemu za video zinaweza kuwa zimeganda. Ikiwa inaonekana vibaya, itoe tena huku kichupo kikiwa wazi.",
       cancelRenderLabel: '✕ Ghairi utoaji',
       downloadVideoLabel: '⬇ Pakua video (.webm)',
@@ -3800,6 +3838,8 @@
       renderTimeHint: "Att spara tar ungefär {time}: videon spelas upp en gång medan den spelas in. Håll den här fliken öppen och längst fram tills den är klar.",
       renderTimeLeft: "cirka {time} kvar",
       renderReadyTitle: "Videon är klar",
+      saveNudge: "✓ Din video är klar. Tryck på Ladda ner video för att spara den – den sparas inte förrän du gör det.",
+      saveNudgeTitle: "Ladda ner den nu – den är inte sparad än",
       renderWentHidden: "Fliken låg i bakgrunden under renderingen, så delar av videon kan ha frusit. Om den ser fel ut, rendera igen och håll fliken öppen.",
       cancelRenderLabel: "✕ Avbryt rendering",
       downloadVideoLabel: "⬇ Ladda ner video (.webm)",
@@ -3957,6 +3997,8 @@
       renderTimeHint: "Das Speichern dauert etwa {time}: Das Video läuft einmal durch, während es aufgenommen wird. Lass diesen Tab offen und im Vordergrund, bis es fertig ist.",
       renderTimeLeft: "noch etwa {time}",
       renderReadyTitle: "Video fertig",
+      saveNudge: "✓ Dein Video ist fertig. Tippe auf Video herunterladen, um es zu speichern – vorher ist es nicht gespeichert.",
+      saveNudgeTitle: "Jetzt herunterladen – noch nicht gespeichert",
       renderWentHidden: "Dieser Tab war während des Renderns im Hintergrund, daher können Teile des Videos eingefroren sein. Wenn es falsch aussieht, render es noch einmal und lass den Tab offen.",
       cancelRenderLabel: "✕ Rendern abbrechen",
       downloadVideoLabel: "⬇ Video herunterladen (.webm)",
@@ -4114,6 +4156,8 @@
       renderTimeHint: "Salvar leva cerca de {time}: o vídeo é reproduzido uma vez enquanto é gravado. Mantenha esta aba aberta e em primeiro plano até terminar.",
       renderTimeLeft: "faltam cerca de {time}",
       renderReadyTitle: "Vídeo pronto",
+      saveNudge: "✓ Seu vídeo está pronto. Toque em Baixar vídeo para salvá-lo — ele só é salvo quando você fizer isso.",
+      saveNudgeTitle: "Baixe agora – ainda não foi salvo",
       renderWentHidden: "Esta aba ficou em segundo plano durante a renderização, então partes do vídeo podem ter congelado. Se ficar estranho, renderize de novo com a aba aberta.",
       cancelRenderLabel: "✕ Cancelar renderização",
       downloadVideoLabel: "⬇ Baixar vídeo (.webm)",
@@ -4271,6 +4315,8 @@
       renderTimeHint: "L’enregistrement prend environ {time} : la vidéo est lue une fois pendant qu’elle est enregistrée. Gardez cet onglet ouvert et au premier plan jusqu’à la fin.",
       renderTimeLeft: "encore environ {time}",
       renderReadyTitle: "Vidéo prête",
+      saveNudge: "✓ Votre vidéo est prête. Appuyez sur Télécharger la vidéo pour l’enregistrer — elle n’est pas enregistrée tant que vous ne le faites pas.",
+      saveNudgeTitle: "Téléchargez-la maintenant – elle n’est pas encore enregistrée",
       renderWentHidden: "Cet onglet était en arrière-plan pendant la génération, donc certaines parties de la vidéo peuvent être figées. Si le résultat semble incorrect, relancez-la en gardant l’onglet ouvert.",
       cancelRenderLabel: "✕ Annuler le rendu",
       downloadVideoLabel: "⬇ Télécharger la vidéo (.webm)",

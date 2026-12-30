@@ -21,6 +21,7 @@
 <script src="i18n.js"></script>
 <script src="i18n/merge-forge.js"></script>
 <script src="media-utils.js"></script>
+<script src="miga-mp4.js" defer></script>
 
 <style>
   :root {
@@ -336,7 +337,8 @@
       <button type="button" id="playPreviewBtn" data-i18n="playPreviewLabel">▶ Play preview</button>
       <button type="button" id="stopPreviewBtn" disabled data-i18n="stopPreviewLabel">■ Stop preview</button>
       <button type="button" id="cancelRenderBtn" style="display:none;" data-i18n="cancelRenderLabel">✕ Cancel render</button>
-      <button type="button" id="downloadVideoBtn" disabled class="primary" data-i18n="downloadVideoLabel">⬇ Download video (.webm)</button>
+      <button type="button" id="downloadVideoBtn" disabled class="primary" data-i18n="downloadVideoLabel">⬇ Download video</button>
+      <div id="mp4Offer" hidden></div>
     </div>
     <p class="hint" style="color: rgba(237,234,224,0.55); margin-top: 8px;" data-i18n="previewDisclaimerHint">Play preview plays the timeline live, right here, with no export — a quick way to check pacing, transitions, captions, and audio before committing to a full render. Rendering itself happens in real time in your browser, plus a brief moment up front to line up any video clips. Most desktop browsers (Chrome, Edge, Firefox) support this; Safari's support is limited.</p>
   </section>
@@ -947,7 +949,7 @@
     stopPreview();
     const timeline = buildTimeline();
     if (!timeline.total) { showError(I18N.t('errorNothingToRender')); return; }
-    const mimeType = MediaUtils.pickMimeType();
+    const mimeType = MediaUtils.pickMimeType({ allowMp4: true, preferMp4: true });
     if (!mimeType) { showError(I18N.t('errorNoVideoFormat')); return; }
 
     const { w, h } = currentSize();
@@ -956,6 +958,7 @@
     resultVideo.style.display = 'none';
     stageCanvas.style.display = 'block';
     downloadVideoBtn.disabled = true;
+    if (window.MigaMp4) MigaMp4.offer(document.getElementById('mp4Offer'), null, 'merge-forge');
     renderedVideoBlob = null;
 
     renderBtn.disabled = true;
@@ -1020,12 +1023,13 @@
     recorder.onstop = function () {
       if (rafId) cancelAnimationFrame(rafId);
       if (cancelled) { finish(); titleBlockRight.textContent = I18N.t('statusCancelled'); return; }
-      renderedVideoBlob = new Blob(chunks, { type: 'video/webm' });
+      renderedVideoBlob = new Blob(chunks, { type: (mimeType || 'video/webm').split(';')[0] });
       const url = URL.createObjectURL(renderedVideoBlob);
       resultVideo.src = url;
       resultVideo.style.display = 'block';
       stageCanvas.style.display = 'none';
       downloadVideoBtn.disabled = false;
+      if (window.MigaMp4) MigaMp4.offer(document.getElementById('mp4Offer'), renderedVideoBlob, 'merge-forge');
       titleBlockRight.textContent = I18N.t('statusRenderComplete');
       finish();
     };
@@ -1067,7 +1071,7 @@
     const url = URL.createObjectURL(renderedVideoBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'merge-forge.webm';
+    a.download = 'merge-forge' + (window.MigaMp4 ? MigaMp4.ext(renderedVideoBlob) : '.webm');
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1140,7 +1144,7 @@
       playPreviewLabel: '▶ Play preview',
       stopPreviewLabel: '■ Stop preview',
       cancelRenderLabel: '✕ Cancel render',
-      downloadVideoLabel: '⬇ Download video (.webm)',
+      downloadVideoLabel: '⬇ Download video',
       previewDisclaimerHint: 'Play preview plays the timeline live, right here, with no export — a quick way to check pacing, transitions, captions, and audio before committing to a full render. Rendering itself happens in real time in your browser, plus a brief moment up front to line up any video clips. Most desktop browsers (Chrome, Edge, Firefox) support this; Safari\'s support is limited.',
       footerText: 'Part of <a href="index.html">MigaBuilder</a>. Everything you add stays in your browser — nothing is uploaded anywhere. <a href="feedback.html">Found a bug or have an idea? Send feedback →</a>',
       errorAddTextFirst: 'Type some text first.',
@@ -1235,7 +1239,7 @@
       playPreviewLabel: '▶ Reproducir vista previa',
       stopPreviewLabel: '■ Detener vista previa',
       cancelRenderLabel: '✕ Cancelar renderizado',
-      downloadVideoLabel: '⬇ Descargar video (.webm)',
+      downloadVideoLabel: '⬇ Descargar video',
       previewDisclaimerHint: 'Reproducir vista previa muestra la línea de tiempo en vivo, aquí mismo, sin exportar — una forma rápida de revisar el ritmo, las transiciones, los subtítulos y el audio antes de comprometerte a un renderizado completo. El renderizado ocurre en tiempo real en tu navegador, más un breve momento inicial para preparar los clips de video. La mayoría de los navegadores de escritorio (Chrome, Edge, Firefox) lo admiten; el soporte de Safari es limitado.',
       footerText: 'Parte de <a href="index.html">MigaBuilder</a>. Todo lo que agregas permanece en tu navegador — nada se sube a ningún lado. <a href="feedback.html">¿Encontraste un error o tienes una idea? Envía tu opinión →</a>',
       errorAddTextFirst: 'Escribe algo de texto primero.',
@@ -1330,7 +1334,7 @@
       playPreviewLabel: '▶ تشغيل المعاينة',
       stopPreviewLabel: '■ إيقاف المعاينة',
       cancelRenderLabel: '✕ إلغاء العرض',
-      downloadVideoLabel: '⬇ تنزيل الفيديو (.webm)',
+      downloadVideoLabel: '⬇ تنزيل الفيديو',
       previewDisclaimerHint: 'يعرض تشغيل المعاينة الجدول الزمني مباشرةً هنا بدون تصدير — طريقة سريعة للتحقق من الإيقاع والانتقالات والتسميات التوضيحية والصوت قبل الالتزام بعرض كامل. يحدث العرض نفسه في الوقت الفعلي في متصفحك، بالإضافة إلى لحظة قصيرة في البداية لتجهيز أي مقاطع فيديو. تدعم معظم متصفحات سطح المكتب (Chrome وEdge وFirefox) ذلك؛ دعم Safari محدود.',
       footerText: 'جزء من <a href="index.html">MigaBuilder</a>. كل ما تضيفه يبقى في متصفحك — لا يُرفع شيء إلى أي مكان. <a href="feedback.html">وجدت خطأ أو لديك فكرة؟ أرسل ملاحظاتك ←</a>',
       errorAddTextFirst: 'اكتب بعض النص أولاً.',
@@ -1425,7 +1429,7 @@
       playPreviewLabel: '▶ 播放预览',
       stopPreviewLabel: '■ 停止预览',
       cancelRenderLabel: '✕ 取消渲染',
-      downloadVideoLabel: '⬇ 下载视频（.webm）',
+      downloadVideoLabel: '⬇ 下载视频',
       previewDisclaimerHint: '播放预览会在此处实时播放时间轴，无需导出——是在正式渲染之前快速检查节奏、过渡效果、字幕和音频的好方法。渲染本身会在浏览器中实时进行，加上前期用于对齐视频片段的短暂准备时间。大多数桌面浏览器（Chrome、Edge、Firefox）都支持此功能；Safari 的支持有限。',
       footerText: '隶属于 <a href="index.html">MigaBuilder</a>。你添加的所有内容都保留在浏览器中——不会上传到任何地方。<a href="feedback.html">发现了错误或有新想法？发送反馈 →</a>',
       errorAddTextFirst: '请先输入一些文字。',
@@ -1520,7 +1524,7 @@
       playPreviewLabel: '▶ Cheza hakikisho',
       stopPreviewLabel: '■ Simamisha hakikisho',
       cancelRenderLabel: '✕ Ghairi utoaji',
-      downloadVideoLabel: '⬇ Pakua video (.webm)',
+      downloadVideoLabel: '⬇ Pakua video',
       previewDisclaimerHint: 'Kucheza hakikisho huonyesha ratiba ya matukio moja kwa moja, papa hapa, bila kuhamisha — njia ya haraka ya kuangalia mwendo, mipito, manukuu, na sauti kabla ya kujitolea kwa utoaji kamili. Utoaji wenyewe hufanyika kwa wakati halisi kwenye kivinjari chako, pamoja na muda mfupi mwanzoni wa kupanga klipu zozote za video. Vivinjari vingi vya kompyuta (Chrome, Edge, Firefox) vinaunga mkono hili; msaada wa Safari ni mdogo.',
       footerText: 'Sehemu ya <a href="index.html">MigaBuilder</a>. Kila kitu unachoongeza kinabaki kwenye kivinjari chako — hakuna kinachopakiwa popote. <a href="feedback.html">Umepata hitilafu au una wazo? Tuma maoni →</a>',
       errorAddTextFirst: 'Andika maandishi kwanza.',
@@ -1615,7 +1619,7 @@
       playPreviewLabel: "▶ Spela förhandsvisning",
       stopPreviewLabel: "■ Stoppa förhandsvisning",
       cancelRenderLabel: "✕ Avbryt rendering",
-      downloadVideoLabel: "⬇ Ladda ner video (.webm)",
+      downloadVideoLabel: "⬇ Ladda ner video",
       previewDisclaimerHint: "Förhandsvisningen spelar tidslinjen direkt här, utan export — ett snabbt sätt att kontrollera tempo, övergångar, texter och ljud innan du gör en fullständig rendering. Själva renderingen sker i realtid i din webbläsare, plus en kort stund i början för att förbereda videoklippen. De flesta webbläsare på dator (Chrome, Edge, Firefox) stöder detta; stödet i Safari är begränsat.",
       footerText: "En del av <a href=\"index.html\">MigaBuilder</a>. Allt du lägger till stannar i din webbläsare — ingenting laddas upp någonstans. <a href=\"feedback.html\">Hittat en bugg eller har en idé? Skicka feedback →</a>",
       errorAddTextFirst: "Skriv lite text först.",
@@ -1710,7 +1714,7 @@
       playPreviewLabel: "▶ Vorschau abspielen",
       stopPreviewLabel: "■ Vorschau stoppen",
       cancelRenderLabel: "✕ Rendern abbrechen",
-      downloadVideoLabel: "⬇ Video herunterladen (.webm)",
+      downloadVideoLabel: "⬇ Video herunterladen",
       previewDisclaimerHint: "Vorschau abspielen spielt die Zeitleiste live hier ab, ohne Export — schnell, um Tempo, Übergänge, Untertitel und Ton vor dem vollen Rendern zu prüfen. Das Rendern selbst läuft in Echtzeit in deinem Browser, plus einen kurzen Moment vorab, um Videoclips vorzubereiten. Die meisten Desktop-Browser (Chrome, Edge, Firefox) unterstützen das; Safari nur eingeschränkt.",
       footerText: "Teil von <a href=\"index.html\">MigaBuilder<\/a>. Alles, was du hinzufügst, bleibt in deinem Browser — nichts wird hochgeladen. <a href=\"feedback.html\">Fehler gefunden oder eine Idee? Feedback senden →<\/a>",
       errorAddTextFirst: "Gib zuerst etwas Text ein.",
@@ -1805,7 +1809,7 @@
       playPreviewLabel: "▶ Reproduzir prévia",
       stopPreviewLabel: "■ Parar prévia",
       cancelRenderLabel: "✕ Cancelar renderização",
-      downloadVideoLabel: "⬇ Baixar vídeo (.webm)",
+      downloadVideoLabel: "⬇ Baixar vídeo",
       previewDisclaimerHint: "Reproduzir prévia toca a linha do tempo ao vivo aqui, sem exportar — um jeito rápido de conferir ritmo, transições, legendas e áudio antes de renderizar tudo. A renderização em si acontece em tempo real no seu navegador, mais um instante no começo para alinhar os clipes. A maioria dos navegadores de computador (Chrome, Edge, Firefox) suporta; o Safari tem suporte limitado.",
       footerText: "Parte do <a href=\"index.html\">MigaBuilder<\/a>. Tudo o que você adiciona fica no seu navegador — nada é enviado. <a href=\"feedback.html\">Achou um bug ou tem uma ideia? Envie feedback →<\/a>",
       errorAddTextFirst: "Digite algum texto primeiro.",
@@ -1900,7 +1904,7 @@
       playPreviewLabel: "▶ Lire l'aperçu",
       stopPreviewLabel: "■ Arrêter l'aperçu",
       cancelRenderLabel: "✕ Annuler le rendu",
-      downloadVideoLabel: "⬇ Télécharger la vidéo (.webm)",
+      downloadVideoLabel: "⬇ Télécharger la vidéo",
       previewDisclaimerHint: "Lire l'aperçu joue la chronologie en direct, ici, sans export — un moyen rapide de vérifier rythme, transitions, sous-titres et son avant un rendu complet. Le rendu lui-même se fait en temps réel dans votre navigateur, plus un court instant au début pour préparer les clips. La plupart des navigateurs de bureau (Chrome, Edge, Firefox) le gèrent ; Safari de façon limitée.",
       footerText: "Fait partie de <a href=\"index.html\">MigaBuilder<\/a>. Tout ce que vous ajoutez reste dans votre navigateur — rien n'est envoyé. <a href=\"feedback.html\">Un bug ou une idée ? Envoyez un avis →<\/a>",
       errorAddTextFirst: "Saisissez d'abord du texte.",

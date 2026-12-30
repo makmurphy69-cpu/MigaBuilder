@@ -61,7 +61,9 @@ function sanitizePageName(raw) {
 // Pages send their file name ("geo-forge.html"). Anything else is counted as "other",
 // so a script cannot fill the store (and the stats page) with made-up page names.
 function pageKey(raw) {
-  const name = sanitizePageName(raw);
+  let name = sanitizePageName(raw).toLowerCase();
+  // Older pages sent the address as typed: "clip-forge" for migabuilder.com/clip-forge.
+  if (/^[a-z0-9][a-z0-9-]{0,50}$/.test(name)) name += '.html';
   return /^[a-z0-9][a-z0-9-]{0,50}\.html$/.test(name) ? name : 'other';
 }
 
@@ -199,7 +201,7 @@ async function handleHit(request, env, origin) {
 }
 
 // Steps a tool can report (window.MigaUsage.step), to show where visitors stop.
-const STEPS = ['opened', 'sample', 'loaded', 'load_failed', 'started', 'quick_started', 'finished', 'own_finished', 'saved', 'own_saved', 'converted', 'youtube', 'rerender'];
+const STEPS = ['opened', 'sample', 'idea', 'loaded', 'load_failed', 'started', 'quick_started', 'ai_failed', 'finished', 'own_finished', 'played', 'changed', 'saved', 'own_saved', 'converted', 'phone', 'shared', 'youtube', 'rerender'];
 
 async function handleEvent(request, env, origin) {
   let payload;

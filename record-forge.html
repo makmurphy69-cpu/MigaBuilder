@@ -22,6 +22,7 @@
 <script src="i18n.js"></script>
 <script src="i18n/record-forge.js"></script>
 <script src="media-utils.js"></script>
+<script src="miga-mp4.js" defer></script>
 <script src="youtube-upload.js"></script>
 
 <style>
@@ -294,7 +295,8 @@
 
     <div class="table-actions">
       <button type="button" id="cancelTrimBtn" data-i18n="cancelLabel" style="display:none;">✕ Cancel</button>
-      <button type="button" id="downloadVideoBtn" disabled class="primary" data-i18n="downloadBtnLabel">⬇ Download recording (.webm)</button>
+      <button type="button" id="downloadVideoBtn" disabled class="primary" data-i18n="downloadBtnLabel">⬇ Download recording</button>
+      <div id="mp4Offer" hidden></div>
     </div>
     <p class="hint" data-i18n="recordingHint" style="color: rgba(237,234,224,0.55); margin-top: 8px;">Recording happens live in your browser and never leaves it unless you use the YouTube button below. Screen recording needs a desktop browser (Chrome, Edge, or Firefox) — it isn't supported on mobile.</p>
 
@@ -495,7 +497,7 @@
       showError(I18N.t('errorNoMediaRecorder'));
       return;
     }
-    const mimeType = MediaUtils.pickMimeType();
+    const mimeType = MediaUtils.pickMimeType({ allowMp4: true, preferMp4: true });
     if (!mimeType) { showError(I18N.t('errorNoRecordingFormat')); return; }
 
     try {
@@ -601,9 +603,10 @@
     mediaRecorder = new MediaRecorder(mixedStream, { mimeType, videoBitsPerSecond: 8000000 });
     mediaRecorder.ondataavailable = function (e) { if (e.data.size) recordedChunks.push(e.data); };
     mediaRecorder.onstop = function () {
-      rawBlob = new Blob(recordedChunks, { type: 'video/webm' });
+      rawBlob = new Blob(recordedChunks, { type: (mimeType || 'video/webm').split(';')[0] });
       exportBlob = rawBlob;
       showResult(exportBlob);
+      if (window.MigaMp4) MigaMp4.offer(document.getElementById('mp4Offer'), exportBlob, 'record-forge');
       stopMediaTracks();
     };
     mediaRecorder.start(1000);
@@ -711,7 +714,7 @@
       showError(I18N.t('errorNoReencodeSupport'));
       return;
     }
-    const mimeType = MediaUtils.pickMimeType();
+    const mimeType = MediaUtils.pickMimeType({ allowMp4: true, preferMp4: true });
     if (!mimeType) { showError(I18N.t('errorNoVideoFormat')); return; }
 
     resultVideo.pause();
@@ -760,10 +763,11 @@
       if (rafId) cancelAnimationFrame(rafId);
       trimSourceVideo.pause();
       if (cancelled) { finish(); titleBlockRight.textContent = I18N.t('statusRecordingSaved'); return; }
-      exportBlob = new Blob(chunks, { type: 'video/webm' });
+      exportBlob = new Blob(chunks, { type: (mimeType || 'video/webm').split(';')[0] });
       const url = URL.createObjectURL(exportBlob);
       resultVideo.src = url;
       resultVideo.style.display = 'block';
+      if (window.MigaMp4) MigaMp4.offer(document.getElementById('mp4Offer'), exportBlob, 'record-forge');
       recordingDuration = outputDuration;
       trimStartInput.value = '0';
       trimEndInput.value = recordingDuration.toFixed(1);
@@ -805,7 +809,7 @@
     const url = URL.createObjectURL(exportBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'record-forge.webm';
+    a.download = 'record-forge' + (window.MigaMp4 ? MigaMp4.ext(exportBlob) : '.webm');
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -846,7 +850,7 @@
       stageEmptyText: 'Choose your capture options on the left, then hit Start recording.',
       progressWorking: 'Working…',
       cancelLabel: '✕ Cancel',
-      downloadBtnLabel: '⬇ Download recording (.webm)',
+      downloadBtnLabel: '⬇ Download recording',
       recordingHint: "Recording happens live in your browser and never leaves it unless you use the YouTube button below. Screen recording needs a desktop browser (Chrome, Edge, or Firefox) — it isn't supported on mobile.",
       ytHeading: 'Upload straight to YouTube',
       ytClientIdLabel: 'Your Google OAuth Client ID',
@@ -939,7 +943,7 @@
       stageEmptyText: 'Elige tus opciones de captura a la izquierda, luego pulsa Iniciar grabación.',
       progressWorking: 'Trabajando…',
       cancelLabel: '✕ Cancelar',
-      downloadBtnLabel: '⬇ Descargar grabación (.webm)',
+      downloadBtnLabel: '⬇ Descargar grabación',
       recordingHint: 'La grabación ocurre en vivo en tu navegador y nunca sale de él a menos que uses el botón de YouTube abajo. La grabación de pantalla requiere un navegador de escritorio (Chrome, Edge o Firefox) — no es compatible en móviles.',
       ytHeading: 'Subir directamente a YouTube',
       ytClientIdLabel: 'Tu ID de cliente OAuth de Google',
@@ -1032,7 +1036,7 @@
       stageEmptyText: 'اختر خيارات الالتقاط على اليسار، ثم اضغط بدء التسجيل.',
       progressWorking: 'جارٍ العمل…',
       cancelLabel: '✕ إلغاء',
-      downloadBtnLabel: '⬇ تنزيل التسجيل (.webm)',
+      downloadBtnLabel: '⬇ تنزيل التسجيل',
       recordingHint: 'يحدث التسجيل مباشرة في متصفحك ولا يغادره أبدًا ما لم تستخدم زر YouTube أدناه. يتطلب تسجيل الشاشة متصفح سطح مكتب (Chrome أو Edge أو Firefox) — غير مدعوم على الهاتف المحمول.',
       ytHeading: 'الرفع مباشرة إلى YouTube',
       ytClientIdLabel: 'معرّف عميل OAuth من Google الخاص بك',
@@ -1125,7 +1129,7 @@
       stageEmptyText: '在左侧选择捕获选项，然后点击开始录制。',
       progressWorking: '处理中…',
       cancelLabel: '✕ 取消',
-      downloadBtnLabel: '⬇ 下载录制内容（.webm）',
+      downloadBtnLabel: '⬇ 下载录制内容',
       recordingHint: '录制在你的浏览器中实时进行，除非你使用下方的 YouTube 按钮，否则绝不会离开浏览器。屏幕录制需要桌面浏览器（Chrome、Edge 或 Firefox）——不支持移动设备。',
       ytHeading: '直接上传到 YouTube',
       ytClientIdLabel: '你的 Google OAuth 客户端 ID',
@@ -1218,7 +1222,7 @@
       stageEmptyText: 'Chagua chaguo zako za kunasa upande wa kushoto, kisha bofya Anza kurekodi.',
       progressWorking: 'Inafanya kazi…',
       cancelLabel: '✕ Ghairi',
-      downloadBtnLabel: '⬇ Pakua rekodi (.webm)',
+      downloadBtnLabel: '⬇ Pakua rekodi',
       recordingHint: 'Kurekodi hufanyika moja kwa moja kwenye kivinjari chako na hakuondoki kamwe isipokuwa utumie kitufe cha YouTube hapa chini. Kurekodi skrini kunahitaji kivinjari cha eneo-kazi (Chrome, Edge, au Firefox) — hakitumiki kwenye simu.',
       ytHeading: 'Pakia moja kwa moja kwenye YouTube',
       ytClientIdLabel: 'Kitambulisho chako cha Mteja wa Google OAuth',
@@ -1311,7 +1315,7 @@
       stageEmptyText: "Välj inspelningsalternativ till vänster och tryck sedan på Starta inspelning.",
       progressWorking: "Arbetar…",
       cancelLabel: "✕ Avbryt",
-      downloadBtnLabel: "⬇ Ladda ner inspelningen (.webm)",
+      downloadBtnLabel: "⬇ Ladda ner inspelningen",
       recordingHint: "Inspelningen sker direkt i din webbläsare och lämnar den aldrig om du inte använder YouTube-knappen nedan. Skärminspelning kräver en webbläsare på dator (Chrome, Edge eller Firefox) — det stöds inte på mobil.",
       ytHeading: "Ladda upp direkt till YouTube",
       ytClientIdLabel: "Ditt Google OAuth Client ID",
@@ -1404,7 +1408,7 @@
       stageEmptyText: "Wähle links deine Aufnahmeoptionen und drücke dann Aufnahme starten.",
       progressWorking: "Arbeitet…",
       cancelLabel: "✕ Abbrechen",
-      downloadBtnLabel: "⬇ Aufnahme herunterladen (.webm)",
+      downloadBtnLabel: "⬇ Aufnahme herunterladen",
       recordingHint: "Die Aufnahme geschieht live in deinem Browser und verlässt ihn nie, außer du nutzt den YouTube-Knopf unten. Bildschirmaufnahme braucht einen Desktop-Browser (Chrome, Edge oder Firefox) — auf Mobilgeräten wird sie nicht unterstützt.",
       ytHeading: "Direkt auf YouTube hochladen",
       ytClientIdLabel: "Deine Google-OAuth-Client-ID",
@@ -1497,7 +1501,7 @@
       stageEmptyText: "Escolha as opções de captura à esquerda e aperte Iniciar gravação.",
       progressWorking: "Trabalhando…",
       cancelLabel: "✕ Cancelar",
-      downloadBtnLabel: "⬇ Baixar gravação (.webm)",
+      downloadBtnLabel: "⬇ Baixar gravação",
       recordingHint: "A gravação acontece ao vivo no seu navegador e nunca sai dele, a menos que você use o botão do YouTube abaixo. Gravar a tela exige um navegador de computador (Chrome, Edge ou Firefox) — não funciona no celular.",
       ytHeading: "Enviar direto para o YouTube",
       ytClientIdLabel: "Seu ID de cliente OAuth do Google",
@@ -1590,7 +1594,7 @@
       stageEmptyText: "Choisissez vos options de capture à gauche, puis appuyez sur Démarrer l'enregistrement.",
       progressWorking: "En cours…",
       cancelLabel: "✕ Annuler",
-      downloadBtnLabel: "⬇ Télécharger l'enregistrement (.webm)",
+      downloadBtnLabel: "⬇ Télécharger l'enregistrement",
       recordingHint: "L'enregistrement se fait en direct dans votre navigateur et n'en sort jamais, sauf si vous utilisez le bouton YouTube ci-dessous. L'enregistrement d'écran nécessite un navigateur de bureau (Chrome, Edge ou Firefox) — il n'est pas pris en charge sur mobile.",
       ytHeading: "Envoyer directement sur YouTube",
       ytClientIdLabel: "Votre ID client OAuth Google",
