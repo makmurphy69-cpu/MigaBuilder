@@ -52,6 +52,8 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
 .script b.who[role=button]{cursor:pointer;border-bottom:1px dotted rgba(22,32,43,.5)}.script .lb{margin-left:auto;display:inline-flex;gap:2px}.script .lb button{border:1px solid rgba(22,32,43,.18);background:#fff;border-radius:4px;padding:1px 6px;font-size:13px;cursor:pointer;line-height:1.5}
 .script .lb button.has{background:#e7f7ec;border-color:#2f9e6b}.script .lb button.rec{background:#d64545;color:#fff;border-color:#d64545}
 .add-line{margin-top:6px;font-size:13px;padding:4px 10px}.add-line[hidden]{display:none}
+#classVoiceBox{margin-top:8px}#classVoiceBox[hidden]{display:none}.cv-cast{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.cv-cast li{display:flex;flex-wrap:wrap;gap:4px 10px;padding:4px 0;border-bottom:1px dashed rgba(22,32,43,.14)}.cv-cast .who{font-weight:700}.cv-cast .kids{flex:1 1 120px;opacity:.85;overflow-wrap:anywhere}.cv-cast .n{font-family:'IBM Plex Mono',monospace}
+.cv-phone{position:fixed;inset:0;z-index:9000;background:#081826;color:#EDEAE0;overflow:auto;padding:16px;font-family:'IBM Plex Sans',system-ui,sans-serif}.cv-phone h2{margin:4px 0 10px;font:700 22px 'Space Grotesk',sans-serif}.cv-phone input{width:100%;padding:14px;font-size:20px;border-radius:6px;border:0;text-align:center}.cv-phone button{font:700 17px system-ui,sans-serif;padding:12px 18px;border-radius:6px;border:0;background:#E2A63B;color:#4A3410;cursor:pointer}.cv-phone .cv-line{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12)}.cv-phone .cv-line span{flex:1;font-size:18px;overflow-wrap:anywhere}.cv-phone .cv-line button.rec{background:#d64545;color:#fff}.cv-phone .cv-line button.sent{background:#2f9e6b;color:#fff}.cv-phone .cv-char{font:700 28px 'Space Grotesk',sans-serif;color:#E2A63B}.cv-phone p{margin:8px 0}.cv-phone .muted{color:rgba(237,234,224,.78)}
 .nogl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--paper);background:#081826}
 .nogl.show{display:flex}
 @media(max-width:880px){main{grid-template-columns:1fr}.stage-wrap{order:-1}}
@@ -91,6 +93,8 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
     <p class="muted script-hint" id="scriptHint" hidden>✏️ Tap a line to change what they say. 🎤 records your own voice for it, 🗑 removes it.</p>
     <div class="script" id="script" aria-label="Script" tabindex="0"></div>
     <button type="button" class="secondary add-line" id="addLineBtn" hidden>+ Add a line</button>
+    <button type="button" class="secondary add-line" id="classVoiceBtn" hidden title="Pupils record the characters’ lines on their own phones">👩‍🏫 Class: each pupil voices a character</button>
+    <div id="classVoiceBox" hidden></div>
     <p class="muted">Characters: kid, robot, alien, furry forest creature, gremlin imp, cat, bear, dragon, ghost, frog and cyclops monster. Places: park, forest, city, space, beach, living room, night street and castle.</p>
   </section>
   <section class="stage-wrap">
@@ -463,7 +467,8 @@ function load(s) {
     '<span class="lb"><button type="button" data-act="voice" data-i="' + i + '" class="' + (voiceClips[i] ? 'has' : '') + '" title="' + (voiceClips[i] ? 'Voice recorded. Tap to record it again' : 'Record your own voice for this line') + '" aria-label="' + (voiceClips[i] ? 'Voice recorded. Tap to record it again' : 'Record your own voice for this line') + '">🎤' + (voiceClips[i] ? '✓' : '') + '</button>' +
     (voiceClips[i] ? '<button type="button" data-act="unvoice" data-i="' + i + '" title="Remove the recorded voice" aria-label="Remove the recorded voice">🔇</button>' : '') +
     '<button type="button" data-act="remove" data-i="' + i + '" title="Remove this line" aria-label="Remove this line">🗑</button></span></div>').join('');
-  $('scriptHint').hidden = false; $('addLineBtn').hidden = script.beats.length >= 30;
+  $('scriptHint').hidden = false; $('addLineBtn').hidden = script.beats.length >= 30; $('classVoiceBtn').hidden = false; if (classVoice) classVoice.draw();
+  saveVoices();
   reset();
 }
 const label = sp => ({ forest: 'forest creature', gremlin: 'gremlin imp', cyclops: 'cyclops monster' })[sp] || sp;
@@ -721,6 +726,135 @@ $('script').addEventListener('focusout', ev => {
   usageStep('changed');
   status('Line changed. Press play to watch it.');
 });
+// Recorded voices are kept in this browser (IndexedDB) with the script they belong to.
+let voicesReady = false;
+function voiceDb(mode, fn) {
+  return new Promise((ok, no) => {
+    let req; try { req = indexedDB.open('miga3dVoices', 1); } catch (e) { return no(e); }
+    req.onupgradeneeded = () => req.result.createObjectStore('v');
+    req.onerror = () => no(req.error);
+    req.onsuccess = () => { const db = req.result, tx = db.transaction('v', mode), r = fn(tx.objectStore('v')); tx.oncomplete = () => { db.close(); ok(r && r.result); }; tx.onerror = () => { db.close(); no(tx.error); }; };
+  });
+}
+function saveVoices() {
+  if (!voicesReady || !window.indexedDB || !script) return;
+  const clips = script.beats.map((b, i) => (voiceClips[i] && voiceClips[i].blob) || null);
+  voiceDb('readwrite', st => clips.some(Boolean) ? st.put({ script: JSON.stringify(script), clips }, 'last') : st.delete('last')).catch(() => {});
+}
+async function restoreVoices() {
+  try {
+    if (!window.indexedDB) return;
+    const saved = await voiceDb('readonly', st => st.get('last'));
+    if (!saved || !script || saved.script !== JSON.stringify(script)) return;
+    bgmRoute(); if (!bgmCtx) return;
+    const clips = await Promise.all(saved.clips.map(async b => { if (!b) return undefined; try { return { buf: await bgmCtx.decodeAudioData(await b.arrayBuffer()), blob: b }; } catch (e) { return undefined; } }));
+    if (!clips.some(Boolean)) return;
+    voiceClips = clips; voicesReady = true; load(script);
+    status('🎤 Your recorded voices are back.');
+  } catch (e) { /* not essential */ } finally { voicesReady = true; }
+}
+// ---------- Class: each pupil voices a character on their own phone ----------
+// The teacher's screen shows a code; each phone that joins gets a character and its lines, records
+// them, and sends the recordings straight back (device to device, as in the other class tools).
+let classVoice = null;
+const loadScript = src => new Promise((ok, no) => { if (document.querySelector('script[src="' + src + '"]')) return ok(); const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+const b64 = { enc: async blob => { const u = new Uint8Array(await blob.arrayBuffer()); let t = ''; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t); },
+  dec: (str, type) => { const t = atob(str), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return new Blob([u], { type }); } };
+$('classVoiceBtn').onclick = async () => {
+  if (classVoice) return;
+  const box = $('classVoiceBox'); box.hidden = false; box.innerHTML = '<p class="muted">Pupils open the link or scan the code. Each one gets a character and records its lines on their phone.</p><div id="cvInvite"></div><ul class="cv-cast" id="cvCast"></ul>';
+  try { await loadScript('/miga-class.js'); await MigaClass.ready(); } catch (e) { status('The class connection could not start. Check the internet connection and try again.', true); box.hidden = true; return; }
+  usageStep('phone');
+  const parts = {}; // incoming recordings: "student:line" → chunks
+  const room = MigaClass.host({
+    onJoin(st) {
+      if (!st.char || !script.characters.some(c => c.name === st.char)) pick(st);
+      sendPart(st); classVoice.draw();
+    },
+    async onMessage(st, m) {
+      if (!m || m.t !== 'voice') return;
+      const i = +m.i; if (!script.beats[i] || script.beats[i].who !== st.char || typeof m.d !== 'string' || +m.n > 40) return;
+      const key = st.id + ':' + i; const p = parts[key] = parts[key] || []; p[+m.k] = m.d;
+      if (p.filter(x => x != null).length < +m.n) return;
+      delete parts[key];
+      try {
+        bgmRoute(); if (!bgmCtx) return;
+        const blob = b64.dec(p.join(''), /^audio\/[\w.+-]+(;.*)?$/.test(m.type) ? m.type : 'audio/webm');
+        const buf = await bgmCtx.decodeAudioData(await blob.arrayBuffer());
+        voiceClips[i] = { buf, blob }; load(script); usageStep('changed');
+        room.send(st, { t: 'got', i });
+        status('🎤 ✓ ' + st.name);
+      } catch (e) { room.send(st, { t: 'bad', i }); }
+    },
+    onLeave() { classVoice.draw(); }
+  });
+  function pick(st) { const count = n => [...room.students.values()].filter(x => x.char === n).length; st.char = script.characters.map(c => c.name).sort((a, b) => count(a) - count(b))[0]; }
+  function sendPart(st) { st.sentFor = JSON.stringify(script.beats); room.send(st, { t: 'part', title: script.title, char: st.char, lines: script.beats.map((b, i) => ({ i, line: b.line, who: b.who })).filter(x => x.who === st.char).map(x => ({ i: x.i, line: x.line, done: !!voiceClips[x.i] })) }); }
+  classVoice = { room, draw() {
+    const ul = $('cvCast'); if (!ul) return; ul.innerHTML = '';
+    script.characters.forEach(c => {
+      const mine = script.beats.map((b, i) => i).filter(i => script.beats[i].who === c.name), done = mine.filter(i => voiceClips[i]).length;
+      const li = document.createElement('li'), w = document.createElement('span'), k = document.createElement('span'), n = document.createElement('span');
+      w.className = 'who'; w.textContent = c.name; k.className = 'kids'; k.textContent = [...room.students.values()].filter(x => x.char === c.name).map(x => x.name).join(', ') || '—';
+      n.className = 'n'; n.textContent = '🎤 ' + done + '/' + mine.length; li.append(w, k, n); ul.appendChild(li);
+    });
+    room.students.forEach(st => { if (!script.characters.some(c => c.name === st.char)) { pick(st); st.sentFor = ''; } if (st.online && st.sentFor !== JSON.stringify(script.beats)) sendPart(st); });
+  } };
+  const inv = MigaLink.invite($('cvInvite'), location.origin + location.pathname + '?voices=' + room.code, room.code, 'Open on your phone to voice a character:');
+  inv.box.querySelectorAll('.mlink-note').forEach(e => e.remove());
+  classVoice.draw();
+};
+function pupilVoices(code) {
+  const v = document.createElement('div'); v.className = 'cv-phone';
+  v.innerHTML = '<h2>🎭 Class cartoon</h2><form id="cvName"><p><label for="cvNameIn">Your name</label></p><input id="cvNameIn" maxlength="24" autocomplete="nickname"><p><button type="submit">Join the class</button></p></form><p id="cvStatus" role="status"></p><div id="cvPart"></div>';
+  document.body.appendChild(v);
+  try { $('cvNameIn').value = localStorage.getItem('gfName') || ''; } catch (e) { /* private mode */ }
+  $('cvName').onsubmit = async ev => {
+    ev.preventDefault(); const name = $('cvNameIn').value.trim().slice(0, 24); if (!name) return $('cvNameIn').focus();
+    try { localStorage.setItem('gfName', name); } catch (e) { /* private mode */ }
+    $('cvName').remove();
+    try { await loadScript('/miga-class.js'); await MigaClass.ready(); } catch (e) { $('cvStatus').textContent = 'The class connection could not start. Check the internet connection and try again.'; return; }
+    let rec = null;
+    const ctl = MigaClass.join(code, name, {
+      onStatus: t => { $('cvStatus').textContent = t; },
+      onMessage: m => {
+        if (!m) return;
+        if (m.t === 'part') {
+          $('cvStatus').textContent = '';
+          const box = $('cvPart'); box.innerHTML = '<p>Your character:</p><div class="cv-char"></div><p class="muted">Tap 🎤, say the line, then tap ⏹. It goes straight to the big screen.</p><div id="cvLines"></div>';
+          box.querySelector('.cv-char').textContent = m.char;
+          (m.lines || []).forEach(l => {
+            const row = document.createElement('div'); row.className = 'cv-line'; const t = document.createElement('span'); t.textContent = l.line || '…';
+            const b = document.createElement('button'); b.type = 'button'; b.dataset.i = l.i; b.textContent = l.done ? '✓' : '🎤'; if (l.done) b.className = 'sent';
+            b.setAttribute('aria-label', 'Record this line');
+            b.onclick = () => record(+l.i, b);
+            row.append(t, b); $('cvLines').appendChild(row);
+          });
+        } else if (m.t === 'got' || m.t === 'bad') {
+          const b = document.querySelector('#cvLines button[data-i="' + m.i + '"]'); if (!b) return;
+          b.classList.remove('rec'); b.className = m.t === 'got' ? 'sent' : ''; b.textContent = m.t === 'got' ? '✓' : '🎤'; b.disabled = false;
+          if (m.t === 'bad') $('cvStatus').textContent = 'The recording did not work. Try again, a little closer to the microphone.';
+        }
+      }
+    });
+    async function record(i, b) {
+      if (rec) { if (rec.i === i) rec.r.stop(); return; }
+      let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { $('cvStatus').textContent = 'The microphone is not available. Allow it in the browser to record a voice.'; return; }
+      const chunks = [], r = new MediaRecorder(stream); rec = { r, i };
+      r.ondataavailable = e => e.data.size && chunks.push(e.data);
+      r.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop()); clearTimeout(rec.limit); rec = null;
+        b.textContent = '⏳'; b.disabled = true; b.classList.remove('rec');
+        const blob = new Blob(chunks, { type: (chunks[0] && chunks[0].type) || 'audio/webm' }), d = await b64.enc(blob), P = 30000, n = Math.ceil(d.length / P);
+        for (let k = 0; k < n; k++) ctl.send({ t: 'voice', i, k, n, type: blob.type, d: d.slice(k * P, (k + 1) * P) });
+      };
+      r.start(); rec.limit = setTimeout(() => r.state === 'recording' && r.stop(), 12000);
+      b.classList.add('rec'); b.textContent = '⏹'; $('cvStatus').textContent = 'Recording… speak now, then tap ⏹ to stop.';
+    }
+  };
+  $('cvNameIn').focus();
+}
+{ const code = new URLSearchParams(location.search).get('voices'); if (code) { history.replaceState(null, '', location.pathname); setTimeout(() => pupilVoices(code), 0); } }
 // Record your own voice for a line, remove a line, or add one.
 let micRec = null;
 async function recordVoice(i, btn) {
@@ -736,9 +870,10 @@ async function recordVoice(i, btn) {
     stream.getTracks().forEach(t => t.stop()); clearTimeout(micRec.limit); micRec = null;
     try {
       bgmRoute(); if (!bgmCtx) throw new Error('no audio');
-      const buf = await bgmCtx.decodeAudioData(await new Blob(parts).arrayBuffer());
+      const blob = new Blob(parts, { type: (parts[0] && parts[0].type) || 'audio/webm' });
+      const buf = await bgmCtx.decodeAudioData(await blob.arrayBuffer());
       if (buf.duration < 0.3) throw new Error('too short');
-      voiceClips[i] = { buf }; load(script); usageStep('changed');
+      voiceClips[i] = { buf, blob }; load(script); usageStep('changed');
       status('Voice recorded. It plays instead of the robot voice and goes into the video.');
     } catch (err) { load(script); status('The recording did not work. Try again, a little closer to the microphone.', true); }
   };
@@ -803,6 +938,7 @@ try { const last = JSON.parse(localStorage.getItem('miga3dLast')); if (last && l
 try { load(start); } catch (e) { load(SAMPLE); }
 if (start !== SAMPLE) ownScript = true;
 if (start !== SAMPLE) $('titleSub').textContent = 'Your last cartoon. Press play, or write a new story.';
+restoreVoices();
 // Random Forge (and other tools) can open this page with a story idea filled in: #idea=...
 try { const idea = (location.hash.match(/[#&]idea=([^&]*)/)||[])[1]; if (idea) { $('story').value = decodeURIComponent(idea).slice(0, 2000); history.replaceState(null, '', location.pathname); status('Your story idea is filled in. Press “Make my 3D cartoon”.'); usageStep('idea'); } } catch (e) { /* bad link */ }
 frame();
