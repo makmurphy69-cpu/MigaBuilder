@@ -16,17 +16,20 @@ main{padding:18px}
 .card header{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.card h2{font:700 26px "Space Grotesk",sans-serif;margin:0}.card time{font-weight:600;white-space:nowrap}
 .card ul{list-style:none;margin:10px 0;padding:0}.card li{font-size:21px;padding:6px 0;border-top:1px solid rgba(22,32,43,.15);display:flex;gap:10px}.card li b{min-width:1.6em}
 .wish{background:#ffe2a8;border-radius:8px;padding:8px 10px;font-weight:700;margin:0 0 10px}.sum{margin:0 0 10px;color:#46525f}.card button{width:100%;justify-content:center;background:#1f7a45;border-color:#1f7a45;color:#fff;font-size:18px}
+dialog{border:0;border-radius:14px;padding:20px;width:min(680px,94vw);max-height:90vh;overflow:auto;background:#fffdf6;color:#16202b}dialog::backdrop{background:rgba(0,0,0,.6)}dialog h2{margin:0 0 6px;font:700 24px "Space Grotesk",sans-serif}dialog p{margin:0 0 12px}
+#soldList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px;margin:0 0 16px}#soldList button{border-color:#6b7684;justify-content:flex-start;text-align:start;overflow-wrap:anywhere}#soldList button[aria-pressed=true]{background:#9c2a18;border-color:#9c2a18;color:#fff;text-decoration:line-through}.acts{display:flex;flex-wrap:wrap;gap:10px}.acts button:not(.go){border-color:#16202b}
 </style>
 <script src="web-analytics.js" defer></script>
 <script src="i18n.js"></script>
 <script src="i18n/kitchen.js"></script>
 </head><body>
-<header class="top"><h1>Kitchen screen</h1><div id="line" role="status"><i aria-hidden="true"></i><span></span></div><span class="sp"></span><button type="button" id="undo" hidden>↩ Bring the last one back</button><button type="button" id="test" hidden>Send a test order</button><button type="button" id="copy" hidden>Copy the link for another screen</button></header>
+<header class="top"><h1>Kitchen screen</h1><div id="line" role="status"><i aria-hidden="true"></i><span></span></div><span class="sp"></span><button type="button" id="soldBtn" hidden>Sold out</button><button type="button" id="undo" hidden>↩ Bring the last one back</button><button type="button" id="test" hidden>Send a test order</button><button type="button" id="copy" hidden>Copy the link for another screen</button></header>
 <main>
 <section class="say" id="start"><h2>Orders from the tables appear here</h2><p>Leave this page open on a tablet or a computer in the kitchen. It rings when an order comes in.</p><p><button type="button" class="go" id="begin">▶ Start</button></p></section>
 <section class="say" id="none" hidden><h2>This screen needs its own link</h2><p>Open it from the Website Builder: paste your price list, choose “Straight to a screen in the kitchen”, and press “Open the kitchen screen”.</p><p><a class="btn" href="website-builder.html">Open the Website Builder</a></p></section>
 <section class="say" id="empty" hidden><h2>No orders right now</h2><p>New orders appear here by themselves, the oldest first.</p></section>
 <div id="orders" aria-live="polite"></div>
+<dialog id="soldBox" aria-labelledby="soldTitle"><h2 id="soldTitle">What has run out?</h2><p>Tap a dish. Guests can no longer order it until you tap it again.</p><p id="soldNone" hidden>The dishes come here when you put the prices on your site with the Website Builder, or with the first order.</p><div id="soldList"></div><p class="acts"><button type="button" id="soldFresh">Everything is available again</button> <button type="button" class="go" id="soldShut">Close</button></p></dialog>
 </main>
 <script src="order-desk.js"></script>
 <script>
@@ -34,10 +37,10 @@ main{padding:18px}
   'use strict';
   const $=id=>document.getElementById(id),T=(s,m)=>{s=window.I18N?I18N.tr(s):s;for(const k in m||{})s=s.split('{'+k+'}').join(m[k]);return s},LIST='miga-kitchen-orders';
   const hash=location.hash.slice(1),key=OrderDesk.good(hash)?OrderDesk.key(hash):OrderDesk.has()?OrderDesk.key():'';if(hash)history.replaceState(null,'',location.pathname); // the key does not stay on the screen
-  let orders=[],done=[],ws=null,wait=1000,sound=null,state='',beat=0,heard=0;const seen=new Set();
+  let orders=[],done=[],ws=null,wait=1000,sound=null,state='',beat=0,heard=0,menu=[],sold=[];const seen=new Set();
   try{const s=JSON.parse(localStorage.getItem(LIST)||'{}');orders=(s.orders||[]).filter(o=>Date.now()-o.at<16*36e5)}catch(e){/* nothing kept */}orders.forEach(o=>seen.add(o.no));
   const keep=()=>{try{localStorage.setItem(LIST,JSON.stringify({orders}))}catch(e){/* private window */}};
-  function say(k){state=k;$('line').className=k;$('line').lastElementChild.textContent=T({on:'Connected',off:'No connection. Trying again…','':'Connecting…'}[k])}
+  function say(k){state=k;$('line').className=k;$('line').lastElementChild.textContent=T({on:'Connected',off:'No connection. Trying again…','':'Connecting…'}[k]);if($('soldBox').open)shelf()}
   function draw(){
     const now=Date.now();$('empty').hidden=!!orders.length||$('start').hidden===false||!key;$('undo').hidden=!done.length;
     $('orders').replaceChildren(...orders.map(o=>{const m=Math.floor((now-o.at)/6e4),c=document.createElement('article'),h=document.createElement('header'),t=document.createElement('h2'),w=document.createElement('time'),u=document.createElement('ul'),b=document.createElement('button');
@@ -49,23 +52,30 @@ main{padding:18px}
   }
   function ring(){if(!sound)return;try{sound.resume();[0,.22,.44].forEach((t,i)=>{const o=sound.createOscillator(),g=sound.createGain(),at=sound.currentTime+t;o.type='triangle';o.frequency.value=[880,1175,1568][i];g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.5,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+.6);o.connect(g).connect(sound.destination);o.start(at);o.stop(at+.65)})}catch(e){/* no sound */}}
   function take(o){if(!o||!o.no||!Array.isArray(o.items))return;if(!seen.has(o.no)){seen.add(o.no);orders.push({no:o.no,table:o.table,items:o.items,total:o.total,wish:o.wish,at:Date.now()});keep();draw();ring()}ws.send(JSON.stringify({got:o.no}))}
+  function dishes(m){menu=Array.isArray(m.menu)?m.menu:[];sold=Array.isArray(m.sold)?m.sold:[];shelf()}
+  function shelf(){
+    const all=[...new Set(menu.concat(...orders.concat(done).filter(o=>!/^test-/.test(o.no)).map(o=>o.items.map(i=>i.name)),sold))],on=state==='on';$('soldBtn').textContent=T('Sold out')+(sold.length?' ('+sold.length+')':'');$('soldNone').hidden=!!all.length;$('soldFresh').disabled=!on||!sold.length;
+    const at=document.activeElement&&document.activeElement.dataset.dish;$('soldList').replaceChildren(...all.map(n=>{const b=document.createElement('button'),off=sold.includes(n);b.type='button';b.textContent=n;b.dataset.dish=n;b.disabled=!on;b.setAttribute('aria-pressed',off);b.onclick=()=>ws&&ws.send(JSON.stringify({sold:n,on:!off}));return b}));
+    if(at)[...$('soldList').children].forEach(b=>{if(b.dataset.dish===at)b.focus()});
+  }
+  $('soldBtn').onclick=()=>{shelf();$('soldBox').showModal()};$('soldShut').onclick=()=>$('soldBox').close();$('soldFresh').onclick=()=>ws&&ws.send(JSON.stringify({fresh:true}));
   async function connect(){
     say('');const at=OrderDesk.at(await OrderDesk.id(key)).replace(/^http/,'ws'),me=ws=new WebSocket(at);heard=Date.now();
     me.onopen=()=>me.send(JSON.stringify({key}));
-    me.onmessage=e=>{heard=Date.now();if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t==='ready'){wait=1000;say('on')}else if(m.t==='order')take(m.order)};
+    me.onmessage=e=>{heard=Date.now();if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t==='ready'){wait=1000;say('on');dishes(m);let mine=null;try{mine=JSON.parse(localStorage.getItem('miga-kitchen-menu'))}catch(x){/* none */}if(Array.isArray(mine)&&mine.length&&mine.join()!==menu.join())me.send(JSON.stringify({menu:mine}))}else if(m.t==='menu')dishes(m);else if(m.t==='order')take(m.order)};
     me.onclose=()=>{if(ws!==me)return;ws=null;say('off');setTimeout(connect,wait);wait=Math.min(15000,wait*1.7)};
   }
   setInterval(()=>{if(!ws)return;if(Date.now()-heard>45000){const o=ws;ws=null;o.onclose=null;o.close();say('off');connect()}else if(ws.readyState===1)ws.send('ping')},15000); // notices a line that is dead without saying so
   addEventListener('online',()=>{if(ws)ws.close()});
   async function awake(){try{await navigator.wakeLock.request('screen')}catch(e){/* the screen may go dark */}}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('start').hidden)awake()});
-  $('begin').onclick=()=>{try{sound=new (window.AudioContext||window.webkitAudioContext)()}catch(e){/* no sound */}awake();$('start').hidden=true;$('test').hidden=$('copy').hidden=false;connect();draw()};
+  $('begin').onclick=()=>{try{sound=new (window.AudioContext||window.webkitAudioContext)()}catch(e){/* no sound */}awake();$('start').hidden=true;$('test').hidden=$('copy').hidden=$('soldBtn').hidden=false;connect();draw()};
   $('undo').onclick=()=>{const o=done.pop();if(o){orders.push(o);orders.sort((a,b)=>a.at-b.at);keep();draw()}};
   $('test').onclick=async function(){this.disabled=true;try{const r=await fetch(OrderDesk.at(await OrderDesk.id(key)),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({no:'test-'+Date.now(),table:T('Test'),items:[{n:2,name:T('Coffee')},{n:1,name:T('Cake')}],total:'',wish:''})});if(!r.ok)throw 0}catch(e){alert(T('The test order did not arrive. Check the internet connection.'))}this.disabled=false};
   $('copy').onclick=async function(){const u=OrderDesk.screen(key);try{await navigator.clipboard.writeText(u);const t=this.textContent;this.textContent=T('✓ Copied');setTimeout(()=>{this.textContent=t},2500)}catch(e){prompt(T('Copy this link:'),u)}};
   if(!key){$('start').hidden=true;$('none').hidden=false;$('line').hidden=true}else say('');if(key)$('line').hidden=false;
   $('line').lastElementChild.textContent=key?T('Not started'):'';draw();setInterval(draw,20000);
-  if(window.I18N)I18N.onChange(()=>{draw();if($('start').hidden&&key)say(state);else if(key)$('line').lastElementChild.textContent=T('Not started')});
+  if(window.I18N)I18N.onChange(()=>{draw();shelf();if($('start').hidden&&key)say(state);else if(key)$('line').lastElementChild.textContent=T('Not started')});
 })();
 </script>
 </body></html>

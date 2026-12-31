@@ -3,6 +3,7 @@
  *   ColoringWall.host(page, { done(canvas) })   the big screen; page = { cv | lines: black lines on white, label }
  *       { from: record }                      goes on with a wall that was saved
  *   ColoringWall.saved() / .reopen(id) / .forget(id)   walls to go on with, kept in this browser
+ *   ColoringWall.toFile(id) / .fromFile(file)          the same wall on another computer
  *   ColoringWall.join(code)                     a child's screen (opened by coloring-forge.html?wall=CODE)
  * The devices are linked directly with miga-class.js, like the class quiz. The teacher's screen keeps the colours, so a child who
  * loses the connection gets the same piece back with the same name. */
@@ -35,6 +36,19 @@
   let line = Promise.resolve(); const change = fn => (line = line.then(async () => window.MigaStore ? !!await MigaStore.set(KEEP, fn(await walls()).slice(0, 8)) : false).catch(() => false));
   const forget = id => change(l => l.filter(w => w.id !== id));
   async function reopen(id) { const w = (await walls()).find(x => x.id === id); if (!w) return null; const b = await createImageBitmap(w.src), c = make(b.width, b.height); c.getContext('2d').drawImage(b, 0, 0); return { page: { cv: c, label: w.label }, from: w }; }
+
+  // A saved wall as one file. The pictures are written as text, so that it is a plain JSON file.
+  const asText = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+  async function toFile(id) { const w = (await walls()).find(x => x.id === id); if (!w) return null; return new Blob([JSON.stringify(Object.assign({ app: 'migabuilder-class-wall', version: 1 }, w, { src: await asText(w.src), paint: await asText(w.paint) }))], { type: 'application/json' }); }
+  async function fromFile(file) { // 'ok', 'old' when this browser has a newer one, 'bad' when it is something else
+    try {
+      if (file.size > 60e6) return 'bad'; const d = JSON.parse(await file.text()), PIC = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
+      if (d.app !== 'migabuilder-class-wall' || !/^w[a-z0-9]{4,20}$/.test(d.id) || !Array.isArray(d.tiles) || d.tiles.length < 2 || d.tiles.length > 60 || ![d.src, d.paint, d.thumb].every(x => PIC.test(x))) return 'bad';
+      const blob = async t => { const b = await (await fetch(t)).blob(), i = await createImageBitmap(b); if (i.width * i.height > 6e7) throw 0; return b; }, w = { id: d.id, label: String(d.label || '').slice(0, 80), at: +d.at || Date.now(), src: await blob(d.src), paint: await blob(d.paint), thumb: d.thumb, tiles: d.tiles.map(t => ({ name: String((t && t.name) || '').slice(0, 24), done: !!(t && t.done) })) };
+      const have = (await walls()).find(x => x.id === w.id); if (have && have.at >= w.at) return 'old';
+      return await change(l => [w].concat(l.filter(x => x.id !== w.id))) ? 'ok' : 'bad';
+    } catch (e) { return 'bad'; }
+  }
 
   /* ---- the big screen ---- */
   async function host(page, o) {
@@ -130,5 +144,5 @@
     box.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; if (k === 'join') go(); else if (k === 'form') form(); else if (k === 'close') { if (link) link.close(); d.close(); } else { link.send({ t: k }); say(T('One moment…')); } });
     box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) go(); }); form(); return d;
   }
-  window.ColoringWall = { host, join, saved: walls, reopen, forget };
+  window.ColoringWall = { host, join, saved: walls, reopen, forget, toFile, fromFile };
 })();
