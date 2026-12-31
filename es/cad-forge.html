@@ -477,7 +477,7 @@
     });
     (Array.isArray(raw.furniture) ? raw.furniture : []).slice(0, 500).forEach(function (f) {
       var t = f && CadFurniture.get(f.type); if (!t || !isFinite(num(f.x, NaN) + num(f.y, NaN))) return;
-      s.furniture.push({ id: String(f.id || uid('f')).replace(/[^\w-]/g, ''), type: t.id, name: t.id === 'own' ? String(f.name || '').slice(0, 40) : undefined, x: num(f.x, 0), y: num(f.y, 0), rot: ((num(f.rot, 0) % 360) + 360) % 360, w: clamp(num(f.w, t.w), 100, 10000), d: clamp(num(f.d, t.d), 100, 10000), h: clamp(num(f.h, t.h), 5, 5000), free: f.free ? 1 : 0, flip: f.flip && CadFurniture.isStairs(t.id) ? 1 : 0 });
+      s.furniture.push({ id: String(f.id || uid('f')).replace(/[^\w-]/g, ''), type: t.id, name: t.id === 'own' ? String(f.name || '').slice(0, 40) : undefined, x: num(f.x, 0), y: num(f.y, 0), rot: ((num(f.rot, 0) % 360) + 360) % 360, w: clamp(num(f.w, t.w), 100, 10000), d: clamp(num(f.d, t.d), 100, 10000), h: clamp(num(f.h, t.h), 5, 5000), free: f.free ? 1 : 0, flip: f.flip && CadFurniture.isStairs(t.id) ? 1 : 0, norail: f.norail && CadFurniture.isStairs(t.id) ? 1 : 0 });
     });
     return s;
   }
@@ -766,6 +766,8 @@
         var rise = baseOf(1), o = CadFurniture.stairs(f), plain = f.type === 'stairs', n = plain ? Math.ceil(rise / 185) : o.n, len = 0; o.line.forEach(function (q, i) { if (i) len += Math.hypot(q[0] - o.line[i - 1][0], q[1] - o.line[i - 1][1]); });
         row('Upper floor', (plain ? '' : pieceName(f) + ': ') + T('Stairs with {n} steps').replace('{n}', n), 1, 'pcs', T('{a} mm up and {b} mm deep per step').replace('{a}', Math.round(rise / n)).replace('{b}', Math.round(plain ? f.d / n : len / (n - (f.type === 'stairsU' ? 3 : 0)))));
       });
+      var rail = railings().reduce(function (t, e) { return t + Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]); }, 0);
+      if (rail) row('Upper floor', 'Railing round the stairs', r1(rail / 1000), 'm', 'At least 900 mm high, with gaps under 100 mm. Check the rules where you live.');
     }
     if (studs.ext.n) row('Wall framing', 'Studs 45×145 (outer walls)', studs.ext.n, 'pcs', r1(studs.ext.lm) + ' m total');
     if (studs.int.n) row('Wall framing', 'Studs 45×70 (inner walls)', studs.int.n, 'pcs', r1(studs.int.lm) + ' m total');
@@ -829,7 +831,7 @@
       var hl = sel.type === 'room' && sel.idx === i;
       s += '<polygon points="' + r.poly.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="' + (hl ? 'rgba(226,166,59,0.22)' : (opts.print ? '#fff' : opts.under ? 'none' : 'rgba(111,209,224,0.10)')) + '"/>';
     });
-    if (state.level) stairsBelow().forEach(function (f) { s += stairHole(f, u, ink); });
+    if (state.level) { stairsBelow().forEach(function (f) { s += stairHole(f, u, ink); }); s += railings().map(function (e) { return '<path class="railing" d="M' + e[0].map(r1).join(' ') + 'L' + e[1].map(r1).join(' ') + '" fill="none" stroke="' + ink + '" stroke-width="' + 4 * u + '" stroke-linecap="round"/>'; }).join(''); }
     var pieces = state.furniture.slice().sort(function (a, b) { return (b.type === 'rug') - (a.type === 'rug'); }), flat = opts.print ? '#fff' : '#fffdf6', bad = opts.print ? {} : furnitureTrouble();
     pieces.forEach(function (f) { s += furnitureSymbol(f, u, bad[f.id] ? '#c0392b' : '#4b5966', bad[f.id] ? '#fbe3dd' : flat, sel.type === 'furniture' && sel.id === f.id); });
     var rects = state.walls.map(wallRect);
@@ -866,6 +868,17 @@
     return s;
   }
 
+  // The edges of the opening upstairs where nothing stops you from falling: those without a wall beside them. [[[x, y], [x, y]], …]
+  function openEdges(f) {
+    var walls = state.level ? state.walls : state.other.walls, out = [];
+    function wall(x, y) { return walls.some(function (w) { var dx = w.x2 - w.x1, dy = w.y2 - w.y1, k = clamp(((x - w.x1) * dx + (y - w.y1) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - w.x1 - dx * k, y - w.y1 - dy * k) < w.thk / 2 + 150; }); }
+    CadFurniture.stairs(f, true).open.forEach(function (e) {
+      var a = e[0], b = e[1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 50)), from = -1, at = function (k) { return [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]; };
+      for (var i = 0; i <= n; i++) { var m = at(i + .5), free = i < n && !wall(m[0], m[1]); if (free && from < 0) from = i; if (!free && from >= 0) { if ((i - from) * L / n > 100) out.push([at(from), at(i)]); from = -1; } }
+    });
+    return out;
+  }
+  function railings() { return state.other ? stairsBelow().filter(function (f) { return !f.norail; }).reduce(function (l, f) { return l.concat(openEdges(f)); }, []) : []; }
   // The stairs seen from the upper floor: a hole you must not put anything on.
   function stairHole(f, u, ink) {
     var v = CadFurniture.flight(f, u, true);
@@ -888,6 +901,7 @@
       if (CadFurniture.isStairs(a.f.type) && state.other && !state.level) { // somewhere to step off upstairs
         var o = CadFurniture.stairs(a.f, true), e = o.land, land = [e[0], e[1], [e[1][0] + o.out[0] * 750, e[1][1] + o.out[1] * 750], [e[0][0] + o.out[0] * 750, e[0][1] + o.out[1] * 750]];
         if (state.other.walls.some(function (w) { return CadFurniture.meets([land], [wallRect(w)]); })) out[a.f.id] = out[a.f.id] || 'There is no room to step off at the top. Leave 800 mm free there.';
+        if (a.f.norail && openEdges(a.f).length) out[a.f.id] = out[a.f.id] || 'The opening upstairs has no railing. Someone can fall down.';
       }
       if (a.f.type === 'rug') return;
       if (a.f.type !== 'turn' && doors.some(function (d) { return CadFurniture.meets(a.c, [d]); })) out[a.f.id] = out[a.f.id] || 'It is in the way of a door.';
@@ -1481,6 +1495,7 @@
         h += '<div class="props-name">' + esc(pieceName(fp)) + '</div>' + (why ? '<p class="hint" style="color:#8a2a1a"><b>⚠ ' + esc(T(why)) + '</b></p>' : '');
         h += '<div class="row-2">' + field('Width', 'pFW', Math.round(fp.w), 'min="100" step="10"') + field('Depth', 'pFD', Math.round(fp.d), 'min="100" step="10"') + '</div><div class="row-2">' + field('Height', 'pFH', Math.round(fp.h), 'min="5" step="10"') + field('Turned (°)', 'pFR', Math.round(fp.rot), 'step="5"') + '</div>';
         h += '<div class="btn-row"><button type="button" class="draft-btn secondary" id="pTurn">↻ Turn 90°</button><button type="button" class="draft-btn secondary" id="pCopy">Copy it</button></div>' + (CadFurniture.isStairs(fp.type) && fp.type !== 'stairs' ? '<div class="btn-row"><button type="button" class="draft-btn secondary" id="pFlip">⇋ Turn the other way</button></div>' : '');
+        if (CadFurniture.isStairs(fp.type) && state.other && !state.level) h += '<div class="field"><label><input type="checkbox" id="pRail"' + (fp.norail ? '' : ' checked') + '> <span>Railing round the opening upstairs</span></label></div>';
         if (CadFurniture.get(fp.type).wall) h += '<div class="field"><label><input type="checkbox" id="pSnap"' + (fp.free ? '' : ' checked') + '> <span>Turn its back to the wall when it is near one</span></label></div>';
         h += '<button type="button" class="draft-btn danger" id="pDel">Delete it</button>';
       }
@@ -1526,6 +1541,7 @@
       on('pFW', size('w')); on('pFD', size('d')); on('pFH', size('h'));
       on('pFR', function () { var v = num(this.value, fu.rot); mutate(function () { fu.rot = ((v % 360) + 360) % 360; fu.free = 1; }); });
       click('pTurn', function () { turnFurniture(90); });
+      on('pRail', function () { var v = this.checked; mutate(function () { fu.norail = v ? 0 : 1; }); });
       if ($('pFlip')) click('pFlip', function () { mutate(function () { fu.flip = fu.flip ? 0 : 1; }); });
       click('pCopy', function () { var c = JSON.parse(JSON.stringify(fu)), a = fu.rot * Math.PI / 180; c.id = uid('f'); c.x += Math.cos(a) * (fu.w + 50); c.y += Math.sin(a) * (fu.w + 50); mutate(function () { state.furniture.push(c); }); sel = { type: 'furniture', id: c.id }; renderPlan(); renderProps(); });
       on('pSnap', function () { var v = this.checked; mutate(function () { fu.free = v ? 0 : 1; if (v) snapToWall(fu); }); });
@@ -1732,6 +1748,11 @@
       var mesh = new THREE.Mesh(geo, n ? mats.deck : mats.slab);
       mesh.rotation.x = Math.PI / 2; mesh.receiveShadow = true; mesh.castShadow = !!n;
       root.add(mesh);
+    });
+    if (n) railings().forEach(function (e) { // a hand rail on posts, with thin bars between
+      var L = Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]), g = new THREE.Group(), bar = function (x, y, w, h) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, Math.min(w, 45)), mats.door); m.position.set(x, y, 0); m.castShadow = true; g.add(m); };
+      g.position.set((e[0][0] + e[1][0]) / 2, 0, (e[0][1] + e[1][1]) / 2); g.rotation.y = -Math.atan2(e[1][1] - e[0][1], e[1][0] - e[0][0]); g.name = 'railing';
+      bar(0, 922, L + 45, 45); bar(0, 100, L, 30); var k = Math.max(1, Math.ceil(L / 110)), every = Math.max(1, Math.round(1200 / 110)); for (var i = 0; i <= k; i++) bar(-L / 2 + L * i / k, 450, i % every && i < k ? 16 : 45, 900); root.add(g);
     });
     state.furniture.forEach(function (f) {
       if (CadFurniture.isStairs(f.type) && state.other && !n) f = Object.assign({}, f, { h: baseOf(1) }); // up to the next floor
@@ -1946,7 +1967,7 @@
     function line(layer, a, b) { layer = pre + layer; a = [a[0] + dx, a[1]]; b = [b[0] + dx, b[1]]; out.push('0', 'LINE', '8', layer, '10', f(a[0]), '20', f(-a[1]), '30', '0', '11', f(b[0]), '21', f(-b[1]), '31', '0'); }
     function text(layer, p, h, str) { layer = pre + layer; p = [p[0] + dx, p[1]]; out.push('0', 'TEXT', '8', layer, '10', f(p[0]), '20', f(-p[1]), '30', '0', '40', f(h), '1', str.replace(/[\r\n]/g, ' ')); }
     eachFloor(function (n) {
-    if (n) { dx = bb.x1 - bb.x0 + 3000; pre = 'UPPER-'; stairsBelow().forEach(function (f) { var o = CadFurniture.stairs(f, true); [o.hole].concat(o.steps).forEach(function (c) { c.forEach(function (p, i) { line('STAIRS', p, c[(i + 1) % c.length]); }); }); }); }
+    if (n) { dx = bb.x1 - bb.x0 + 3000; pre = 'UPPER-'; stairsBelow().forEach(function (f) { var o = CadFurniture.stairs(f, true); [o.hole].concat(o.steps).forEach(function (c) { c.forEach(function (p, i) { line('STAIRS', p, c[(i + 1) % c.length]); }); }); }); railings().forEach(function (e) { line('RAILING', e[0], e[1]); }); }
     state.walls.forEach(function (w) {
       var fr = wallFrame(w), cuts = openingsOf(w).map(function (o) { return openingSpan(o, w); }).filter(Boolean).sort(function (a, b) { return a.a - b.a; });
       var layer = w.kind === 'ext' ? 'WALLS-OUTER' : 'WALLS-INNER';

@@ -4,7 +4,7 @@
  *   CadFurniture.parts(f)        boxes for the 3D view: [x0, x1, y0, y1, z0, z1, colour, round]
  *   CadFurniture.corners(f)      the four corners in the plan
  *   CadFurniture.shapes(f), .meets(A, B)   the floor it covers as convex shapes, and whether two such lists overlap
- *   CadFurniture.stairs(f)       a flight of stairs in the plan: { steps, hole, rails, enter, leave, out, line, n }, see below
+ *   CadFurniture.stairs(f)       a flight of stairs in the plan: { steps, hole, rails, enter, leave, out, line, open, n }, see below
  *   CadFurniture.overlap(a, b)   true when two convex shapes overlap by more than 15 mm */
 (function () {
   'use strict';
@@ -29,7 +29,7 @@
   function corners(f) { var a = f.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), x = f.w / 2, y = f.d / 2; return [[-x, -y], [x, -y], [x, y], [-x, y]].map(function (p) { return [f.x + p[0] * c - p[1] * s, f.y + p[0] * s + p[1] * c]; }); }
   /* Every kind of stairs, in the plan. steps: the treads from the bottom to the top, each a convex shape; hole: the opening upstairs;
    * rails: the sides you cannot walk through; enter / leave: the edge you step on at the bottom and off at the top; out: the way you
-   * walk when you leave; line: the middle of the way up. f.flip turns it the other way round. */
+   * walk when you leave; open: the edges of the opening upstairs that need a railing; line: the middle of the way up. f.flip turns it the other way round. */
   function isStairs(t) { return t === 'stairs' || t === 'stairsL' || t === 'stairsU' || t === 'spiral'; }
   function local(f) {
     var w = f.w, d = f.d, X = -w / 2, Y = -d / 2, x1 = w / 2, y1 = d / 2, S = [], o, i, n, b;
@@ -54,13 +54,14 @@
     if (o.rim) o.rim.forEach(function (p, k) { if (k) o.rails.push([o.rim[k - 1], p]); });
     else o.hole.forEach(function (p, k) { var q = o.hole[(k + 1) % o.hole.length]; if (!same(p, q, o.enter) && !same(p, q, o.leave) && !(o.mid && p[1] === y1 && q[1] === y1)) o.rails.push([p, q]); });
     if (o.mid) o.mid.forEach(function (p, k) { o.rails.push([p, o.mid[(k + 1) % o.mid.length]]); });
+    o.open = []; o.hole.forEach(function (p, k) { var q = o.hole[(k + 1) % o.hole.length]; if (o.rim ? k === o.rim.length - 1 : same(p, q, o.leave)) return; o.open.push(o.mid && p[1] === y1 && q[1] === y1 ? [[X, y1], o.leave[0]] : [p, q]); });
     o.land = o.land || o.leave; return o;
   }
   function same(p, q, e) { function eq(a, b) { return Math.abs(a[0] - b[0]) < 1 && Math.abs(a[1] - b[1]) < 1; } return (eq(p, e[0]) && eq(q, e[1])) || (eq(p, e[1]) && eq(q, e[0])); }
   function stairs(f, inPlan) { // inPlan: turned and put in its place, else round 0,0
     var o = local(f), m = f.flip ? -1 : 1, a = inPlan ? f.rot * Math.PI / 180 : 0, c = Math.cos(a), s = Math.sin(a), x = inPlan ? f.x : 0, y = inPlan ? f.y : 0;
     function P(p) { var u = p[0] * m; return [x + u * c - p[1] * s, y + u * s + p[1] * c]; } function L(l) { return l.map(P); }
-    var u = o.out[0] * m; return { n: o.n, steps: o.steps.map(L), hole: L(o.hole), rails: o.rails.map(L), enter: L(o.enter), leave: L(o.leave), land: L(o.land), line: L(o.line), out: [u * c - o.out[1] * s, u * s + o.out[1] * c], post: o.post ? o.post * f.w / 2 : 0 };
+    var u = o.out[0] * m; return { n: o.n, steps: o.steps.map(L), hole: L(o.hole), rails: o.rails.map(L), open: o.open.map(L), enter: L(o.enter), leave: L(o.leave), land: L(o.land), line: L(o.line), out: [u * c - o.out[1] * s, u * s + o.out[1] * c], post: o.post ? o.post * f.w / 2 : 0 };
   }
   // Drawn in the plan: the treads and an arrow that points up, or down when you look at it from upstairs.
   function flight(f, k, down) {
