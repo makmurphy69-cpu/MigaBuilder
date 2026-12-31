@@ -3481,8 +3481,9 @@ test('clip-forge: a finished video says it is not saved yet, can be shared, and 
   const again = await ctx.newPage(); await again.goto(base + '/clip-forge.html');
   await again.waitForSelector('#lastVideo:not([hidden])', { timeout: 10000 });
   expect(await again.locator('.lv-row').count() === 2, 'kept videos: ' + await again.locator('.lv-row').count());
+  await again.fill('.lv-row .lv-name >> nth=0', 'Ski trip'); await again.press('.lv-row .lv-name >> nth=0', 'Enter');
   const kept = await downloadOf(again, () => again.click('.lv-row button[data-act="download"]'));
-  expect(/^clip-forge\.(webm|mp4)$/.test(kept.name) && kept.buf.length > 10000, 'kept video: ' + kept.name + ' ' + kept.buf.length);
+  expect(/^ski-trip\.(webm|mp4)$/.test(kept.name) && kept.buf.length > 10000, 'kept video: ' + kept.name + ' ' + kept.buf.length);
   for (let i = 0; i < 2; i++) { await again.click('.lv-row button[data-act="forget"]'); await again.waitForFunction(n => document.querySelectorAll('.lv-row').length === n, 1 - i); }
   await again.reload(); await again.waitForTimeout(1000);
   expect(!(await again.isVisible('#lastVideo')), 'the videos were not forgotten');
@@ -3506,6 +3507,11 @@ test('3d-cartoon: a name goes into the story, a line is changed by hand and the 
   const size = await page.evaluate(async b64 => { const v = document.createElement('video'); v.src = 'data:video/' + (atob(b64.slice(0, 40)).includes('ftyp') ? 'mp4' : 'webm') + ';base64,' + b64; await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = no; }); return [v.videoWidth, v.videoHeight]; }, vid.buf.toString('base64'));
   expect(size[0] === 720 && size[1] === 1280, 'video size ' + size);
 }, { timeout: 120000, setup: ctx => fakeAi(ctx, () => JSON.stringify({ title: 'Sniffles the Dragon', characters: [{ name: 'Sniffles', species: 'dragon', color: '#e05050' }, { name: 'Emma', species: 'kid', color: '#f0a040' }], beats: [{ setting: 'castle', who: 'Sniffles', action: 'sad', line: 'Achoo!' }, { who: 'Emma', action: 'talk', line: 'Try some tea.' }] })) });
+
+test('game-forge: the two-player idea asks for two players on one phone', 'game-forge.html', async (page) => {
+  await page.locator('#gameIdeas button', { hasText: 'Two players' }).click();
+  expect(await page.isChecked('#featTwoPlayer') && await page.isChecked('#featTouch'), 'two-player is not switched on');
+});
 
 test('game-forge: a play link holds the whole game and opens it on another device', 'game-forge.html', async (page, ctx) => {
   await page.click('#starterBtn'); await page.waitForFunction(() => !document.getElementById('gameLinkBtn').disabled);
@@ -3534,7 +3540,32 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   // Each pupil's best score shows on the teacher's screen, best first.
   for (const [i, p] of phones.entries()) { const fr = await (await p.$('#playFrame')).contentFrame(); await fr.waitForFunction(() => typeof window.mgScore === 'function'); await fr.evaluate(n => window.mgScore(n), [40, 75][i]); }
   await page.waitForFunction(() => { const l = [...document.querySelectorAll('#gameClassBoard li')].map(x => x.textContent); return l[0] === 'Ben75' && l[1] === 'Ana40'; }, null, { timeout: 15000 });
+  // Time's up: every phone stops and shows its best; the big screen shows the winners.
+  await page.click('#gameClassStop');
+  for (const p of phones) await p.waitForSelector('#playStop', { timeout: 15000 });
+  expect(/75/.test(await phones[1].textContent('#playStop')), 'phone does not show its best');
+  await page.waitForFunction(() => /🥇 Ben/.test(document.getElementById('gameClassBoard').textContent));
+  await page.click('#gameClassGo');
+  for (const p of phones) await p.waitForSelector('#playStop', { state: 'detached', timeout: 15000 });
 }, { timeout: 120000, setup: fakeLink });
+
+test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil voices a character from a phone', '3d-cartoon.html', async (page, ctx) => {
+  await page.fill('#story', 'Two frogs in space'); await page.click('#makeBtn'); await page.waitForSelector('#script .ln');
+  const mic = page.locator('#script button[data-act="voice"]').first(); await mic.click(); await page.waitForTimeout(1500); await mic.click();
+  await page.waitForSelector('#script button.has', { timeout: 15000 });
+  await page.reload(); await page.waitForSelector('#script button.has', { timeout: 15000 });
+  // Class: the phone gets a character and its lines, records one, and it arrives on the big screen.
+  await page.click('#classVoiceBtn'); await page.waitForSelector('#cvInvite input', { timeout: 20000 });
+  const url = await page.inputValue('#cvInvite input');
+  const c = await ctx.browser().newContext({ viewport: { width: 390, height: 780 } }); await fakeLink(c);
+  const phone = await c.newPage(); await phone.goto(url); await phone.fill('#cvNameIn', 'Ana'); await phone.click('#cvName button');
+  await phone.waitForSelector('#cvLines button', { timeout: 60000 });
+  const before = await page.$$eval('#script button.has', l => l.length);
+  const b = phone.locator('#cvLines button').first(); await b.click(); await phone.waitForTimeout(1500); await b.click();
+  await phone.waitForSelector('#cvLines button.sent', { timeout: 20000 });
+  await page.waitForFunction(n => document.querySelectorAll('#script button.has').length > n || /Ana/.test(document.getElementById('cvCast').textContent), before);
+  expect(/Ana/.test(await page.textContent('#cvCast')), 'the pupil is not on the big screen');
+}, { timeout: 150000, setup: async ctx => { await fakeLink(ctx); await fakeAi(ctx, () => JSON.stringify({ title: 'Space Frogs', characters: [{ name: 'Fred', species: 'frog' }, { name: 'Rob', species: 'robot' }], beats: [{ setting: 'space', who: 'Fred', action: 'talk', line: 'Look at the stars!' }, { who: 'Rob', action: 'talk', line: 'Beep. Pretty.' }] })); } });
 
 test('3d-game-forge: a "beat my score" link shows the score to the friend, and a tall clip is 9:16', '3d-game-forge.html', async (page, ctx, base) => {
   await page.evaluate(() => G3Forge.setSpec(Object.assign({}, G3Forge.spec, { distance: 60, lives: 9, timeLimit: 0 })));
@@ -3556,6 +3587,7 @@ test('3d-game-forge: a "beat my score" link shows the score to the friend, and a
   await third.waitForSelector('#challengeList li');
   const names = await third.$$eval('#challengeList li', l => l.map(x => x.textContent.split(' · ')[0]).sort());
   expect(names.join() === 'Anna,Bo', 'score list: ' + names);
+  expect(await friend.isVisible('#challengeGhost'), 'no ghost run in the challenge link');
   await page.selectOption('#clipShape', 'tall');
   const clip = await downloadOf(page, () => page.click('#clipBtn'), 40000);
   const size = await page.evaluate(async b64 => { const v = document.createElement('video'); v.src = 'data:video/' + (atob(b64.slice(0, 40)).includes('ftyp') ? 'mp4' : 'webm') + ';base64,' + b64; await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = no; }); return [v.videoWidth, v.videoHeight]; }, clip.buf.toString('base64'));

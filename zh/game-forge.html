@@ -177,7 +177,7 @@
   .asset-drop .clear-asset { margin-left: auto; background: transparent; border: 0; color: var(--error); font-size: 16px; cursor: pointer; }
   .tune-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .clip-row .remove-clip { background: transparent; border: none; color: var(--error); cursor: pointer; font-size: 16px; line-height: 1; padding: 4px; }
-.class-board{margin-top:10px;border:1px solid var(--line-cyan-dim);border-radius:10px;padding:10px 12px}.class-board ol{margin:6px 0 0;padding-left:22px;max-height:320px;overflow:auto}.class-board li{padding:3px 0}.class-board li span{display:inline-block;min-width:0;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;margin-right:8px}
+.class-board{margin-top:10px;border:1px solid var(--line-cyan-dim);border-radius:10px;padding:10px 12px}.class-board ol{margin:6px 0 0;padding-left:22px;max-height:320px;overflow:auto}.class-board li{padding:3px 0}.class-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.class-acts [hidden]{display:none}.class-board.final{border-color:#E2A63B;background:rgba(226,166,59,.08)}.class-board.final li:nth-child(-n+3){font-size:1.15em;font-weight:700}.class-board li span{display:inline-block;min-width:0;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;margin-right:8px}
 </style>
 <link rel="stylesheet" href="tutorials.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"我可以下载自己做的游戏吗？","acceptedAnswer":{"@type":"Answer","text":"可以。满意后，把完成的游戏下载为 HTML 文件，它能在任何现代浏览器中运行，离线也可以。"}},{"@type":"Question","name":"Game Forge 免费吗？","acceptedAnswer":{"@type":"Answer","text":"是的。它可以免费使用，无需账号，没有水印，也没有付费墙。AI 使用共享的免费额度；如果繁忙或已达到每日上限，请稍后再试，或添加你自己的 Gemini 密钥。"}},{"@type":"Question","name":"我的文件会被上传吗？","acceptedAnswer":{"@type":"Answer","text":"只有你交给 AI 的文字会离开你的设备：它通过 MigaBuilder 的免费 AI 服务发送到 Google 的 Gemini 模型，如果你添加了自己的 Gemini 密钥，则通过你的密钥发送。编辑、预览和下载都在你的浏览器中完成。"}}],"inLanguage":"zh"}</script>
@@ -271,7 +271,7 @@
       <label style="display:flex;align-items:center;gap:8px;font-weight:400;font-size:13.5px;margin-bottom:6px;"><input type="checkbox" id="featSound" checked style="width:auto;"> <span data-i18n="featSoundLabel">Procedural sound effects (Web Audio, no files)</span></label>
       <label style="display:flex;align-items:center;gap:8px;font-weight:400;font-size:13.5px;margin-bottom:6px;"><input type="checkbox" id="featTouch" checked style="width:auto;"> <span data-i18n="featTouchLabel">On-screen touch controls for mobile</span></label>
       <label style="display:flex;align-items:center;gap:8px;font-weight:400;font-size:13.5px;margin-bottom:6px;"><input type="checkbox" id="featHighscore" checked style="width:auto;"> <span data-i18n="featHighscoreLabel">Local high score (saved in the browser)</span></label>
-      <label style="display:flex;align-items:center;gap:8px;font-weight:400;font-size:13.5px;margin-bottom:0;"><input type="checkbox" id="featTwoPlayer" style="width:auto;"> <span data-i18n="featTwoPlayerLabel">Two-player, same keyboard</span></label>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:400;font-size:13.5px;margin-bottom:0;"><input type="checkbox" id="featTwoPlayer" style="width:auto;"> <span data-i18n="featTwoPlayerLabel">Two players: same keyboard or one phone</span></label>
     </div>
     <div class="field">
       <label data-i18n="ownAudioLabel">Your own sound &amp; voice (optional)</label>
@@ -1370,7 +1370,8 @@
     }
     if (featTwoPlayer.checked) {
       rules.push([
-        'FEATURE — Two players, one keyboard: support a second local player with a distinct key set (commonly WASD + a nearby action key for player 2, arrow keys + a different action key for player 1) — this may mean two characters, or a simple alternating-turns setup for a battle/puzzle genre, whichever fits the description. Clearly label which controls belong to which player in the on-screen legend.'
+        'FEATURE — Two players, one keyboard: support a second local player with a distinct key set (commonly WASD + a nearby action key for player 2, arrow keys + a different action key for player 1) — this may mean two characters, or a simple alternating-turns setup for a battle/puzzle genre, whichever fits the description. Clearly label which controls belong to which player in the on-screen legend.',
+        ' Also make it work for two players on ONE phone or tablet: give player 1 touch buttons at one end of the screen and player 2 at the other end (colour-coded and labelled P1/P2), handle them with pointer events keyed by pointerId so both players can press at the same time (multi-touch), and set touch-action:none so the page does not scroll or zoom.'
       ].join(''));
     }
     return rules;
@@ -1488,7 +1489,8 @@
   gameClassBtn.addEventListener('click', async function () {
     if (!currentGameHtml) return;
     usageStep('phone'); closeGameShares();
-    gameBox.innerHTML = '<p class="hint">' + I18N.t('gameClassHint') + '</p><div id="gameClassInvite"></div><p class="hint" id="gameClassCount" role="status"></p><div id="gameClassBoard" class="class-board"><b></b><ol></ol><p class="hint"></p></div>';
+    gameBox.innerHTML = '<p class="hint">' + I18N.t('gameClassHint') + '</p><div id="gameClassInvite"></div><p class="hint" id="gameClassCount" role="status"></p><div id="gameClassBoard" class="class-board"><b></b><ol></ol><p class="hint"></p><div class="class-acts"><button type="button" class="chip-btn" id="gameClassStop"></button><button type="button" class="chip-btn" id="gameClassGo" hidden></button></div></div>';
+    gameBox.querySelector('#gameClassStop').textContent = I18N.t('gameClassStop'); gameBox.querySelector('#gameClassGo').textContent = I18N.t('gameClassGo');
     gameBox.querySelector('#gameClassBoard b').textContent = I18N.t('gameClassScores');
     gameBox.querySelector('#gameClassBoard p').textContent = I18N.t('gameClassNoScores');
     try { if (!window.MigaClass) await new Promise(function (ok, no) { const sc = document.createElement('script'); sc.src = '/miga-class.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); await MigaClass.ready(); }
@@ -1502,9 +1504,16 @@
       const list = [...gameRoom.students.values()].filter(function (x) { return x.best != null; }).sort(function (a, b) { return b.best - a.best; });
       board.innerHTML = ''; list.forEach(function (x) { const li = document.createElement('li'); const n = document.createElement('span'); n.textContent = x.name; const v = document.createElement('b'); v.textContent = x.best; li.append(n, v); board.appendChild(li); });
       gameBox.querySelector('#gameClassBoard p').hidden = list.length > 0;
+      const medals = ['🥇 ', '🥈 ', '🥉 '];
+      if (stopped) board.querySelectorAll('li').forEach(function (li, k) { if (k < 3) li.firstChild.textContent = medals[k] + li.firstChild.textContent; });
+      gameBox.querySelector('#gameClassBoard').classList.toggle('final', stopped);
+      gameBox.querySelector('#gameClassBoard b').textContent = I18N.t(stopped ? 'gameClassWinners' : 'gameClassScores');
     }
+    let stopped = false;
+    gameBox.querySelector('#gameClassStop').onclick = function () { stopped = true; gameRoom.broadcast({ t: 'stop' }); this.hidden = true; gameBox.querySelector('#gameClassGo').hidden = false; drawBoard(); };
+    gameBox.querySelector('#gameClassGo').onclick = function () { stopped = false; gameRoom.students.forEach(function (x) { x.best = null; }); gameRoom.broadcast({ t: 'go' }); this.hidden = true; gameBox.querySelector('#gameClassStop').hidden = false; drawBoard(); };
     gameRoom = MigaClass.host({
-      onJoin: function (st) { sendGame(st.link, html); joined++; count.textContent = I18N.t('gameClassCount').replace('{n}', joined); },
+      onJoin: function (st) { sendGame(st.link, html); if (stopped) st.link.send({ t: 'stop' }); joined++; count.textContent = I18N.t('gameClassCount').replace('{n}', joined); },
       onMessage: function (st, m) { if (m && m.t === 'score' && Number.isFinite(+m.s) && +m.s >= 0) { st.best = Math.max(st.best || 0, Math.floor(+m.s)); drawBoard(); } }
     });
     const inv = MigaLink.invite(document.getElementById('gameClassInvite'), location.origin + location.pathname + '?class=' + gameRoom.code, gameRoom.code, I18N.t('gameClassTitle'));
@@ -1527,6 +1536,13 @@
       status: function (t) { document.getElementById('playName').textContent = t; },
       show: function (html) { full = html; document.getElementById('playName').textContent = I18N.t('gamePhoneTitle'); document.getElementById('playSave').hidden = false; html = withScoreHook(html); document.getElementById('playFrame').srcdoc = window.MigaSandbox ? MigaSandbox.prepare(html) : html; },
       scores: function (fn) { onScore = fn; },
+      freeze: function (on, best) {
+        let cover = document.getElementById('playStop');
+        if (!on) { if (cover) cover.remove(); if (full) { const h = withScoreHook(full); document.getElementById('playFrame').srcdoc = window.MigaSandbox ? MigaSandbox.prepare(h) : h; } return; }
+        if (!cover) { cover = document.createElement('div'); cover.id = 'playStop'; cover.setAttribute('role', 'alert'); cover.style.cssText = 'position:absolute;inset:48px 0 0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:20px;text-align:center;background:rgba(8,24,38,.94);font:700 24px system-ui,sans-serif'; view.appendChild(cover); }
+        cover.innerHTML = '<div></div><div style="font-size:18px;font-weight:600;color:#E2A63B"></div>';
+        cover.firstChild.textContent = I18N.t('gameStopped'); cover.lastChild.textContent = best != null ? I18N.t('gameStoppedScore').replace('{n}', best) : '';
+      },
       askName: function (done) {
         // Before joining a class: the pupil's name, so the teacher's screen can show their score.
         const f = document.createElement('form'); f.style.cssText = 'position:absolute;inset:48px 0 0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:20px;background:#081826';
@@ -1561,13 +1577,15 @@
     if (klass) {
       history.replaceState(null, '', location.pathname);
       const player = openPlayer();
-      const go = function (name) { MigaClass.ready().then(function () { const ctl = MigaClass.join(klass, name, { onStatus: player.status, onMessage: collector(player) }); player.scores(function (n) { ctl.send({ t: 'score', s: n }); }); }); };
+      const go = function (name) { MigaClass.ready().then(function () { let best = null; const take = collector(player);
+          const ctl = MigaClass.join(klass, name, { onStatus: player.status, onMessage: function (m) { if (m && m.t === 'stop') player.freeze(true, best); else if (m && m.t === 'go') { best = null; player.freeze(false); } else take(m); } });
+          player.scores(function (n) { best = Math.max(best || 0, n); ctl.send({ t: 'score', s: n }); }); }); };
       player.askName(function (name) { if (window.MigaClass) go(name); else { const sc = document.createElement('script'); sc.src = '/miga-class.js'; sc.onload = function () { go(name); }; document.head.appendChild(sc); } });
     }
   }, 0);
 
   // One-tap game ideas: fill the description and pick the matching genre.
-  const GAME_IDEAS = [['idea1', 'platformer'], ['idea2', 'shooter'], ['idea3', 'runner'], ['idea4', 'racing']];
+  const GAME_IDEAS = [['idea1', 'platformer'], ['idea2', 'shooter'], ['idea3', 'runner'], ['idea4', 'racing'], ['idea5', 'battle', true]];
   const gameIdeas = document.getElementById('gameIdeas');
   function renderGameIdeas() {
     gameIdeas.querySelectorAll('button').forEach(b => b.remove());
@@ -1577,6 +1595,7 @@
       b.addEventListener('click', function () {
         briefInput.value = I18N.t(idea[0] + 'Text');
         document.getElementById('genre').value = idea[1];
+        if (idea[2]) { featTwoPlayer.checked = true; featTouch.checked = true; }
         usageStep('idea');
         draftBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
         draftBtn.focus({ preventScroll: true });
@@ -1704,7 +1723,7 @@
       featSoundLabel: 'Procedural sound effects (Web Audio, no files)',
       featTouchLabel: 'On-screen touch controls for mobile',
       featHighscoreLabel: 'Local high score (saved in the browser)',
-      featTwoPlayerLabel: 'Two-player, same keyboard',
+      featTwoPlayerLabel: "Two players: same keyboard or one phone",
       ownAudioLabel: 'Your own sound & voice (optional)',
       ownAudioHint: 'Upload short clips or record your voice — they\'re baked directly into the game file and never sent anywhere, including to the AI provider. Give each one a short name; the AI uses the name to decide when to play it (e.g. "jump", "win", "taunt"). Keep clips short — they\'re embedded as-is.',
       addSoundFilesLabel: '+ Add sound files',
@@ -1721,6 +1740,8 @@
       idea3Text: "Catch falling pizza slices with a plate and avoid the burnt ones. Move with the arrow keys or by dragging on a phone, 60 seconds per round, it gets faster as you score.",
       idea4Label: "🏎️ Car dodge race",
       idea4Text: "A race car drives up a busy 3-lane road. Left and right arrows to change lanes, dodge the other cars, pick up fuel cans, the road speeds up the longer you survive.",
+      idea5Label: "🤝 Two players, one phone",
+      idea5Text: "Tug of war for two players on one phone: each player taps their own end of the screen as fast as they can, the rope slides toward the faster player, and the first to pull the flag over their line wins. Best of 3 rounds.",
       gamePhoneBtn: "📱 Play it on my phone",
       gamePhoneHint: "Scan the code with your phone, or open the link there. The game opens on the phone at once — nothing is uploaded.",
       gamePhoneSent: "Game sent. Play it on the phone.",
@@ -1748,6 +1769,11 @@
       gameClassJoin: "Join the class",
       gameClassScores: "Best scores",
       gameClassNoScores: "Scores appear here while the pupils play.",
+      gameClassStop: "⏱ Time’s up: stop every phone",
+      gameClassGo: "▶ New round",
+      gameClassWinners: "🏆 Winners",
+      gameStopped: "⏱ Time’s up! Look at the big screen.",
+      gameStoppedScore: "Your best: {n}",
       briefHint: 'Be specific about controls and the win condition if you have one in mind — the AI follows what you give it. Expect simple, playable mechanics with shapes and emoji for characters, not illustrated art.',
       generateBtnLabel: 'Generate game',
       statusNotGenerated: 'GAME FORGE — NOTHING GENERATED YET',
@@ -1822,7 +1848,7 @@
       featSoundLabel: 'Efectos de sonido procedurales (Web Audio, sin archivos)',
       featTouchLabel: 'Controles táctiles en pantalla para móviles',
       featHighscoreLabel: 'Puntuación máxima local (guardada en el navegador)',
-      featTwoPlayerLabel: 'Dos jugadores, mismo teclado',
+      featTwoPlayerLabel: "Dos jugadores: mismo teclado o un solo móvil",
       ownAudioLabel: 'Tu propio sonido y voz (opcional)',
       ownAudioHint: 'Sube clips cortos o graba tu voz — se incorporan directamente en el archivo del juego y nunca se envían a ningún lugar, incluido el proveedor de IA. Dale a cada uno un nombre corto; la IA usa el nombre para decidir cuándo reproducirlo (p. ej. "salto", "ganar", "burla"). Mantén los clips cortos — se incrustan tal cual.',
       addSoundFilesLabel: '+ Añadir archivos de sonido',
@@ -1839,6 +1865,8 @@
       idea3Text: "Atrapa porciones de pizza que caen con un plato y evita las quemadas. Muévete con las flechas o arrastrando en el móvil, 60 segundos por ronda, va más rápido a medida que sumas puntos.",
       idea4Label: "🏎️ Carrera esquivando coches",
       idea4Text: "Un coche de carreras sube por una carretera de 3 carriles llena de tráfico. Flechas izquierda y derecha para cambiar de carril, esquiva los otros coches, recoge bidones de gasolina; la carretera acelera cuanto más aguantas.",
+      idea5Label: "🤝 Dos jugadores, un móvil",
+      idea5Text: "Tira y afloja para dos jugadores en un solo móvil: cada jugador toca su propio extremo de la pantalla lo más rápido que puede, la cuerda se desliza hacia el más rápido y gana el primero que lleva la bandera a su línea. Al mejor de 3 rondas.",
       gamePhoneBtn: "📱 Jugarlo en mi móvil",
       gamePhoneHint: "Escanea el código con tu móvil o abre allí el enlace. El juego se abre en el móvil al instante; no se sube nada.",
       gamePhoneSent: "Juego enviado. Juégalo en el móvil.",
@@ -1866,6 +1894,11 @@
       gameClassJoin: "Entrar en la clase",
       gameClassScores: "Mejores puntuaciones",
       gameClassNoScores: "Las puntuaciones aparecen aquí mientras juegan los alumnos.",
+      gameClassStop: "⏱ ¡Se acabó el tiempo! Parar todos los móviles",
+      gameClassGo: "▶ Nueva ronda",
+      gameClassWinners: "🏆 Ganadores",
+      gameStopped: "⏱ ¡Se acabó el tiempo! Mira la pantalla grande.",
+      gameStoppedScore: "Tu mejor puntuación: {n}",
       briefHint: 'Sé específico sobre los controles y la condición de victoria si tienes una en mente — la IA sigue lo que le indiques. Espera mecánicas simples y jugables con formas y emojis para los personajes, no arte ilustrado.',
       generateBtnLabel: 'Generar juego',
       statusNotGenerated: 'GAME FORGE — NADA GENERADO AÚN',
@@ -1940,7 +1973,7 @@
       featSoundLabel: 'مؤثرات صوتية إجرائية (Web Audio، بدون ملفات)',
       featTouchLabel: 'أدوات تحكم لمسية على الشاشة للهاتف المحمول',
       featHighscoreLabel: 'أعلى نتيجة محلية (محفوظة في المتصفح)',
-      featTwoPlayerLabel: 'لاعبان، نفس لوحة المفاتيح',
+      featTwoPlayerLabel: "لاعبان: نفس لوحة المفاتيح أو هاتف واحد",
       ownAudioLabel: 'صوتك الخاص (اختياري)',
       ownAudioHint: 'ارفع مقاطع قصيرة أو سجّل صوتك — تُدمج مباشرة في ملف اللعبة ولا تُرسل إلى أي مكان، بما في ذلك مزوّد الذكاء الاصطناعي. أعط كل واحد اسمًا قصيرًا؛ يستخدم الذكاء الاصطناعي الاسم لتحديد متى يشغّله (مثل "قفز"، "فوز"، "استفزاز"). اجعل المقاطع قصيرة — تُضمَّن كما هي.',
       addSoundFilesLabel: '+ إضافة ملفات صوتية',
@@ -1957,6 +1990,8 @@
       idea3Text: "التقط شرائح البيتزا المتساقطة بطبق وتجنّب المحترقة. تحرّك بالأسهم أو بالسحب على الهاتف، 60 ثانية لكل جولة، وتزداد السرعة كلما سجلت نقاطًا.",
       idea4Label: "🏎️ سباق تفادي السيارات",
       idea4Text: "سيارة سباق تسير على طريق مزدحم من 3 حارات. السهمان الأيمن والأيسر لتغيير الحارة، تفادَ السيارات الأخرى، اجمع عبوات الوقود، ويزداد الطريق سرعة كلما صمدت أكثر.",
+      idea5Label: "🤝 لاعبان، هاتف واحد",
+      idea5Text: "شدّ الحبل للاعبين اثنين على هاتف واحد: يضغط كل لاعب على طرفه من الشاشة بأسرع ما يمكن، فينزلق الحبل نحو الأسرع، ويفوز أول من يسحب العلم إلى خطه. أفضل 3 جولات.",
       gamePhoneBtn: "📱 العبها على هاتفي",
       gamePhoneHint: "امسح الرمز بهاتفك أو افتح الرابط هناك. تفتح اللعبة على الهاتف فورًا — لا يُرفع شيء.",
       gamePhoneSent: "أُرسلت اللعبة. العبها على الهاتف.",
@@ -1984,6 +2019,11 @@
       gameClassJoin: "انضم إلى الصف",
       gameClassScores: "أفضل النتائج",
       gameClassNoScores: "تظهر النتائج هنا أثناء لعب التلاميذ.",
+      gameClassStop: "⏱ انتهى الوقت: أوقف كل الهواتف",
+      gameClassGo: "▶ جولة جديدة",
+      gameClassWinners: "🏆 الفائزون",
+      gameStopped: "⏱ انتهى الوقت! انظر إلى الشاشة الكبيرة.",
+      gameStoppedScore: "أفضل نتيجة لك: {n}",
       briefHint: 'كن محددًا بشأن أدوات التحكم وشرط الفوز إن كان لديك واحد في ذهنك — يتبع الذكاء الاصطناعي ما تقدمه له. توقع آليات بسيطة وقابلة للعب بأشكال ورموز تعبيرية للشخصيات، وليس فنًا مرسومًا.',
       generateBtnLabel: 'إنشاء اللعبة',
       statusNotGenerated: 'GAME FORGE — لم يُنشأ شيء بعد',
@@ -2058,7 +2098,7 @@
       featSoundLabel: '程序化音效（Web Audio，无需文件）',
       featTouchLabel: '移动端屏幕触控控制',
       featHighscoreLabel: '本地最高分（保存在浏览器中）',
-      featTwoPlayerLabel: '双人，共用同一键盘',
+      featTwoPlayerLabel: "双人：同一键盘或同一部手机",
       ownAudioLabel: '你自己的声音（可选）',
       ownAudioHint: '上传短音频片段或录制你的声音——它们会直接嵌入游戏文件，绝不会发送到任何地方，包括 AI 提供商。为每个片段起一个简短的名字；AI 会用这个名字来决定何时播放它（例如"跳跃"、"胜利"、"挑衅"）。保持片段简短——它们会按原样嵌入。',
       addSoundFilesLabel: '+ 添加声音文件',
@@ -2075,6 +2115,8 @@
       idea3Text: "用盘子接住掉下来的披萨片，避开烤焦的。用方向键或在手机上拖动来移动，每轮 60 秒，得分越多速度越快。",
       idea4Label: "🏎️躲车赛跑",
       idea4Text: "一辆赛车在繁忙的三车道公路上行驶。左右方向键换道，躲开其他车，捡起油桶，坚持越久道路越快。",
+      idea5Label: "🤝 两人一部手机",
+      idea5Text: "两人在一部手机上拔河：每人尽快点击屏幕上自己那一端，绳子会滑向点得更快的人，先把旗子拉过自己线的人获胜。三局两胜。",
       gamePhoneBtn: "📱 在我的手机上玩",
       gamePhoneHint: "用手机扫码，或在手机上打开链接。游戏会立即在手机上打开——不会上传任何内容。",
       gamePhoneSent: "游戏已发送，在手机上玩吧。",
@@ -2102,6 +2144,11 @@
       gameClassJoin: "加入班级",
       gameClassScores: "最高分",
       gameClassNoScores: "学生玩游戏时，分数会显示在这里。",
+      gameClassStop: "⏱ 时间到：让所有手机停下",
+      gameClassGo: "▶新一轮",
+      gameClassWinners: "🏆 获胜者",
+      gameStopped: "⏱ 时间到！请看大屏幕。",
+      gameStoppedScore: "你的最好成绩：{n}",
       briefHint: '如果你心中有具体的控制方式和获胜条件，请具体说明——AI 会遵循你给出的内容。预期是使用形状和表情符号表现角色的简单可玩机制，而非插画艺术。',
       generateBtnLabel: '生成游戏',
       statusNotGenerated: 'GAME FORGE — 尚未生成任何内容',
@@ -2176,7 +2223,7 @@
       featSoundLabel: 'Athari za sauti za kiotomatiki (Web Audio, hakuna faili)',
       featTouchLabel: 'Vidhibiti vya kugusa skrini kwa simu',
       featHighscoreLabel: 'Alama ya juu ya ndani (imehifadhiwa kwenye kivinjari)',
-      featTwoPlayerLabel: 'Wachezaji wawili, kibodi moja',
+      featTwoPlayerLabel: "Wachezaji wawili: kibodi moja au simu moja",
       ownAudioLabel: 'Sauti yako mwenyewe (hiari)',
       ownAudioHint: 'Pakia klipu fupi au rekodi sauti yako — zinapachikwa moja kwa moja kwenye faili la mchezo na hazitumwi popote, ikiwemo kwa mtoa huduma wa AI. Ipe kila moja jina fupi; AI hutumia jina kuamua wakati wa kuicheza (mfano "ruka", "shinda", "dhihaka"). Weka klipu fupi — zinapachikwa jinsi zilivyo.',
       addSoundFilesLabel: '+ Ongeza faili za sauti',
@@ -2193,6 +2240,8 @@
       idea3Text: "Daka vipande vya pizza vinavyoanguka kwa sahani na uepuke vilivyoungua. Sogea kwa mishale au kwa kuburuta kwenye simu, sekunde 60 kwa kila raundi, kasi inaongezeka unapopata alama.",
       idea4Label: "🏎️ Mbio za kukwepa magari",
       idea4Text: "Gari la mbio linaendesha kwenye barabara yenye shughuli ya njia 3. Mishale ya kushoto na kulia kubadili njia, kwepa magari mengine, okota madumu ya mafuta, barabara inaongeza kasi kadri unavyodumu.",
+      idea5Label: "🤝 Wachezaji wawili, simu moja",
+      idea5Text: "Kuvuta kamba kwa wachezaji wawili kwenye simu moja: kila mchezaji anagusa upande wake wa skrini haraka iwezekanavyo, kamba inasogea kwa aliye na kasi zaidi, na wa kwanza kuvuta bendera hadi mstari wake anashinda. Bora kati ya raundi 3.",
       gamePhoneBtn: "📱 Icheze kwenye simu yangu",
       gamePhoneHint: "Changanua msimbo kwa simu yako, au fungua kiungo huko. Mchezo unafunguka kwenye simu mara moja — hakuna kinachopakiwa.",
       gamePhoneSent: "Mchezo umetumwa. Ucheze kwenye simu.",
@@ -2220,6 +2269,11 @@
       gameClassJoin: "Jiunge na darasa",
       gameClassScores: "Alama bora",
       gameClassNoScores: "Alama zinaonekana hapa wanafunzi wanapocheza.",
+      gameClassStop: "⏱ Muda umekwisha: simamisha kila simu",
+      gameClassGo: "▶ Raundi mpya",
+      gameClassWinners: "🏆 Washindi",
+      gameStopped: "⏱ Muda umekwisha! Tazama skrini kubwa.",
+      gameStoppedScore: "Alama yako bora: {n}",
       briefHint: 'Kuwa maalum kuhusu vidhibiti na sharti la kushinda ikiwa una moja akilini — AI hufuata unachompa. Tarajia mifumo rahisi, inayochezeka yenye maumbo na emoji kwa wahusika, si sanaa iliyochorwa.',
       generateBtnLabel: 'Tengeneza mchezo',
       statusNotGenerated: 'GAME FORGE — HAKUNA KILICHOTENGENEZWA BADO',
@@ -2294,7 +2348,7 @@
       featSoundLabel: "Genererade ljudeffekter (Web Audio, inga filer)",
       featTouchLabel: "Pekkontroller på skärmen för mobil",
       featHighscoreLabel: "Lokalt rekord (sparas i webbläsaren)",
-      featTwoPlayerLabel: "Två spelare, samma tangentbord",
+      featTwoPlayerLabel: "Två spelare: samma tangentbord eller en mobil",
       ownAudioLabel: "Egna ljud & din röst (valfritt)",
       ownAudioHint: "Ladda upp korta klipp eller spela in din röst — de bakas in direkt i spelfilen och skickas aldrig någonstans, inte heller till AI-leverantören. Ge varje klipp ett kort namn; AI:n använder namnet för att avgöra när det ska spelas (t.ex. \"hopp\", \"vinst\", \"hån\"). Håll klippen korta — de bäddas in som de är.",
       addSoundFilesLabel: "+ Lägg till ljudfiler",
@@ -2311,6 +2365,8 @@
       idea3Text: "Fånga fallande pizzabitar med en tallrik och undvik de brända. Flytta med piltangenterna eller genom att dra på mobilen, 60 sekunder per runda, det går snabbare ju mer poäng du får.",
       idea4Label: "🏎️ Väja för bilar",
       idea4Text: "En racerbil kör på en tät väg med 3 filer. Vänster- och högerpil för att byta fil, väj för andra bilar, plocka bensindunkar, vägen går fortare ju längre du klarar dig.",
+      idea5Label: "🤝 Två spelare, en mobil",
+      idea5Text: "Dragkamp för två spelare på en mobil: varje spelare trycker så snabbt de kan på sin egen ände av skärmen, repet glider mot den snabbaste, och den som först drar flaggan över sin linje vinner. Bäst av 3 omgångar.",
       gamePhoneBtn: "📱 Spela i min telefon",
       gamePhoneHint: "Skanna koden med telefonen eller öppna länken där. Spelet öppnas direkt i telefonen — inget laddas upp.",
       gamePhoneSent: "Spelet är skickat. Spela det i telefonen.",
@@ -2338,6 +2394,11 @@
       gameClassJoin: "Gå med i klassen",
       gameClassScores: "Bästa poäng",
       gameClassNoScores: "Poängen visas här medan eleverna spelar.",
+      gameClassStop: "⏱ Tiden är ute: stoppa alla mobiler",
+      gameClassGo: "▶ Ny omgång",
+      gameClassWinners: "🏆 Vinnare",
+      gameStopped: "⏱ Tiden är ute! Titta på storskärmen.",
+      gameStoppedScore: "Ditt bästa: {n}",
       briefHint: "Var tydlig med kontroller och hur man vinner om du har något i tankarna — AI:n följer det du ger den. Räkna med enkel, spelbar mekanik med former och emoji som figurer, inte illustrerad grafik.",
       generateBtnLabel: "Skapa spel",
       statusNotGenerated: "GAME FORGE — INGET SKAPAT ÄNNU",
@@ -2412,7 +2473,7 @@
       featSoundLabel: "Prozedurale Soundeffekte (Web Audio, keine Dateien)",
       featTouchLabel: "Touch-Steuerung auf dem Bildschirm für Mobilgeräte",
       featHighscoreLabel: "Lokaler Highscore (im Browser gespeichert)",
-      featTwoPlayerLabel: "Zwei Spieler, gleiche Tastatur",
+      featTwoPlayerLabel: "Zwei Spieler: gleiche Tastatur oder ein Handy",
       ownAudioLabel: "Eigene Sounds & Stimme (optional)",
       ownAudioHint: "Lade kurze Clips hoch oder nimm deine Stimme auf — sie werden direkt in die Spieldatei eingebaut und nirgendwohin gesendet, auch nicht an den KI-Anbieter. Gib jedem einen kurzen Namen; die KI entscheidet anhand des Namens, wann er abgespielt wird (z. B. \"jump\", \"win\", \"taunt\"). Halte die Clips kurz — sie werden unverändert eingebettet.",
       addSoundFilesLabel: "+ Sounddateien hinzufügen",
@@ -2429,6 +2490,8 @@
       idea3Text: "Fang fallende Pizzastücke mit einem Teller und weiche den verbrannten aus. Bewegen mit den Pfeiltasten oder durch Ziehen auf dem Handy, 60 Sekunden pro Runde, es wird schneller, je mehr Punkte du hast.",
       idea4Label: "🏎️ Auto-Ausweichrennen",
       idea4Text: "Ein Rennwagen fährt eine volle dreispurige Straße hinauf. Pfeiltasten links und rechts zum Spurwechsel, weiche den anderen Autos aus, sammle Benzinkanister, die Straße wird schneller, je länger du durchhältst.",
+      idea5Label: "🤝 Zwei Spieler, ein Handy",
+      idea5Text: "Tauziehen für zwei Spieler auf einem Handy: Jeder tippt so schnell er kann auf sein Ende des Bildschirms, das Seil rutscht zum Schnelleren, und wer die Fahne zuerst über seine Linie zieht, gewinnt. Best of 3.",
       gamePhoneBtn: "📱 Auf meinem Handy spielen",
       gamePhoneHint: "Scanne den Code mit dem Handy oder öffne dort den Link. Das Spiel öffnet sich sofort auf dem Handy — nichts wird hochgeladen.",
       gamePhoneSent: "Spiel gesendet. Spiel es auf dem Handy.",
@@ -2456,6 +2519,11 @@
       gameClassJoin: "Der Klasse beitreten",
       gameClassScores: "Beste Punktzahlen",
       gameClassNoScores: "Die Punkte erscheinen hier, während die Schüler spielen.",
+      gameClassStop: "⏱ Zeit ist um: alle Handys stoppen",
+      gameClassGo: "▶ Neue Runde",
+      gameClassWinners: "🏆 Gewinner",
+      gameStopped: "⏱ Zeit ist um! Schau auf den großen Bildschirm.",
+      gameStoppedScore: "Dein Bestwert: {n}",
       briefHint: "Sei genau bei Steuerung und Siegbedingung, falls du eine im Kopf hast — die KI folgt deinen Vorgaben. Erwarte einfache, spielbare Mechaniken mit Formen und Emojis als Figuren, keine gezeichneten Illustrationen.",
       generateBtnLabel: "Spiel erstellen",
       statusNotGenerated: "GAME FORGE — NOCH NICHTS ERSTELLT",
@@ -2530,7 +2598,7 @@
       featSoundLabel: "Efeitos sonoros procedurais (Web Audio, sem arquivos)",
       featTouchLabel: "Controles de toque na tela para celular",
       featHighscoreLabel: "Recorde local (salvo no navegador)",
-      featTwoPlayerLabel: "Dois jogadores, mesmo teclado",
+      featTwoPlayerLabel: "Dois jogadores: mesmo teclado ou um celular",
       ownAudioLabel: "Seus próprios sons e voz (opcional)",
       ownAudioHint: "Envie clipes curtos ou grave sua voz — eles são embutidos direto no arquivo do jogo e nunca enviados a lugar nenhum, nem ao provedor de IA. Dê a cada um um nome curto; a IA usa o nome para decidir quando tocá-lo (ex.: \"jump\", \"win\", \"taunt\"). Mantenha os clipes curtos — eles são embutidos como estão.",
       addSoundFilesLabel: "+ Adicionar arquivos de som",
@@ -2547,6 +2615,8 @@
       idea3Text: "Pegue fatias de pizza que caem com um prato e evite as queimadas. Mova com as setas ou arrastando no celular, 60 segundos por rodada, fica mais rápido conforme você pontua.",
       idea4Label: "🏎️ Corrida desviando de carros",
       idea4Text: "Um carro de corrida sobe uma estrada movimentada de 3 faixas. Setas esquerda e direita para mudar de faixa, desvie dos outros carros, pegue galões de combustível, a estrada acelera quanto mais você sobrevive.",
+      idea5Label: "🤝 Dois jogadores, um celular",
+      idea5Text: "Cabo de guerra para dois jogadores num só celular: cada um toca a sua ponta da tela o mais rápido que puder, a corda desliza para o mais rápido e vence quem primeiro puxar a bandeira até a sua linha. Melhor de 3 rodadas.",
       gamePhoneBtn: "📱 Jogar no meu celular",
       gamePhoneHint: "Escaneie o código com o celular ou abra o link nele. O jogo abre no celular na hora — nada é enviado para a internet.",
       gamePhoneSent: "Jogo enviado. Jogue no celular.",
@@ -2574,6 +2644,11 @@
       gameClassJoin: "Entrar na turma",
       gameClassScores: "Melhores pontuações",
       gameClassNoScores: "As pontuações aparecem aqui enquanto os alunos jogam.",
+      gameClassStop: "⏱ Acabou o tempo: parar todos os celulares",
+      gameClassGo: "▶ Nova rodada",
+      gameClassWinners: "🏆 Vencedores",
+      gameStopped: "⏱ Acabou o tempo! Olhe para a tela grande.",
+      gameStoppedScore: "Seu melhor: {n}",
       briefHint: "Seja específico sobre os controles e a condição de vitória, se tiver uma em mente — a IA segue o que você der. Espere mecânicas simples e jogáveis, com formas e emojis como personagens, não arte ilustrada.",
       generateBtnLabel: "Gerar jogo",
       statusNotGenerated: "GAME FORGE — NADA GERADO AINDA",
@@ -2648,7 +2723,7 @@
       featSoundLabel: "Effets sonores procéduraux (Web Audio, sans fichiers)",
       featTouchLabel: "Commandes tactiles à l'écran pour mobile",
       featHighscoreLabel: "Meilleur score local (enregistré dans le navigateur)",
-      featTwoPlayerLabel: "Deux joueurs, même clavier",
+      featTwoPlayerLabel: "Deux joueurs : même clavier ou un seul téléphone",
       ownAudioLabel: "Vos propres sons et voix (facultatif)",
       ownAudioHint: "Importez de courts extraits ou enregistrez votre voix — ils sont intégrés directement dans le fichier du jeu et ne sont envoyés nulle part, pas même au fournisseur d'IA. Donnez à chacun un nom court ; l'IA utilise ce nom pour décider quand le jouer (ex. \"jump\", \"win\", \"taunt\"). Gardez les extraits courts — ils sont intégrés tels quels.",
       addSoundFilesLabel: "+ Ajouter des fichiers audio",
@@ -2665,6 +2740,8 @@
       idea3Text: "Attrape les parts de pizza qui tombent avec une assiette et évite celles qui sont brûlées. Déplace-toi avec les flèches ou en glissant sur téléphone, 60 secondes par manche, ça accélère quand tu marques.",
       idea4Label: "🏎️ Course d’esquive",
       idea4Text: "Une voiture de course roule sur une route chargée à 3 voies. Flèches gauche et droite pour changer de voie, évite les autres voitures, ramasse des bidons d’essence, la route accélère plus tu tiens.",
+      idea5Label: "🤝 Deux joueurs, un téléphone",
+      idea5Text: "Tir à la corde pour deux joueurs sur un seul téléphone : chacun tape le plus vite possible sur son bout de l’écran, la corde glisse vers le plus rapide, et le premier qui tire le drapeau jusqu’à sa ligne gagne. En 3 manches gagnantes.",
       gamePhoneBtn: "📱 Y jouer sur mon téléphone",
       gamePhoneHint: "Scannez le code avec votre téléphone ou ouvrez-y le lien. Le jeu s’ouvre aussitôt sur le téléphone — rien n’est mis en ligne.",
       gamePhoneSent: "Jeu envoyé. Jouez-y sur le téléphone.",
@@ -2692,6 +2769,11 @@
       gameClassJoin: "Rejoindre la classe",
       gameClassScores: "Meilleurs scores",
       gameClassNoScores: "Les scores s’affichent ici pendant que les élèves jouent.",
+      gameClassStop: "⏱ Temps écoulé : arrêter tous les téléphones",
+      gameClassGo: "▶ Nouvelle manche",
+      gameClassWinners: "🏆 Gagnants",
+      gameStopped: "⏱ Temps écoulé ! Regardez le grand écran.",
+      gameStoppedScore: "Votre meilleur score : {n}",
       briefHint: "Précisez les commandes et la condition de victoire si vous en avez une en tête — l'IA suit ce que vous lui donnez. Attendez-vous à des mécaniques simples et jouables, avec des formes et des emojis comme personnages, pas à des illustrations.",
       generateBtnLabel: "Générer le jeu",
       statusNotGenerated: "GAME FORGE — RIEN DE GÉNÉRÉ",

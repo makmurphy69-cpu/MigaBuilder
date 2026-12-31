@@ -176,7 +176,8 @@
   .last-video > span { flex: 1 1 100%; }
   #lastVideoList { flex: 1 1 100%; display: grid; gap: 6px; }
   .lv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .lv-row span { flex: 1 1 160px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+  .lv-name { flex: 1 1 180px; min-width: 0; padding: 6px 8px; border-radius: 4px; border: 1px solid var(--line-cyan); background: rgba(255,255,255,.92); color: #16202b; font: inherit; }
+  .lv-row span { flex: 1 1 120px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
   .last-video button { padding: 6px 10px; cursor: pointer; }
   .save-nudge { margin: 10px 0 0; padding: 10px 12px; border-radius: 6px; background: rgba(240,180,60,0.14); border: 1px solid var(--amber); color: var(--paper); font-weight: 600; }
   #downloadVideoBtn.ready { animation: saveGlow 1.6s ease-in-out infinite; font-size: 1.05rem; padding: 12px 20px; }
@@ -925,6 +926,7 @@
     refreshUploadEnabled();
     document.getElementById('mp4Box').hidden = true;
     videoInfoHint.textContent = I18N.t('videoLoadingPrefix') + ' "' + file.name + '"…';
+    window.__clipName = String(file.name || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40);
 
     // A format this browser can't play (often an iPhone HEVC video) never loads: say so.
     sourceVideo.onerror = function () {
@@ -2106,11 +2108,16 @@
     try {
       let list = await keptList();
       if (!sameRender || !keptId) keptId = Date.now();
+      const was = list.find(function (v) { return v.id === keptId; });
       list = list.filter(function (v) { return v.id !== keptId; });
-      list.unshift({ id: keptId, blob: blob, time: Date.now() });
+      list.unshift({ id: keptId, blob: blob, time: Date.now(), name: (was && was.name) || window.__clipName || '' });
       list = list.slice(0, 3);
       await lastStore('readwrite', function (st) { st.put(list, 'list'); st.delete('last'); });
     } catch (e) { /* full or private mode: not essential */ }
+  }
+  async function renameKept(id, name) {
+    const list = await keptList(); const v = list.find(function (x) { return x.id === id; }); if (!v) return;
+    v.name = name; try { await lastStore('readwrite', function (st) { st.put(list, 'list'); }); } catch (e) { /* not essential */ }
   }
   async function forgetLastVideo(id) {
     if (!window.indexedDB) return;
@@ -2138,13 +2145,16 @@
       rows.innerHTML = '';
       list.forEach(function (v) {
         const row = document.createElement('div'); row.className = 'lv-row';
+        const nm = document.createElement('input'); nm.className = 'lv-name'; nm.maxLength = 40; nm.value = v.name || ''; nm.placeholder = I18N.t('lastVideoNamePh'); nm.setAttribute('aria-label', I18N.t('lastVideoNamePh'));
+        nm.addEventListener('change', function () { v.name = nm.value.replace(/[<>]/g, '').trim().slice(0, 40); renameKept(v.id, v.name); });
+        nm.addEventListener('keydown', function (e) { if (e.key === 'Enter') nm.blur(); });
         const label = document.createElement('span'); label.textContent = '🕒 ' + timeOf(v.time) + ' · ' + (v.blob.size / 1048576).toFixed(1) + ' MB';
-        row.appendChild(label);
+        row.appendChild(nm); row.appendChild(label);
         [['download', 'lastVideoDownload'], ['show', 'lastVideoShow'], ['forget', 'lastVideoForget']].forEach(function (k) {
           const b = document.createElement('button'); b.type = 'button'; b.dataset.act = k[0]; b.textContent = I18N.t(k[1]); row.appendChild(b);
           b.onclick = async function () {
             if (k[0] === 'download') {
-              const a = document.createElement('a'); a.href = URL.createObjectURL(v.blob); a.download = 'clip-forge.' + videoExt(v.blob.type);
+              const a = document.createElement('a'); a.href = URL.createObjectURL(v.blob); a.download = ((v.name || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'clip-forge') + '.' + videoExt(v.blob.type);
               document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
               usageStep('saved');
             } else if (k[0] === 'show') show(v);
@@ -3147,6 +3157,7 @@
       shareVideoBtn: "📤 Share to TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 The video you made at {time} is still here. It is kept only in this browser, for 24 hours.",
       lastVideosText: "🎬 Your last {n} videos are still here. They are kept only in this browser, for 24 hours.",
+      lastVideoNamePh: "Name this video",
       lastVideoDownload: "⬇ Download it",
       lastVideoShow: "▶ Show it",
       lastVideoForget: "✕ Forget it",
@@ -3312,6 +3323,7 @@
       shareVideoBtn: "📤 Compartir en TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 El video que hiciste a las {time} sigue aquí. Solo se guarda en este navegador, durante 24 horas.",
       lastVideosText: "🎬 Tus últimos {n} videos siguen aquí. Solo se guardan en este navegador, durante 24 horas.",
+      lastVideoNamePh: "Ponle nombre a este video",
       lastVideoDownload: "⬇ Descargarlo",
       lastVideoShow: "▶ Verlo",
       lastVideoForget: "✕ Olvidarlo",
@@ -3477,6 +3489,7 @@
       shareVideoBtn: "📤 مشاركة على تيك توك وإنستغرام وواتساب…",
       lastVideoText: "🎬 الفيديو الذي صنعته في {time} ما زال هنا. يُحفظ في هذا المتصفح فقط لمدة 24 ساعة.",
       lastVideosText: "🎬 آخر {n} فيديوهات صنعتها ما زالت هنا. تُحفظ في هذا المتصفح فقط لمدة 24 ساعة.",
+      lastVideoNamePh: "سمِّ هذا الفيديو",
       lastVideoDownload: "⬇ نزّله",
       lastVideoShow: "▶ اعرضه",
       lastVideoForget: "✕ احذفه",
@@ -3642,6 +3655,7 @@
       shareVideoBtn: "📤 分享到 TikTok、Instagram、WhatsApp…",
       lastVideoText: "🎬 你在 {time} 做的视频还在这里。它只保存在这个浏览器中，保留 24 小时。",
       lastVideosText: "🎬 你最近做的 {n} 个视频还在这里。它们只保存在这个浏览器中，保留 24 小时。",
+      lastVideoNamePh: "给这个视频起个名字",
       lastVideoDownload: "⬇ 下载",
       lastVideoShow: "▶ 查看",
       lastVideoForget: "✕ 删除",
@@ -3807,6 +3821,7 @@
       shareVideoBtn: "📤 Shiriki kwenye TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 Video uliyotengeneza saa {time} bado iko hapa. Inahifadhiwa kwenye kivinjari hiki tu, kwa saa 24.",
       lastVideosText: "🎬 Video zako {n} za mwisho bado ziko hapa. Zinahifadhiwa kwenye kivinjari hiki tu, kwa saa 24.",
+      lastVideoNamePh: "Ipe video hii jina",
       lastVideoDownload: "⬇ Ipakue",
       lastVideoShow: "▶ Ionyeshe",
       lastVideoForget: "✕ Isahau",
@@ -3972,6 +3987,7 @@
       shareVideoBtn: "📤 Dela till TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 Videon du gjorde klockan {time} finns kvar här. Den sparas bara i den här webbläsaren, i 24 timmar.",
       lastVideosText: "🎬 Dina senaste {n} videor finns kvar här. De sparas bara i den här webbläsaren, i 24 timmar.",
+      lastVideoNamePh: "Namnge videon",
       lastVideoDownload: "⬇ Ladda ner den",
       lastVideoShow: "▶ Visa den",
       lastVideoForget: "✕ Glöm den",
@@ -4137,6 +4153,7 @@
       shareVideoBtn: "📤 Teilen auf TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 Das Video, das du um {time} gemacht hast, ist noch da. Es bleibt nur in diesem Browser, 24 Stunden lang.",
       lastVideosText: "🎬 Deine letzten {n} Videos sind noch da. Sie bleiben nur in diesem Browser, 24 Stunden lang.",
+      lastVideoNamePh: "Gib dem Video einen Namen",
       lastVideoDownload: "⬇ Herunterladen",
       lastVideoShow: "▶ Anzeigen",
       lastVideoForget: "✕ Vergessen",
@@ -4302,6 +4319,7 @@
       shareVideoBtn: "📤 Compartilhar no TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 O vídeo que você fez às {time} ainda está aqui. Ele fica só neste navegador, por 24 horas.",
       lastVideosText: "🎬 Seus últimos {n} vídeos ainda estão aqui. Eles ficam só neste navegador, por 24 horas.",
+      lastVideoNamePh: "Dê um nome a este vídeo",
       lastVideoDownload: "⬇ Baixar",
       lastVideoShow: "▶ Ver",
       lastVideoForget: "✕ Esquecer",
@@ -4467,6 +4485,7 @@
       shareVideoBtn: "📤 Partager sur TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 La vidéo que vous avez faite à {time} est toujours là. Elle est gardée uniquement dans ce navigateur, pendant 24 heures.",
       lastVideosText: "🎬 Vos {n} dernières vidéos sont toujours là. Elles sont gardées uniquement dans ce navigateur, pendant 24 heures.",
+      lastVideoNamePh: "Nommez cette vidéo",
       lastVideoDownload: "⬇ La télécharger",
       lastVideoShow: "▶ L’afficher",
       lastVideoForget: "✕ L’oublier",
