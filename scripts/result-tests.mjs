@@ -3405,6 +3405,17 @@ test('3d-cartoon: a ready-made idea becomes a cartoon, plays to the end and is s
   expect(await page.isVisible('#mp4Offer'), 'no note about the video format');
 }, { timeout: 120000, setup: ctx => fakeAi(ctx, () => JSON.stringify({ title: 'Sniffles the Dragon', characters: [{ name: 'Sniffles', species: 'dragon', color: '#e05050' }, { name: 'Tom', species: 'cat', color: '#f0a040' }], beats: [{ setting: 'castle', who: 'Sniffles', action: 'sad', line: 'Achoo! Only bubbles!' }, { who: 'Tom', action: 'talk', line: 'Try some honey tea.' }, { who: 'Sniffles', action: 'dance', line: 'Fire is back!' }] })) });
 
+test('clip-forge: "tell me when it is ready" sends a notice when the video finishes in the background', 'clip-forge.html', async (page) => {
+  await page.setInputFiles('#videoInput', fixture('clip.webm', 'video/webm'));
+  await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 }); await page.click('#quickRenderBtn');
+  await page.waitForSelector('#notifyBtn:not([hidden])', { timeout: 10000 }); await page.click('#notifyBtn');
+  await page.waitForSelector('#notifyOn:not([hidden])');
+  await page.evaluate(() => Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true }));
+  await page.waitForSelector('#saveNudge:not([hidden])', { timeout: 60000 });
+  await page.waitForFunction(() => window.__notes.length === 1);
+  expect(/ready/.test(await page.evaluate(() => window.__notes[0])), 'notice: ' + await page.evaluate(() => window.__notes[0]));
+}, { timeout: 120000, setup: ctx => ctx.addInitScript(() => { window.__notes = []; let perm = 'default'; window.Notification = function (t) { window.__notes.push(t); this.close = () => {}; }; Object.defineProperty(window.Notification, 'permission', { get: () => perm }); window.Notification.requestPermission = async () => (perm = 'granted'); }) });
+
 test('clip-forge: a finished video says it is not saved yet, can be shared, and is still there after the page is closed', 'clip-forge.html', async (page, ctx, base) => {
   await page.evaluate(() => { window.__shared = []; navigator.canShare = d => !!(d && d.files); navigator.share = async d => { window.__shared.push(d.files[0].name); }; });
   await page.setInputFiles('#videoInput', fixture('clip.webm', 'video/webm'));
@@ -3487,6 +3498,11 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   await page.waitForFunction(() => /🥇 Ben/.test(document.getElementById('gameClassBoard').textContent));
   await page.click('#gameClassGo');
   for (const p of phones) await p.waitForSelector('#playStop', { state: 'detached', timeout: 15000 });
+  // A timed round: the clock shows on every phone and the round stops by itself.
+  await page.evaluate(() => { const sel = document.getElementById('gameClassTime'), o = document.createElement('option'); o.value = '3'; sel.appendChild(o); sel.value = '3'; });
+  await page.click('#gameClassTimeGo');
+  for (const p of phones) await p.waitForFunction(() => /⏱ 0:0\d/.test(document.getElementById('playName').textContent), null, { timeout: 10000 });
+  for (const p of phones) await p.waitForSelector('#playStop', { timeout: 15000 });
 }, { timeout: 120000, setup: fakeLink });
 
 test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil voices a character from a phone', '3d-cartoon.html', async (page, ctx) => {
@@ -3503,6 +3519,7 @@ test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil
   const before = await page.$$eval('#script button.has', l => l.length);
   const b = phone.locator('#cvLines button').first(); await b.click(); await phone.waitForTimeout(1500); await b.click();
   await phone.waitForSelector('#cvLines button.sent', { timeout: 20000 });
+  expect(await phone.isVisible('#cvLines .cv-hear'), 'no way to listen back on the phone');
   await page.waitForFunction(n => document.querySelectorAll('#script button.has').length > n || /Ana/.test(document.getElementById('cvCast').textContent), before);
   expect(/Ana/.test(await page.textContent('#cvCast')), 'the pupil is not on the big screen');
 }, { timeout: 150000, setup: async ctx => { await fakeLink(ctx); await fakeAi(ctx, () => JSON.stringify({ title: 'Space Frogs', characters: [{ name: 'Fred', species: 'frog' }, { name: 'Rob', species: 'robot' }], beats: [{ setting: 'space', who: 'Fred', action: 'talk', line: 'Look at the stars!' }, { who: 'Rob', action: 'talk', line: 'Beep. Pretty.' }] })); } });

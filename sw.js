@@ -114,3 +114,13 @@ self.addEventListener('message', event => {
     if (port) port.postMessage({ saved: saved, total: data.urls.length });
   }));
 });
+
+// A tapped "your video is ready" notice (Clip Forge) brings the page back, or opens it.
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const page = list.find(c => /clip-forge\.html/.test(c.url));
+    if (page) return page.focus();
+    return self.clients.openWindow('/clip-forge.html');
+  }));
+});
