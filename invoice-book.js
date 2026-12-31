@@ -148,12 +148,12 @@
   async function small(file) { // a readable copy of the receipt, not the 5 MB original
     const b = await createImageBitmap(file), k = Math.min(1, 1500 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return new Promise(ok => c.toBlob(ok, 'image/jpeg', .8));
   }
-  $('costPhoto').onchange = async function () { const f = this.files[0]; costPhoto = null; $('costReadRow').hidden = !f; $('costReadSay').textContent = T('The photo is read on your device.'); $('costPhotoName').textContent = ''; if (!f) return; try { costPhoto = await small(f); $('costPhotoName').textContent = '✓ ' + f.name; } catch (e) { $('costPhotoName').textContent = T('This picture could not be opened.'); } };
+  $('costPhoto').onchange = async function () { if (this.files.length > 1) { const all = [...this.files]; this.value = ''; costPhoto = null; $('costPhotoName').textContent = ''; $('costReadRow').hidden = true; return addPile(all); } const f = this.files[0]; costPhoto = null; $('costReadRow').hidden = !f; $('costReadSay').textContent = T('The photo is read on your device.'); $('costPhotoName').textContent = ''; if (!f) return; try { costPhoto = await small(f); $('costPhotoName').textContent = '✓ ' + f.name; } catch (e) { $('costPhotoName').textContent = T('This picture could not be opened.'); } };
   /* The amount, tax, date and shop from the photo. Only empty boxes are filled, and the person checks them. */
   $('costRead').onclick = async function () {
     const f = $('costPhoto').files[0], out = $('costReadSay'); if (!f) return; this.disabled = true;
     try {
-      if (!window.MenuPhoto) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('menu-photo.js', HERE).href; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      await reader();
       const cur = F.get().currency, text = await MenuPhoto.read(f, lang().slice(0, 2), (t, p) => { out.textContent = p === undefined ? T('Getting the text reader ready (downloads once)…') : T('Reading the receipt…') + ' ' + p + '%'; });
       if ($('costPhoto').files[0] !== f) return;
       const r = ReceiptRead.parse(text, { today: F.todayIso(), monthFirst: cur === 'USD' }), num = v => v.toFixed(2);
@@ -162,9 +162,50 @@
       out.textContent = T('Filled in from the photo. Check it against the receipt before you add it.') + (r.date ? '' : ' ' + T('The date was not found.')); $('costAmount').focus();
     } catch (e) { out.textContent = T('The photo could not be read. Check your internet connection and try again.'); } finally { this.disabled = false; }
   };
+  function reader() { return window.MenuPhoto ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('menu-photo.js', HERE).href; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+  /* A whole pile of receipts: every photo becomes a row that is filled in by the text reader. The person checks the rows and adds them together. */
+  let pile = [], piling = false;
+  const field = (x, k) => x.el.querySelector('[data-p=' + k + ']');
+  const newCost = (date, what, cat, amount, tax) => ({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), date: date || F.todayIso(), what: what.trim(), cat, amount, tax: Math.min(amount, Math.max(0, number(tax))), currency: F.get().currency });
+  function pileState(now) {
+    $('pile').hidden = !pile.length; const left = pile.filter(x => !x.read).length, miss = pile.filter(x => x.read && !(number(field(x, 'amount').value) > 0)).length;
+    $('pileAdd').disabled = !!left || !pile.length; $('pileSay').textContent = now || (left ? T('Reading the receipts…') : T('Receipts read: {n}. Check the amounts, then add them.', { n: pile.length }) + (miss ? ' ' + T('Without an amount: {n}. Type it, or remove the row.', { n: miss }) : ''));
+  }
+  function checkRow(x) { // an amount is missing, or the same cost is already in the list
+    const a = number(field(x, 'amount').value), d = field(x, 'date').value; field(x, 'amount').classList.toggle('miss', x.read && !(a > 0));
+    x.el.querySelector('.hint').textContent = !x.read ? T('Waiting…') : x.bad ? T('The photo could not be read. Type the amount.') : a > 0 && costs.some(c => c.date === d && Math.abs(c.amount - a) < .005) ? T('The same date and amount is already in your costs.') : !x.dated ? T('The date was not found.') : '';
+  }
+  async function addPile(files) {
+    for (const f of files) {
+      const x = { f, el: document.createElement('div'), read: false, dated: false, url: URL.createObjectURL(f) }; x.el.className = 'pile-row';
+      x.el.innerHTML = '<a target="_blank" rel="noopener"><img alt="' + esc(T('Receipt photo')) + '"></a><div class="pile-in"><label>' + esc(T('Amount with tax')) + '<input data-p="amount" inputmode="decimal"></label><label>' + esc(T('Tax')) + '<input data-p="tax" inputmode="decimal"></label><label>' + esc(T('Date')) + '<input type="date" data-p="date"></label><label>' + esc(T('What was it?')) + '<input data-p="what" maxlength="200"></label><label>' + esc(T('Kind')) + '<select data-p="cat">' + $('costCat').innerHTML + '</select></label><p class="hint"></p></div><button type="button" aria-label="' + esc(T('Remove')) + '">✕</button>';
+      x.el.querySelector('img').src = x.el.querySelector('a').href = x.url; field(x, 'date').value = F.todayIso(); x.el.oninput = () => { checkRow(x); if (!piling) pileState(); }; x.el.querySelector('button').onclick = () => drop(x); pile.push(x); $('pileRows').appendChild(x.el); checkRow(x);
+    }
+    pileState(); if (piling) return; piling = true; let x;
+    while ((x = pile.find(y => !y.read))) {
+      const here = x, nr = () => T('Receipt {i} of {n}:', { i: pile.indexOf(here) + 1, n: pile.length });
+      try {
+        await reader(); const cur = F.get().currency, text = await MenuPhoto.read(x.f, lang().slice(0, 2), t => { if (pile.includes(here)) pileState(nr() + ' ' + (/downloads once/.test(t) && !window.Tesseract ? T('Getting the text reader ready (downloads once)…') : T('Reading the receipt…'))); }), r = ReceiptRead.parse(text, { today: F.todayIso(), monthFirst: cur === 'USD' }), put = (k, v) => { if (v && !field(here, k).value) field(here, k).value = v; };
+        put('amount', r.total ? r.total.toFixed(2) : ''); put('tax', r.tax ? r.tax.toFixed(2) : ''); put('what', r.shop); if (r.date) { field(x, 'date').value = r.date; x.dated = true; }
+      } catch (e) { x.bad = true; }
+      x.read = true; checkRow(x); pileState();
+    }
+    piling = false; pileState();
+  }
+  function drop(x) { URL.revokeObjectURL(x.url); x.el.remove(); pile = pile.filter(y => y !== x); x.read = true; if (!piling || !pile.length) pileState(); }
+  $('pileStop').onclick = () => { if (confirm(T('Remove these receipts from the list? Nothing is added.'))) pile.slice().forEach(drop); };
+  $('pileAdd').onclick = async function () {
+    this.disabled = true; let n = 0;
+    for (const x of pile.slice()) {
+      const a = number(field(x, 'amount').value); if (!(a > 0)) continue; const c = newCost(field(x, 'date').value, field(x, 'what').value, field(x, 'cat').value, a, field(x, 'tax').value);
+      if (window.MigaStore) try { c.photo = !!await MigaStore.set('receipt-' + c.id, await small(x.f)); } catch (e) { /* a file that is no picture */ }
+      costs.push(c); year = c.date.slice(0, 4); drop(x); n++;
+    }
+    if (n && write()) $('costMsg').textContent = T('Costs added: {n}', { n }); render(); pileState(); const m = pile[0]; if (m) field(m, 'amount').focus();
+  };
   $('costForm').addEventListener('submit', async e => {
     e.preventDefault(); const amount = number($('costAmount').value); if (!(amount > 0)) { $('costMsg').textContent = T('Type how much it cost.'); $('costAmount').focus(); return; }
-    const c = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), date: $('costDate').value || F.todayIso(), what: $('costWhat').value.trim(), cat: $('costCat').value, amount, tax: Math.min(amount, Math.max(0, number($('costTax').value))), currency: F.get().currency };
+    const c = newCost($('costDate').value, $('costWhat').value, $('costCat').value, amount, $('costTax').value);
     if (costPhoto && window.MigaStore) c.photo = !!await MigaStore.set('receipt-' + c.id, costPhoto);
     costs.push(c); year = c.date.slice(0, 4); const cat = c.cat; if (write()) $('costMsg').textContent = T('Added.');
     ['costWhat', 'costAmount', 'costTax', 'costPhoto'].forEach(id => { $(id).value = ''; }); costPhoto = null; $('costPhotoName').textContent = ''; $('costReadRow').hidden = true; render(); $('costCat').value = cat; $('costWhat').focus();

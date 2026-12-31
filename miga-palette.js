@@ -7,7 +7,7 @@
   if (window.__migaPalette) return; window.__migaPalette = true;
   // [page, icon, name, what it does, extra search words]
   const TOOLS = [
-    ["website-builder.html", "🌐", "Website Builder", "Generate a complete multi-page business site.", "website price list price page menu photos business site html photograph menu ocr book button booking offer salon restaurant table qr code menu order food from table"],
+    ["website-builder.html", "🌐", "Website Builder", "Generate a complete multi-page business site.", "website price list price page menu photos business site html photograph menu ocr book button booking offer salon restaurant table qr code menu order food from table kitchen display screen orders"],
     ["game-forge.html", "🥷", "Game Forge", "Turn a prompt into a playable browser game.", ""],
     ["3d-game-forge.html", "🕹️", "3D Game Forge", "Describe a 3D game and play it: runner, racer, maze, platformer, arena or open world — edit the level and share it.", "3d game maker 3d game generator ai game three.js endless runner racing kart racer maze first person platformer arena shooter open world level editor share game no code"],
     ["cartoon-forge.html", "🎞️", "Cartoon Forge", "Create an animated story and record it as video.", ""],
@@ -21,12 +21,12 @@
     ["merge-forge.html", "🧩", "Merge Forge", "Combine clips, images, text and music.", ""],
     ["music-forge.html", "🎵", "Music Forge", "Describe music and get a free track, songs with singing, beats.", "song vocals lyrics ai music lyria beat instrumental background soundtrack sound effects loop jingle"],
     ["record-forge.html", "⏺️", "Record Forge", "Record your screen with narration.", ""],
-    ["media-convert.html", "🔄", "Media Convert", "Compress, trim and convert video, make GIFs and MP3s, extract audio and transcribe speech.", "ffmpeg video compress trim cut rotate gif mp3 resize remove video metadata gps location exif strip camera data privacy transcribe speech many files batch convert several videos mp3 join clips fade transition background music title slideshow photos keep cover id3 tags transcribe many recordings"],
+    ["media-convert.html", "🔄", "Media Convert", "Compress, trim and convert video, make GIFs and MP3s, extract audio and transcribe speech.", "ffmpeg video compress trim cut rotate gif mp3 resize remove video metadata gps location exif strip camera data privacy transcribe speech many files batch convert several videos mp3 join clips fade transition background music title slideshow photos ken burns zoom keep cover id3 tags transcribe many recordings"],
     ["voice-forge.html", "🎙️", "Voice Forge", "Turn a script into a natural voice-over in 35+ languages and download it as MP3.", "text to speech tts voice generator voice over voiceover narration read aloud ai voice mp3 wav speech synthesis piper swedish spanish arabic chinese swahili offline free"],
     ["audio-forge.html", "🎚️", "Audio Forge", "Trim, join, fade, speed up and convert audio to MP3 or WAV.", "audio editor trim cut join merge mp3 wav fade volume speed reverse voice recorder cutter"],
     ["logo-forge.html", "🎨", "Logo Forge", "Create a logo, favicon and brand kit.", ""],
     ["slide-forge.html", "📊", "Slide Forge", "Generate a downloadable PowerPoint.", ""],
-    ["invoice-forge.html", "🧾", "Invoice Forge", "Make quotes and printable invoices.", "invoice quote receipt repeat monthly invoice recurring unpaid reminder overdue paid yearly total bookkeeping income chart costs expenses receipts read receipt photo scan year zip for accountant profit all invoices at once"],
+    ["invoice-forge.html", "🧾", "Invoice Forge", "Make quotes and printable invoices.", "invoice quote receipt repeat monthly invoice recurring unpaid reminder overdue paid yearly total bookkeeping income chart costs expenses receipts read receipt photo scan year zip for accountant profit all invoices at once many receipts batch"],
     ["contract-forge.html", "📜", "Contract Forge", "Draft straightforward agreements.", ""],
     ["cv-forge.html", "📄", "CV Forge", "Create a professional CV and download it as PDF.", ""],
     ["name-forge.html", "✨", "Name Forge", "Find business names and domains.", ""],
@@ -113,7 +113,7 @@
     ["site-checkup.html", "✅", "Website Checkup", "Check HTML for SEO and accessibility problems.", ""],
     ["project-hub.html", "🗂️", "Project Hub", "Manage and back up projects stored on this device.", ""],
     ["model-forge.html", "🧊", "Model Forge", "Design 3D models and printable forms.", ""],
-    ["cad-forge.html", "🏠", "CAD Forge", "Draw a floor plan and get a 3D house, drawings and a material list.", "cad house building design floor plan architecture walls roof framing elevation dxf blueprint furniture room planner sofa bed kitchen layout wheelchair accessible walk through 3d floor plan photo trace two floors upstairs stairs second storey spiral staircase"],
+    ["cad-forge.html", "🏠", "CAD Forge", "Draw a floor plan and get a 3D house, drawings and a material list.", "cad house building design floor plan architecture walls roof framing elevation dxf blueprint furniture room planner sofa bed kitchen layout wheelchair accessible walk through 3d floor plan photo trace two floors upstairs stairs second storey spiral staircase railing banister"],
     ["boat-forge.html", "⛵", "Boat Forge", "Design a boat hull, see it float in 3D, check stability and speed, and get plywood panels.", "boat design hull designer build a boat naval architecture dinghy skiff canoe kayak sailboat catamaran pontoon stitch and glue plywood panels lines plan hydrostatics stability displacement 3d dxf stl"],
     ["palette-forge.html", "🌈", "Palette Forge", "Build accessible color palettes, take colors from a photo, and make CSS gradients and shadows.", "color palette generator palette from image photo colors extract colors color picker css gradient generator linear gradient radial gradient background gradient box shadow generator css shadow contrast checker wcag accessibility"],
     ["qr-forge.html", "▦", "QR Forge", "Create downloadable QR codes.", ""],
