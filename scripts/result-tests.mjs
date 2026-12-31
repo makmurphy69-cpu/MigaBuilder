@@ -63,6 +63,7 @@ async function fakeLink(ctx) {
   await ctx.route('https://signal.test/**', async r => {
     const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+    if (m === 'POST' && k === '/game') { const id = 'abcdefgh' + String(box.size).padStart(4, '2').replace(/[01]/g, '2'); box.set('/game/' + id, r.request().postData()); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ id }) }); }
     if (m === 'PUT') { box.set(k, r.request().postData()); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
     if (m === 'DELETE') { box.delete(k); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
     if (!box.has(k) && u.searchParams.get('wait')) await new Promise(res => setTimeout(res, 400));
@@ -3353,12 +3354,19 @@ test('clip-forge: a finished video says it is not saved yet, can be shared, and 
   expect(/not saved/.test(await page.textContent('#saveNudge')) && /not saved yet/.test(await page.title()), 'no "not saved yet" note');
   await page.click('#shareVideoBtn'); await page.waitForFunction(() => window.__shared.length === 1);
   expect(await page.$eval('#saveNudge', e => e.hidden), 'the note stays after sharing');
+  // A second video: both are kept (up to three).
+  page.on('dialog', d => d.accept()); await page.reload();
+  await page.setInputFiles('#videoInput', fixture('clip.webm', 'video/webm'));
+  await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 }); await page.click('#quickRenderBtn');
+  await page.waitForSelector('#saveNudge:not([hidden])', { timeout: 60000 }); await page.waitForTimeout(800);
   const again = await ctx.newPage(); await again.goto(base + '/clip-forge.html');
   await again.waitForSelector('#lastVideo:not([hidden])', { timeout: 10000 });
-  const kept = await downloadOf(again, () => again.click('#lastVideoDownload'));
+  expect(await again.locator('.lv-row').count() === 2, 'kept videos: ' + await again.locator('.lv-row').count());
+  const kept = await downloadOf(again, () => again.click('.lv-row button[data-act="download"]'));
   expect(/^clip-forge\.(webm|mp4)$/.test(kept.name) && kept.buf.length > 10000, 'kept video: ' + kept.name + ' ' + kept.buf.length);
-  await again.click('#lastVideoForget'); await again.waitForSelector('#lastVideo[data-forgotten]', { state: 'attached' }); await again.reload(); await again.waitForTimeout(1000);
-  expect(!(await again.isVisible('#lastVideo')), 'the video was not forgotten');
+  for (let i = 0; i < 2; i++) { await again.click('.lv-row button[data-act="forget"]'); await again.waitForFunction(n => document.querySelectorAll('.lv-row').length === n, 1 - i); }
+  await again.reload(); await again.waitForTimeout(1000);
+  expect(!(await again.isVisible('#lastVideo')), 'the videos were not forgotten');
 }, { timeout: 120000 });
 
 test('3d-cartoon: a name goes into the story, a line is changed by hand and the video is tall for TikTok', '3d-cartoon.html', async (page) => {
@@ -3367,6 +3375,13 @@ test('3d-cartoon: a name goes into the story, a line is changed by hand and the 
   await page.click('#makeBtn'); await page.waitForSelector('#script .ln');
   const line = page.locator('#script .ln').nth(1); await line.click(); await page.keyboard.press('Control+A'); await page.keyboard.type('Honey tea with Emma.'); await page.keyboard.press('Enter');
   await page.waitForFunction(() => /Honey tea with Emma/.test(document.getElementById('script').textContent));
+  // Add a line, give it to the other character, and remove the first one.
+  await page.click('#addLineBtn'); await page.keyboard.type('Thank you!'); await page.keyboard.press('Enter');
+  const last = page.locator('#script b.who').last(); const before = await last.textContent(); await last.click();
+  expect(await page.locator('#script b.who').last().textContent() !== before, 'the speaker did not change');
+  await page.click('#script button[data-act="remove"][data-i="0"]');
+  const lines = await page.$$eval('#script .ln', l => l.map(x => x.textContent));
+  expect(lines.length === 2 && lines[1] === 'Thank you!', 'lines: ' + lines);
   await page.selectOption('#shape', 'tall');
   const vid = await downloadOf(page, () => page.click('#recBtn'));
   const size = await page.evaluate(async b64 => { const v = document.createElement('video'); v.src = 'data:video/' + (atob(b64.slice(0, 40)).includes('ftyp') ? 'mp4' : 'webm') + ';base64,' + b64; await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = no; }); return [v.videoWidth, v.videoHeight]; }, vid.buf.toString('base64'));
@@ -3381,16 +3396,25 @@ test('game-forge: a play link holds the whole game and opens it on another devic
   const phone = await ctx.newPage(); await phone.goto(url);
   await phone.waitForFunction(() => { const f = document.getElementById('playFrame'); return f && f.srcdoc.length > 2000; }, null, { timeout: 15000 });
   expect(/<canvas|getContext/.test(await phone.evaluate(() => document.getElementById('playFrame').srcdoc)), 'the game did not arrive');
-});
+  // The short link (for a QR code) opens the same game.
+  await page.waitForSelector('#gameShortBox input', { timeout: 10000 });
+  const short = await page.inputValue('#gameShortBox input');
+  expect(/#g=[a-z2-7]{12}$/.test(short), 'short link: ' + short);
+  const phone2 = await ctx.newPage(); await phone2.goto(short);
+  await phone2.waitForFunction(() => { const f = document.getElementById('playFrame'); return f && f.srcdoc.length > 2000; }, null, { timeout: 15000 });
+}, { setup: fakeLink });
 
 test('game-forge: a class code sends the game to every phone that joins', 'game-forge.html', async (page, ctx) => {
   await page.click('#starterBtn'); await page.waitForFunction(() => !document.getElementById('gameClassBtn').disabled);
   await page.click('#gameClassBtn'); await page.waitForSelector('#gameClassInvite input', { timeout: 20000 });
   const url = await page.inputValue('#gameClassInvite input');
   const phones = [];
-  for (let i = 0; i < 2; i++) { const c = await ctx.browser().newContext({ viewport: { width: 390, height: 780 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(url); phones.push(p); }
+  for (let i = 0; i < 2; i++) { const c = await ctx.browser().newContext({ viewport: { width: 390, height: 780 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(url); await p.fill('#playNameIn', ['Ana', 'Ben'][i]); await p.press('#playNameIn', 'Enter'); phones.push(p); }
   for (const p of phones) await p.waitForFunction(() => { const f = document.getElementById('playFrame'); return f && f.srcdoc.length > 2000; }, null, { timeout: 60000 });
   await page.waitForFunction(() => /2/.test(document.getElementById('gameClassCount').textContent));
+  // Each pupil's best score shows on the teacher's screen, best first.
+  for (const [i, p] of phones.entries()) { const fr = await (await p.$('#playFrame')).contentFrame(); await fr.waitForFunction(() => typeof window.mgScore === 'function'); await fr.evaluate(n => window.mgScore(n), [40, 75][i]); }
+  await page.waitForFunction(() => { const l = [...document.querySelectorAll('#gameClassBoard li')].map(x => x.textContent); return l[0] === 'Ben75' && l[1] === 'Ana40'; }, null, { timeout: 15000 });
 }, { timeout: 120000, setup: fakeLink });
 
 test('3d-game-forge: a "beat my score" link shows the score to the friend, and a tall clip is 9:16', '3d-game-forge.html', async (page, ctx, base) => {
@@ -3403,6 +3427,16 @@ test('3d-game-forge: a "beat my score" link shows the score to the friend, and a
   const friend = await ctx.newPage(); await friend.goto((await page.evaluate(() => window.__copied)).replace(/^https?:\/\/[^/]+/, base));
   await friend.waitForSelector('#challengeBanner:not([hidden])');
   expect((await friend.textContent('#challengeBanner')).includes('Anna scored ' + score), await friend.textContent('#challengeBanner'));
+  // The friend sends it on: the next friend sees both names in the score list.
+  await friend.evaluate(() => { delete Navigator.prototype.share; window.__copied = ''; navigator.clipboard.writeText = async t => { window.__copied = t; }; });
+  await friend.evaluate(() => G3Forge.setSpec(Object.assign({}, G3Forge.spec, { distance: 60, lives: 9, timeLimit: 0 })));
+  await friend.locator('#stage button:visible').first().click();
+  await friend.waitForSelector('#challengeBox:not([hidden])', { timeout: 30000 });
+  await friend.fill('#challengeName', 'Bo'); await friend.click('#challengeBtn'); await friend.waitForFunction(() => window.__copied);
+  const third = await ctx.newPage(); await third.goto((await friend.evaluate(() => window.__copied)).replace(/^https?:\/\/[^/]+/, base));
+  await third.waitForSelector('#challengeList li');
+  const names = await third.$$eval('#challengeList li', l => l.map(x => x.textContent.split(' · ')[0]).sort());
+  expect(names.join() === 'Anna,Bo', 'score list: ' + names);
   await page.selectOption('#clipShape', 'tall');
   const clip = await downloadOf(page, () => page.click('#clipBtn'), 40000);
   const size = await page.evaluate(async b64 => { const v = document.createElement('video'); v.src = 'data:video/' + (atob(b64.slice(0, 40)).includes('ftyp') ? 'mp4' : 'webm') + ';base64,' + b64; await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = no; }); return [v.videoWidth, v.videoHeight]; }, clip.buf.toString('base64'));

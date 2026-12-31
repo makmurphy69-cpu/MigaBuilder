@@ -48,6 +48,10 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
 .script div.now{background:#fff7e6}
 .script .ln{outline:none;border-radius:3px;padding:0 2px;cursor:text}.script .ln:hover,.script .ln:focus{background:#eef6ff;box-shadow:0 0 0 1px #8fb8de}
 .script em{color:rgba(22,32,43,.72);font-style:normal}
+.script div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 4px}.script .ln{flex:1 1 140px}
+.script b.who[role=button]{cursor:pointer;border-bottom:1px dotted rgba(22,32,43,.5)}.script .lb{margin-left:auto;display:inline-flex;gap:2px}.script .lb button{border:1px solid rgba(22,32,43,.18);background:#fff;border-radius:4px;padding:1px 6px;font-size:13px;cursor:pointer;line-height:1.5}
+.script .lb button.has{background:#e7f7ec;border-color:#2f9e6b}.script .lb button.rec{background:#d64545;color:#fff;border-color:#d64545}
+.add-line{margin-top:6px;font-size:13px;padding:4px 10px}.add-line[hidden]{display:none}
 .nogl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--paper);background:#081826}
 .nogl.show{display:flex}
 @media(max-width:880px){main{grid-template-columns:1fr}.stage-wrap{order:-1}}
@@ -84,8 +88,9 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
     <div class="actions"><button class="primary" id="makeBtn">🎬 Make my 3D cartoon</button><button class="secondary" id="sampleBtn">Play the sample</button></div>
     <p class="status" id="status" role="status"></p>
     <div class="cast" id="cast"></div>
-    <p class="muted script-hint" id="scriptHint" hidden>✏️ Tap a line to change what they say, then press play.</p>
+    <p class="muted script-hint" id="scriptHint" hidden>✏️ Tap a line to change what they say. 🎤 records your own voice for it, 🗑 removes it.</p>
     <div class="script" id="script" aria-label="Script" tabindex="0"></div>
+    <button type="button" class="secondary add-line" id="addLineBtn" hidden>+ Add a line</button>
     <p class="muted">Characters: kid, robot, alien, furry forest creature, gremlin imp, cat, bear, dragon, ghost, frog and cyclops monster. Places: park, forest, city, space, beach, living room, night street and castle.</p>
   </section>
   <section class="stage-wrap">
@@ -436,7 +441,9 @@ function showSet(name) {
 // ---------- the show ----------
 let script = null, cast = [], timeline = [], total = 0, t0 = 0, playing = false, pausedAt = 0, beatIndex = -1, finished = false;
 let recorder = null, recChunks = [];
-function beatLength(b) { return Math.max(2.8, 1.2 + b.line.split(' ').length * 0.34); }
+// Voices recorded on this device, one per line (same order as script.beats): { buf: AudioBuffer }.
+let voiceClips = [];
+function beatLength(b, i) { const v = voiceClips[i]; return Math.max(2.8, 1.2 + b.line.split(' ').length * 0.34, v ? v.buf.duration + 0.8 : 0); }
 
 function load(s) {
   cast.forEach(c => scene.remove(c.group));
@@ -447,12 +454,16 @@ function load(s) {
   // characters whose first appearance is an "enter" start off stage
   const firstBeat = {}; script.beats.forEach((b, i) => { if (!(b.who in firstBeat)) firstBeat[b.who] = b; });
   cast.forEach(c => { const f = firstBeat[c.name]; c.startsOff = !!(f && f.action === 'enter'); });
-  let at = 0; timeline = script.beats.map(b => { const e = { b, start: at, len: beatLength(b) }; at += e.len; return e; });
+  if (voiceClips.length > script.beats.length) voiceClips.length = script.beats.length;
+  let at = 0; timeline = script.beats.map((b, i) => { const e = { b, start: at, len: beatLength(b, i) }; at += e.len; return e; });
   total = at + 1.5;
   $('titleText').textContent = script.title;
   $('cast').innerHTML = cast.map(c => '<span>' + esc(c.name) + ' · ' + label(c.species) + '</span>').join('');
-  $('script').innerHTML = timeline.map((e, i) => '<div data-i="' + i + '">' + (e.b.setting ? '<em>[' + e.b.setting + ']</em> ' : '') + '<b>' + esc(e.b.who) + '</b> <em>(' + e.b.action + ')</em> <span class="ln" contenteditable="true" spellcheck="true" data-i="' + i + '">' + esc(e.b.line) + '</span></div>').join('');
-  $('scriptHint').hidden = false;
+  $('script').innerHTML = timeline.map((e, i) => '<div data-i="' + i + '">' + (e.b.setting ? '<em>[' + e.b.setting + ']</em> ' : '') + '<b class="who" data-i="' + i + '"' + (cast.length > 1 ? ' role="button" tabindex="0" title="Tap to change who says it"' : '') + '>' + esc(e.b.who) + '</b> <em>(' + e.b.action + ')</em> <span class="ln" contenteditable="true" spellcheck="true" data-i="' + i + '">' + esc(e.b.line) + '</span>' +
+    '<span class="lb"><button type="button" data-act="voice" data-i="' + i + '" class="' + (voiceClips[i] ? 'has' : '') + '" title="' + (voiceClips[i] ? 'Voice recorded. Tap to record it again' : 'Record your own voice for this line') + '" aria-label="' + (voiceClips[i] ? 'Voice recorded. Tap to record it again' : 'Record your own voice for this line') + '">🎤' + (voiceClips[i] ? '✓' : '') + '</button>' +
+    (voiceClips[i] ? '<button type="button" data-act="unvoice" data-i="' + i + '" title="Remove the recorded voice" aria-label="Remove the recorded voice">🔇</button>' : '') +
+    '<button type="button" data-act="remove" data-i="' + i + '" title="Remove this line" aria-label="Remove this line">🗑</button></span></div>').join('');
+  $('scriptHint').hidden = false; $('addLineBtn').hidden = script.beats.length >= 30;
   reset();
 }
 const label = sp => ({ forest: 'forest creature', gremlin: 'gremlin imp', cyclops: 'cyclops monster' })[sp] || sp;
@@ -465,7 +476,7 @@ function reset() {
   $('caption').innerHTML = ''; $('bar').style.width = '0';
   camPos.set(0, 3.2, 12); camLookGoal.set(0, 1.3, 0); camera.position.copy(camPos); camLook.copy(camLookGoal);
   $('playBtn').disabled = true; $('playBtn').textContent = '⏸ Pause';
-  window.speechSynthesis && speechSynthesis.cancel();
+  window.speechSynthesis && speechSynthesis.cancel(); stopVoice();
   bgm.pause(); if (bgmUrl) bgm.currentTime = 0;
 }
 function play() {
@@ -478,7 +489,7 @@ function play() {
 }
 function pause() {
   playing = false; pausedAt = performance.now() / 1000 - t0; $('playBtn').textContent = '▶ Play';
-  window.speechSynthesis && speechSynthesis.pause();
+  window.speechSynthesis && speechSynthesis.pause(); stopVoice();
   bgm.pause();
 }
 // Background music: plays with the cartoon and is mixed into the downloaded video.
@@ -514,7 +525,16 @@ function finish() {
 
 const voices = () => (window.speechSynthesis ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : []);
 const PITCH = { kid: 1.4, robot: 0.6, alien: 1.8, forest: 1.6, gremlin: 1.9, cat: 1.5, bear: 0.5, dragon: 0.7, ghost: 1.2, frog: 0.9, cyclops: 0.4 };
-function speak(e) {
+let voiceSrc = null;
+function stopVoice() { if (voiceSrc) { try { voiceSrc.stop(); } catch (err) { /* ended */ } voiceSrc = null; } }
+function speak(e, i) {
+  const v = voiceClips[i];
+  if (v) {
+    // The child's own voice: plays out loud and into the downloaded video.
+    bgmRoute(); if (!bgmCtx) return; if (bgmCtx.state === 'suspended') bgmCtx.resume();
+    stopVoice(); voiceSrc = bgmCtx.createBufferSource(); voiceSrc.buffer = v.buf; voiceSrc.connect(bgmCtx.destination); if (bgmOut) voiceSrc.connect(bgmOut); voiceSrc.start();
+    return;
+  }
   if (!$('voices').checked || !window.speechSynthesis || !e.b.line) return;
   const u = new SpeechSynthesisUtterance(e.b.line), c = cast.find(x => x.name === e.b.who), vs = voices();
   if (vs.length) u.voice = vs[cast.indexOf(c) % vs.length];
@@ -537,7 +557,7 @@ function startBeat(i) {
   // camera: a wide shot when the place changes, otherwise a close shot on the speaker
   if (b.setting || i === 0) { camPos.set(0, 3.4, 12.5); camLookGoal.set(0, 1.4, 0); e.wide = true; }
   else { const side = (i % 2 ? 1 : -1) * 1.6; camPos.set(c.x + side, 2.6, 6.8); camLookGoal.set(c.x, 1.7, 0); }
-  speak(e);
+  speak(e, i);
 }
 
 function animateChar(c, t, e, local, dt) {
@@ -636,7 +656,7 @@ async function make() {
       }
     }
     if (!data) throw new Error('The AI did not return a script. Try again.');
-    load(data); ownScript = true; usageStep('finished');
+    voiceClips = []; load(data); ownScript = true; usageStep('finished');
     status('Your cartoon is ready. Press play!');
     $('titleSub').textContent = 'Your cartoon. Press play.'; $('startBtn').textContent = '▶ PLAY 3D CARTOON'; $('titleCard').classList.remove('hidden');
     try { localStorage.setItem('miga3dLast', JSON.stringify(script)); } catch (err) { /* private mode */ }
@@ -647,10 +667,11 @@ async function make() {
 function download() {
   if (!rec.captureStream || !window.MediaRecorder) { status('This browser cannot save videos. Try Chrome, Edge or Firefox.', true); return; }
   // With music the file needs an audio codec too.
-  const types = bgmUrl ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'];
+  const withSound = !!bgmUrl || voiceClips.some(Boolean);
+  const types = withSound ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'];
   const type = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
   const recStream = rec.captureStream(30);
-  if (bgmUrl) { bgmRoute(); if (bgmOut) bgmOut.stream.getAudioTracks().forEach(t => recStream.addTrack(t)); }
+  if (withSound) { bgmRoute(); if (bgmOut) bgmOut.stream.getAudioTracks().forEach(t => recStream.addTrack(t)); }
   recChunks = []; recorder = new MediaRecorder(recStream, type ? { mimeType: type, videoBitsPerSecond: 5e6 } : undefined);
   recorder.ondataavailable = ev => ev.data.size && recChunks.push(ev.data);
   recorder.onstop = () => {
@@ -694,14 +715,69 @@ $('script').addEventListener('focusout', ev => {
   const i = +el.dataset.i, text = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!script.beats[i] || text === script.beats[i].line) return;
   script.beats[i].line = text;
-  load(script);
+  // Going straight to a line's button (🎤, 🗑): that button redraws the script itself.
+  if (!(ev.relatedTarget && ev.relatedTarget.closest && ev.relatedTarget.closest('#script button'))) load(script);
   if (ownScript) { try { localStorage.setItem('miga3dLast', JSON.stringify(script)); } catch (err) { /* private mode */ } }
   usageStep('changed');
   status('Line changed. Press play to watch it.');
 });
+// Record your own voice for a line, remove a line, or add one.
+let micRec = null;
+async function recordVoice(i, btn) {
+  if (micRec) { micRec.stop(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { status('The microphone is not available. Allow it in the browser to record a voice.', true); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (err) { status('The microphone is not available. Allow it in the browser to record a voice.', true); return; }
+  if (playing) pause();
+  const parts = []; micRec = new MediaRecorder(stream);
+  micRec.ondataavailable = ev => ev.data.size && parts.push(ev.data);
+  micRec.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop()); clearTimeout(micRec.limit); micRec = null;
+    try {
+      bgmRoute(); if (!bgmCtx) throw new Error('no audio');
+      const buf = await bgmCtx.decodeAudioData(await new Blob(parts).arrayBuffer());
+      if (buf.duration < 0.3) throw new Error('too short');
+      voiceClips[i] = { buf }; load(script); usageStep('changed');
+      status('Voice recorded. It plays instead of the robot voice and goes into the video.');
+    } catch (err) { load(script); status('The recording did not work. Try again, a little closer to the microphone.', true); }
+  };
+  micRec.start(); micRec.limit = setTimeout(() => micRec && micRec.state === 'recording' && micRec.stop(), 12000);
+  btn.classList.add('rec'); btn.textContent = '⏹'; status('Recording… speak now, then tap ⏹ to stop.');
+}
+$('script').addEventListener('click', ev => {
+  const who = ev.target.closest('b.who');
+  if (who && script && script.characters.length > 1 && !micRec) {
+    const b = script.beats[+who.dataset.i], names = script.characters.map(c => c.name);
+    b.who = names[(names.indexOf(b.who) + 1) % names.length]; if (b.to === b.who) b.to = null;
+    load(script); saveOwn(); usageStep('changed'); return;
+  }
+  const btn = ev.target.closest('button[data-act]'); if (!btn || !script) return;
+  const i = +btn.dataset.i, act = btn.dataset.act;
+  if (act === 'voice') { recordVoice(i, btn); return; }
+  if (micRec) return;
+  if (act === 'unvoice') { voiceClips[i] = undefined; load(script); status('Voice removed. The robot voice reads this line again.'); return; }
+  if (act === 'remove') {
+    if (script.beats.length < 2) { status('A cartoon needs at least one line.', true); return; }
+    const gone = script.beats.splice(i, 1)[0]; voiceClips.splice(i, 1);
+    if (gone.setting && script.beats[i] && !script.beats[i].setting) script.beats[i].setting = gone.setting;
+    load(script); saveOwn(); usageStep('changed'); status('Line removed.');
+  }
+});
+$('addLineBtn').onclick = () => {
+  if (!script || script.beats.length >= 30) return;
+  const last = script.beats[script.beats.length - 1], names = script.characters.map(c => c.name);
+  const who = names.length > 1 ? names[(names.indexOf(last.who) + 1) % names.length] : names[0];
+  script.beats.push({ who, action: 'talk', line: '…', setting: null, to: null });
+  load(script); saveOwn(); usageStep('changed');
+  const el = document.querySelector('#script .ln[data-i="' + (script.beats.length - 1) + '"]');
+  if (el) { el.focus(); const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+  status('Line added: type what they say.');
+};
+function saveOwn() { if (ownScript) { try { localStorage.setItem('miga3dLast', JSON.stringify(script)); } catch (err) { /* private mode */ } } }
 $('recBtn').onclick = download;
 $('makeBtn').onclick = make;
-$('sampleBtn').onclick = () => { usageStep('sample'); load(SAMPLE); ownScript = false; $('endSaveBtn').hidden = true; play(); status(''); };
+$('sampleBtn').onclick = () => { usageStep('sample'); voiceClips = []; load(SAMPLE); ownScript = false; $('endSaveBtn').hidden = true; play(); status(''); };
 
 // One-tap story ideas for visitors who don't know what to write.
 const IDEAS = [

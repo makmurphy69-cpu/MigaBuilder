@@ -172,7 +172,10 @@
   .table-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
   .last-video { margin: 0 0 10px; padding: 10px 12px; border-radius: 6px; background: rgba(111,209,224,0.10); border: 1px solid var(--line-cyan); color: var(--paper); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .last-video[hidden] { display: none; }
-  .last-video span { flex: 1 1 240px; }
+  .last-video > span { flex: 1 1 100%; }
+  #lastVideoList { flex: 1 1 100%; display: grid; gap: 6px; }
+  .lv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .lv-row span { flex: 1 1 160px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
   .last-video button { padding: 6px 10px; cursor: pointer; }
   .save-nudge { margin: 10px 0 0; padding: 10px 12px; border-radius: 6px; background: rgba(240,180,60,0.14); border: 1px solid var(--amber); color: var(--paper); font-weight: 600; }
   #downloadVideoBtn.ready { animation: saveGlow 1.6s ease-in-out infinite; font-size: 1.05rem; padding: 12px 20px; }
@@ -653,7 +656,7 @@
     </div>
 
     <div class="compat-note" id="compatNote" role="status" hidden></div>
-    <div class="last-video" id="lastVideo" hidden><span id="lastVideoText"></span> <button type="button" id="lastVideoDownload" data-i18n="lastVideoDownload">⬇ Download it</button> <button type="button" id="lastVideoShow" data-i18n="lastVideoShow">▶ Show it</button> <button type="button" id="lastVideoForget" data-i18n="lastVideoForget">✕ Forget it</button></div>
+    <div class="last-video" id="lastVideo" hidden><span id="lastVideoText"></span><div id="lastVideoList"></div></div>
     <div class="stage-wrap" id="stageWrap">
       <div class="sheet-empty" id="stageEmpty">
         <strong data-i18n="stageEmptyStrong">No video loaded yet.</strong>
@@ -2089,33 +2092,68 @@
       req.onsuccess = function () { const db = req.result, tx = db.transaction('v', mode), r = fn(tx.objectStore('v')); tx.oncomplete = function () { db.close(); ok(r && r.result); }; tx.onerror = function () { db.close(); no(tx.error); }; };
     });
   }
-  function keepLastVideo(blob) { if (blob && window.indexedDB) lastStore('readwrite', function (st) { st.put({ blob: blob, time: Date.now() }, 'last'); }).catch(function () { /* full or private mode: not essential */ }); }
-  function forgetLastVideo() { return window.indexedDB ? lastStore('readwrite', function (st) { st.delete('last'); }).catch(function () {}) : Promise.resolve(); }
+  // The last three videos made here stay in this browser for 24 hours, newest first.
+  let keptId = 0;
+  function readKept(st) { return st.get('list'); }
+  async function keptList() {
+    let list = []; try { list = (await lastStore('readonly', readKept)) || []; } catch (e) { return []; }
+    if (!list.length) { try { const old = await lastStore('readonly', function (st) { return st.get('last'); }); if (old && old.blob) list = [{ id: old.time, blob: old.blob, time: old.time }]; } catch (e) { /* none */ } }
+    return list.filter(function (v) { return v && v.blob && Date.now() - v.time < DAY_MS; });
+  }
+  async function keepLastVideo(blob, sameRender) {
+    if (!blob || !window.indexedDB) return;
+    try {
+      let list = await keptList();
+      if (!sameRender || !keptId) keptId = Date.now();
+      list = list.filter(function (v) { return v.id !== keptId; });
+      list.unshift({ id: keptId, blob: blob, time: Date.now() });
+      list = list.slice(0, 3);
+      await lastStore('readwrite', function (st) { st.put(list, 'list'); st.delete('last'); });
+    } catch (e) { /* full or private mode: not essential */ }
+  }
+  async function forgetLastVideo(id) {
+    if (!window.indexedDB) return;
+    const list = (await keptList()).filter(function (v) { return v.id !== id; });
+    try { await lastStore('readwrite', function (st) { st.put(list, 'list'); st.delete('last'); }); } catch (e) { /* not essential */ }
+    return list;
+  }
   (async function offerLastVideo() {
     if (!window.indexedDB) return;
-    let last = null;
-    try { last = await lastStore('readonly', function (st) { return st.get('last'); }); } catch (e) { return; }
-    if (!last || !last.blob) return;
-    if (Date.now() - last.time > DAY_MS) { forgetLastVideo(); return; }
-    const box = document.getElementById('lastVideo'), text = document.getElementById('lastVideoText');
-    const say = function () { let lang; try { lang = I18N.getLang && I18N.getLang(); } catch (e) { lang = undefined; } let time; try { time = new Date(last.time).toLocaleTimeString(lang || [], { hour: '2-digit', minute: '2-digit' }); } catch (e) { time = new Date(last.time).toLocaleTimeString(); } text.textContent = I18N.t('lastVideoText').replace('{time}', time); };
-    say(); I18N.onChange(say);
-    box.hidden = false;
-    document.getElementById('lastVideoDownload').onclick = function () {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(last.blob); a.download = 'clip-forge.' + videoExt(last.blob.type);
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-      usageStep('saved');
-    };
-    document.getElementById('lastVideoShow').onclick = function () {
-      renderedVideoBlob = last.blob;
-      resultVideo.src = URL.createObjectURL(last.blob);
+    let list = await keptList();
+    const box = document.getElementById('lastVideo'), text = document.getElementById('lastVideoText'), rows = document.getElementById('lastVideoList');
+    function timeOf(t) { let lang; try { lang = I18N.getLang && I18N.getLang(); } catch (e) { lang = undefined; } try { return new Date(t).toLocaleTimeString(lang || [], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return new Date(t).toLocaleTimeString(); } }
+    function show(v) {
+      renderedVideoBlob = v.blob;
+      resultVideo.src = URL.createObjectURL(v.blob);
       resultVideo.style.display = 'block';
       document.getElementById('stageEmpty').style.display = 'none';
       sourceVideo.style.display = 'none'; stageCanvas.style.display = 'none';
       downloadVideoBtn.disabled = false; labelDownload(); showShareButton();
       resultVideo.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
-    document.getElementById('lastVideoForget').onclick = function () { box.hidden = true; forgetLastVideo().then(function () { box.dataset.forgotten = '1'; }); };
+    }
+    function draw() {
+      box.hidden = !list.length; rows.innerHTML = ''; if (!list.length) return;
+      text.textContent = list.length === 1 ? I18N.t('lastVideoText').replace('{time}', timeOf(list[0].time)) : I18N.t('lastVideosText').replace('{n}', list.length);
+      rows.innerHTML = '';
+      list.forEach(function (v) {
+        const row = document.createElement('div'); row.className = 'lv-row';
+        const label = document.createElement('span'); label.textContent = '🕒 ' + timeOf(v.time) + ' · ' + (v.blob.size / 1048576).toFixed(1) + ' MB';
+        row.appendChild(label);
+        [['download', 'lastVideoDownload'], ['show', 'lastVideoShow'], ['forget', 'lastVideoForget']].forEach(function (k) {
+          const b = document.createElement('button'); b.type = 'button'; b.dataset.act = k[0]; b.textContent = I18N.t(k[1]); row.appendChild(b);
+          b.onclick = async function () {
+            if (k[0] === 'download') {
+              const a = document.createElement('a'); a.href = URL.createObjectURL(v.blob); a.download = 'clip-forge.' + videoExt(v.blob.type);
+              document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+              usageStep('saved');
+            } else if (k[0] === 'show') show(v);
+            else { list = await forgetLastVideo(v.id) || []; draw(); box.dataset.forgotten = String(Date.now()); }
+          };
+        });
+        rows.appendChild(row);
+      });
+    }
+    draw(); I18N.onChange(draw);
   })();
   function markSaved() {
     savedThisVideo = true;
@@ -2209,7 +2247,7 @@
           : stage === 'start' ? I18N.t('mp4Starting') : I18N.t('mp4Converting').replace('{pct}', pct(f));
       });
       renderedVideoBlob = mp4;
-      if (!usingSample) keepLastVideo(mp4);
+      if (!usingSample) keepLastVideo(mp4, true);
       showShareButton();
       resultVideo.src = URL.createObjectURL(mp4);
       usageStep('converted');
@@ -3107,6 +3145,7 @@
       renderReadyTitle: "Video ready",
       shareVideoBtn: "📤 Share to TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 The video you made at {time} is still here. It is kept only in this browser, for 24 hours.",
+      lastVideosText: "🎬 Your last {n} videos are still here. They are kept only in this browser, for 24 hours.",
       lastVideoDownload: "⬇ Download it",
       lastVideoShow: "▶ Show it",
       lastVideoForget: "✕ Forget it",
@@ -3271,6 +3310,7 @@
       renderReadyTitle: "Video listo",
       shareVideoBtn: "📤 Compartir en TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 El video que hiciste a las {time} sigue aquí. Solo se guarda en este navegador, durante 24 horas.",
+      lastVideosText: "🎬 Tus últimos {n} videos siguen aquí. Solo se guardan en este navegador, durante 24 horas.",
       lastVideoDownload: "⬇ Descargarlo",
       lastVideoShow: "▶ Verlo",
       lastVideoForget: "✕ Olvidarlo",
@@ -3435,6 +3475,7 @@
       renderReadyTitle: "الفيديو جاهز",
       shareVideoBtn: "📤 مشاركة على تيك توك وإنستغرام وواتساب…",
       lastVideoText: "🎬 الفيديو الذي صنعته في {time} ما زال هنا. يُحفظ في هذا المتصفح فقط لمدة 24 ساعة.",
+      lastVideosText: "🎬 آخر {n} فيديوهات صنعتها ما زالت هنا. تُحفظ في هذا المتصفح فقط لمدة 24 ساعة.",
       lastVideoDownload: "⬇ نزّله",
       lastVideoShow: "▶ اعرضه",
       lastVideoForget: "✕ احذفه",
@@ -3599,6 +3640,7 @@
       renderReadyTitle: "视频已就绪",
       shareVideoBtn: "📤 分享到 TikTok、Instagram、WhatsApp…",
       lastVideoText: "🎬 你在 {time} 做的视频还在这里。它只保存在这个浏览器中，保留 24 小时。",
+      lastVideosText: "🎬 你最近做的 {n} 个视频还在这里。它们只保存在这个浏览器中，保留 24 小时。",
       lastVideoDownload: "⬇ 下载",
       lastVideoShow: "▶ 查看",
       lastVideoForget: "✕ 删除",
@@ -3763,6 +3805,7 @@
       renderReadyTitle: "Video iko tayari",
       shareVideoBtn: "📤 Shiriki kwenye TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 Video uliyotengeneza saa {time} bado iko hapa. Inahifadhiwa kwenye kivinjari hiki tu, kwa saa 24.",
+      lastVideosText: "🎬 Video zako {n} za mwisho bado ziko hapa. Zinahifadhiwa kwenye kivinjari hiki tu, kwa saa 24.",
       lastVideoDownload: "⬇ Ipakue",
       lastVideoShow: "▶ Ionyeshe",
       lastVideoForget: "✕ Isahau",
@@ -3927,6 +3970,7 @@
       renderReadyTitle: "Videon är klar",
       shareVideoBtn: "📤 Dela till TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 Videon du gjorde klockan {time} finns kvar här. Den sparas bara i den här webbläsaren, i 24 timmar.",
+      lastVideosText: "🎬 Dina senaste {n} videor finns kvar här. De sparas bara i den här webbläsaren, i 24 timmar.",
       lastVideoDownload: "⬇ Ladda ner den",
       lastVideoShow: "▶ Visa den",
       lastVideoForget: "✕ Glöm den",
@@ -4091,6 +4135,7 @@
       renderReadyTitle: "Video fertig",
       shareVideoBtn: "📤 Teilen auf TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 Das Video, das du um {time} gemacht hast, ist noch da. Es bleibt nur in diesem Browser, 24 Stunden lang.",
+      lastVideosText: "🎬 Deine letzten {n} Videos sind noch da. Sie bleiben nur in diesem Browser, 24 Stunden lang.",
       lastVideoDownload: "⬇ Herunterladen",
       lastVideoShow: "▶ Anzeigen",
       lastVideoForget: "✕ Vergessen",
@@ -4255,6 +4300,7 @@
       renderReadyTitle: "Vídeo pronto",
       shareVideoBtn: "📤 Compartilhar no TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 O vídeo que você fez às {time} ainda está aqui. Ele fica só neste navegador, por 24 horas.",
+      lastVideosText: "🎬 Seus últimos {n} vídeos ainda estão aqui. Eles ficam só neste navegador, por 24 horas.",
       lastVideoDownload: "⬇ Baixar",
       lastVideoShow: "▶ Ver",
       lastVideoForget: "✕ Esquecer",
@@ -4419,6 +4465,7 @@
       renderReadyTitle: "Vidéo prête",
       shareVideoBtn: "📤 Partager sur TikTok, Instagram, WhatsApp…",
       lastVideoText: "🎬 La vidéo que vous avez faite à {time} est toujours là. Elle est gardée uniquement dans ce navigateur, pendant 24 heures.",
+      lastVideosText: "🎬 Vos {n} dernières vidéos sont toujours là. Elles sont gardées uniquement dans ce navigateur, pendant 24 heures.",
       lastVideoDownload: "⬇ La télécharger",
       lastVideoShow: "▶ L’afficher",
       lastVideoForget: "✕ L’oublier",
