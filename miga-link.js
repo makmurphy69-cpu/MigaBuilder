@@ -89,7 +89,7 @@
         await put(code, 'offer', pc.localDescription);
         status('Waiting for the other device to open the link…', 'wait');
         const ans = await poll(code, 'answer', ctl, 600000);
-        status('Connecting…');
+        status('Connecting…'); if (h.onAnswer) h.onAnswer();
         await pc.setRemoteDescription(ans);
       } else {
         pc.ondatachannel = e => wire(e.channel);

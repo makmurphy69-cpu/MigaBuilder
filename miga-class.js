@@ -39,6 +39,9 @@
       let st = null, opened = false, ready = false, empty = 0;
       const link = MigaLink.host({
         onStatus(t, k) { if (k === 'wait') ready = true; },
+        // A phone answered: open the next seat at once. When two phones wanted the same seat this one may never connect,
+        // and if it still counted as free, a whole class could wait for a few dead seats.
+        onAnswer() { seats.delete(n); fill(); setTimeout(() => { if (!opened) link.close(); }, 30000); },
         onOpen() { opened = true; seats.delete(n); fill(); },
         onMessage(m) {
           if (!m) return;
