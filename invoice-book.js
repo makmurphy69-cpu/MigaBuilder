@@ -136,6 +136,21 @@
       '<details><summary>' + esc(T('Show as a table')) + '</summary><div class="bk-scroll"><table><tr><th></th>' + ['Invoiced', 'Paid', 'Not paid yet', 'Costs', 'Left without tax'].map(h => '<th>' + esc(T(h)) + '</th>').join('') + '</tr>' + data.filter(d => d.sum || d.cost).map(d => '<tr><th>' + esc(name(d.k, true)) + '</th>' + [d.sum, d.paid, d.open, d.cost, d.left].map(v => '<td>' + esc(m(v)) + '</td>').join('') + '</tr>').join('') + '</table></div></details></figure>';
   }
 
+  /* Tax per quarter: what your invoices took in, minus what you paid in your costs. By the date of the invoice, or by the day it was paid. */
+  let byPaid = false; try { byPaid = localStorage.getItem('invoice-forge-tax-paid') === '1'; } catch (e) { /* private window */ }
+  function quarters(cur) {
+    const day = r => byPaid ? (r.paid || (r.type === 'Receipt' ? r.date : '')) : r.date, sales = list.filter(r => r.currency === cur && r.type !== 'Quote' && !(r.type === 'Receipt' && r.of) && day(r)), q = d => d.slice(0, 4) === year ? Math.floor((+d.slice(5, 7) - 1) / 3) : -1;
+    const rows = [0, 1, 2, 3].map(i => { const s = sales.filter(r => q(day(r)) === i), c = costs.filter(x => x.currency === cur && q(x.date) === i), sum = (l, f) => Math.round(l.reduce((t, x) => t + f(x), 0) * 100) / 100, a = { net: sum(s, r => r.total - (r.taxAmt || 0)), tax: sum(s, r => r.taxAmt || 0), cnet: sum(c, x => x.amount - (x.tax || 0)), ctax: sum(c, x => x.tax || 0) }; a.pay = Math.round((a.tax - a.ctax) * 100) / 100; return a; });
+    if (!rows.some(r => r.tax || r.ctax)) return '';
+    const all = rows.reduce((t, r) => { for (const k in r) t[k] = Math.round(((t[k] || 0) + r[k]) * 100) / 100; return t; }, {}), m = v => esc(F.money(v, cur)), mon = n => { try { return new Date(year + '-' + String(n).padStart(2, '0') + '-15T12:00:00').toLocaleDateString(lang(), { month: 'short' }); } catch (e) { return n; } };
+    const tr = (h, r, b) => '<tr' + (b ? ' class="bk-all"' : '') + '><th>' + h + '</th>' + '<td><b>' + m(Math.abs(r.pay)) + '</b> <small>' + esc(r.pay ? T(r.pay > 0 ? 'to pay' : 'to get back') : '') + '</small></td>' + [r.net, r.tax, r.cnet, r.ctax].map(v => '<td>' + m(v) + '</td>').join('') + '</tr>';
+    return '<details class="bk-tax" data-cur="' + esc(cur) + '"' + (taxOpen.has(cur) ? ' open' : '') + '><summary>' + esc(T('Tax per quarter') + ' (' + cur + ')') + '</summary><label><span>' + esc(T('Count an invoice')) + '</span> <select data-tax><option value="">' + esc(T('by its date')) + '</option><option value="1"' + (byPaid ? ' selected' : '') + '>' + esc(T('when it is paid')) + '</option></select></label><div class="bk-scroll"><table><tr><th></th>' + ['Difference', 'Sales without tax', 'Tax on sales', 'Costs without tax', 'Tax on costs'].map(h => '<th>' + esc(T(h)) + '</th>').join('') + '</tr>' +
+      rows.map((r, i) => tr(esc(T('Quarter {n}', { n: i + 1 })) + '<small>' + esc(mon(i * 3 + 1) + '–' + mon(i * 3 + 3)) + '</small>', r)).join('') + tr(esc(T('Whole year')), all, 1) + '</table></div><p class="hint">' + esc(T('From the invoices and costs in this browser. Leave out costs whose tax you may not take off, and check the sums before you send the tax form.')) + '</p></details>';
+  }
+  const taxOpen = new Set();
+  $('bookTotals').addEventListener('toggle', e => { const c = e.target.dataset && e.target.dataset.cur; if (c) taxOpen[e.target.open ? 'add' : 'delete'](c); }, true);
+  $('bookTotals').addEventListener('change', e => { if (!e.target.matches('[data-tax]')) return; byPaid = !!e.target.value; try { localStorage.setItem('invoice-forge-tax-paid', byPaid ? '1' : ''); } catch (x) { /* private window */ } render(); const s = $('bookTotals').querySelector('details[open] [data-tax]'); if (s) s.focus(); });
+
   /* Costs: what you bought for the work, with a photo of the receipt kept in this browser. */
   const CATS = ['Material', 'Tools', 'Travel', 'Rent', 'Phone and internet', 'Advertising', 'Food', 'Other'];
   function renderCosts() {
@@ -226,7 +241,7 @@
       (lateRows.length ? '<div class="bk-news late"><span>⏰ ' + esc(T('Unpaid after the due date: {n}', { n: lateRows.length })) + '</span><button type="button" data-a="late">' + esc(T('Show them')) + '</button></div>' : '');
     const by = totals(list.filter(inYear)), cs = costSums(costs.filter(inYear)); Object.keys(cs).forEach(c => { by[c] = by[c] || { sum: 0, paid: 0, open: 0, late: 0, tax: 0 }; });
     $('bookTotals').innerHTML = Object.keys(by).map(c => { const t = by[c], tile = (label, v, cls) => '<div class="bk-tile ' + (cls || '') + '"><span>' + esc(T(label)) + '</span><b>' + esc(F.money(v, c)) + '</b></div>';
-      return '<div class="bk-tiles">' + tile('Invoiced', t.sum) + tile('Paid', t.paid, 'ok') + tile('Not paid yet', t.open) + (t.late ? tile('Of this, late', t.late, 'late') : '') + (t.tax ? tile('Tax in the total', t.tax) : '') + (cs[c] ? tile('Costs', cs[c].sum) + tile('Left without tax', t.sum - t.tax - cs[c].sum + cs[c].tax, 'ok') : '') + '</div>' + chart(c); }).join('');
+      return '<div class="bk-tiles">' + tile('Invoiced', t.sum) + tile('Paid', t.paid, 'ok') + tile('Not paid yet', t.open) + (t.late ? tile('Of this, late', t.late, 'late') : '') + (t.tax ? tile('Tax in the total', t.tax) : '') + (cs[c] ? tile('Costs', cs[c].sum) + tile('Left without tax', t.sum - t.tax - cs[c].sum + cs[c].tax, 'ok') : '') + '</div>' + chart(c) + (year === 'all' ? '' : quarters(c)); }).join('');
     renderCosts(); const rows = rowsOf();
     $('bookRows').innerHTML = rows.length ? rows.map(r => {
       const state = r.type === 'Quote' ? ['quote', T('Quote')] : r.type === 'Receipt' ? ['ok', T('Receipt')] : r.paid ? ['ok', T('Paid {date}', { date: F.showDate(r.paid) })] : late(r) ? ['late', T('{n} days late', { n: days(r.due, F.todayIso()) })] : ['open', r.due ? T('Due {date}', { date: F.showDate(r.due) }) : T('Not paid yet')];

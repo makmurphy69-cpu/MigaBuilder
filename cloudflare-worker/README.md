@@ -86,7 +86,8 @@ may store games, at most 256 KB each and 30 an hour per internet address.
 # Kitchen orders (`order-desk.js`) — deploy steps
 
 Price pages made with the Website Builder can send an order straight to `kitchen.html`. This
-Worker passes it on, waits for the kitchen screen to confirm it, and stores nothing. The page
+Worker passes it on, waits for the kitchen screen to confirm it, and does not store it. It keeps only
+the names of the dishes and which are sold out, so that price pages can cross them out. The page
 carries only a public id; the secret key that can read the orders stays with the restaurant.
 
 Deployed as `migabuilder-orders` → `https://migabuilder-orders.makmurphy69.workers.dev`.
