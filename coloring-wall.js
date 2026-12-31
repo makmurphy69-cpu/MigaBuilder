@@ -1,6 +1,7 @@
 /* Coloring Forge: a class wall. One picture is cut into pieces, every child colours a piece on their own phone or tablet, and the
  * teacher's screen shows the whole picture growing.
  *   ColoringWall.host(page, { done(canvas) })   the big screen; page = { cv | lines: black lines on white, label }
+ *                                               canvas.film: small pictures of the wall while it grew, without names
  *       { from: record }                      goes on with a wall that was saved
  *   ColoringWall.saved() / .reopen(id) / .forget(id)   walls to go on with, kept in this browser
  *   ColoringWall.toFile(id) / .fromFile(file)          the same wall on another computer
@@ -39,12 +40,13 @@
 
   // A saved wall as one file. The pictures are written as text, so that it is a plain JSON file.
   const asText = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
-  async function toFile(id) { const w = (await walls()).find(x => x.id === id); if (!w) return null; return new Blob([JSON.stringify(Object.assign({ app: 'migabuilder-class-wall', version: 1 }, w, { src: await asText(w.src), paint: await asText(w.paint) }))], { type: 'application/json' }); }
+  async function toFile(id) { const w = (await walls()).find(x => x.id === id); if (!w) return null; return new Blob([JSON.stringify(Object.assign({ app: 'migabuilder-class-wall', version: 1 }, w, { src: await asText(w.src), paint: await asText(w.paint), film: await Promise.all((w.film || []).map(asText)) }))], { type: 'application/json' }); }
   async function fromFile(file) { // 'ok', 'old' when this browser has a newer one, 'bad' when it is something else
     try {
       if (file.size > 60e6) return 'bad'; const d = JSON.parse(await file.text()), PIC = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
       if (d.app !== 'migabuilder-class-wall' || !/^w[a-z0-9]{4,20}$/.test(d.id) || !Array.isArray(d.tiles) || d.tiles.length < 2 || d.tiles.length > 60 || ![d.src, d.paint, d.thumb].every(x => PIC.test(x))) return 'bad';
-      const blob = async t => { const b = await (await fetch(t)).blob(), i = await createImageBitmap(b); if (i.width * i.height > 6e7) throw 0; return b; }, w = { id: d.id, label: String(d.label || '').slice(0, 80), at: +d.at || Date.now(), src: await blob(d.src), paint: await blob(d.paint), thumb: d.thumb, tiles: d.tiles.map(t => ({ name: String((t && t.name) || '').slice(0, 24), done: !!(t && t.done) })) };
+      const blob = async t => { const b = await (await fetch(t)).blob(), i = await createImageBitmap(b); if (i.width * i.height > 6e7) throw 0; return b; }, w = { id: d.id, label: String(d.label || '').slice(0, 80), at: +d.at || Date.now(), src: await blob(d.src), paint: await blob(d.paint), thumb: d.thumb, tiles: d.tiles.map(t => ({ name: String((t && t.name) || '').slice(0, 24), done: !!(t && t.done) })), film: [] };
+      for (const f of (Array.isArray(d.film) ? d.film : []).slice(0, 100)) { if (!PIC.test(f)) return 'bad'; w.film.push(await blob(f)); }
       const have = (await walls()).find(x => x.id === w.id); if (have && have.at >= w.at) return 'old';
       return await change(l => [w].concat(l.filter(x => x.id !== w.id))) ? 'ok' : 'bad';
     } catch (e) { return 'bad'; }
@@ -52,7 +54,7 @@
 
   /* ---- the big screen ---- */
   async function host(page, o) {
-    const src = page.lines || page.cv, d = dialog(T('Class wall')); let room = null, tiles = [], cols = 0, rows = 0, tw = 0, th = 0, paint = null, lines = null, dirty = false, picture0 = null; const from = o && o.from, id = from ? from.id : 'w' + Date.now().toString(36), free = t => !t.who && !t.was && !t.done;
+    const src = page.lines || page.cv, d = dialog(T('Class wall')); let room = null, tiles = [], cols = 0, rows = 0, tw = 0, th = 0, paint = null, lines = null, dirty = false, picture0 = null, gap = 4000, shot = 0, soon = 0; const from = o && o.from, id = from ? from.id : 'w' + Date.now().toString(36), film = from && from.film ? from.film.slice() : [], free = t => !t.who && !t.was && !t.done;
     d.innerHTML = '<div class="cw-side"><h2>🧩 ' + esc(T('Class wall')) + '</h2><div class="cw-start"><p>' + esc(T('The picture is cut into pieces. Every child colours one on their own phone or tablet, and here you see the whole picture grow.')) + '</p><p><label>' + esc(T('How many pieces?')) + ' <select>' + Object.keys(SIZES).map(n => '<option' + (n === '12' ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label></p><p class="cw-row"><button type="button" class="go" data-a="start">' + esc(T('Start the wall')) + '</button><button type="button" data-a="close">' + esc(T('Close')) + '</button></p></div>' +
       '<div class="cw-on" hidden><p>' + esc(T('Scan the code, or open this page and type the letters:')) + '</p><p><b class="cw-url" data-no-i18n></b></p><div class="cw-code" data-no-i18n></div><div class="cw-qr" aria-hidden="true"></div><p class="cw-say" role="status"></p><p class="cw-row"><button type="button" data-a="look">' + esc(T('Hide the names')) + '</button><button type="button" class="go" data-a="done">' + esc(T('✓ Finish the picture')) + '</button><button type="button" data-a="later">' + esc(T('💾 Save for the next lesson')) + '</button></p><p><small>' + esc(T('Tap a piece with a red name to give it to someone else.')) + '</small></p></div></div>' +
       '<div class="cw-stage"><div class="cw-pic"></div></div>';
@@ -75,7 +77,7 @@
       tiles = Array.from({ length: n }, (_, i) => ({ x: i % cols * tw, y: (i / cols | 0) * th, who: null, was: from ? from.tiles[i].name : '', done: !!(from && from.tiles[i].done) }));
       if (from) { const b = await createImageBitmap(from.paint); pg.drawImage(b, 0, 0, paint.width, paint.height); }
       const grid = document.createElement('div'); grid.className = 'cw-grid'; grid.style.gridTemplate = 'repeat(' + rows + ',minmax(0,1fr))/repeat(' + cols + ',minmax(0,1fr))'; grid.innerHTML = tiles.map(() => '<button type="button"></button>').join('');
-      box.replaceChildren(paint, lines, grid); $('.cw-start').hidden = true; $('.cw-on').hidden = false;
+      if (!film.length) snap(); box.replaceChildren(paint, lines, grid); $('.cw-start').hidden = true; $('.cw-on').hidden = false;
       grid.onclick = e => { const i = [...grid.children].indexOf(e.target.closest('button')), t = tiles[i]; if (!t || t.done || (t.who ? t.who.online : !t.was)) return; if (confirm(T('Give the piece of {name} to someone else? The colours stay.', { name: t.who ? t.who.name : t.was }))) { t.who = null; t.was = ''; dirty = true; const w = [...room.students.values()].find(s => s.waits && s.online); if (w) { w.waits = false; give(w); } names(); } };
       const readers = new Map();
       room = MigaClass.host({
@@ -84,7 +86,7 @@
           if (m.t === 'more') { if (tiles.some(free)) give(st); else { st.waits = true; st.link.send({ t: 'full' }); } return; }
           if (m.t === 'again') { const t = tiles.filter(x => x.who === st).pop(); if (t) { t.done = false; give(st); } return; }
           if (m.t === 'done') { const t = tiles.find(x => x.who === st && !x.done); if (t) t.done = dirty = true; names(); st.link.send({ t: 'thanks', more: tiles.some(free) }); return; }
-          if (!readers.has(st)) readers.set(st, reader(async q => { const t = tiles.find(x => x.who === st && !x.done); if (!t) return; const c = await picture(q.img), g = paint.getContext('2d'); g.save(); g.beginPath(); g.rect(t.x, t.y, tw, th); g.clip(); g.drawImage(c, t.x - M + (q.x | 0), t.y - M + (q.y | 0)); g.restore(); dirty = true; }));
+          if (!readers.has(st)) readers.set(st, reader(async q => { const t = tiles.find(x => x.who === st && !x.done); if (!t) return; const c = await picture(q.img), g = paint.getContext('2d'); g.save(); g.beginPath(); g.rect(t.x, t.y, tw, th); g.clip(); g.drawImage(c, t.x - M + (q.x | 0), t.y - M + (q.y | 0)); g.restore(); dirty = true; snap(); }));
           readers.get(st)(m);
         }
       });
@@ -92,8 +94,14 @@
       const qr = $('.cw-qr'), draw = () => { try { new window.QRCode(qr, { text: link, width: 200, height: 200, correctLevel: window.QRCode.CorrectLevel.M }); } catch (e) { qr.remove(); } }; if (window.QRCode) draw(); else load('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js').then(draw, () => qr.remove());
       names(); fit(); const every = setInterval(() => { if (dirty) keep(); }, 30000); d.addEventListener('close', () => clearInterval(every)); // so that a closed window does not cost the lesson
     }
+    // A small picture every few seconds in which something was coloured, for the film of the wall. When there are many, every second one goes.
+    function snap() {
+      const left = shot + gap - Date.now(); if (left > 0) { if (!soon) soon = setTimeout(() => { soon = 0; if (d.open) snap(); }, left); return; }
+      shot = Date.now(); const k = Math.min(1, 720 / Math.max(src.width, src.height)), c = make(Math.round(src.width * k), Math.round(src.height * k)), g = c.getContext('2d'); g.drawImage(paint, 0, 0, c.width, c.height); g.globalCompositeOperation = 'multiply'; g.drawImage(src, 0, 0, c.width, c.height);
+      c.toBlob(b => { if (!b) return; film.push(b); if (film.length > 90) { film.splice(0, film.length, ...film.filter((x, i) => i % 2 === 0)); gap *= 2; } }, 'image/jpeg', .8);
+    }
     async function keep() {
-      dirty = false; const w = { id, label: page.label || '', at: Date.now(), src: picture0 = picture0 || await png(plain), paint: await png(paint), tiles: tiles.map(t => ({ name: t.who ? t.who.name : t.was, done: t.done })) }, s = make(120, Math.round(120 * src.height / src.width)); s.getContext('2d').drawImage(result(), 0, 0, s.width, s.height); w.thumb = s.toDataURL('image/jpeg', .7);
+      dirty = false; const w = { id, label: page.label || '', at: Date.now(), src: picture0 = picture0 || await png(plain), paint: await png(paint), tiles: tiles.map(t => ({ name: t.who ? t.who.name : t.was, done: t.done })), film: film.slice() }, s = make(120, Math.round(120 * src.height / src.width)); s.getContext('2d').drawImage(result(), 0, 0, s.width, s.height); w.thumb = s.toDataURL('image/jpeg', .7);
       const ok = await change(l => [w].concat(l.filter(x => x.id !== id))); if (!ok) dirty = true; return ok;
     }
     async function later(b) {
@@ -101,7 +109,7 @@
       const r = room; r.broadcast({ t: 'pause' }); setTimeout(() => r.close(), 1500); d.close(); if (o && o.kept) o.kept();
     }
     function result() { const c = make(src.width, src.height), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(paint, 0, 0, c.width, c.height); g.globalCompositeOperation = 'multiply'; g.drawImage(src, 0, 0);
-      const b = make(paint.width, paint.height), h = b.getContext('2d'); h.drawImage(paint, 0, 0); h.globalCompositeOperation = 'multiply'; h.drawImage(lines, 0, 0); c.big = b; return c; } // big: as sharp as the children painted it, for printing large
+      const b = make(paint.width, paint.height), h = b.getContext('2d'); h.drawImage(paint, 0, 0); h.globalCompositeOperation = 'multiply'; h.drawImage(lines, 0, 0); c.big = b; c.film = film.slice(); return c; } // big: as sharp as the children painted it, for printing large
     d.addEventListener('cancel', e => { if (room) { e.preventDefault(); finish(); } });
     function finish() { if (tiles.some(t => t.who && !t.done && t.who.online) && !confirm(T('Some children are still colouring. Finish anyway?'))) return; const c = result(), r = room; dirty = false; forget(id).then(() => o && o.kept && o.kept()); r.broadcast({ t: 'bye' }); setTimeout(() => r.close(), 1500); d.close(); // the goodbye must arrive before the link closes
       if (o && o.done) o.done(c); }

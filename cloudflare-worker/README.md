@@ -87,7 +87,8 @@ may store games, at most 256 KB each and 30 an hour per internet address.
 
 Price pages made with the Website Builder can send an order straight to `kitchen.html`. This
 Worker passes it on, waits for the kitchen screen to confirm it, and does not store it. It keeps only
-the names of the dishes and which are sold out, so that price pages can cross them out. The page
+the names of the dishes and which are sold out, so that price pages can cross them out, and for three hours
+the random numbers of orders that are ready to pick up. The page
 carries only a public id; the secret key that can read the orders stays with the restaurant.
 
 Deployed as `migabuilder-orders` → `https://migabuilder-orders.makmurphy69.workers.dev`.
