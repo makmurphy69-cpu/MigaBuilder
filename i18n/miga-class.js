@@ -1,0 +1,6 @@
+/* Translations of the connection messages in miga-class.js, matched by the English original. */
+if (window.I18N) I18N.phrases({
+  "Looking for the class…": { es: "Buscando la clase…", ar: "جارٍ البحث عن الصف…", zh: "正在寻找班级…", sw: "Inatafuta darasa…", sv: "Letar efter klassen…", de: "Suche die Klasse…", pt: "Procurando a turma…", fr: "Recherche de la classe…" },
+  "Waiting for the teacher’s screen…": { es: "Esperando la pantalla del profesor…", ar: "في انتظار شاشة المعلم…", zh: "正在等待老师的屏幕…", sw: "Inasubiri skrini ya mwalimu…", sv: "Väntar på lärarens skärm…", de: "Warte auf den Bildschirm der Lehrkraft…", pt: "Aguardando a tela do professor…", fr: "En attente de l’écran de l’enseignant…" },
+  "No class found with this code. Check the code on the big screen.": { es: "No hay ninguna clase con este código. Revisa el código en la pantalla grande.", ar: "لا يوجد صف بهذا الرمز. تحقق من الرمز على الشاشة الكبيرة.", zh: "找不到使用此代码的班级。请核对大屏幕上的代码。", sw: "Hakuna darasa lenye msimbo huu. Angalia msimbo kwenye skrini kubwa.", sv: "Ingen klass hittades med koden. Kontrollera koden på storskärmen.", de: "Keine Klasse mit diesem Code gefunden. Prüfe den Code auf dem großen Bildschirm.", pt: "Nenhuma turma com este código. Confira o código na tela grande.", fr: "Aucune classe avec ce code. Vérifiez le code sur le grand écran." }
+});
