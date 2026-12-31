@@ -483,3 +483,15 @@ All of these were built in December 2026:
 | Invoice Forge piles of receipts | ⭐ Bookkeeper: tax per quarter, in and out, ready to type into the tax form. Shop owner: receipts that arrive as PDF. Regular buyer: remember which kind of cost each shop is. |
 | Media Convert zooming photos | ⭐ Family: choose the order of the clips and photos by dragging. Parent: zoom towards the face in the photo. Sports club: a line of text over a clip. |
 | Coloring Forge saved class walls | ⭐ Teacher with two devices: move a saved wall to another computer as a file. Substitute teacher: a printed list of who has which piece. Parent evening: a short film of the wall growing. |
+
+### Gaps found while building the visual puzzles
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Reasoning Test | ✅ Learner: practise only one kind of puzzle (for example Turning) until it sticks. Teacher: print a sheet of puzzles with an answer page. Class or family: a link that gives everybody the same puzzles. Job seeker: a history on this device that shows progress over weeks. Child: an easy mode with big colourful shapes and only four choices. |
+
+### Gaps found while building practice by skill, worksheets, shared sets, progress and the children's puzzles
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Reasoning Test | ⭐ Child: a star or a sound right after each answer, so small children do not wait until the end. Teacher: a class table where pupils' scores on a shared set appear by themselves. Learner: a "show me a hint" button that points at the rule. Family: a daily puzzle that is the same for everybody. Speaker of another language: the number and logic questions translated too. |
