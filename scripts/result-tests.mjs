@@ -2587,6 +2587,22 @@ test('reasoning-test: visual puzzles have one right picture among six, the time 
   expect(await page.locator('.review').count() === 21, 'not every puzzle is in the review');
   expect(!(await page.isVisible('#communityBenchmark')) && !sent.length, 'a visual test was sent to the community average');
 });
+test('reasoning-test: a shared link gives the same questions, one skill can be practised, a worksheet has its answers, and progress is remembered', 'reasoning-test.html', async (page, ctx) => {
+  const answerAll = async p => { const seen = []; for (;;) { seen.push(await p.innerHTML('#puzzle') + await p.textContent('#question')); await p.click('.answer >> nth=0'); const [at, of] = (await p.textContent('#pos')).split(' / '); await p.click('#nextBtn'); if (at === of) return seen.join(); } };
+  await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+  await page.selectOption('#kind', 'visual'); await page.selectOption('#focus', '2'); await page.selectOption('#length', '7');
+  await page.click('#shareSet'); const url = await page.inputValue('#shareBox input');
+  await page.click('#printSet'); await page.waitForFunction(() => window.__printed);
+  expect(await page.locator('#sheet .item').count() === 7 && await page.locator('#sheet .key > div').count() === 7 && (await page.textContent('#sheet .key')).includes(url), 'the worksheet or its answers are not complete');
+  await page.click('#startBtn'); const mine = await answerAll(page);
+  expect(/Turning/.test(await page.textContent('#categoryGrid')) && await page.locator('#categoryGrid .category').count() === 1, 'the test is not only about turning');
+  const other = await page.context().newPage(); await other.goto(url);
+  expect(await other.isVisible('#sharedNote') && await other.isVisible('#history') && /\/ 7/.test(await other.textContent('#history')), 'the shared note or the saved progress is missing');
+  await other.click('#startBtn'); expect((await answerAll(other)) === mine, 'the shared link gives other questions');
+  await other.click('#restartBtn'); await other.selectOption('#kind', 'kids'); await other.selectOption('#length', '21'); await other.click('#startBtn');
+  expect(await other.locator('#answers svg').count() === 4, 'the children\'s puzzles do not have four choices');
+  await other.close();
+});
 test('pattern-lab: every question has its answer among different choices, with no "undefined" letters', 'pattern-lab.html', async () => {
   const bank = questionBank('pattern-lab.html', 'function shuffle', 'function signature', 'var categories=["Number sequences","Symbol patterns","Matrix rules","Rule transformations"],bank=[];');
   for (const q of bank) {

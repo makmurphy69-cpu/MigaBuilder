@@ -478,4 +478,10 @@ All of these were built in December 2026:
 
 | Feature | Who it is for → what to add |
 | --- | --- |
-| Reasoning Test | ⭐ Learner: practise only one kind of puzzle (for example Turning) until it sticks. Teacher: print a sheet of puzzles with an answer page. Class or family: a link that gives everybody the same puzzles. Job seeker: a history on this device that shows progress over weeks. Child: an easy mode with big colourful shapes and only four choices. |
+| Reasoning Test | ✅ Learner: practise only one kind of puzzle (for example Turning) until it sticks. Teacher: print a sheet of puzzles with an answer page. Class or family: a link that gives everybody the same puzzles. Job seeker: a history on this device that shows progress over weeks. Child: an easy mode with big colourful shapes and only four choices. |
+
+### Gaps found while building practice by skill, worksheets, shared sets, progress and the children's puzzles
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Reasoning Test | ⭐ Child: a star or a sound right after each answer, so small children do not wait until the end. Teacher: a class table where pupils' scores on a shared set appear by themselves. Learner: a "show me a hint" button that points at the rule. Family: a daily puzzle that is the same for everybody. Speaker of another language: the number and logic questions translated too. |

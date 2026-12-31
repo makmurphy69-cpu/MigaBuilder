@@ -3,13 +3,15 @@
  * Every puzzle is made from rules, so the answer is known and can be explained. A puzzle is thrown
  * away when another simple rule (along the rows or down the columns) would point to a different choice.
  *
- *   MigaVisual.make(total, random, shuffled) → [{visual:true, cells:[8 svg], options:[6 svg], correct:'0'…'5', …}]
+ * options: {shuffled: levels in any order, type: only this kind (one of TYPES), kids: colours, easy rules, four choices}
+ *   MigaVisual.make(total, random, options) → [{visual:true, cells:[8 svg], options:[6 svg], correct:'0'…'5', …}]
  */
 (function (root) {
   'use strict';
   var INK = '#16202b', GREY = '#9fb0ba', PAPER = '#fff';
   var SHAPES = ['circle', 'square', 'triangle', 'star', 'plus', 'diamond'];
-  var FILLS = [PAPER, GREY, INK], SIZES = [15, 25, 36];
+  // 0–2 white, grey and black; 3–5 the children's colours.
+  var FILLS = [PAPER, GREY, INK, '#e4502e', '#ffd23f', '#2e86de'], SIZES = [15, 25, 36];
   // The eight squares round the edge of a 3×3 board, clockwise from the top left.
   var RING = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
   var LINES = [[15, 15, 85, 15], [85, 15, 85, 85], [15, 85, 85, 85], [15, 15, 15, 85], [15, 15, 85, 85], [85, 15, 15, 85], [50, 15, 50, 85], [15, 50, 85, 50]];
@@ -107,19 +109,21 @@
   }
 
   // ---- making puzzles ----
-  function maker(random) {
+  function maker(random, kids) {
+    var CHOICES = kids ? 4 : 6, TONES = kids ? [3, 4, 5] : [0, 1, 2];
     function int(n) { return Math.floor(random() * n); }
     function pick(list) { return list[int(list.length)]; }
     function shuffle(list) { list = list.slice(); for (var i = list.length - 1; i > 0; i--) { var j = int(i + 1), t = list[i]; list[i] = list[j]; list[j] = t; } return list; }
     function grid(fn) { var out = []; for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) out.push(fn(r, c)); return out; }
     function rule(name, d) { return name === 'row' ? function (r) { return r; } : name === 'col' ? function (r, c) { return c; } : function (r, c) { return (r * d + c) % 3; }; }
     var WORD = { shape: 'shape', fill: 'shading', size: 'size', count: 'number of shapes' };
+    if (kids) WORD.fill = 'colour';
     function say(key, how) {
       return how === 'row' ? 'Every row keeps its own ' + WORD[key] + '.' : how === 'col' ? 'Every column keeps its own ' + WORD[key] + '.' : 'Every row uses each ' + WORD[key] + ' once.';
     }
     // Choices are made by mixing right and wrong values, so the right one does not stand out as the "most common" picture.
     function mix(answer, pools) {
-      var keys = shuffle(Object.keys(pools)), sizes = keys.length > 2 ? [2, 2, 2] : keys.length === 2 ? [3, 2] : [6];
+      var keys = shuffle(Object.keys(pools)), sizes = keys.length > 2 ? [2, 2, 2] : keys.length === 2 ? [kids ? 2 : 3, 2] : [CHOICES];
       var list = [{}];
       keys.forEach(function (k, i) {
         var values = [answer[k]].concat(shuffle(pools[k].filter(function (x) { return x !== answer[k]; })).slice(0, sizes[i] - 1)), next = [];
@@ -127,10 +131,10 @@
         list = next;
       });
       list = list.map(function (o) { return Object.assign({}, answer, o); });
-      return [list[0]].concat(shuffle(list.slice(1)).slice(0, 5));
+      return [list[0]].concat(shuffle(list.slice(1)).slice(0, CHOICES - 1));
     }
     function figure(rules) {
-      var values = { shape: shuffle([0, 1, 2, 3, 4, 5]).slice(0, 3), fill: shuffle([0, 1, 2]), size: shuffle([0, 1, 2]) }, fixed = { shape: int(6), fill: int(3), size: 2 }, dir = 1 + int(2), fns = {}, why = [], pools = {};
+      var values = { shape: shuffle([0, 1, 2, 3, 4, 5]).slice(0, 3), fill: shuffle(TONES), size: shuffle([0, 1, 2]) }, fixed = { shape: int(6), fill: pick(TONES), size: 2 }, dir = 1 + int(2), fns = {}, why = [], pools = {};
       var low = 1 + int(3), sums = null;
       if (rules.count) { values.count = rules.count === 'latin' ? shuffle([low, low + 1, low + 2]) : [low, low + 1, low + 2]; delete fixed.size; }
       Object.keys(rules).forEach(function (k) {
@@ -144,7 +148,7 @@
         if (sums) v.count = c < 2 ? sums[r][c] : sums[r][0] + sums[r][1];
         return v;
       });
-      Object.keys(rules).forEach(function (k) { pools[k] = k === 'count' ? [-2, -1, 1, 2].map(function (d) { return all[8].count + d; }).filter(function (n) { return n > 0 && n < 10; }) : values[k]; });
+      Object.keys(rules).forEach(function (k) { pools[k] = k === 'count' ? [-2, -1, 1, 2].map(function (d) { return all[8].count + d; }).filter(function (n) { return n > 0 && n < 10; }) : k === 'shape' && kids ? [0, 1, 2, 3, 4, 5] : values[k]; });
       return { type: 0, kind: 'figure', all: all, why: why, options: mix(all[8], pools) };
     }
     function near(value, step, m) { var out = []; for (var i = 1; i * step < m; i++) out.push(mod(value + i * step, m)); return out; }
@@ -152,7 +156,7 @@
     function moveText(who, step) { return 'The ' + who + ' dot moves ' + (step > 0 ? 'clockwise' : 'counter-clockwise') + ' round the edge. Squares at each step: ' + Math.abs(step) + '.'; }
     function starts(n) { return shuffle([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, n); }
     function arrow(fillRule, steps) {
-      var step = pick(steps), s = starts(3), f = shuffle([0, 1, 2]), fn = rule(fillRule, 1 + int(2));
+      var step = pick(steps), s = starts(3), f = shuffle(TONES), fn = rule(fillRule, 1 + int(2));
       var all = grid(function (r, c) { return { turn: mod(s[r] * 45 + step * c, 360), fill: f[fn(r, c)] }; });
       return { type: 1, kind: 'arrow', all: all, why: [turnText('arrow', step), say('fill', fillRule)], options: mix(all[8], { turn: near(all[8].turn, 45, 360), fill: f }) };
     }
@@ -201,30 +205,46 @@
       [function () { return combine('lines', 'xor'); }, function () { return hands(); }, function () { return combine('marks', pick(['and', 'xor'])); }, function () { return figure({ count: 'sum', shape: 'latin', fill: 'latin' }); }],
       [function () { return combine('marks', 'xor', true); }, function () { return hands(); }, function () { return combine('marks', pick(['and', 'minus']), true); }, function () { return board(true); }]
     ];
-    function build(level, turn, seen) {
-      var kinds = LEVELS[level - 1], make = kinds[turn % kinds.length];
+    if (kids) LEVELS = [
+      [function () { return figure({ shape: 'row' }); }],
+      [function () { return figure({ shape: 'row', fill: 'col' }); }],
+      [function () { return figure({ count: 'col', shape: 'row' }); }, function () { return figure({ size: 'col', fill: 'row' }); }],
+      [function () { return figure({ shape: 'latin' }); }, function () { return figure({ count: 'col', fill: 'row' }); }],
+      [function () { return arrow('row', [90, -90]); }, function () { return figure({ shape: 'latin', fill: 'row' }); }],
+      [function () { return figure({ shape: 'latin', fill: 'col' }); }, function () { return arrow('row', [90, -90]); }],
+      [function () { return figure({ shape: 'latin', fill: 'latin' }); }]
+    ];
+    // Practising one kind: which makers of a level give that kind?
+    function only(level, type) {
+      return LEVELS[level - 1].filter(function (make) { for (var i = 0, p; i < 50; i++) if ((p = make())) return TYPES[p.type] === type; return false; });
+    }
+    function build(level, turn, seen, chosen) {
+      var kinds = chosen || LEVELS[level - 1], make = kinds[turn % kinds.length];
       for (var tries = 0; tries < 5000; tries++) {
         var p = make(); if (!p) continue;
         p.cells = p.all.slice(0, 8); p.answer = p.all[8];
         if (p.apart && p.all.concat(p.options).some(function (v) { return v[p.apart[0]] === v[p.apart[1]]; })) continue;
         var pics = p.options.map(function (v) { return svg(p.kind, v); }), cells = p.cells.map(function (v) { return svg(p.kind, v); }), key = cells.join('');
-        if (pics.length !== 6 || new Set(pics).size !== 6 || seen.has(key) || !oneAnswer(p)) continue;
+        if (pics.length !== CHOICES || new Set(pics).size !== CHOICES || seen.has(key) || !oneAnswer(p)) continue;
         seen.add(key);
-        var order = shuffle([0, 1, 2, 3, 4, 5]);
+        var order = shuffle(pics.map(function (x, i) { return i; }));
         return { visual: true, text: 'Which picture completes the grid?', level: level, type: TYPES[p.type], method: METHOD[p.type], why: p.why, cells: cells,
           options: order.map(function (i) { return pics[i]; }), correct: String(order.indexOf(0)), kind: p.kind, data: { cells: p.cells, answer: p.answer, options: order.map(function (i) { return p.options[i]; }) } };
       }
       throw new Error('No puzzle found for level ' + level);
     }
-    return { build: build, shuffle: shuffle };
+    return { build: build, only: only, shuffle: shuffle };
   }
 
   root.MigaVisual = {
     TYPES: TYPES,
-    make: function (total, random, shuffled) {
-      var m = maker(random || Math.random), seen = new Set(), out = [];
-      for (var i = 0; i < total; i++) { var level = Math.floor(i * 7 / total) + 1, first = Math.ceil((level - 1) * total / 7); out.push(m.build(level, i - first, seen)); }
-      return shuffled ? m.shuffle(out) : out;
+    make: function (total, random, options) {
+      options = options || {};
+      var m = maker(random || Math.random, options.kids), seen = new Set(), out = [], levels = [1, 2, 3, 4, 5, 6, 7], makers = {};
+      // Not every level has every kind: the test is then spread over the levels that do.
+      if (options.type && !options.kids) levels = levels.filter(function (n) { return (makers[n] = m.only(n, options.type)).length; });
+      for (var i = 0; i < total; i++) { var at = Math.floor(i * levels.length / total), first = Math.ceil(at * total / levels.length); out.push(m.build(levels[at], i - first, seen, makers[levels[at]])); }
+      return options.shuffled ? m.shuffle(out) : out;
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
