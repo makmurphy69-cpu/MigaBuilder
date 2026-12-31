@@ -3503,6 +3503,7 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   await page.click('#gameClassTimeGo');
   for (const p of phones) await p.waitForFunction(() => /⏱ 0:0\d/.test(document.getElementById('playName').textContent), null, { timeout: 10000 });
   for (const p of phones) await p.waitForSelector('#playStop', { timeout: 15000 });
+  for (const p of phones) await p.context().close();
 }, { timeout: 120000, setup: fakeLink });
 
 test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil voices a character from a phone', '3d-cartoon.html', async (page, ctx) => {
@@ -3522,6 +3523,7 @@ test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil
   expect(await phone.isVisible('#cvLines .cv-hear'), 'no way to listen back on the phone');
   await page.waitForFunction(n => document.querySelectorAll('#script button.has').length > n || /Ana/.test(document.getElementById('cvCast').textContent), before);
   expect(/Ana/.test(await page.textContent('#cvCast')), 'the pupil is not on the big screen');
+  await c.close();
 }, { timeout: 150000, setup: async ctx => { await fakeLink(ctx); await fakeAi(ctx, () => JSON.stringify({ title: 'Space Frogs', characters: [{ name: 'Fred', species: 'frog' }, { name: 'Rob', species: 'robot' }], beats: [{ setting: 'space', who: 'Fred', action: 'talk', line: 'Look at the stars!' }, { who: 'Rob', action: 'talk', line: 'Beep. Pretty.' }] })); } });
 
 test('3d-game-forge: a "beat my score" link shows the score to the friend, and a tall clip is 9:16', '3d-game-forge.html', async (page, ctx, base) => {
