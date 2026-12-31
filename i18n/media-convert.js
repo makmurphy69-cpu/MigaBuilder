@@ -327,5 +327,7 @@ I18N.phrases({
   "6 seconds": { es: "6 segundos", ar: "6 ثوانٍ", zh: "6 秒", sw: "Sekunde 6", sv: "6 sekunder", de: "6 Sekunden", pt: "6 segundos", fr: "6 secondes" },
   "8 seconds": { es: "8 segundos", ar: "8 ثوانٍ", zh: "8 秒", sw: "Sekunde 8", sv: "8 sekunder", de: "8 Sekunden", pt: "8 segundos", fr: "8 secondes" },
   "Summer 2026": { es: "Verano 2026", ar: "صيف 2026", zh: "2026 年夏天", sw: "Kiangazi 2026", sv: "Sommaren 2026", de: "Sommer 2026", pt: "Verão 2026", fr: "Été 2026" },
-  "Zoom slowly while a photo is shown": { es: "Acercar despacio mientras se muestra una foto", ar: "تكبير بطيء أثناء عرض الصورة", zh: "显示照片时缓慢缩放", sw: "Kuza polepole picha inapoonyeshwa", sv: "Zooma långsamt medan ett foto visas", de: "Langsam zoomen, während ein Foto gezeigt wird", pt: "Aproximar devagar enquanto uma foto é mostrada", fr: "Zoomer lentement pendant qu’une photo est affichée" }
+  "Zoom slowly while a photo is shown": { es: "Acercar despacio mientras se muestra una foto", ar: "تكبير بطيء أثناء عرض الصورة", zh: "显示照片时缓慢缩放", sw: "Kuza polepole picha inapoonyeshwa", sv: "Zooma långsamt medan ett foto visas", de: "Langsam zoomen, während ein Foto gezeigt wird", pt: "Aproximar devagar enquanto uma foto é mostrada", fr: "Zoomer lentement pendant qu’une photo est affichée" },
+  "Drag to change the order": { es: "Arrastra para cambiar el orden", ar: "اسحب لتغيير الترتيب", zh: "拖动以更改顺序", sw: "Buruta kubadilisha mpangilio", sv: "Dra för att ändra ordningen", de: "Ziehen, um die Reihenfolge zu ändern", pt: "Arraste para mudar a ordem", fr: "Glissez pour changer l’ordre" },
+  "Move down": { es: "Bajar", ar: "نقل لأسفل", zh: "下移", sw: "Sogeza chini", sv: "Flytta ner", de: "Nach unten", pt: "Mover para baixo", fr: "Descendre" }
 });
