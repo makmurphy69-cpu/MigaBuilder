@@ -2665,6 +2665,76 @@ test('reasoning-test: pupils join by link and the teacher sees their scores, the
   const csv = (await downloadOf(page, () => page.click('#classCsv'))).buf.toString('utf8');
   expect(/"Ana","7","7","0"/.test(csv) && /"'=Ben <b>","0","0","1"/.test(csv), 'wrong CSV: ' + csv);
 }, { setup: fakeLink });
+test('reasoning-test: missed kinds come back as new questions until they are right, and are read aloud on request', 'reasoning-test.html', async (page) => {
+  await page.evaluate(() => { window.said = []; speechSynthesis.speak = u => said.push(u.lang + '|' + u.text); speechSynthesis.getVoices = () => []; });
+  page.removeAllListeners('dialog'); page.on('dialog', d => d.accept());
+  const right = p => p.evaluate(() => {
+    const t = document.getElementById('question').textContent, q = Object.values(MigaQuestions.bank()).flat().find(x => x.text === t);
+    [...document.querySelectorAll('.answer')].find(b => b.dataset.value === q.correct).click(); });
+  expect(!(await page.isVisible('#mistakesCard')), 'mistakes are offered before a test');
+  await page.selectOption('#kind', 'logic'); await page.selectOption('#length', '7'); await page.click('#startBtn');
+  await page.click('#readBtn'); const q = await page.textContent('#question');
+  let said = await page.evaluate(() => said); expect(said[0].startsWith('en-US|' + q.slice(0, 15)) && said.length === 5, 'the question and choices are not read: ' + said.join(' / '));
+  await page.click('#hintBtn'); said = await page.evaluate(() => said); expect(said.length === 6, 'the hint is not read');
+  await page.click('#readBtn');
+  // Two questions are missed, five are right.
+  for (let i = 0; i < 7; i++) { if (i > 1) await right(page); await page.click('#nextBtn'); }
+  expect(await page.evaluate(() => said.length) === 6, 'it still reads after it was turned off');
+  await page.click('#mistakesDone');
+  const kinds = await page.evaluate(() => JSON.parse(localStorage.migabuilderReasoningMissed)); expect(kinds.length === 2, 'wrong list of mistakes: ' + JSON.stringify(kinds));
+  const seen = []; for (let i = 0; i < 7; i++) { seen.push(await page.evaluate(() => { const t = document.getElementById('question').textContent; return Object.values(MigaQuestions.bank()).flat().find(x => x.text === t).type; })); await right(page); await page.click('#nextBtn'); }
+  expect(seen.every(t => kinds.some(k => k.t === t)), 'other skills were asked: ' + seen.join());
+  expect(/All your mistakes are practised/.test(await page.textContent('#resultCopy')) && !(await page.isVisible('#mistakesDone')), 'practised mistakes are not cleared');
+  // Picture puzzles, for children too.
+  for (const kind of ['visual', 'kids']) {
+    await page.reload(); await page.selectOption('#kind', kind); await page.selectOption('#length', '7'); await page.selectOption('#when', 'end'); await page.click('#startBtn');
+    for (let i = 0; i < 7; i++) await page.click('#nextBtn');
+    await page.click('#mistakesDone'); expect(await page.locator('#answers.pics .answer').count() === (kind === 'kids' ? 4 : 6), 'wrong pictures for ' + kind);
+    await page.evaluate(() => localStorage.removeItem('migabuilderReasoningMissed'));
+  }
+});
+test('reasoning-test: the calendar shows the solved days and the reminder repeats every day', 'reasoning-test.html', async (page) => {
+  await page.goto(page.url() + '?daily=1'); for (let i = 0; i < 3; i++) { await page.click('.answer >> nth=0'); await page.click('#nextBtn'); }
+  await page.click('#restartBtn'); await page.click('#calBtn');
+  expect(/played this month: 1/.test(await page.textContent('#calCount')) && /\d\/3/.test(await page.textContent('#calGrid .today')), 'today is not in the calendar');
+  await page.fill('#remindAt', '07:58');
+  const ics = (await downloadOf(page, () => page.click('#remindBtn'))).buf.toString('utf8');
+  expect(/DTSTART:\d{8}T075800\r\nDTEND:\d{8}T080300\r\nRRULE:FREQ=DAILY/.test(ics) && /reasoning-test(\.html)?\?daily=1/.test(ics) && /BEGIN:VALARM/.test(ics), 'wrong reminder: ' + ics);
+  expect(/T075800%2F|T075800\//.test(await page.getAttribute('#remindGoogle', 'href')), 'the Google link has another time');
+});
+test('reasoning-test: a missed question opens on the big screen with its steps, one at a time', 'reasoning-test.html', async (page, ctx) => {
+  await page.selectOption('#length', '7'); await page.click('#classBtn'); await page.waitForSelector('#classInvite input', { timeout: 20000 });
+  const c = await ctx.browser().newContext(); await fakeLink(c); const p = await c.newPage(); p.on('dialog', d => d.accept());
+  await p.goto(await page.inputValue('#classInvite input')); await p.fill('#pupilName', 'Ana'); await p.click('#joinBox .btn');
+  await p.waitForFunction(() => /Connected/.test(document.getElementById('classStatus').textContent), null, { timeout: 40000 });
+  const asked = []; for (let i = 0; i < 7; i++) { asked.push(await p.textContent('#question')); await p.click('#nextBtn'); }
+  await page.waitForFunction(() => /✓/.test(document.getElementById('classTable').textContent), null, { timeout: 15000 });
+  await page.click('#classHard [data-q="2"]');
+  expect(await page.textContent('.bigscreen .question') === asked[1] && /missed it: 1 of 1/.test(await page.textContent('.bigscreen .bar')), 'the big screen shows another question');
+  expect(await page.locator('.bigscreen .is-right').count() === 0, 'the answer shows at once');
+  while (await page.isEnabled('.bigscreen [data-a=step]')) await page.click('.bigscreen [data-a=step]');
+  expect(await page.locator('.bigscreen .is-right').count() === 1 && await page.locator('.bigscreen ol li').count() > 1, 'the steps or the answer are missing');
+  await page.click('.bigscreen [data-a="1"]'); expect(await page.textContent('.bigscreen .question') === asked[2], 'Next does not show the next question');
+  await page.click('.bigscreen [data-a=close]'); expect(await page.locator('.bigscreen').count() === 0, 'the big screen stays open');
+}, { setup: fakeLink });
+test('reasoning-test: a race on two phones gives the point to the fastest right answer, and can be played again', 'reasoning-test.html', async (page, ctx) => {
+  await page.selectOption('#kind', 'logic'); await page.click('#raceBtn'); await page.waitForSelector('#raceInvite input', { timeout: 20000 });
+  const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c); const other = await c.newPage(); other.on('dialog', d => d.accept());
+  await other.goto(await page.inputValue('#raceInvite input')); await other.click('#raceBox .btn');
+  const pick = (p, ok) => p.evaluate(ok => { const t = document.querySelector('#raceBox .question').textContent, q = Object.values(MigaQuestions.bank()).flat().find(x => x.text === t), b = [...document.querySelectorAll('#raceBox .answer')]; b[(q.options.indexOf(q.correct) + (ok ? 0 : 1)) % 4].click(); }, ok);
+  const at = (p, n) => p.waitForFunction(n => document.querySelector('#raceBox .bank')?.textContent.includes(n + ' / 7') && !document.querySelector('#raceBox .racewhy'), n, { timeout: 40000 });
+  const score = async p => (await p.textContent('#raceScore strong')).trim();
+  await at(page, 1); await at(other, 1); expect(await page.textContent('#raceBox .question') === await other.textContent('#raceBox .question'), 'the phones show different questions');
+  await pick(other, true); await other.waitForTimeout(400); await page.waitForSelector('#raceBox .racewhy', { timeout: 5000 });
+  expect(await score(page) === '0 – 1' && await score(other) === '1 – 0', 'the faster phone did not get the point');
+  await at(page, 2); await at(other, 2); await pick(other, false); await page.waitForTimeout(600);
+  expect(/Take your time/.test(await page.textContent('#raceStatus')), 'the other is not told about the miss');
+  await pick(page, true); await other.waitForSelector('#raceBox .racewhy'); expect(await score(page) === '1 – 1' && await score(other) === '1 – 1', 'a wrong but faster answer took the point');
+  for (let i = 3; i <= 7; i++) { await at(page, i); await at(other, i); await pick(page, true); await other.waitForSelector('#raceBox .racewhy'); }
+  await page.waitForSelector('#raceBox h2:has-text("You won")', { timeout: 15000 }); await other.waitForSelector('#raceBox h2:has-text("The other won")');
+  await other.click('#raceBox .btn'); await at(other, 1); expect(await score(other) === '0 – 0', 'the new race keeps the old score');
+  await page.click('#raceQuit'); await other.waitForFunction(() => /left the race/.test(document.getElementById('raceStatus').textContent), null, { timeout: 20000 });
+}, { setup: fakeLink, timeout: 180000 });
 test('miga-class: ten pupils who join in the same second all get in', 'class.html', async (page, ctx) => {
   const code = await page.evaluate(async () => { await MigaClass.ready(); window.room = MigaClass.host({}); return room.code; });
   const c = await ctx.browser().newContext(); await fakeLink(c); const phones = await c.newPage(); await phones.goto(page.url());

@@ -866,12 +866,14 @@ S('reasoning-test.html', {
     await h.step('Choose visual puzzles, easy puzzles for children, or questions with numbers, logic and words.', () => h.select('#kind', 'visual'));
     await h.step('You can practise just one skill, or set a time limit.', () => h.point('#focus'));
     await h.step("Teachers can print a worksheet with answers, or start a class and see every pupil's score arrive.", () => h.point('#classBtn'));
+    await h.step('Little ones can have everything read aloud, and two phones can race for the fastest right answer.', () => h.point('#raceBtn'));
     await h.step('Choose the test length, then press Start.', async () => { await h.select('#length', '21'); await h.click('#startBtn'); });
     await h.step('Stuck? Press the hint button for a small push in the right direction.', () => h.click('#hintBtn'));
     await h.step('Or think it through one step at a time. Only the last step shows the answer.', () => h.click('#thinkBtn'));
     await h.step('Find the rule in the rows and pick the picture that fits.', () => h.point('.answer >> nth=0'));
     await h.skip('Skipping ahead through the questions', () => answerAll(h, page, '.answer', '#results'));
     await h.step('At the end you see your score, and the rule behind every puzzle, so you learn how to solve them.', () => h.point('#results'));
+    await h.step('Afterwards you can practise only the kinds of question you missed.', () => h.point('#mistakesDone'));
     await h.sampleShot('#results', 'Example result from this video');
   }
 });
