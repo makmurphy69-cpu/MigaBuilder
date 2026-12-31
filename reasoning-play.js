@@ -87,7 +87,7 @@ function screen(setup,order,at,missed){
  d.addEventListener("close",function(){d.remove()});
  function draw(){
   var n=order[at],item=items[n-1],all=page.stepsOf(item),done=steps===all.length,m=missed(n);
-  d.innerHTML="<div class='bar'><strong>Question "+n+"</strong><span>Pupils who missed it: "+m[0]+" of "+m[1]+"</span><button type='button' class='btn secondary' data-a='close'>Close</button></div>"+card(item)+
+  d.innerHTML="<div class='bighead'><strong>Question "+n+"</strong><span>Pupils who missed it: "+m[0]+" of "+m[1]+"</span><button type='button' class='btn secondary' data-a='close'>Close</button></div>"+card(item)+
    "<ol class='"+(steps?"":"hidden")+"'>"+all.slice(0,steps).map(function(x){return "<li>"+word(x)+"</li>"}).join("")+"</ol><div class='navrow'><button type='button' class='btn secondary' data-a='-1'"+(at?"":" disabled")+">← Previous</button><button type='button' class='btn' data-a='step'"+(done?" disabled":"")+">"+(steps<all.length-1?"🧭 Show the next step":"🧭 Show the answer")+"</button><button type='button' class='btn secondary' data-a='1'"+(at<order.length-1?"":" disabled")+">Next →</button></div>";
   d.querySelectorAll(".answer").forEach(function(b){b.disabled=true});if(done)markRight(d,item);
  }
@@ -96,6 +96,7 @@ function screen(setup,order,at,missed){
   if(a==="close"){d.close();d.remove();return}
   if(a==="step")steps++;else{at+=Number(a);steps=0;d.scrollTop=0}
   draw();var f=d.querySelector("[data-a='step']:not(:disabled)")||d.querySelector("[data-a='close']");f.focus({preventScroll:true});
+  if(a==="step")d.querySelector("ol li:last-child").scrollIntoView({block:"nearest"}); // the new step can be below the edge of a small screen
  });
  draw();d.showModal();d.querySelector("[data-a='step']").focus({preventScroll:true});
 }

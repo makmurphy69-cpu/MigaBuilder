@@ -2710,9 +2710,13 @@ test('reasoning-test: a missed question opens on the big screen with its steps, 
   const asked = []; for (let i = 0; i < 7; i++) { asked.push(await p.textContent('#question')); await p.click('#nextBtn'); }
   await page.waitForFunction(() => /✓/.test(document.getElementById('classTable').textContent), null, { timeout: 15000 });
   await page.click('#classHard [data-q="2"]');
-  expect(await page.textContent('.bigscreen .question') === asked[1] && /missed it: 1 of 1/.test(await page.textContent('.bigscreen .bar')), 'the big screen shows another question');
+  expect(await page.textContent('.bigscreen .question') === asked[1] && /missed it: 1 of 1/.test(await page.textContent('.bigscreen .bighead')), 'the big screen shows another question');
   expect(await page.locator('.bigscreen .is-right').count() === 0, 'the answer shows at once');
-  while (await page.isEnabled('.bigscreen [data-a=step]')) await page.click('.bigscreen [data-a=step]');
+  await page.setViewportSize({ width: 390, height: 640 });
+  while (await page.isEnabled('.bigscreen [data-a=step]')) {
+    await page.click('.bigscreen [data-a=step]');
+    expect(await page.evaluate(() => document.querySelector('.bigscreen ol li:last-child').getBoundingClientRect().bottom <= document.querySelector('.bigscreen .navrow').getBoundingClientRect().top + 1), 'a new step is out of sight on a small screen');
+  }
   expect(await page.locator('.bigscreen .is-right').count() === 1 && await page.locator('.bigscreen ol li').count() > 1, 'the steps or the answer are missing');
   await page.click('.bigscreen [data-a="1"]'); expect(await page.textContent('.bigscreen .question') === asked[2], 'Next does not show the next question');
   await page.click('.bigscreen [data-a=close]'); expect(await page.locator('.bigscreen').count() === 0, 'the big screen stays open');
