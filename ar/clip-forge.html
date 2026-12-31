@@ -178,6 +178,8 @@
   .notify-on { display: block; margin-top: 8px; font-size: 13px; opacity: .9; }
   .last-video > span { flex: 1 1 100%; }
   #lastVideoList { flex: 1 1 100%; display: grid; gap: 6px; }
+  .teaser-row { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: 14px; cursor: pointer; }
+  #teaserBtn[hidden] { display: none; }
   .lv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .lv-name { flex: 1 1 180px; min-width: 0; padding: 6px 8px; border-radius: 4px; border: 1px solid var(--line-cyan); background: rgba(255,255,255,.92); color: #16202b; font: inherit; }
   .lv-row span { flex: 1 1 120px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
@@ -649,6 +651,7 @@
     <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="draft-btn secondary" id="chapCopy">📋 Copy chapters</button><button type="button" class="draft-btn secondary" id="chapToDesc">➕ Put them in the YouTube description</button></div>
     <p class="hint" id="chapNote"></p>
 
+    <label class="teaser-row"><input type="checkbox" id="teaserChk"> <span data-i18n="teaserChk">📱 Also make a 15-second teaser for Stories (vertical)</span></label>
     <button type="button" class="draft-btn" id="renderBtn" style="margin-top:6px;" data-i18n="renderBtnLabel">🎬 Render video</button>
     <p class="hint" id="renderTimeHint" hidden></p>
     <div class="error-box" id="errorBox"></div>
@@ -697,6 +700,7 @@
     <div class="table-actions">
       <button type="button" id="cancelRenderBtn" style="display:none;" data-i18n="cancelRenderLabel">✕ Cancel render</button>
       <button type="button" id="downloadVideoBtn" disabled class="primary" data-i18n="downloadVideoLabel">⬇ Download video (.webm)</button>
+      <button type="button" id="teaserBtn" hidden data-i18n="teaserBtn">📱 Make a 15-second teaser for Stories</button>
       <button type="button" id="shareVideoBtn" hidden data-i18n="shareVideoBtn">📤 Share to TikTok, Instagram, WhatsApp…</button>
     </div>
     <div class="mp4-box" id="mp4Box" hidden>
@@ -2061,6 +2065,22 @@
   // browser then stops drawing frames. Afterwards the tab title says the video is ready.
   const baseTitle = document.title;
   let wakeLock = null, wentHidden = false, rendering = false, finishedOnce = false;
+  // A 15-second vertical teaser for Stories: the first 15 seconds of the edit, cropped to 9:16.
+  // The full video is kept in "Your last videos" first, so both can be downloaded.
+  let teaser = null, lastWasTeaser = false;
+  const teaserBtn = document.getElementById('teaserBtn');
+  async function startTeaser(chained) {
+    if (!renderedVideoBlob || teaser) return;
+    await keepLastVideo(renderedVideoBlob, chained !== true); if (window.__showKept) window.__showKept();
+    const speed = parseFloat(speedSelect.value) || 1, s0 = Math.max(0, parseFloat(trimStartInput.value) || 0);
+    teaser = { start: trimStartInput.value, end: trimEndInput.value, aspect: aspectSelect.value, name: window.__clipName || '' };
+    const e0 = Math.min(videoDuration, parseFloat(trimEndInput.value) || videoDuration);
+    trimEndInput.value = Math.min(e0, s0 + 15 * speed).toFixed(2); aspectSelect.value = '9:16'; aspectSelect.dispatchEvent(new Event('change'));
+    window.__clipName = (teaser.name ? teaser.name + ' ' : '') + 'teaser'; keptId = null;
+    saveNudge.textContent = I18N.t('teaserMaking'); saveNudge.hidden = false; usageStep('teaser');
+    setTimeout(function () { renderBtn.click(); }, 50);
+  }
+  teaserBtn.addEventListener('click', function () { startTeaser(false); });
   async function lockScreen() {
     try { if (navigator.wakeLock && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { wakeLock = null; }
   }
@@ -2158,7 +2178,7 @@
           const b = document.createElement('button'); b.type = 'button'; b.dataset.act = k[0]; b.textContent = I18N.t(k[1]); row.appendChild(b);
           b.onclick = async function () {
             if (k[0] === 'download') {
-              const a = document.createElement('a'); a.href = URL.createObjectURL(v.blob); a.download = ((v.name || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'clip-forge') + '.' + videoExt(v.blob.type);
+              const a = document.createElement('a'); a.href = URL.createObjectURL(v.blob); a.download = ((v.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'clip-forge') + '.' + videoExt(v.blob.type);
               document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
               usageStep('saved');
             } else if (k[0] === 'show') show(v);
@@ -2168,7 +2188,7 @@
         rows.appendChild(row);
       });
     }
-    draw(); I18N.onChange(draw);
+    draw(); if (!window.__keptDraw) I18N.onChange(function () { window.__keptDraw(); }); window.__keptDraw = draw; window.__showKept = offerLastVideo;
   })();
   document.getElementById('notifyBtn').addEventListener('click', function () {
     const btn = this;
@@ -2183,7 +2203,7 @@
     downloadVideoBtn.classList.remove('ready');
     document.title = baseTitle;
   }
-  I18N.onChange(function () { if (!saveNudge.hidden) saveNudge.textContent = I18N.t('saveNudge'); });
+  I18N.onChange(function () { if (!saveNudge.hidden) saveNudge.textContent = I18N.t(teaser ? 'teaserMaking' : lastWasTeaser ? 'teaserDone' : 'saveNudge'); });
   window.addEventListener('beforeunload', function (e) {
     if (!savedThisVideo && renderedVideoBlob && !usingSample) { e.preventDefault(); e.returnValue = ''; }
   });
@@ -2203,7 +2223,7 @@
       quickRender.hidden = true;
       if (finishedOnce) usageStep('rerender');
       saveNudge.hidden = true; downloadVideoBtn.classList.remove('ready');
-      shareVideoBtn.hidden = true;
+      shareVideoBtn.hidden = true; teaserBtn.hidden = true;
       usageStep('started');
       // A notice when the video is ready, for people who switch to another app while it renders.
       const canNotify = 'Notification' in window && window.isSecureContext;
@@ -2225,12 +2245,19 @@
         }
         try { const ac = new (window.AudioContext || window.webkitAudioContext)(); [660, 880].forEach(function (f, k) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.08, ac.currentTime + k * 0.18); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + k * 0.18 + 0.3); o.connect(g).connect(ac.destination); o.start(ac.currentTime + k * 0.18); o.stop(ac.currentTime + k * 0.18 + 0.32); }); } catch (e) { /* no sound */ }
       }
+      const teaserEnded = !!teaser;
+      if (teaser) {
+        trimStartInput.value = teaser.start; trimEndInput.value = teaser.end; aspectSelect.value = teaser.aspect; aspectSelect.dispatchEvent(new Event('change'));
+        window.__clipName = teaser.name; teaser = null;
+      }
+      lastWasTeaser = done && teaserEnded;
+      if (done && !teaserEnded && document.getElementById('teaserChk').checked) { finishedOnce = true; setTimeout(function () { startTeaser(true); }, 30); return; }
       if (done) {
         savedThisVideo = false;
-        if (!usingSample) keepLastVideo(renderedVideoBlob);
+        if (!usingSample || lastWasTeaser) keepLastVideo(renderedVideoBlob).then(function () { if (lastWasTeaser && window.__showKept) window.__showKept(); });
         showShareButton();
-        saveNudge.textContent = I18N.t('saveNudge');
-        saveNudge.hidden = false;
+        saveNudge.textContent = I18N.t(lastWasTeaser ? 'teaserDone' : 'saveNudge');
+        saveNudge.hidden = false; teaserBtn.hidden = lastWasTeaser;
         downloadVideoBtn.classList.add('ready');
         try { downloadVideoBtn.scrollIntoView({ behavior: 'smooth', block: 'center' }); downloadVideoBtn.focus({ preventScroll: true }); } catch (e) { /* old browsers */ }
       }
@@ -2307,7 +2334,7 @@
     const url = URL.createObjectURL(renderedVideoBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'clip-forge.' + videoExt(renderedVideoBlob.type);
+    a.download = (lastWasTeaser ? 'clip-forge-teaser.' : 'clip-forge.') + videoExt(renderedVideoBlob.type);
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -3187,6 +3214,10 @@
       notifyOn: "🔔 You will get a notice when the video is ready. You can switch to another app.",
       notifyTitle: "✓ Your video is ready",
       notifyBody: "Come back to Clip Forge to download it.",
+      teaserChk: "📱 Also make a 15-second teaser for Stories (vertical)",
+      teaserBtn: "📱 Make a 15-second teaser for Stories",
+      teaserMaking: "📱 Now making the 15-second teaser. Your full video is kept under “Your last videos”.",
+      teaserDone: "📱 Your 15-second teaser is ready. Download it below; the full video is under “Your last videos”.",
       lastVideoDownload: "⬇ Download it",
       lastVideoShow: "▶ Show it",
       lastVideoForget: "✕ Forget it",
@@ -3357,6 +3388,10 @@
       notifyOn: "🔔 Recibirás un aviso cuando el video esté listo. Puedes cambiar a otra app.",
       notifyTitle: "✓ Tu video está listo",
       notifyBody: "Vuelve a Clip Forge para descargarlo.",
+      teaserChk: "📱 Crear también un avance de 15 segundos para Historias (vertical)",
+      teaserBtn: "📱 Crear un avance de 15 segundos para Historias",
+      teaserMaking: "📱 Ahora se crea el avance de 15 segundos. Tu video completo se guarda en «Tus últimos videos».",
+      teaserDone: "📱 Tu avance de 15 segundos está listo. Descárgalo abajo; el video completo está en «Tus últimos videos».",
       lastVideoDownload: "⬇ Descargarlo",
       lastVideoShow: "▶ Verlo",
       lastVideoForget: "✕ Olvidarlo",
@@ -3527,6 +3562,10 @@
       notifyOn: "🔔 ستصلك رسالة عندما يجهز الفيديو. يمكنك الانتقال إلى تطبيق آخر.",
       notifyTitle: "✓ الفيديو جاهز",
       notifyBody: "عد إلى Clip Forge لتنزيله.",
+      teaserChk: "📱 أنشئ أيضًا مقطعًا تشويقيًا مدته 15 ثانية للقصص (عمودي)",
+      teaserBtn: "📱 أنشئ مقطعًا تشويقيًا مدته 15 ثانية للقصص",
+      teaserMaking: "📱 يجري الآن إنشاء المقطع التشويقي (15 ثانية). الفيديو الكامل محفوظ في «آخر مقاطعك».",
+      teaserDone: "📱 المقطع التشويقي (15 ثانية) جاهز. نزّله أدناه؛ الفيديو الكامل في «آخر مقاطعك».",
       lastVideoDownload: "⬇ نزّله",
       lastVideoShow: "▶ اعرضه",
       lastVideoForget: "✕ احذفه",
@@ -3697,6 +3736,10 @@
       notifyOn: "🔔 视频好了会通知你。你可以先切换到别的应用。",
       notifyTitle: "✓ 你的视频好了",
       notifyBody: "回到 Clip Forge 下载吧。",
+      teaserChk: "📱 同时做一个 15 秒的快拍预告（竖屏）",
+      teaserBtn: "📱 做一个 15 秒的快拍预告",
+      teaserMaking: "📱 正在制作 15 秒预告。完整视频保存在“你最近的视频”里。",
+      teaserDone: "📱 15 秒预告做好了。在下面下载；完整视频在“你最近的视频”里。",
       lastVideoDownload: "⬇ 下载",
       lastVideoShow: "▶ 查看",
       lastVideoForget: "✕ 删除",
@@ -3867,6 +3910,10 @@
       notifyOn: "🔔 Utapata taarifa video ikiwa tayari. Unaweza kwenda kwenye programu nyingine.",
       notifyTitle: "✓ Video yako iko tayari",
       notifyBody: "Rudi kwenye Clip Forge uipakue.",
+      teaserChk: "📱 Tengeneza pia kionjo cha sekunde 15 kwa Stories (wima)",
+      teaserBtn: "📱 Tengeneza kionjo cha sekunde 15 kwa Stories",
+      teaserMaking: "📱 Sasa inatengeneza kionjo cha sekunde 15. Video yako kamili imehifadhiwa chini ya “Video zako za mwisho”.",
+      teaserDone: "📱 Kionjo chako cha sekunde 15 kiko tayari. Kipakue hapa chini; video kamili iko chini ya “Video zako za mwisho”.",
       lastVideoDownload: "⬇ Ipakue",
       lastVideoShow: "▶ Ionyeshe",
       lastVideoForget: "✕ Isahau",
@@ -4037,6 +4084,10 @@
       notifyOn: "🔔 Du får en avisering när videon är klar. Du kan byta till en annan app.",
       notifyTitle: "✓ Din video är klar",
       notifyBody: "Gå tillbaka till Clip Forge för att ladda ner den.",
+      teaserChk: "📱 Gör även en 15 sekunders teaser för Stories (stående)",
+      teaserBtn: "📱 Gör en 15 sekunders teaser för Stories",
+      teaserMaking: "📱 Nu görs teasern på 15 sekunder. Hela videon finns under ”Dina senaste videor”.",
+      teaserDone: "📱 Din teaser på 15 sekunder är klar. Ladda ner den nedan; hela videon finns under ”Dina senaste videor”.",
       lastVideoDownload: "⬇ Ladda ner den",
       lastVideoShow: "▶ Visa den",
       lastVideoForget: "✕ Glöm den",
@@ -4207,6 +4258,10 @@
       notifyOn: "🔔 Du bekommst eine Mitteilung, wenn das Video fertig ist. Du kannst zu einer anderen App wechseln.",
       notifyTitle: "✓ Dein Video ist fertig",
       notifyBody: "Komm zurück zu Clip Forge, um es herunterzuladen.",
+      teaserChk: "📱 Auch einen 15-Sekunden-Teaser für Storys machen (hochkant)",
+      teaserBtn: "📱 15-Sekunden-Teaser für Storys machen",
+      teaserMaking: "📱 Jetzt entsteht der 15-Sekunden-Teaser. Dein ganzes Video ist unter „Deine letzten Videos“ gespeichert.",
+      teaserDone: "📱 Dein 15-Sekunden-Teaser ist fertig. Lade ihn unten herunter; das ganze Video ist unter „Deine letzten Videos“.",
       lastVideoDownload: "⬇ Herunterladen",
       lastVideoShow: "▶ Anzeigen",
       lastVideoForget: "✕ Vergessen",
@@ -4377,6 +4432,10 @@
       notifyOn: "🔔 Você receberá um aviso quando o vídeo estiver pronto. Pode mudar para outro app.",
       notifyTitle: "✓ Seu vídeo está pronto",
       notifyBody: "Volte ao Clip Forge para baixá-lo.",
+      teaserChk: "📱 Fazer também uma prévia de 15 segundos para Stories (vertical)",
+      teaserBtn: "📱 Fazer uma prévia de 15 segundos para Stories",
+      teaserMaking: "📱 Agora a prévia de 15 segundos está sendo feita. Seu vídeo completo fica em “Seus últimos vídeos”.",
+      teaserDone: "📱 Sua prévia de 15 segundos está pronta. Baixe abaixo; o vídeo completo está em “Seus últimos vídeos”.",
       lastVideoDownload: "⬇ Baixar",
       lastVideoShow: "▶ Ver",
       lastVideoForget: "✕ Esquecer",
@@ -4547,6 +4606,10 @@
       notifyOn: "🔔 Vous recevrez une notification quand la vidéo sera prête. Vous pouvez passer à une autre appli.",
       notifyTitle: "✓ Votre vidéo est prête",
       notifyBody: "Revenez sur Clip Forge pour la télécharger.",
+      teaserChk: "📱 Faire aussi un teaser de 15 secondes pour les Stories (vertical)",
+      teaserBtn: "📱 Faire un teaser de 15 secondes pour les Stories",
+      teaserMaking: "📱 Le teaser de 15 secondes est en cours. Votre vidéo complète est gardée dans « Vos dernières vidéos ».",
+      teaserDone: "📱 Votre teaser de 15 secondes est prêt. Téléchargez-le ci-dessous ; la vidéo complète est dans « Vos dernières vidéos ».",
       lastVideoDownload: "⬇ La télécharger",
       lastVideoShow: "▶ L’afficher",
       lastVideoForget: "✕ L’oublier",
