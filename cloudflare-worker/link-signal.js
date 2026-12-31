@@ -18,6 +18,12 @@
  *   PUT    /<code>/offer|answer   {type, sdp}
  *   GET    /<code>/offer|answer[?wait=20]   → {type, sdp} or 404
  *   DELETE /<code>/offer|answer
+ *
+ * Short game links (Game Forge "QR code for big games"): a game is too big for a QR code,
+ * so its packed text is kept here under a short id. A game stays for a year after the
+ * last time someone opened it. Each internet address may store 30 games an hour.
+ *   POST   /game          body: the packed game (base64url text, max 256 KB) → {id}
+ *   GET    /game/<id>     → the packed game, or 404
  */
 
 const TTL_MS = 10 * 60 * 1000;
@@ -29,7 +35,7 @@ function cors(origin) {
   const ok = ORIGINS.some(r => r.test(origin || ''));
   return {
     'Access-Control-Allow-Origin': ok ? origin : 'https://migabuilder.com',
-    'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin'
@@ -37,6 +43,33 @@ function cors(origin) {
 }
 function json(data, status, origin) {
   return new Response(JSON.stringify(data), { status: status || 200, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, cors(origin)) });
+}
+const GAME_MAX = 256 * 1024, GAME_KEEP_MS = 365 * 24 * 3600 * 1000, GAMES_PER_HOUR = 30;
+const validGameId = c => typeof c === 'string' && /^[a-z2-7]{12}$/.test(c);
+async function gameId(text) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  const A = 'abcdefghijklmnopqrstuvwxyz234567'; let out = '';
+  for (let i = 0; out.length < 12; i++) out += A[h[i] & 31];
+  return out;
+}
+async function handleGame(request, env, origin, id) {
+  if (request.method === 'GET' && validGameId(id)) {
+    const r = await env.LINK.get(env.LINK.idFromName('game:' + id)).fetch('https://box/game', { method: 'GET' });
+    if (r.status !== 200) return json({ error: 'Not found' }, 404, origin);
+    return new Response(await r.text(), { headers: Object.assign({ 'Content-Type': 'text/plain', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' }, cors(origin)) });
+  }
+  if (request.method !== 'POST' || id !== undefined) return json({ error: 'Not found' }, 404, origin);
+  if (!ORIGINS.some(r => r.test(origin))) return json({ error: 'Forbidden' }, 403, origin);
+  const len = Number(request.headers.get('Content-Length'));
+  if (Number.isFinite(len) && len > GAME_MAX) return json({ error: 'Too large' }, 413, origin);
+  const text = await request.text();
+  if (!text || text.length > GAME_MAX || !/^[\w-]+$/.test(text)) return json({ error: 'Body must be a packed game.' }, 400, origin);
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const rl = await env.LINK.get(env.LINK.idFromName('rate:' + ip)).fetch('https://box/rate', { method: 'POST' });
+  if (rl.status === 429) return json({ error: 'Too many games this hour. Try again later.' }, 429, origin);
+  const id2 = await gameId(text);
+  await env.LINK.get(env.LINK.idFromName('game:' + id2)).fetch('https://box/game', { method: 'PUT', body: text });
+  return json({ id: id2 }, 200, origin);
 }
 const validCode = c => typeof c === 'string' && /^[2-9A-HJ-KMNP-Z]{6,16}$/.test(c);
 
@@ -46,6 +79,10 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     const url = new URL(request.url);
     const [code, kind, extra] = url.pathname.split('/').filter(Boolean);
+    if (code === 'game' && extra === undefined) {
+      if (!env.LINK) return json({ error: 'Worker is missing the LINK Durable Object binding.' }, 500, origin);
+      return handleGame(request, env, origin, kind);
+    }
     if (extra !== undefined || !validCode(code) || (kind !== 'offer' && kind !== 'answer')) return json({ error: 'Not found' }, 404, origin);
     if (!['GET', 'PUT', 'DELETE'].includes(request.method)) return json({ error: 'Method not allowed' }, 405, origin);
     if (!env.LINK) return json({ error: 'Worker is missing the LINK Durable Object binding.' }, 500, origin);
@@ -83,6 +120,22 @@ export class LinkBox {
     const url = new URL(request.url);
     const kind = url.pathname.slice(1);
     const ok = (d, s) => new Response(JSON.stringify(d), { status: s || 200 });
+    if (kind === 'game') {
+      // A stored game: kept a year after it was last opened.
+      if (request.method === 'PUT') { await this.state.storage.put('game', await request.text()); await this.state.storage.setAlarm(Date.now() + GAME_KEEP_MS); return ok({ ok: true }); }
+      const g = await this.state.storage.get('game');
+      if (!g) return ok({ error: 'Not found' }, 404);
+      await this.state.storage.setAlarm(Date.now() + GAME_KEEP_MS);
+      return new Response(g);
+    }
+    if (kind === 'rate') {
+      // How many games one address stored this hour.
+      const now = Date.now(); let r = (await this.state.storage.get('rate')) || { start: now, n: 0 };
+      if (now - r.start > 3600 * 1000) r = { start: now, n: 0 };
+      if (r.n >= GAMES_PER_HOUR) return ok({ error: 'Too many' }, 429);
+      r.n++; await this.state.storage.put('rate', r); await this.state.storage.setAlarm(r.start + 3600 * 1000 + 1000);
+      return ok({ ok: true });
+    }
     if (request.method === 'PUT') {
       const v = Object.assign(await request.json(), { exp: Date.now() + TTL_MS });
       await this.state.storage.put(kind, v);

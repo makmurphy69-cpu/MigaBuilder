@@ -78,6 +78,11 @@ Deployed as `migabuilder-link` → `https://migabuilder-link.makmurphy69.workers
 
 The old `migabuilder-screenshare` Worker is no longer used by any page and can be deleted.
 
+It also keeps Game Forge's **short game links** (`POST /game`, `GET /game/<id>`): a game
+is too big for a QR code, so its packed text is stored in the same Durable Object class
+under a 12-letter id and removed a year after it was last opened. Only migabuilder.com
+may store games, at most 256 KB each and 30 an hour per internet address.
+
 # Kitchen orders (`order-desk.js`) — deploy steps
 
 Price pages made with the Website Builder can send an order straight to `kitchen.html`. This
