@@ -94,11 +94,23 @@
       } else {
         pc.ondatachannel = e => wire(e.channel);
         status('Connecting…');
-        const off = await poll(code, 'offer', ctl, 30000).catch(() => { throw new Error('This link has expired or is wrong. Ask for a new link.'); });
+        // take: many devices choose among the same links (a class). The first one takes the offer away, so the others look elsewhere.
+        const gone = () => { throw new Error('Another device took this place.'); };
+        const off = h.take ? (await get(code, 'offer')) || gone() : await poll(code, 'offer', ctl, 30000).catch(() => { throw new Error('This link has expired or is wrong. Ask for a new link.'); });
+        if (h.take) { del(code, 'offer'); if (await get(code, 'answer')) gone(); }
         await pc.setRemoteDescription(off);
         await pc.setLocalDescription(await pc.createAnswer());
         await iceDone(pc);
+        if (h.take && await get(code, 'answer')) gone();
         await put(code, 'answer', pc.localDescription);
+        // Two devices can still answer in the same instant. The host clears the box when it is connected, so when
+        // our answer is no longer there and we are not connected, the other device got the place.
+        for (let i = 0, missing = 0; h.take && i < 8 && !ctl.open && !ctl.closed; i++) {
+          await new Promise(r => setTimeout(r, 1000));
+          const a = ctl.open || ctl.closed ? null : await get(code, 'answer');
+          missing = a && a.sdp === pc.localDescription.sdp ? 0 : missing + 1;
+          if (missing > 1 && !ctl.open && !ctl.closed) gone();
+        }
       }
       setTimeout(() => { if (!ctl.open && !ctl.closed && (role === 'guest' || ctl.pc.remoteDescription)) status('Still connecting… Some school or work networks block direct connections; try mobile data or another Wi-Fi.', 'wait'); }, 15000);
     })().catch(err => { if (!ctl.closed) { status(err.message || String(err), 'bad'); if (h.onError) h.onError(err); } });

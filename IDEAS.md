@@ -478,11 +478,11 @@ All of these were built in December 2026:
 
 | Feature | Who it is for → what to add |
 | --- | --- |
-| CAD Forge railing | ⭐ Self-builder: a check of step height, step depth and width against common building rules. Parent: a gate at the top of the stairs. Home owner: a balcony or terrace with its own railing. |
-| Website Builder kitchen screen | ⭐ Cook: mark a dish as sold out on the kitchen screen, so that guests can no longer order it. Waiter: a "ready" button that shows on the guest's phone. Owner: how many of each dish were sold today. Bar: drinks and food on different screens. |
-| Invoice Forge piles of receipts | ⭐ Bookkeeper: tax per quarter, in and out, ready to type into the tax form. Shop owner: receipts that arrive as PDF. Regular buyer: remember which kind of cost each shop is. |
-| Media Convert zooming photos | ⭐ Family: choose the order of the clips and photos by dragging. Parent: zoom towards the face in the photo. Sports club: a line of text over a clip. |
-| Coloring Forge saved class walls | ⭐ Teacher with two devices: move a saved wall to another computer as a file. Substitute teacher: a printed list of who has which piece. Parent evening: a short film of the wall growing. |
+| CAD Forge railing | ✅ Self-builder: a check of step height, step depth and width against common building rules. Parent: a gate at the top of the stairs. Home owner: a balcony or terrace with its own railing. |
+| Website Builder kitchen screen | ✅ Cook: mark a dish as sold out on the kitchen screen, so that guests can no longer order it. Waiter: a "ready" button that shows on the guest's phone. Owner: how many of each dish were sold today. Bar: drinks and food on different screens. |
+| Invoice Forge piles of receipts | ✅ Bookkeeper: tax per quarter, in and out, ready to type into the tax form. Shop owner: receipts that arrive as PDF. Regular buyer: remember which kind of cost each shop is. |
+| Media Convert zooming photos | ✅ Family: choose the order of the clips and photos by dragging. Parent: zoom towards the face in the photo. Sports club: a line of text over a clip. |
+| Coloring Forge saved class walls | ✅ Teacher with two devices: move a saved wall to another computer as a file. Substitute teacher: a printed list of who has which piece. Parent evening: a short film of the wall growing. |
 
 ### Gaps found while building the visual puzzles
 
@@ -501,3 +501,13 @@ All of these were built in December 2026:
 | Feature | Who it is for → what to add |
 | --- | --- |
 | Reasoning Test | ⭐ Learner: "practise my mistakes" — a new set with only the kinds of question missed last time. Child who cannot read yet: a button that reads the question, the hint and each step aloud. Teacher: tap a missed question in the class table to show it, with its steps, on the big screen. Family: a head-to-head race where two phones get the same question. Traveller or commuter: a reminder for the daily puzzles and a calendar of solved days. |
+
+### Gaps found while building sold out dishes, the stair check, tax per quarter, dragging clips and wall files
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Website Builder sold out dishes | ⭐ Guest: a message on the phone when the food is ready to pick up. Owner: how many of each dish were sold today. Lunch place: a menu that changes by weekday. |
+| CAD Forge stair check | ⭐ Family with small children: a gate at the top of the stairs. Self-builder: enough head room under the upper floor. Swede and German: their own rules, once the numbers are confirmed from the official text. |
+| Invoice Forge tax per quarter | ⭐ Driver: a trip log with distance and purpose that becomes a cost. Bookkeeper: the quarter table as a CSV file. Small firm: a reminder before the tax form is due. |
+| Media Convert order of clips | ⭐ Family: cut each clip shorter in the list before joining. Sports club: a line of text over a clip. Traveller: photos sorted by the day they were taken. |
+| Coloring Forge wall files | ⭐ Parent evening: a short film of the wall growing. Substitute teacher: a printed list of who has which piece. Two classes: one wall that both can colour. |

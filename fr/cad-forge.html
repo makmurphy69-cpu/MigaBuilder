@@ -153,6 +153,7 @@
   .hidden { display: none !important; }
   footer { padding: 16px clamp(16px, 3vw, 40px) 40px; font-size: 12.5px; color: rgba(237, 234, 224, 0.5); }
   footer a { color: rgba(237, 234, 224, 0.75); }
+  .stair-check { border: 1px solid rgba(22,32,43,.2); border-radius: 6px; padding: 10px; margin: 10px 0; font-size: 13px; } .stair-check label { display: block; margin: 8px 0 4px; } .stair-check select { width: 100%; min-height: 40px; margin-top: 3px; } .stair-check ul { list-style: none; margin: 8px 0; padding: 0; } .stair-check li { padding: 3px 0; } .stair-check li.bad { color: #8a2a1a; } .stair-check small { opacity: .8; }
 </style>
 <script src="i18n.js"></script>
 <script src="i18n/cad-forge.js"></script>
@@ -763,8 +764,8 @@
       row('Upper floor', 'Floor boards 22 mm', r2(deck * 1.1), 'm²', r2(deck) + ' m² + 10% for cuts');
       row('Upper floor', 'Ceiling boards 1200×2700', Math.ceil(deck / BOARD * 1.1), 'pcs', 'Under the upper floor');
       stairsBelow().forEach(function (f) { // the straight stairs can still get as many steps as the height needs; the others are drawn step by step
-        var rise = baseOf(1), o = CadFurniture.stairs(f), plain = f.type === 'stairs', n = plain ? Math.ceil(rise / 185) : o.n, len = 0; o.line.forEach(function (q, i) { if (i) len += Math.hypot(q[0] - o.line[i - 1][0], q[1] - o.line[i - 1][1]); });
-        row('Upper floor', (plain ? '' : pieceName(f) + ': ') + T('Stairs with {n} steps').replace('{n}', n), 1, 'pcs', T('{a} mm up and {b} mm deep per step').replace('{a}', Math.round(rise / n)).replace('{b}', Math.round(plain ? f.d / n : len / (n - (f.type === 'stairsU' ? 3 : 0)))));
+        var k = stairFacts(f);
+        row('Upper floor', (f.type === 'stairs' ? '' : pieceName(f) + ': ') + T('Stairs with {n} steps').replace('{n}', k.n), 1, 'pcs', T('{a} mm up and {b} mm deep per step').replace('{a}', Math.round(k.up)).replace('{b}', Math.round(k.deep)));
       });
       var rail = railings().reduce(function (t, e) { return t + Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]); }, 0);
       if (rail) row('Upper floor', 'Railing round the stairs', r1(rail / 1000), 'm', 'At least 900 mm high, with gaps under 100 mm. Check the rules where you live.');
@@ -868,6 +869,29 @@
     return s;
   }
 
+  /* The measures of stairs, held against common limits for stairs inside a home. Spiral stairs have rules of their own everywhere.
+   * England: Approved Document K, private stairs. USA: International Residential Code. The first is the usual advice for easy steps. */
+  var STAIR_RULES = { easy: { up: 200, deep: 240, sum: [590, 660], wide: 800 }, england: { up: 220, low: 150, deep: 220, sum: [550, 700] }, usa: { up: 196, deep: 254, wide: 914 } };
+  function stairRule() { var r = ''; try { r = localStorage.getItem('cad-forge-stair-rule'); } catch (e) { /* private window */ } return STAIR_RULES[r] ? r : 'easy'; }
+  function stairFacts(f) { // straight stairs get as many steps as the height needs; the others are drawn step by step
+    var rise = state.other ? baseOf(1) : f.h, o = CadFurniture.stairs(f), plain = f.type === 'stairs', len = 0, rule = STAIR_RULES[stairRule()], e = o.enter, wide = Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]);
+    o.line.forEach(function (q, i) { if (i) len += Math.hypot(q[0] - o.line[i - 1][0], q[1] - o.line[i - 1][1]); });
+    function at(n) { var up = rise / n, deep = plain ? f.d / n : len / (n - (f.type === 'stairsU' ? 3 : 0)), sum = 2 * up + deep, r = { n: n, up: up, deep: deep, sum: sum, wide: wide, bad: {} };
+      if (f.type === 'spiral') return r; if (Math.round(up) > rule.up || rule.low && Math.round(up) < rule.low) r.bad.up = 1; if (Math.round(deep) < rule.deep) r.bad.deep = 1; if (rule.sum && (Math.round(sum) < rule.sum[0] || Math.round(sum) > rule.sum[1])) r.bad.sum = 1; if (rule.wide && Math.round(wide) < rule.wide) r.bad.wide = 1; r.ok = !Object.keys(r.bad).length; return r; }
+    var usual = at(plain ? Math.ceil(rise / 185) : o.n); if (!plain || usual.ok) return usual;
+    for (var n = Math.ceil(rise / 220); n <= rise / 140; n++) { var t = at(n); if (!t.bad.up && !t.bad.deep && !t.bad.sum) return t; } return usual;
+  }
+  function stairFit(f) { // the smallest size, a bit at a time, that keeps the limits
+    for (var g = 0; g <= 4000; g += 50) for (var k = 0; k <= (f.type === 'stairs' ? 0 : g); k += 100) { var t = Object.assign({}, f, { d: f.d + g, w: Math.max(f.w + k, f.type === 'stairs' ? STAIR_RULES[stairRule()].wide || 0 : 0) }); if (stairFacts(t).ok) return t; } return null;
+  }
+  function stairBox(f) {
+    var k = stairFacts(f), id = stairRule(), r = STAIR_RULES[id], fit = k.ok || f.type === 'spiral' ? null : stairFit(f), line = function (bad, name, v, want) { return '<li' + (bad ? ' class="bad"' : '') + '>' + (f.type === 'spiral' ? '' : bad ? '⚠ ' : '✓ ') + esc(T(name)) + ': <b>' + Math.round(v) + ' mm</b>' + (want ? ' <small>(' + want + ')</small>' : '') + '</li>'; }, spiral = f.type === 'spiral';
+    var min = function (v) { return esc(T('at least {n}').replace('{n}', v)); }, max = function (v) { return esc(T('at most {n}').replace('{n}', v)); };
+    return '<div class="stair-check"><b>' + esc(T('Are the stairs easy to walk?')) + '</b>' + (spiral ? '' : '<label><span>' + esc(T('Check against')) + '</span><select id="pRule">' + [['easy', 'Common advice for homes'], ['england', 'England: stairs in a home'], ['usa', 'USA: stairs in a home (IRC)']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === id ? ' selected' : '') + '>' + esc(T(o[1])) + '</option>'; }).join('') + '</select></label>') +
+      '<ul>' + line(k.bad.up, 'Height of a step', k.up, spiral ? '' : r.low ? r.low + '–' + r.up : max(r.up)) + line(k.bad.deep, 'Depth of a step', k.deep, spiral ? '' : min(r.deep)) + (spiral || !r.sum ? '' : line(k.bad.sum, 'Two heights and one depth', k.sum, r.sum.join('–'))) + line(k.bad.wide, 'Width of the stairs', k.wide, spiral || !r.wide ? '' : min(r.wide)) + '</ul>' +
+      (fit ? '<button type="button" class="draft-btn secondary" id="pFit">' + esc(T('Make them {w} × {d} mm').replace('{w}', Math.round(fit.w)).replace('{d}', Math.round(fit.d))) + '</button>' : '') +
+      '<p class="hint">' + esc(T(spiral ? 'Spiral stairs have rules of their own. Ask the maker and your building office.' : 'A help while you draw, not an approval. Rules change and differ: ask your building office before you build.')) + '</p></div>';
+  }
   // The edges of the opening upstairs where nothing stops you from falling: those without a wall beside them. [[[x, y], [x, y]], …]
   function openEdges(f) {
     var walls = state.level ? state.walls : state.other.walls, out = [];
@@ -1496,6 +1520,7 @@
         h += '<div class="row-2">' + field('Width', 'pFW', Math.round(fp.w), 'min="100" step="10"') + field('Depth', 'pFD', Math.round(fp.d), 'min="100" step="10"') + '</div><div class="row-2">' + field('Height', 'pFH', Math.round(fp.h), 'min="5" step="10"') + field('Turned (°)', 'pFR', Math.round(fp.rot), 'step="5"') + '</div>';
         h += '<div class="btn-row"><button type="button" class="draft-btn secondary" id="pTurn">↻ Turn 90°</button><button type="button" class="draft-btn secondary" id="pCopy">Copy it</button></div>' + (CadFurniture.isStairs(fp.type) && fp.type !== 'stairs' ? '<div class="btn-row"><button type="button" class="draft-btn secondary" id="pFlip">⇋ Turn the other way</button></div>' : '');
         if (CadFurniture.isStairs(fp.type) && state.other && !state.level) h += '<div class="field"><label><input type="checkbox" id="pRail"' + (fp.norail ? '' : ' checked') + '> <span>Railing round the opening upstairs</span></label></div>';
+        if (CadFurniture.isStairs(fp.type)) h += stairBox(fp);
         if (CadFurniture.get(fp.type).wall) h += '<div class="field"><label><input type="checkbox" id="pSnap"' + (fp.free ? '' : ' checked') + '> <span>Turn its back to the wall when it is near one</span></label></div>';
         h += '<button type="button" class="draft-btn danger" id="pDel">Delete it</button>';
       }
@@ -1541,6 +1566,8 @@
       on('pFW', size('w')); on('pFD', size('d')); on('pFH', size('h'));
       on('pFR', function () { var v = num(this.value, fu.rot); mutate(function () { fu.rot = ((v % 360) + 360) % 360; fu.free = 1; }); });
       click('pTurn', function () { turnFurniture(90); });
+      on('pRule', function () { try { localStorage.setItem('cad-forge-stair-rule', this.value); } catch (e) { /* private window */ } renderProps(); });
+      if ($('pFit')) click('pFit', function () { var t = stairFit(fu); if (t) mutate(function () { fu.w = t.w; fu.d = t.d; }); });
       on('pRail', function () { var v = this.checked; mutate(function () { fu.norail = v ? 0 : 1; }); });
       if ($('pFlip')) click('pFlip', function () { mutate(function () { fu.flip = fu.flip ? 0 : 1; }); });
       click('pCopy', function () { var c = JSON.parse(JSON.stringify(fu)), a = fu.rot * Math.PI / 180; c.id = uid('f'); c.x += Math.cos(a) * (fu.w + 50); c.y += Math.sin(a) * (fu.w + 50); mutate(function () { state.furniture.push(c); }); sel = { type: 'furniture', id: c.id }; renderPlan(); renderProps(); });
