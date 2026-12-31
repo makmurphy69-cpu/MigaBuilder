@@ -476,7 +476,7 @@
     });
     (Array.isArray(raw.furniture) ? raw.furniture : []).slice(0, 500).forEach(function (f) {
       var t = f && CadFurniture.get(f.type); if (!t || !isFinite(num(f.x, NaN) + num(f.y, NaN))) return;
-      s.furniture.push({ id: String(f.id || uid('f')).replace(/[^\w-]/g, ''), type: t.id, name: t.id === 'own' ? String(f.name || '').slice(0, 40) : undefined, x: num(f.x, 0), y: num(f.y, 0), rot: ((num(f.rot, 0) % 360) + 360) % 360, w: clamp(num(f.w, t.w), 100, 10000), d: clamp(num(f.d, t.d), 100, 10000), h: clamp(num(f.h, t.h), 5, 5000), free: f.free ? 1 : 0 });
+      s.furniture.push({ id: String(f.id || uid('f')).replace(/[^\w-]/g, ''), type: t.id, name: t.id === 'own' ? String(f.name || '').slice(0, 40) : undefined, x: num(f.x, 0), y: num(f.y, 0), rot: ((num(f.rot, 0) % 360) + 360) % 360, w: clamp(num(f.w, t.w), 100, 10000), d: clamp(num(f.d, t.d), 100, 10000), h: clamp(num(f.h, t.h), 5, 5000), free: f.free ? 1 : 0, flip: f.flip && CadFurniture.isStairs(t.id) ? 1 : 0 });
     });
     return s;
   }
@@ -493,7 +493,7 @@
   function onFloor(n, fn) { if (n === state.level || !state.other) return fn(n); var t = topo; swapFloor(); computeTopology(); try { return fn(n); } finally { swapFloor(); topo = t; } }
   function eachFloor(fn) { onFloor(0, fn); if (state.other) onFloor(1, fn); }
   function wallsUp() { return !!state.other && (state.level ? state.walls : state.other.walls).length > 0; }
-  function stairsBelow() { return state.other ? (state.level ? state.other : state).furniture.filter(function (f) { return f.type === 'stairs'; }) : []; }
+  function stairsBelow() { return state.other ? (state.level ? state.other : state).furniture.filter(function (f) { return CadFurniture.isStairs(f.type); }) : []; }
 
   // ================= geometry =================
   function wlen(w) { return Math.hypot(w.x2 - w.x1, w.y2 - w.y1); }
@@ -618,7 +618,7 @@
       var label = null;
       state.rooms.forEach(function (l) { if (!label && pointInPoly(l.x, l.y, r.poly)) label = l; });
       r.label = label;
-      r.name = label ? label.name : 'Room ' + (i + 1);
+      r.name = label ? label.name : T('Room {n}').replace('{n}', i + 1);
       var c = polyCentroid(r.poly);
       r.cx = label ? label.x : c[0]; r.cy = label ? label.y : c[1];
       if (!label && !pointInPoly(r.cx, r.cy, r.poly)) { r.cx = r.poly[0][0]; r.cy = r.poly[0][1]; }
@@ -757,11 +757,14 @@
     row('Foundation', 'Concrete floor slab', r2(slabArea), 'm²', state.slabThk + ' mm thick');
     row('Foundation', 'Concrete volume', r2(slabArea * state.slabThk / 1000), 'm³', 'Order about 5% extra');
     if (upArea) {
-      var hole = stairsBelow().reduce(function (t, f) { return t + f.w * f.d / 1e6; }, 0), deck = Math.max(0, upArea - hole);
+      var hole = stairsBelow().reduce(function (t, f) { return t + Math.abs(polyArea(CadFurniture.stairs(f).hole)) / 1e6; }, 0), deck = Math.max(0, upArea - hole);
       row('Upper floor', 'Floor joists 45×220', r1(deck / (state.studSpacing / 1000) * 1.1), 'm', T('{n} mm apart + 10%. Ask a builder which size your span needs.').replace('{n}', state.studSpacing));
       row('Upper floor', 'Floor boards 22 mm', r2(deck * 1.1), 'm²', r2(deck) + ' m² + 10% for cuts');
       row('Upper floor', 'Ceiling boards 1200×2700', Math.ceil(deck / BOARD * 1.1), 'pcs', 'Under the upper floor');
-      stairsBelow().forEach(function (f) { var rise = baseOf(1), n = Math.ceil(rise / 185); row('Upper floor', T('Stairs with {n} steps').replace('{n}', n), 1, 'pcs', T('{a} mm up and {b} mm deep per step').replace('{a}', Math.round(rise / n)).replace('{b}', Math.round(f.d / n))); });
+      stairsBelow().forEach(function (f) { // the straight stairs can still get as many steps as the height needs; the others are drawn step by step
+        var rise = baseOf(1), o = CadFurniture.stairs(f), plain = f.type === 'stairs', n = plain ? Math.ceil(rise / 185) : o.n, len = 0; o.line.forEach(function (q, i) { if (i) len += Math.hypot(q[0] - o.line[i - 1][0], q[1] - o.line[i - 1][1]); });
+        row('Upper floor', (plain ? '' : pieceName(f) + ': ') + T('Stairs with {n} steps').replace('{n}', n), 1, 'pcs', T('{a} mm up and {b} mm deep per step').replace('{a}', Math.round(rise / n)).replace('{b}', Math.round(plain ? f.d / n : len / (n - (f.type === 'stairsU' ? 3 : 0)))));
+      });
     }
     if (studs.ext.n) row('Wall framing', 'Studs 45×145 (outer walls)', studs.ext.n, 'pcs', r1(studs.ext.lm) + ' m total');
     if (studs.int.n) row('Wall framing', 'Studs 45×70 (inner walls)', studs.int.n, 'pcs', r1(studs.int.lm) + ' m total');
@@ -809,7 +812,7 @@
       var g = groups[k];
       row(g.type === 'door' ? 'Doors' : 'Windows', (g.type === 'door' ? 'Door ' : 'Window ') + g.w + ' × ' + g.h + ' mm', g.n, 'pcs', '');
     });
-    var fur = {}; eachFloor(function () { state.furniture.forEach(function (f) { if (f.type === 'turn' || (f.type === 'stairs' && state.other)) return; var k = pieceName(f).replace(/\|/g, '/') + '|' + Math.round(f.w) + ' × ' + Math.round(f.d) + ' × ' + Math.round(f.h) + ' mm'; fur[k] = (fur[k] || 0) + 1; }); });
+    var fur = {}; eachFloor(function () { state.furniture.forEach(function (f) { if (f.type === 'turn' || (CadFurniture.isStairs(f.type) && state.other)) return; var k = pieceName(f).replace(/\|/g, '/') + '|' + Math.round(f.w) + ' × ' + Math.round(f.d) + ' × ' + Math.round(f.h) + ' mm'; fur[k] = (fur[k] || 0) + 1; }); });
     Object.keys(fur).sort().forEach(function (k) { row('Furniture', k.split('|')[0], fur[k], 'pcs', k.split('|')[1]); });
     return { rows: rows, extLen: extLen, intLen: intLen, slabArea: slabArea, floorArea: slabArea + upArea, roomCount: roomCount, roomArea: roomArea, roof: roof, openArea: openArea };
   }
@@ -864,8 +867,8 @@
 
   // The stairs seen from the upper floor: a hole you must not put anything on.
   function stairHole(f, u, ink) {
-    var x = -f.w / 2, y = -f.d / 2, n = Math.max(3, Math.round(f.d / 250)), d = ''; for (var i = 1; i < n; i++) d += 'M' + x + ' ' + (y + f.d * i / n) + 'h' + f.w;
-    return '<g transform="translate(' + f.x + ' ' + f.y + ') rotate(' + f.rot + ')"><rect x="' + x + '" y="' + y + '" width="' + f.w + '" height="' + f.d + '" fill="rgba(22,32,43,.08)" stroke="' + ink + '" stroke-width="' + 1.6 * u + '" stroke-dasharray="' + 6 * u + ' ' + 4 * u + '"/><path d="' + d + 'M0 ' + (-f.d * .44) + 'V' + f.d * .42 + 'l' + (-f.w * .1) + ' ' + (-f.w * .14) + 'M0 ' + f.d * .42 + 'l' + f.w * .1 + ' ' + (-f.w * .14) + '" fill="none" stroke="' + ink + '" stroke-width="' + .8 * u + '"/></g>';
+    var v = CadFurniture.flight(f, u, true);
+    return '<g transform="translate(' + f.x + ' ' + f.y + ') rotate(' + f.rot + ')"><path d="' + v.hole + '" fill="rgba(22,32,43,.08)" stroke="' + ink + '" stroke-width="' + 1.6 * u + '" stroke-dasharray="' + 6 * u + ' ' + 4 * u + '"/><path d="' + v.steps + v.arrow + '" fill="none" stroke="' + ink + '" stroke-width="' + .8 * u + '"/></g>';
   }
   function furnitureSymbol(f, u, ink, bg, hl) {
     return '<g transform="translate(' + f.x + ' ' + f.y + ') rotate(' + f.rot + ')">' + CadFurniture.symbol(f, u, ink, bg) + (hl ? '<rect x="' + (-f.w / 2 - 4 * u) + '" y="' + (-f.d / 2 - 4 * u) + '" width="' + (f.w + 8 * u) + '" height="' + (f.d + 8 * u) + '" fill="rgba(226,166,59,0.16)" stroke="#E2A63B" stroke-width="' + 2.2 * u + '"/>' : '') + '</g>';
@@ -881,8 +884,8 @@
     F.forEach(function (a, i) {
       if (walls.some(function (w) { return CadFurniture.meets(a.c, [w]); })) out[a.f.id] = 'It stands in a wall.';
       if (holes.some(function (h) { return CadFurniture.meets(a.c, h); })) out[a.f.id] = 'It stands over the stairs.';
-      if (a.f.type === 'stairs' && state.other && !state.level) { // somewhere to step off upstairs
-        var k = a.f.rot * Math.PI / 180, c = CadFurniture.corners(a.f), off = [[c[0][0], c[0][1]], [c[1][0], c[1][1]]].map(function (q) { return [q[0] + Math.sin(k) * 750, q[1] - Math.cos(k) * 750]; }), land = [c[0], c[1], off[1], off[0]];
+      if (CadFurniture.isStairs(a.f.type) && state.other && !state.level) { // somewhere to step off upstairs
+        var o = CadFurniture.stairs(a.f, true), e = o.land, land = [e[0], e[1], [e[1][0] + o.out[0] * 750, e[1][1] + o.out[1] * 750], [e[0][0] + o.out[0] * 750, e[0][1] + o.out[1] * 750]];
         if (state.other.walls.some(function (w) { return CadFurniture.meets([land], [wallRect(w)]); })) out[a.f.id] = out[a.f.id] || 'There is no room to step off at the top. Leave 800 mm free there.';
       }
       if (a.f.type === 'rug') return;
@@ -1427,7 +1430,7 @@
     if (e.target.closest('#ownNew')) { $('ownPiece').hidden = !$('ownPiece').hidden; if (!$('ownPiece').hidden) $('ownName').focus(); return; }
     var x = e.target.closest('[data-own-del]'); if (x) { if (!confirm(T('Take this piece out of your list? The ones in the plan stay.'))) return; own.splice(+x.getAttribute('data-own-del'), 1); if (/^own:/.test(piece)) piece = 'sofa3'; try { localStorage.setItem(OWN, JSON.stringify(own)); } catch (z) { /* private window */ } drawPick(); return; }
     var b = e.target.closest('[data-piece]'); if (!b) return; piece = b.getAttribute('data-piece'); this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); setTool('furniture', true); });
-  drawPick(); if (window.I18N && I18N.onChange) I18N.onChange(function () { drawPick(); renderPlan(); });
+  drawPick(); if (window.I18N && I18N.onChange) I18N.onChange(function () { drawPick(); computeTopology(); renderPlan(); });
   $('dimsChk').addEventListener('change', renderPlan);
   $('gridSel').addEventListener('change', function () { state.grid = Number(this.value); changed(); });
   document.querySelectorAll('[data-layout]').forEach(function (b) {
@@ -1476,7 +1479,7 @@
         var why = furnitureTrouble()[fp.id];
         h += '<div class="props-name">' + esc(pieceName(fp)) + '</div>' + (why ? '<p class="hint" style="color:#8a2a1a"><b>⚠ ' + esc(T(why)) + '</b></p>' : '');
         h += '<div class="row-2">' + field('Width', 'pFW', Math.round(fp.w), 'min="100" step="10"') + field('Depth', 'pFD', Math.round(fp.d), 'min="100" step="10"') + '</div><div class="row-2">' + field('Height', 'pFH', Math.round(fp.h), 'min="5" step="10"') + field('Turned (°)', 'pFR', Math.round(fp.rot), 'step="5"') + '</div>';
-        h += '<div class="btn-row"><button type="button" class="draft-btn secondary" id="pTurn">↻ Turn 90°</button><button type="button" class="draft-btn secondary" id="pCopy">Copy it</button></div>';
+        h += '<div class="btn-row"><button type="button" class="draft-btn secondary" id="pTurn">↻ Turn 90°</button><button type="button" class="draft-btn secondary" id="pCopy">Copy it</button></div>' + (CadFurniture.isStairs(fp.type) && fp.type !== 'stairs' ? '<div class="btn-row"><button type="button" class="draft-btn secondary" id="pFlip">⇋ Turn the other way</button></div>' : '');
         if (CadFurniture.get(fp.type).wall) h += '<div class="field"><label><input type="checkbox" id="pSnap"' + (fp.free ? '' : ' checked') + '> <span>Turn its back to the wall when it is near one</span></label></div>';
         h += '<button type="button" class="draft-btn danger" id="pDel">Delete it</button>';
       }
@@ -1522,6 +1525,7 @@
       on('pFW', size('w')); on('pFD', size('d')); on('pFH', size('h'));
       on('pFR', function () { var v = num(this.value, fu.rot); mutate(function () { fu.rot = ((v % 360) + 360) % 360; fu.free = 1; }); });
       click('pTurn', function () { turnFurniture(90); });
+      if ($('pFlip')) click('pFlip', function () { mutate(function () { fu.flip = fu.flip ? 0 : 1; }); });
       click('pCopy', function () { var c = JSON.parse(JSON.stringify(fu)), a = fu.rot * Math.PI / 180; c.id = uid('f'); c.x += Math.cos(a) * (fu.w + 50); c.y += Math.sin(a) * (fu.w + 50); mutate(function () { state.furniture.push(c); }); sel = { type: 'furniture', id: c.id }; renderPlan(); renderProps(); });
       on('pSnap', function () { var v = this.checked; mutate(function () { fu.free = v ? 0 : 1; if (v) snapToWall(fu); }); });
     } else if (sel.type === 'room') {
@@ -1594,7 +1598,7 @@
   $('floor1').addEventListener('click', function () {
     CadExtras.stop(); if (state.other) { goFloor(1); return; }
     if (!state.walls.some(function (w) { return w.kind === 'ext'; })) { toast(T('Draw the outer walls of the ground floor first.')); return; }
-    var stairs = state.furniture.some(function (f) { return f.type === 'stairs'; });
+    var stairs = state.furniture.some(function (f) { return CadFurniture.isStairs(f.type); });
     mutate(function () { // the same outer walls and their windows, so only the rooms are left to draw
       var ids = {}, up = { walls: [], openings: [], rooms: [], furniture: [] };
       state.walls.forEach(function (w) { if (w.kind === 'ext') { ids[w.id] = uid('w'); up.walls.push(Object.assign({}, w, { id: ids[w.id] })); } });
@@ -1685,7 +1689,7 @@
     if (CadExtras.walking) CadExtras.refresh();
     var T = three, all = T.root, root = all, mats = T.mats, H = state.height, seeUp = wholeHouse || CadExtras.walking || show.roof || state.level === 1;
     clearGroup(all);
-    function hole(shape) { stairsBelow().forEach(function (f) { var c = CadFurniture.corners(f); if (c.every(function (p) { return pointInPoly(p[0], p[1], shape.poly); })) shape.holes.push(new THREE.Path(c.map(function (p) { return new THREE.Vector2(p[0], p[1]); }))); }); return shape; }
+    function hole(shape) { stairsBelow().forEach(function (f) { var c = CadFurniture.stairs(f, true).hole; if (c.every(function (p) { return pointInPoly(p[0], p[1], shape.poly); })) shape.holes.push(new THREE.Path(c.map(function (p) { return new THREE.Vector2(p[0], p[1]); }))); }); return shape; }
     function flat(poly) { var sh = new THREE.Shape(poly.map(function (p) { return new THREE.Vector2(p[0], p[1]); })); sh.poly = poly; return sh; }
     function box(w, s0, s1, z0, z1, a0, a1, mat, edges) {
       if (s1 - s0 < 1 || z1 - z0 < 1) return;
@@ -1729,7 +1733,7 @@
       root.add(mesh);
     });
     state.furniture.forEach(function (f) {
-      if (f.type === 'stairs' && state.other && !n) f = Object.assign({}, f, { h: baseOf(1) }); // up to the next floor
+      if (CadFurniture.isStairs(f.type) && state.other && !n) f = Object.assign({}, f, { h: baseOf(1) }); // up to the next floor
       var g = new THREE.Group(); g.position.set(f.x, 0, f.y); g.rotation.y = -f.rot * Math.PI / 180;
       CadFurniture.parts(f).forEach(function (b) {
         var W = b[1] - b[0], D = b[3] - b[2], Hh = b[5] - b[4]; if (W < 1 || D < 1 || Hh < 1) return;
@@ -1737,6 +1741,11 @@
         var mesh = new THREE.Mesh(geo, mats['c' + b[6]] || (mats['c' + b[6]] = new THREE.MeshStandardMaterial({ color: b[6], roughness: 0.8 })));
         mesh.position.set((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, (b[2] + b[3]) / 2); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh);
       });
+      CadFurniture.solid(f).forEach(function (b) { // steps of any shape
+        var geo = new THREE.ExtrudeGeometry(new THREE.Shape(b.poly.map(function (p) { return new THREE.Vector2(p[0], p[1]); })), { depth: b.z1 - b.z0, bevelEnabled: false }), mesh = new THREE.Mesh(geo, mats['c' + b.color] || (mats['c' + b.color] = new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.8 })));
+        mesh.rotation.x = Math.PI / 2; mesh.position.y = b.z1; mesh.castShadow = true; mesh.receiveShadow = true; mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), mats.edge)); g.add(mesh);
+      });
+      if (f.type === 'spiral') { var post = new THREE.Mesh(new THREE.CylinderGeometry(f.w * .04, f.w * .04, f.h + 900, 20), mats.door); post.position.y = (f.h + 900) / 2; post.castShadow = true; g.add(post); }
       root.add(g);
     });
     if (CadExtras.walking) topo.outlines.forEach(function (poly) { // floor and ceiling, seen from inside
@@ -1808,11 +1817,11 @@
         cut(cur, f.L + f.e1);
       });
       if (state.other) stairsBelow().forEach(function (f) {
-        var c = CadFurniture.corners(f), a = f.rot * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a), side = function (p, q) { solid.push([p, q, [q[0] + 1, q[1] + 1], [p[0] + 1, p[1] + 1]]); };
-        if (!foot) { if (state.level) solid.push(c); return; }
-        stairs.push({ poly: c, x: f.x, y: f.y, ux: ux, uy: uy, d: f.d }); side(c[0], c[3]); side(c[1], c[2]); if (state.level) side(c[3], c[2]); else side(c[0], c[1]);
+        var o = CadFurniture.stairs(f, true), side = function (e) { var p = e[0], q = e[1]; solid.push([p, q, [q[0] + 1, q[1] + 1], [p[0] + 1, p[1] + 1]]); };
+        if (!foot) { if (state.level) CadFurniture.shapes(f).forEach(function (c) { solid.push(c); }); return; }
+        stairs.push({ steps: o.steps }); o.rails.forEach(side); side(state.level ? o.enter : o.leave);
       });
-      state.furniture.forEach(function (f) { if (f.type !== 'rug' && f.type !== 'turn' && !(foot && state.other && f.type === 'stairs')) CadFurniture.shapes(f).forEach(function (c) { solid.push(c); }); });
+      state.furniture.forEach(function (f) { if (f.type !== 'rug' && f.type !== 'turn' && !(foot && state.other && CadFurniture.isStairs(f.type))) CadFurniture.shapes(f).forEach(function (c) { solid.push(c); }); });
       return { solid: solid, doors: doors, stairs: stairs, level: state.level, up: baseOf(1), rooms: topo.rooms.map(function (r) { return { name: r.name, poly: r.poly, area: r.area }; }) };
     },
     floor: goFloor,
@@ -1936,7 +1945,7 @@
     function line(layer, a, b) { layer = pre + layer; a = [a[0] + dx, a[1]]; b = [b[0] + dx, b[1]]; out.push('0', 'LINE', '8', layer, '10', f(a[0]), '20', f(-a[1]), '30', '0', '11', f(b[0]), '21', f(-b[1]), '31', '0'); }
     function text(layer, p, h, str) { layer = pre + layer; p = [p[0] + dx, p[1]]; out.push('0', 'TEXT', '8', layer, '10', f(p[0]), '20', f(-p[1]), '30', '0', '40', f(h), '1', str.replace(/[\r\n]/g, ' ')); }
     eachFloor(function (n) {
-    if (n) { dx = bb.x1 - bb.x0 + 3000; pre = 'UPPER-'; stairsBelow().forEach(function (f) { var c = CadFurniture.corners(f); c.forEach(function (p, i) { line('STAIRS', p, c[(i + 1) % 4]); }); }); }
+    if (n) { dx = bb.x1 - bb.x0 + 3000; pre = 'UPPER-'; stairsBelow().forEach(function (f) { var o = CadFurniture.stairs(f, true); [o.hole].concat(o.steps).forEach(function (c) { c.forEach(function (p, i) { line('STAIRS', p, c[(i + 1) % c.length]); }); }); }); }
     state.walls.forEach(function (w) {
       var fr = wallFrame(w), cuts = openingsOf(w).map(function (o) { return openingSpan(o, w); }).filter(Boolean).sort(function (a, b) { return a.a - b.a; });
       var layer = w.kind === 'ext' ? 'WALLS-OUTER' : 'WALLS-INNER';
@@ -1968,7 +1977,7 @@
         }
       }
     });
-    state.furniture.forEach(function (f) { var c = CadFurniture.corners(f); c.forEach(function (p, i) { line('FURNITURE', p, c[(i + 1) % 4]); }); text('FURNITURE', [f.x - f.w / 3, f.y], 80, pieceName(f).normalize('NFD').replace(/[^\x20-\x7E]/g, '') || f.type); });
+    state.furniture.forEach(function (f) { (CadFurniture.isStairs(f.type) ? CadFurniture.stairs(f, true).steps : [CadFurniture.corners(f)]).forEach(function (c) { c.forEach(function (p, i) { line('FURNITURE', p, c[(i + 1) % c.length]); }); }); text('FURNITURE', [f.x - f.w / 3, f.y], 80, pieceName(f).normalize('NFD').replace(/[^\x20-\x7E]/g, '') || f.type); });
     topo.rooms.forEach(function (r) {
       text('ROOMS', [r.cx, r.cy], 200, r.name);
       text('ROOMS', [r.cx, r.cy + 300], 150, (r.area / 1e6).toFixed(1) + ' m2');
