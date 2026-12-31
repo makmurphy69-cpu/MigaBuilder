@@ -56,6 +56,7 @@ async function downloadOf(page, action, timeout) {
 // Answer AI requests (Gemini proxy) with canned text chosen by the request.
 /* A stand-in for MigaBuilder's device-link service (cloudflare-worker/link-signal.js), so two pages
    in one browser can connect through miga-link.js without the internet. */
+let gameIds = 0;
 const linkBox = new Map(); // shared, so two browser contexts (two "devices") can meet
 async function fakeLink(ctx) {
   const box = linkBox, h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
@@ -63,7 +64,7 @@ async function fakeLink(ctx) {
   await ctx.route('https://signal.test/**', async r => {
     const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
-    if (m === 'POST' && k === '/game') { const id = 'abcdefgh' + String(box.size).padStart(4, '2').replace(/[01]/g, '2'); box.set('/game/' + id, r.request().postData()); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ id }) }); }
+    if (m === 'POST' && k === '/game') { const id = 'abcdefgh' + (gameIds++).toString(6).padStart(4, '0').replace(/\d/g, d => +d + 2); /* like the real service: only a–z and 2–7 */ box.set('/game/' + id, r.request().postData()); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ id }) }); }
     if (m === 'PUT') { box.set(k, r.request().postData()); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
     if (m === 'DELETE') { box.delete(k); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
     if (!box.has(k) && u.searchParams.get('wait')) await new Promise(res => setTimeout(res, 400));
