@@ -3891,7 +3891,7 @@ test('cad-forge: an upper floor with stairs you can walk up, in the drawings, th
   await page.click('#floor1'); await page.selectOption('#newWallKind', 'int'); await page.click('[data-tool=wall]');
   for (const q of [[6000, 0], [6000, 8000]]) { p = await spot(...q); await page.mouse.move(p.x, p.y); await page.mouse.click(p.x, p.y); } await page.keyboard.press('Escape');
   const stats = await page.innerText('#stats'); expect(/204\.2 m²/.test(stats) && /\b6\b/.test(stats) && /8\.10 m/.test(stats), 'the building is ' + stats.replace(/\s+/g, ' '));
-  await page.click('[data-tab=materials]'); const list = await page.innerText('#bomTable'); expect(/Floor joists/.test(list) && /Stairs with 17 steps/.test(list) && /upper floor/.test(list), 'the material list has no upper floor');
+  await page.click('[data-tab=materials]'); const list = await page.innerText('#bomTable'); expect(/Floor joists/.test(list) && /Stairs with 16 steps.*188 mm up and 250 mm deep/.test(list) && /upper floor/.test(list), 'the material list has no upper floor, or other stairs: ' + (/Stairs with.*/.exec(list) || ['none'])[0]);
   await page.click('[data-tab=drawings]'); const sheet = await page.textContent('#sheet'); expect(/GROUND FLOOR PLAN/.test(sheet) && /UPPER FLOOR PLAN/.test(sheet) && /\+3\.000 upper floor/.test(sheet), 'the drawing sheet has no upper floor');
   await page.click('[data-tab=model]'); const dxf = (await downloadOf(page, () => page.click('#dxfBtn'))).buf.toString('latin1'); expect(/UPPER-WALLS-OUTER/.test(dxf) && /UPPER-STAIRS/.test(dxf), 'the DXF has no upper floor');
   // up the stairs and down again
