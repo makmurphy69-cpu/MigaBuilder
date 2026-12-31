@@ -177,7 +177,7 @@
   .asset-drop .clear-asset { margin-left: auto; background: transparent; border: 0; color: var(--error); font-size: 16px; cursor: pointer; }
   .tune-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .clip-row .remove-clip { background: transparent; border: none; color: var(--error); cursor: pointer; font-size: 16px; line-height: 1; padding: 4px; }
-.class-board{margin-top:10px;border:1px solid var(--line-cyan-dim);border-radius:10px;padding:10px 12px}.class-board ol{margin:6px 0 0;padding-left:22px;max-height:320px;overflow:auto}.class-board li{padding:3px 0}.class-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.class-acts [hidden]{display:none}.class-board.final{border-color:#E2A63B;background:rgba(226,166,59,.08)}.class-board.final li:nth-child(-n+3){font-size:1.15em;font-weight:700}.class-board li span{display:inline-block;min-width:0;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;margin-right:8px}
+.class-board{margin-top:10px;border:1px solid var(--line-cyan-dim);border-radius:10px;padding:10px 12px}.class-board ol{margin:6px 0 0;padding-left:22px;max-height:320px;overflow:auto}.class-board li{padding:3px 0}.class-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}.class-timer{display:inline-flex;gap:6px;align-items:center;font-size:13px}.class-timer select{padding:4px 6px}.class-clock{font:700 20px 'IBM Plex Mono',monospace;color:#E2A63B;min-width:0}.class-acts [hidden]{display:none}.class-board.final{border-color:#E2A63B;background:rgba(226,166,59,.08)}.class-board.final li:nth-child(-n+3){font-size:1.15em;font-weight:700}.class-board li span{display:inline-block;min-width:0;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;margin-right:8px}
 </style>
 <link rel="stylesheet" href="tutorials.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"¿Puedo descargar el juego que hago?","acceptedAnswer":{"@type":"Answer","text":"Sí. Cuando estés contento, descarga el juego terminado como un archivo HTML que funciona en cualquier navegador moderno, también sin conexión."}},{"@type":"Question","name":"¿Game Forge es gratis?","acceptedAnswer":{"@type":"Answer","text":"Sí. Es gratis, sin cuenta, sin marca de agua y sin muro de pago. La IA usa una cuota gratuita compartida; si está ocupada o ha llegado a su límite diario, inténtalo más tarde o añade tu propia clave de Gemini."}},{"@type":"Question","name":"¿Se suben mis archivos?","acceptedAnswer":{"@type":"Answer","text":"Solo sale de tu dispositivo el texto que das a la IA: se envía al modelo Gemini de Google a través del servicio de IA gratuito de MigaBuilder, o con tu propia clave de Gemini si la añades. La edición, las vistas previas y las descargas ocurren en tu navegador."}}],"inLanguage":"es"}</script>
@@ -1489,8 +1489,11 @@
   gameClassBtn.addEventListener('click', async function () {
     if (!currentGameHtml) return;
     usageStep('phone'); closeGameShares();
-    gameBox.innerHTML = '<p class="hint">' + I18N.t('gameClassHint') + '</p><div id="gameClassInvite"></div><p class="hint" id="gameClassCount" role="status"></p><div id="gameClassBoard" class="class-board"><b></b><ol></ol><p class="hint"></p><div class="class-acts"><button type="button" class="chip-btn" id="gameClassStop"></button><button type="button" class="chip-btn" id="gameClassGo" hidden></button></div></div>';
-    gameBox.querySelector('#gameClassStop').textContent = I18N.t('gameClassStop'); gameBox.querySelector('#gameClassGo').textContent = I18N.t('gameClassGo');
+    gameBox.innerHTML = '<p class="hint">' + I18N.t('gameClassHint') + '</p><div id="gameClassInvite"></div><p class="hint" id="gameClassCount" role="status"></p><div id="gameClassBoard" class="class-board"><b></b><ol></ol><p class="hint"></p><div class="class-acts"><label class="class-timer"><span id="gameClassTimeLbl"></span> <select id="gameClassTime"></select></label><button type="button" class="chip-btn" id="gameClassTimeGo"></button><span id="gameClassClock" class="class-clock" role="timer"></span><button type="button" class="chip-btn" id="gameClassStop"></button><button type="button" class="chip-btn" id="gameClassGo" hidden></button></div></div>';
+    gameBox.querySelector('#gameClassStop').textContent = I18N.t('gameClassStop');
+    gameBox.querySelector('#gameClassTimeLbl').textContent = I18N.t('gameClassTimeLabel'); gameBox.querySelector('#gameClassTimeGo').textContent = I18N.t('gameClassTimeStart');
+    [1, 2, 3, 5].forEach(function (n) { const o = document.createElement('option'); o.value = n * 60; o.textContent = I18N.t('gameClassMin').replace('{n}', n); gameBox.querySelector('#gameClassTime').appendChild(o); });
+    gameBox.querySelector('#gameClassTime').value = '120'; gameBox.querySelector('#gameClassGo').textContent = I18N.t('gameClassGo');
     gameBox.querySelector('#gameClassBoard b').textContent = I18N.t('gameClassScores');
     gameBox.querySelector('#gameClassBoard p').textContent = I18N.t('gameClassNoScores');
     try { if (!window.MigaClass) await new Promise(function (ok, no) { const sc = document.createElement('script'); sc.src = '/miga-class.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); await MigaClass.ready(); }
@@ -1509,11 +1512,21 @@
       gameBox.querySelector('#gameClassBoard').classList.toggle('final', stopped);
       gameBox.querySelector('#gameClassBoard b').textContent = I18N.t(stopped ? 'gameClassWinners' : 'gameClassScores');
     }
-    let stopped = false;
-    gameBox.querySelector('#gameClassStop').onclick = function () { stopped = true; gameRoom.broadcast({ t: 'stop' }); this.hidden = true; gameBox.querySelector('#gameClassGo').hidden = false; drawBoard(); };
+    let stopped = false, endAt = 0, tick = 0;
+    const clock = gameBox.querySelector('#gameClassClock');
+    const fmt = function (ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+    function stopTimer() { clearInterval(tick); endAt = 0; clock.textContent = ''; }
+    gameBox.querySelector('#gameClassTimeGo').onclick = function () {
+      if (stopped) gameBox.querySelector('#gameClassGo').click();
+      stopTimer(); endAt = Date.now() + (+gameBox.querySelector('#gameClassTime').value) * 1000;
+      gameRoom.broadcast({ t: 'timer', left: endAt - Date.now() });
+      tick = setInterval(function () { const left = endAt - Date.now(); clock.textContent = '⏱ ' + fmt(left); if (left <= 0) { stopTimer(); if (!stopped) gameBox.querySelector('#gameClassStop').click(); } }, 250);
+      clock.textContent = '⏱ ' + fmt(endAt - Date.now());
+    };
+    gameBox.querySelector('#gameClassStop').onclick = function () { stopTimer(); stopped = true; gameRoom.broadcast({ t: 'stop' }); this.hidden = true; gameBox.querySelector('#gameClassGo').hidden = false; drawBoard(); };
     gameBox.querySelector('#gameClassGo').onclick = function () { stopped = false; gameRoom.students.forEach(function (x) { x.best = null; }); gameRoom.broadcast({ t: 'go' }); this.hidden = true; gameBox.querySelector('#gameClassStop').hidden = false; drawBoard(); };
     gameRoom = MigaClass.host({
-      onJoin: function (st) { sendGame(st.link, html); if (stopped) st.link.send({ t: 'stop' }); joined++; count.textContent = I18N.t('gameClassCount').replace('{n}', joined); },
+      onJoin: function (st) { sendGame(st.link, html); if (stopped) st.link.send({ t: 'stop' }); else if (endAt) st.link.send({ t: 'timer', left: endAt - Date.now() }); joined++; count.textContent = I18N.t('gameClassCount').replace('{n}', joined); },
       onMessage: function (st, m) { if (m && m.t === 'score' && Number.isFinite(+m.s) && +m.s >= 0) { st.best = Math.max(st.best || 0, Math.floor(+m.s)); drawBoard(); } }
     });
     const inv = MigaLink.invite(document.getElementById('gameClassInvite'), location.origin + location.pathname + '?class=' + gameRoom.code, gameRoom.code, I18N.t('gameClassTitle'));
@@ -1536,6 +1549,12 @@
       status: function (t) { document.getElementById('playName').textContent = t; },
       show: function (html) { full = html; document.getElementById('playName').textContent = I18N.t('gamePhoneTitle'); document.getElementById('playSave').hidden = false; html = withScoreHook(html); document.getElementById('playFrame').srcdoc = window.MigaSandbox ? MigaSandbox.prepare(html) : html; },
       scores: function (fn) { onScore = fn; },
+      timer: function (ms) {
+        clearInterval(this._t); const end = Date.now() + ms, name = document.getElementById('playName');
+        const draw = function () { const t = Math.max(0, Math.ceil((end - Date.now()) / 1000)); name.textContent = '⏱ ' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+        const self = this; draw(); self._t = setInterval(function () { draw(); if (Date.now() >= end) clearInterval(self._t); }, 250);
+      },
+      untimer: function () { clearInterval(this._t); document.getElementById('playName').textContent = I18N.t('gamePhoneTitle'); },
       freeze: function (on, best) {
         let cover = document.getElementById('playStop');
         if (!on) { if (cover) cover.remove(); if (full) { const h = withScoreHook(full); document.getElementById('playFrame').srcdoc = window.MigaSandbox ? MigaSandbox.prepare(h) : h; } return; }
@@ -1578,7 +1597,7 @@
       history.replaceState(null, '', location.pathname);
       const player = openPlayer();
       const go = function (name) { MigaClass.ready().then(function () { let best = null; const take = collector(player);
-          const ctl = MigaClass.join(klass, name, { onStatus: player.status, onMessage: function (m) { if (m && m.t === 'stop') player.freeze(true, best); else if (m && m.t === 'go') { best = null; player.freeze(false); } else take(m); } });
+          const ctl = MigaClass.join(klass, name, { onStatus: player.status, onMessage: function (m) { if (m && m.t === 'stop') { player.untimer(); player.freeze(true, best); } else if (m && m.t === 'go') { best = null; player.freeze(false); } else if (m && m.t === 'timer' && Number.isFinite(m.left) && m.left > 0 && m.left < 3600e3) player.timer(m.left); else take(m); } });
           player.scores(function (n) { best = Math.max(best || 0, n); ctl.send({ t: 'score', s: n }); }); }); };
       player.askName(function (name) { if (window.MigaClass) go(name); else { const sc = document.createElement('script'); sc.src = '/miga-class.js'; sc.onload = function () { go(name); }; document.head.appendChild(sc); } });
     }
@@ -1774,6 +1793,9 @@
       gameClassWinners: "🏆 Winners",
       gameStopped: "⏱ Time’s up! Look at the big screen.",
       gameStoppedScore: "Your best: {n}",
+      gameClassTimeLabel: "⏱ Round length",
+      gameClassTimeStart: "▶ Start the timer",
+      gameClassMin: "{n} min",
       briefHint: 'Be specific about controls and the win condition if you have one in mind — the AI follows what you give it. Expect simple, playable mechanics with shapes and emoji for characters, not illustrated art.',
       generateBtnLabel: 'Generate game',
       statusNotGenerated: 'GAME FORGE — NOTHING GENERATED YET',
@@ -1899,6 +1921,9 @@
       gameClassWinners: "🏆 Ganadores",
       gameStopped: "⏱ ¡Se acabó el tiempo! Mira la pantalla grande.",
       gameStoppedScore: "Tu mejor puntuación: {n}",
+      gameClassTimeLabel: "⏱ Duración de la ronda",
+      gameClassTimeStart: "▶ Iniciar el temporizador",
+      gameClassMin: "{n} min",
       briefHint: 'Sé específico sobre los controles y la condición de victoria si tienes una en mente — la IA sigue lo que le indiques. Espera mecánicas simples y jugables con formas y emojis para los personajes, no arte ilustrado.',
       generateBtnLabel: 'Generar juego',
       statusNotGenerated: 'GAME FORGE — NADA GENERADO AÚN',
@@ -2024,6 +2049,9 @@
       gameClassWinners: "🏆 الفائزون",
       gameStopped: "⏱ انتهى الوقت! انظر إلى الشاشة الكبيرة.",
       gameStoppedScore: "أفضل نتيجة لك: {n}",
+      gameClassTimeLabel: "⏱ مدة الجولة",
+      gameClassTimeStart: "▶ ابدأ المؤقت",
+      gameClassMin: "{n} دقيقة",
       briefHint: 'كن محددًا بشأن أدوات التحكم وشرط الفوز إن كان لديك واحد في ذهنك — يتبع الذكاء الاصطناعي ما تقدمه له. توقع آليات بسيطة وقابلة للعب بأشكال ورموز تعبيرية للشخصيات، وليس فنًا مرسومًا.',
       generateBtnLabel: 'إنشاء اللعبة',
       statusNotGenerated: 'GAME FORGE — لم يُنشأ شيء بعد',
@@ -2149,6 +2177,9 @@
       gameClassWinners: "🏆 获胜者",
       gameStopped: "⏱ 时间到！请看大屏幕。",
       gameStoppedScore: "你的最好成绩：{n}",
+      gameClassTimeLabel: "⏱ 每轮时长",
+      gameClassTimeStart: "▶ 开始计时",
+      gameClassMin: "{n} 分钟",
       briefHint: '如果你心中有具体的控制方式和获胜条件，请具体说明——AI 会遵循你给出的内容。预期是使用形状和表情符号表现角色的简单可玩机制，而非插画艺术。',
       generateBtnLabel: '生成游戏',
       statusNotGenerated: 'GAME FORGE — 尚未生成任何内容',
@@ -2274,6 +2305,9 @@
       gameClassWinners: "🏆 Washindi",
       gameStopped: "⏱ Muda umekwisha! Tazama skrini kubwa.",
       gameStoppedScore: "Alama yako bora: {n}",
+      gameClassTimeLabel: "⏱ Muda wa raundi",
+      gameClassTimeStart: "▶ Anzisha kipima muda",
+      gameClassMin: "dakika {n}",
       briefHint: 'Kuwa maalum kuhusu vidhibiti na sharti la kushinda ikiwa una moja akilini — AI hufuata unachompa. Tarajia mifumo rahisi, inayochezeka yenye maumbo na emoji kwa wahusika, si sanaa iliyochorwa.',
       generateBtnLabel: 'Tengeneza mchezo',
       statusNotGenerated: 'GAME FORGE — HAKUNA KILICHOTENGENEZWA BADO',
@@ -2399,6 +2433,9 @@
       gameClassWinners: "🏆 Vinnare",
       gameStopped: "⏱ Tiden är ute! Titta på storskärmen.",
       gameStoppedScore: "Ditt bästa: {n}",
+      gameClassTimeLabel: "⏱ Omgångens längd",
+      gameClassTimeStart: "▶ Starta timern",
+      gameClassMin: "{n} min",
       briefHint: "Var tydlig med kontroller och hur man vinner om du har något i tankarna — AI:n följer det du ger den. Räkna med enkel, spelbar mekanik med former och emoji som figurer, inte illustrerad grafik.",
       generateBtnLabel: "Skapa spel",
       statusNotGenerated: "GAME FORGE — INGET SKAPAT ÄNNU",
@@ -2524,6 +2561,9 @@
       gameClassWinners: "🏆 Gewinner",
       gameStopped: "⏱ Zeit ist um! Schau auf den großen Bildschirm.",
       gameStoppedScore: "Dein Bestwert: {n}",
+      gameClassTimeLabel: "⏱ Rundenlänge",
+      gameClassTimeStart: "▶ Timer starten",
+      gameClassMin: "{n} Min.",
       briefHint: "Sei genau bei Steuerung und Siegbedingung, falls du eine im Kopf hast — die KI folgt deinen Vorgaben. Erwarte einfache, spielbare Mechaniken mit Formen und Emojis als Figuren, keine gezeichneten Illustrationen.",
       generateBtnLabel: "Spiel erstellen",
       statusNotGenerated: "GAME FORGE — NOCH NICHTS ERSTELLT",
@@ -2649,6 +2689,9 @@
       gameClassWinners: "🏆 Vencedores",
       gameStopped: "⏱ Acabou o tempo! Olhe para a tela grande.",
       gameStoppedScore: "Seu melhor: {n}",
+      gameClassTimeLabel: "⏱ Duração da rodada",
+      gameClassTimeStart: "▶ Iniciar o cronômetro",
+      gameClassMin: "{n} min",
       briefHint: "Seja específico sobre os controles e a condição de vitória, se tiver uma em mente — a IA segue o que você der. Espere mecânicas simples e jogáveis, com formas e emojis como personagens, não arte ilustrada.",
       generateBtnLabel: "Gerar jogo",
       statusNotGenerated: "GAME FORGE — NADA GERADO AINDA",
@@ -2774,6 +2817,9 @@
       gameClassWinners: "🏆 Gagnants",
       gameStopped: "⏱ Temps écoulé ! Regardez le grand écran.",
       gameStoppedScore: "Votre meilleur score : {n}",
+      gameClassTimeLabel: "⏱ Durée de la manche",
+      gameClassTimeStart: "▶ Lancer le minuteur",
+      gameClassMin: "{n} min",
       briefHint: "Précisez les commandes et la condition de victoire si vous en avez une en tête — l'IA suit ce que vous lui donnez. Attendez-vous à des mécaniques simples et jouables, avec des formes et des emojis comme personnages, pas à des illustrations.",
       generateBtnLabel: "Générer le jeu",
       statusNotGenerated: "GAME FORGE — RIEN DE GÉNÉRÉ",

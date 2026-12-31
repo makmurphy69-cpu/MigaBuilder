@@ -172,6 +172,9 @@
   .table-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
   .last-video { margin: 0 0 10px; padding: 10px 12px; border-radius: 6px; background: rgba(111,209,224,0.10); border: 1px solid var(--line-cyan); color: var(--paper); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .last-video[hidden] { display: none; }
+  .notify-btn { margin-top: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+  .notify-btn[hidden], .notify-on[hidden] { display: none; }
+  .notify-on { display: block; margin-top: 8px; font-size: 13px; opacity: .9; }
   .last-video > span { flex: 1 1 100%; }
   #lastVideoList { flex: 1 1 100%; display: grid; gap: 6px; }
   .lv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -686,6 +689,7 @@
     <div class="progress-wrap" id="progressWrap">
       <div class="progress-label"><span id="progressLabel" data-i18n="progressRendering">Rendering…</span><span id="progressPct">0%</span></div>
       <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <button type="button" class="notify-btn" id="notifyBtn" data-i18n="notifyBtn" hidden>🔔 Tell me when it is ready</button><span class="notify-on" id="notifyOn" hidden></span>
     </div>
 
     <p class="save-nudge" id="saveNudge" hidden role="status"></p>
@@ -2165,6 +2169,13 @@
     }
     draw(); I18N.onChange(draw);
   })();
+  document.getElementById('notifyBtn').addEventListener('click', function () {
+    const btn = this;
+    Promise.resolve(Notification.requestPermission()).then(function (p) {
+      btn.hidden = true;
+      if (p === 'granted') { const on = document.getElementById('notifyOn'); on.textContent = I18N.t('notifyOn'); on.hidden = false; usageStep('changed'); }
+    }).catch(function () { btn.hidden = true; });
+  });
   function markSaved() {
     savedThisVideo = true;
     saveNudge.hidden = true;
@@ -2193,12 +2204,26 @@
       saveNudge.hidden = true; downloadVideoBtn.classList.remove('ready');
       shareVideoBtn.hidden = true;
       usageStep('started');
+      // A notice when the video is ready, for people who switch to another app while it renders.
+      const canNotify = 'Notification' in window && window.isSecureContext;
+      document.getElementById('notifyBtn').hidden = !canNotify || Notification.permission !== 'default';
+      document.getElementById('notifyOn').hidden = !(canNotify && Notification.permission === 'granted');
+      document.getElementById('notifyOn').textContent = I18N.t('notifyOn');
     } else {
       if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
       const done = titleBlockRight.textContent === I18N.t('statusRenderComplete');
       if (!done && videoObjectUrl && !renderedVideoBlob) quickRender.hidden = false;
       if (done) finishedOnce = true;
       if (done) { usageStep('finished'); if (!usingSample) usageStep('own_finished'); }
+      if (done && document.visibilityState === 'hidden') {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          const opts = { body: I18N.t('notifyBody'), icon: '/favicon.svg', tag: 'clip-forge-ready' };
+          const plain = function () { try { const n = new Notification(I18N.t('notifyTitle'), opts); n.onclick = function () { window.focus(); n.close(); }; } catch (e) { /* not allowed here */ } };
+          // Android shows notices only through the service worker.
+          if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(function (r) { return r.showNotification(I18N.t('notifyTitle'), opts); }).catch(plain); else plain();
+        }
+        try { const ac = new (window.AudioContext || window.webkitAudioContext)(); [660, 880].forEach(function (f, k) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.08, ac.currentTime + k * 0.18); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + k * 0.18 + 0.3); o.connect(g).connect(ac.destination); o.start(ac.currentTime + k * 0.18); o.stop(ac.currentTime + k * 0.18 + 0.32); }); } catch (e) { /* no sound */ }
+      }
       if (done) {
         savedThisVideo = false;
         if (!usingSample) keepLastVideo(renderedVideoBlob);
@@ -3157,6 +3182,10 @@
       lastVideoText: "🎬 The video you made at {time} is still here. It is kept only in this browser, for 24 hours.",
       lastVideosText: "🎬 Your last {n} videos are still here. They are kept only in this browser, for 24 hours.",
       lastVideoNamePh: "Name this video",
+      notifyBtn: "🔔 Tell me when it is ready",
+      notifyOn: "🔔 You will get a notice when the video is ready. You can switch to another app.",
+      notifyTitle: "✓ Your video is ready",
+      notifyBody: "Come back to Clip Forge to download it.",
       lastVideoDownload: "⬇ Download it",
       lastVideoShow: "▶ Show it",
       lastVideoForget: "✕ Forget it",
@@ -3323,6 +3352,10 @@
       lastVideoText: "🎬 El video que hiciste a las {time} sigue aquí. Solo se guarda en este navegador, durante 24 horas.",
       lastVideosText: "🎬 Tus últimos {n} videos siguen aquí. Solo se guardan en este navegador, durante 24 horas.",
       lastVideoNamePh: "Ponle nombre a este video",
+      notifyBtn: "🔔 Avísame cuando esté listo",
+      notifyOn: "🔔 Recibirás un aviso cuando el video esté listo. Puedes cambiar a otra app.",
+      notifyTitle: "✓ Tu video está listo",
+      notifyBody: "Vuelve a Clip Forge para descargarlo.",
       lastVideoDownload: "⬇ Descargarlo",
       lastVideoShow: "▶ Verlo",
       lastVideoForget: "✕ Olvidarlo",
@@ -3489,6 +3522,10 @@
       lastVideoText: "🎬 الفيديو الذي صنعته في {time} ما زال هنا. يُحفظ في هذا المتصفح فقط لمدة 24 ساعة.",
       lastVideosText: "🎬 آخر {n} فيديوهات صنعتها ما زالت هنا. تُحفظ في هذا المتصفح فقط لمدة 24 ساعة.",
       lastVideoNamePh: "سمِّ هذا الفيديو",
+      notifyBtn: "🔔 أخبرني عندما يجهز",
+      notifyOn: "🔔 ستصلك رسالة عندما يجهز الفيديو. يمكنك الانتقال إلى تطبيق آخر.",
+      notifyTitle: "✓ الفيديو جاهز",
+      notifyBody: "عد إلى Clip Forge لتنزيله.",
       lastVideoDownload: "⬇ نزّله",
       lastVideoShow: "▶ اعرضه",
       lastVideoForget: "✕ احذفه",
@@ -3655,6 +3692,10 @@
       lastVideoText: "🎬 你在 {time} 做的视频还在这里。它只保存在这个浏览器中，保留 24 小时。",
       lastVideosText: "🎬 你最近做的 {n} 个视频还在这里。它们只保存在这个浏览器中，保留 24 小时。",
       lastVideoNamePh: "给这个视频起个名字",
+      notifyBtn: "🔔 好了告诉我",
+      notifyOn: "🔔 视频好了会通知你。你可以先切换到别的应用。",
+      notifyTitle: "✓ 你的视频好了",
+      notifyBody: "回到 Clip Forge 下载吧。",
       lastVideoDownload: "⬇ 下载",
       lastVideoShow: "▶ 查看",
       lastVideoForget: "✕ 删除",
@@ -3821,6 +3862,10 @@
       lastVideoText: "🎬 Video uliyotengeneza saa {time} bado iko hapa. Inahifadhiwa kwenye kivinjari hiki tu, kwa saa 24.",
       lastVideosText: "🎬 Video zako {n} za mwisho bado ziko hapa. Zinahifadhiwa kwenye kivinjari hiki tu, kwa saa 24.",
       lastVideoNamePh: "Ipe video hii jina",
+      notifyBtn: "🔔 Niambie ikiwa tayari",
+      notifyOn: "🔔 Utapata taarifa video ikiwa tayari. Unaweza kwenda kwenye programu nyingine.",
+      notifyTitle: "✓ Video yako iko tayari",
+      notifyBody: "Rudi kwenye Clip Forge uipakue.",
       lastVideoDownload: "⬇ Ipakue",
       lastVideoShow: "▶ Ionyeshe",
       lastVideoForget: "✕ Isahau",
@@ -3987,6 +4032,10 @@
       lastVideoText: "🎬 Videon du gjorde klockan {time} finns kvar här. Den sparas bara i den här webbläsaren, i 24 timmar.",
       lastVideosText: "🎬 Dina senaste {n} videor finns kvar här. De sparas bara i den här webbläsaren, i 24 timmar.",
       lastVideoNamePh: "Namnge videon",
+      notifyBtn: "🔔 Säg till när den är klar",
+      notifyOn: "🔔 Du får en avisering när videon är klar. Du kan byta till en annan app.",
+      notifyTitle: "✓ Din video är klar",
+      notifyBody: "Gå tillbaka till Clip Forge för att ladda ner den.",
       lastVideoDownload: "⬇ Ladda ner den",
       lastVideoShow: "▶ Visa den",
       lastVideoForget: "✕ Glöm den",
@@ -4153,6 +4202,10 @@
       lastVideoText: "🎬 Das Video, das du um {time} gemacht hast, ist noch da. Es bleibt nur in diesem Browser, 24 Stunden lang.",
       lastVideosText: "🎬 Deine letzten {n} Videos sind noch da. Sie bleiben nur in diesem Browser, 24 Stunden lang.",
       lastVideoNamePh: "Gib dem Video einen Namen",
+      notifyBtn: "🔔 Sag mir Bescheid, wenn es fertig ist",
+      notifyOn: "🔔 Du bekommst eine Mitteilung, wenn das Video fertig ist. Du kannst zu einer anderen App wechseln.",
+      notifyTitle: "✓ Dein Video ist fertig",
+      notifyBody: "Komm zurück zu Clip Forge, um es herunterzuladen.",
       lastVideoDownload: "⬇ Herunterladen",
       lastVideoShow: "▶ Anzeigen",
       lastVideoForget: "✕ Vergessen",
@@ -4319,6 +4372,10 @@
       lastVideoText: "🎬 O vídeo que você fez às {time} ainda está aqui. Ele fica só neste navegador, por 24 horas.",
       lastVideosText: "🎬 Seus últimos {n} vídeos ainda estão aqui. Eles ficam só neste navegador, por 24 horas.",
       lastVideoNamePh: "Dê um nome a este vídeo",
+      notifyBtn: "🔔 Me avise quando estiver pronto",
+      notifyOn: "🔔 Você receberá um aviso quando o vídeo estiver pronto. Pode mudar para outro app.",
+      notifyTitle: "✓ Seu vídeo está pronto",
+      notifyBody: "Volte ao Clip Forge para baixá-lo.",
       lastVideoDownload: "⬇ Baixar",
       lastVideoShow: "▶ Ver",
       lastVideoForget: "✕ Esquecer",
@@ -4485,6 +4542,10 @@
       lastVideoText: "🎬 La vidéo que vous avez faite à {time} est toujours là. Elle est gardée uniquement dans ce navigateur, pendant 24 heures.",
       lastVideosText: "🎬 Vos {n} dernières vidéos sont toujours là. Elles sont gardées uniquement dans ce navigateur, pendant 24 heures.",
       lastVideoNamePh: "Nommez cette vidéo",
+      notifyBtn: "🔔 Prévenez-moi quand c’est prêt",
+      notifyOn: "🔔 Vous recevrez une notification quand la vidéo sera prête. Vous pouvez passer à une autre appli.",
+      notifyTitle: "✓ Votre vidéo est prête",
+      notifyBody: "Revenez sur Clip Forge pour la télécharger.",
       lastVideoDownload: "⬇ La télécharger",
       lastVideoShow: "▶ L’afficher",
       lastVideoForget: "✕ L’oublier",

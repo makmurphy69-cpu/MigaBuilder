@@ -52,7 +52,7 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
 .script .lb button.has{background:#e7f7ec;border-color:#2f9e6b}.script .lb button.rec{background:#d64545;color:#fff;border-color:#d64545}
 .add-line{margin-top:6px;font-size:13px;padding:4px 10px}.add-line[hidden]{display:none}
 #classVoiceBox{margin-top:8px}#classVoiceBox[hidden]{display:none}.cv-cast{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.cv-cast li{display:flex;flex-wrap:wrap;gap:4px 10px;padding:4px 0;border-bottom:1px dashed rgba(22,32,43,.14)}.cv-cast .who{font-weight:700}.cv-cast .kids{flex:1 1 120px;opacity:.85;overflow-wrap:anywhere}.cv-cast .n{font-family:'IBM Plex Mono',monospace}
-.cv-phone{position:fixed;inset:0;z-index:9000;background:#081826;color:#EDEAE0;overflow:auto;padding:16px;font-family:'IBM Plex Sans',system-ui,sans-serif}.cv-phone h2{margin:4px 0 10px;font:700 22px 'Space Grotesk',sans-serif}.cv-phone input{width:100%;padding:14px;font-size:20px;border-radius:6px;border:0;text-align:center}.cv-phone button{font:700 17px system-ui,sans-serif;padding:12px 18px;border-radius:6px;border:0;background:#E2A63B;color:#4A3410;cursor:pointer}.cv-phone .cv-line{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12)}.cv-phone .cv-line span{flex:1;font-size:18px;overflow-wrap:anywhere}.cv-phone .cv-line button.rec{background:#d64545;color:#fff}.cv-phone .cv-line button.sent{background:#2f9e6b;color:#fff}.cv-phone .cv-char{font:700 28px 'Space Grotesk',sans-serif;color:#E2A63B}.cv-phone p{margin:8px 0}.cv-phone .muted{color:rgba(237,234,224,.78)}
+.cv-phone{position:fixed;inset:0;z-index:9000;background:#081826;color:#EDEAE0;overflow:auto;padding:16px;font-family:'IBM Plex Sans',system-ui,sans-serif}.cv-phone h2{margin:4px 0 10px;font:700 22px 'Space Grotesk',sans-serif}.cv-phone input{width:100%;padding:14px;font-size:20px;border-radius:6px;border:0;text-align:center}.cv-phone button{font:700 17px system-ui,sans-serif;padding:12px 18px;border-radius:6px;border:0;background:#E2A63B;color:#4A3410;cursor:pointer}.cv-phone .cv-line{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12)}.cv-phone .cv-line span{flex:1;font-size:18px;overflow-wrap:anywhere}.cv-phone .cv-line button.rec{background:#d64545;color:#fff}.cv-phone .cv-line button.sent{background:#2f9e6b;color:#fff}.cv-phone .cv-line .cv-hear{background:rgba(255,255,255,.16);color:#fff}.cv-phone .cv-char{font:700 28px 'Space Grotesk',sans-serif;color:#E2A63B}.cv-phone p{margin:8px 0}.cv-phone .muted{color:rgba(237,234,224,.78)}
 .nogl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--paper);background:#081826}
 .nogl.show{display:flex}
 @media(max-width:880px){main{grid-template-columns:1fr}.stage-wrap{order:-1}}
@@ -833,6 +833,7 @@ function pupilVoices(code) {
           const b = document.querySelector('#cvLines button[data-i="' + m.i + '"]'); if (!b) return;
           b.classList.remove('rec'); b.className = m.t === 'got' ? 'sent' : ''; b.textContent = m.t === 'got' ? '✓' : '🎤'; b.disabled = false;
           if (m.t === 'bad') $('cvStatus').textContent = 'The recording did not work. Try again, a little closer to the microphone.';
+          else $('cvStatus').textContent = 'Sent! Tap ▶ to listen, or 🎤 to record it again.';
         }
       }
     });
@@ -845,10 +846,16 @@ function pupilVoices(code) {
         stream.getTracks().forEach(t => t.stop()); clearTimeout(rec.limit); rec = null;
         b.textContent = '⏳'; b.disabled = true; b.classList.remove('rec');
         const blob = new Blob(chunks, { type: (chunks[0] && chunks[0].type) || 'audio/webm' }), d = await b64.enc(blob), P = 30000, n = Math.ceil(d.length / P);
+        // Listen back: a ▶ next to the line plays what was just recorded (recording again replaces it).
+        let hear = b.parentNode.querySelector('.cv-hear');
+        if (!hear) { hear = document.createElement('button'); hear.type = 'button'; hear.className = 'cv-hear'; hear.textContent = '▶'; hear.setAttribute('aria-label', 'Listen to your recording'); hear.title = 'Listen to your recording'; b.parentNode.insertBefore(hear, b); }
+        if (hear.dataset.url) URL.revokeObjectURL(hear.dataset.url);
+        hear.dataset.url = URL.createObjectURL(blob); hear.onclick = () => { const a = new Audio(hear.dataset.url); a.play().catch(() => {}); };
         for (let k = 0; k < n; k++) ctl.send({ t: 'voice', i, k, n, type: blob.type, d: d.slice(k * P, (k + 1) * P) });
       };
       r.start(); rec.limit = setTimeout(() => r.state === 'recording' && r.stop(), 12000);
       b.classList.add('rec'); b.textContent = '⏹'; $('cvStatus').textContent = 'Recording… speak now, then tap ⏹ to stop.';
+      b.onclick = () => record(i, b);
     }
   };
   $('cvNameIn').focus();
