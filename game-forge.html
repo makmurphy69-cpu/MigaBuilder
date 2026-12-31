@@ -365,6 +365,8 @@
       <button type="button" id="viewSourceBtn" data-i18n="viewSourceLabel" disabled>View source</button>
       <button type="button" id="downloadBtn" data-i18n="downloadBtnLabel" disabled>Download as HTML</button>
       <button type="button" id="gamePhoneBtn" data-i18n="gamePhoneBtn" disabled>📱 Play it on my phone</button>
+      <button type="button" id="gameLinkBtn" data-i18n="gameLinkBtn" disabled>🔗 Play link that never runs out</button>
+      <button type="button" id="gameClassBtn" data-i18n="gameClassBtn" disabled>👩‍🏫 Class code: every phone gets it</button>
       <button type="button" id="pwaBtn" disabled title="A .zip with the game, a manifest.json, icons and a service worker — upload it to any https host and players can install it on their phone and play offline">📲 Download as installable app (.zip)</button>
     </div>
     <div id="gamePhoneBox"></div>
@@ -1419,37 +1421,101 @@
   }
   draftBtn.addEventListener('click', generateGame);
 
-  /* Play it on my phone: the game goes straight to the phone through the device link (WebRTC) and runs there in a sandbox. */
-  const gamePhoneBtn = document.getElementById('gamePhoneBtn');
-  new MutationObserver(function () { gamePhoneBtn.disabled = downloadBtn.disabled || !currentGameHtml; }).observe(downloadBtn, { attributes: true, attributeFilter: ['disabled'] });
-  let gamePhoneLink = null;
+  /* Three ways to get a game onto other devices, all without uploading it to a server:
+     - Play it on my phone: straight to one phone through the device link (WebRTC), QR code.
+     - Play link: the whole game, compressed, inside the link itself (#game=…), so it never runs out.
+     - Class: a class code; every phone that joins gets the game (miga-class.js seats). */
+  const gamePhoneBtn = document.getElementById('gamePhoneBtn'), gameLinkBtn = document.getElementById('gameLinkBtn'), gameClassBtn = document.getElementById('gameClassBtn');
+  new MutationObserver(function () { [gamePhoneBtn, gameLinkBtn, gameClassBtn].forEach(function (b) { b.disabled = downloadBtn.disabled || !currentGameHtml; }); }).observe(downloadBtn, { attributes: true, attributeFilter: ['disabled'] });
+  let gamePhoneLink = null, gameRoom = null;
+  const gameBox = document.getElementById('gamePhoneBox');
+  function closeGameShares() {
+    if (gamePhoneLink) try { gamePhoneLink.close(); } catch (e) { /* closed */ }
+    if (gameRoom) try { gameRoom.close(); } catch (e) { /* closed */ }
+    gamePhoneLink = gameRoom = null;
+  }
+  function sendGame(link, html) { const P = 48000, n = Math.ceil(html.length / P); for (let i = 0; i < n; i++) link.send({ t: 'game', i: i, n: n, s: html.slice(i * P, (i + 1) * P) }); }
+  const b64u = { enc: function (u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+    dec: function (s) { const t = atob(s.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; } };
+  async function packGame(html) { const z = await new Response(new Blob([html]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer(); return b64u.enc(new Uint8Array(z)); }
+  async function unpackGame(s) { return new Response(new Blob([b64u.dec(s)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
+
   gamePhoneBtn.addEventListener('click', function () {
     if (!currentGameHtml || !window.MigaLink) return;
-    usageStep('phone');
-    if (gamePhoneLink) try { gamePhoneLink.close(); } catch (e) { /* closed */ }
-    const box = document.getElementById('gamePhoneBox');
-    box.innerHTML = '<p class="hint">' + I18N.t('gamePhoneHint') + '</p><div id="gamePhoneInvite"></div><p class="hint" id="gamePhoneStatus"></p>';
-    const send = function () { const html = currentGameHtml, P = 48000, n = Math.ceil(html.length / P); for (let i = 0; i < n; i++) gamePhoneLink.send({ t: 'game', i: i, n: n, s: html.slice(i * P, (i + 1) * P) }); };
-    gamePhoneLink = MigaLink.host({ onStatus: function (t) { document.getElementById('gamePhoneStatus').textContent = t; }, onOpen: function () { send(); document.getElementById('gamePhoneStatus').textContent = '✓ ' + I18N.t('gamePhoneSent'); }, onMessage: function () {}, onClose: function () {} });
+    usageStep('phone'); closeGameShares();
+    gameBox.innerHTML = '<p class="hint">' + I18N.t('gamePhoneHint') + '</p><div id="gamePhoneInvite"></div><p class="hint" id="gamePhoneStatus"></p>';
+    gamePhoneLink = MigaLink.host({ onStatus: function (t) { document.getElementById('gamePhoneStatus').textContent = t; }, onOpen: function () { sendGame(gamePhoneLink, currentGameHtml); document.getElementById('gamePhoneStatus').textContent = '✓ ' + I18N.t('gamePhoneSent'); }, onMessage: function () {}, onClose: function () {} });
     MigaLink.invite(document.getElementById('gamePhoneInvite'), location.origin + location.pathname + '?play=' + gamePhoneLink.code, gamePhoneLink.code, I18N.t('gamePhoneTitle'));
   });
-  (function () {
-    const code = new URLSearchParams(location.search).get('play'); if (!code || !window.MigaLink) return;
-    history.replaceState(null, '', location.pathname);
+
+  gameLinkBtn.addEventListener('click', async function () {
+    if (!currentGameHtml) return;
+    usageStep('shared'); closeGameShares();
+    if (!('CompressionStream' in window)) { showError(I18N.t('gameLinkNoSupport')); return; }
+    const url = location.origin + location.pathname + '#game=' + await packGame(currentGameHtml);
+    gameBox.innerHTML = '<div class="mlink-like" style="border:1px dashed var(--line-cyan-dim);border-radius:10px;padding:12px;margin:10px 0;display:grid;gap:8px"><p class="hint" style="margin:0"></p><div style="display:flex;gap:6px;flex-wrap:wrap"><input readonly id="gameLinkOut" style="flex:1 1 200px;min-width:0;padding:8px;font:13px \'IBM Plex Mono\',monospace"><button type="button" class="chip-btn" id="gameLinkCopy"></button>' + (navigator.share ? '<button type="button" class="chip-btn" id="gameLinkShare"></button>' : '') + '</div><p class="hint" id="gameLinkSize" style="margin:0"></p></div>';
+    gameBox.querySelector('p').textContent = I18N.t('gameLinkHint');
+    document.getElementById('gameLinkOut').value = url;
+    document.getElementById('gameLinkSize').textContent = I18N.t('gameLinkSize').replace('{kb}', Math.ceil(url.length / 1024));
+    const copy = document.getElementById('gameLinkCopy'); copy.textContent = I18N.t('gameLinkCopy');
+    copy.onclick = async function () { try { await navigator.clipboard.writeText(url); copy.textContent = '✓ ' + I18N.t('gameLinkCopied'); } catch (e) { document.getElementById('gameLinkOut').select(); } };
+    const sh = document.getElementById('gameLinkShare'); if (sh) { sh.textContent = I18N.t('gameLinkShareBtn'); sh.onclick = function () { navigator.share({ title: I18N.t('gamePhoneTitle'), url: url }).catch(function () {}); }; }
+    try { await navigator.clipboard.writeText(url); copy.textContent = '✓ ' + I18N.t('gameLinkCopied'); } catch (e) { /* the button still works */ }
+  });
+
+  gameClassBtn.addEventListener('click', async function () {
+    if (!currentGameHtml) return;
+    usageStep('phone'); closeGameShares();
+    gameBox.innerHTML = '<p class="hint">' + I18N.t('gameClassHint') + '</p><div id="gameClassInvite"></div><p class="hint" id="gameClassCount" role="status"></p>';
+    try { if (!window.MigaClass) await new Promise(function (ok, no) { const sc = document.createElement('script'); sc.src = '/miga-class.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); await MigaClass.ready(); }
+    catch (e) { showError(I18N.t('gameClassFailed')); return; }
+    let joined = 0;
+    const count = document.getElementById('gameClassCount');
+    const html = currentGameHtml;
+    count.textContent = I18N.t('gameClassCount').replace('{n}', 0);
+    gameRoom = MigaClass.host({ onJoin: function (st) { sendGame(st.link, html); joined++; count.textContent = I18N.t('gameClassCount').replace('{n}', joined); } });
+    const inv = MigaLink.invite(document.getElementById('gameClassInvite'), location.origin + location.pathname + '?class=' + gameRoom.code, gameRoom.code, I18N.t('gameClassTitle'));
+    inv.box.querySelectorAll('.mlink-note').forEach(function (e) { e.remove(); });
+    const big = inv.box.querySelector('.mlink-code'); if (big) big.style.fontSize = '28px';
+  });
+
+  // The player: a full-screen view on the phone that receives the game (by device link, class code or play link).
+  function openPlayer() {
     const view = document.createElement('div'); view.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#081826;color:#EDEAE0;display:flex;flex-direction:column';
-    view.innerHTML = '<div style="display:flex;gap:8px;align-items:center;padding:8px 10px;font:600 14px system-ui,sans-serif"><span id="playName" style="flex:1"></span><button type="button" id="playSave" hidden style="padding:6px 10px">⬇</button><button type="button" id="playClose" style="padding:6px 10px">✕</button></div><iframe id="playFrame" title="Game" sandbox="allow-scripts allow-modals" style="flex:1;border:0;background:#000;width:100%"></iframe>';
+    view.innerHTML = '<div style="display:flex;gap:8px;align-items:center;padding:8px 10px;font:600 14px system-ui,sans-serif"><span id="playName" style="flex:1"></span><button type="button" id="playSave" hidden style="padding:6px 10px">⬇</button><a id="playMake" href="game-forge.html" style="color:#6FD1E0;font-size:13px"></a><button type="button" id="playClose" style="padding:6px 10px">✕</button></div><iframe id="playFrame" title="Game" sandbox="allow-scripts allow-modals" style="flex:1;border:0;background:#000;width:100%"></iframe>';
     document.body.appendChild(view);
     document.getElementById('playName').textContent = I18N.t('gamePhoneConnecting');
+    document.getElementById('playMake').textContent = I18N.t('gamePlayMakeOwn');
     document.getElementById('playClose').onclick = function () { view.remove(); };
-    const parts = []; let full = '';
-    MigaLink.join(code, { onStatus: function (t) { document.getElementById('playName').textContent = t; }, onOpen: function () {}, onClose: function () {}, onMessage: function (m) {
-      if (!m || m.t !== 'game') return; parts[m.i] = m.s; if (parts.filter(function (x) { return x != null; }).length < m.n) return;
-      full = parts.join(''); parts.length = 0;
-      document.getElementById('playName').textContent = I18N.t('gamePhoneTitle'); document.getElementById('playSave').hidden = false;
-      document.getElementById('playFrame').srcdoc = window.MigaSandbox ? MigaSandbox.prepare(full) : full;
-    } });
+    let full = '';
     document.getElementById('playSave').onclick = function () { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([full], { type: 'text/html' })); a.download = 'game.html'; a.click(); };
-  })();
+    return {
+      status: function (t) { document.getElementById('playName').textContent = t; },
+      show: function (html) { full = html; document.getElementById('playName').textContent = I18N.t('gamePhoneTitle'); document.getElementById('playSave').hidden = false; document.getElementById('playFrame').srcdoc = window.MigaSandbox ? MigaSandbox.prepare(html) : html; }
+    };
+  }
+  function collector(player) { const parts = []; return function (m) { if (!m || m.t !== 'game') return; parts[m.i] = m.s; if (parts.filter(function (x) { return x != null; }).length < m.n) return; const html = parts.join(''); parts.length = 0; player.show(html); }; }
+  // Runs after I18N.init below, so the player speaks the page's language.
+  setTimeout(function () {
+    const q = new URLSearchParams(location.search), play = q.get('play'), klass = q.get('class'), hash = (location.hash.match(/[#&]game=([\w-]+)/) || [])[1];
+    if (hash) {
+      const player = openPlayer();
+      unpackGame(hash).then(player.show).catch(function () { player.status(I18N.t('gameLinkBroken')); });
+      return;
+    }
+    if (play && window.MigaLink) {
+      history.replaceState(null, '', location.pathname);
+      const player = openPlayer();
+      MigaLink.join(play, { onStatus: player.status, onOpen: function () {}, onClose: function () {}, onMessage: collector(player) });
+      return;
+    }
+    if (klass) {
+      history.replaceState(null, '', location.pathname);
+      const player = openPlayer();
+      const go = function () { MigaClass.ready().then(function () { MigaClass.join(klass, 'Player', { onStatus: player.status, onMessage: collector(player) }); }); };
+      if (window.MigaClass) go(); else { const sc = document.createElement('script'); sc.src = '/miga-class.js'; sc.onload = go; document.head.appendChild(sc); }
+    }
+  }, 0);
 
   // One-tap game ideas: fill the description and pick the matching genre.
   const GAME_IDEAS = [['idea1', 'platformer'], ['idea2', 'shooter'], ['idea3', 'runner'], ['idea4', 'racing']];
@@ -1611,6 +1677,20 @@
       gamePhoneSent: "Game sent. Play it on the phone.",
       gamePhoneTitle: "Play my game",
       gamePhoneConnecting: "Connecting…",
+      gameLinkBtn: "🔗 Play link that never runs out",
+      gameClassBtn: "👩‍🏫 Class code: every phone gets it",
+      gameLinkNoSupport: "This browser can’t make a play link. Try Chrome, Edge, Firefox or Safari 16.4 or newer.",
+      gameLinkHint: "The whole game is packed inside this link, so it keeps working — nothing is stored on a server. Send it in WhatsApp, a message or an email; whoever opens it can play straight away.",
+      gameLinkSize: "The link is {kb} KB long. Messaging apps take it; it is too long for a QR code.",
+      gameLinkCopy: "📋 Copy",
+      gameLinkCopied: "Copied",
+      gameLinkShareBtn: "📤 Share",
+      gameClassHint: "Show this on the big screen. Pupils open the link or scan the code on their phones, and every phone gets the game. Keep this page open until everyone has it.",
+      gameClassFailed: "The class connection could not start. Check the internet connection and try again.",
+      gameClassCount: "Phones that have the game: {n}",
+      gameClassTitle: "Open on your phone to play the class game",
+      gameLinkBroken: "This play link is incomplete. Ask for the whole link again.",
+      gamePlayMakeOwn: "Make your own",
       briefHint: 'Be specific about controls and the win condition if you have one in mind — the AI follows what you give it. Expect simple, playable mechanics with shapes and emoji for characters, not illustrated art.',
       generateBtnLabel: 'Generate game',
       statusNotGenerated: 'GAME FORGE — NOTHING GENERATED YET',
@@ -1707,6 +1787,20 @@
       gamePhoneSent: "Juego enviado. Juégalo en el móvil.",
       gamePhoneTitle: "Juega a mi juego",
       gamePhoneConnecting: "Conectando…",
+      gameLinkBtn: "🔗 Enlace de juego que no caduca",
+      gameClassBtn: "👩‍🏫 Código de clase: llega a cada móvil",
+      gameLinkNoSupport: "Este navegador no puede crear un enlace de juego. Prueba Chrome, Edge, Firefox o Safari 16.4 o posterior.",
+      gameLinkHint: "Todo el juego va dentro de este enlace, así que sigue funcionando: no se guarda nada en un servidor. Envíalo por WhatsApp, mensaje o correo; quien lo abra puede jugar al instante.",
+      gameLinkSize: "El enlace ocupa {kb} KB. Las apps de mensajería lo aceptan; es demasiado largo para un código QR.",
+      gameLinkCopy: "📋 Copiar",
+      gameLinkCopied: "Copiado",
+      gameLinkShareBtn: "📤 Compartir",
+      gameClassHint: "Muéstralo en la pantalla grande. Los alumnos abren el enlace o escanean el código con el móvil y el juego llega a cada móvil. Deja esta página abierta hasta que todos lo tengan.",
+      gameClassFailed: "No se pudo iniciar la conexión de clase. Revisa la conexión a internet y vuelve a intentarlo.",
+      gameClassCount: "Móviles con el juego: {n}",
+      gameClassTitle: "Ábrelo en tu móvil para jugar al juego de la clase",
+      gameLinkBroken: "Este enlace de juego está incompleto. Pide el enlace completo otra vez.",
+      gamePlayMakeOwn: "Haz el tuyo",
       briefHint: 'Sé específico sobre los controles y la condición de victoria si tienes una en mente — la IA sigue lo que le indiques. Espera mecánicas simples y jugables con formas y emojis para los personajes, no arte ilustrado.',
       generateBtnLabel: 'Generar juego',
       statusNotGenerated: 'GAME FORGE — NADA GENERADO AÚN',
@@ -1803,6 +1897,20 @@
       gamePhoneSent: "أُرسلت اللعبة. العبها على الهاتف.",
       gamePhoneTitle: "العب لعبتي",
       gamePhoneConnecting: "جارٍ الاتصال…",
+      gameLinkBtn: "🔗 رابط لعب لا تنتهي صلاحيته",
+      gameClassBtn: "👩‍🏫 رمز الصف: يصل إلى كل هاتف",
+      gameLinkNoSupport: "لا يستطيع هذا المتصفح إنشاء رابط لعب. جرّب كروم أو إيدج أو فايرفوكس أو سفاري 16.4 أو أحدث.",
+      gameLinkHint: "اللعبة كلها داخل هذا الرابط، لذا يظل يعمل — لا يُخزَّن شيء على خادم. أرسله عبر واتساب أو رسالة أو بريد؛ ومن يفتحه يمكنه اللعب فورًا.",
+      gameLinkSize: "طول الرابط {kb} كيلوبايت. تقبله تطبيقات المراسلة؛ لكنه أطول من أن يكون رمز QR.",
+      gameLinkCopy: "📋 نسخ",
+      gameLinkCopied: "تم النسخ",
+      gameLinkShareBtn: "📤 مشاركة",
+      gameClassHint: "اعرض هذا على الشاشة الكبيرة. يفتح التلاميذ الرابط أو يمسحون الرمز بهواتفهم، فتصل اللعبة إلى كل هاتف. أبقِ هذه الصفحة مفتوحة حتى يحصل عليها الجميع.",
+      gameClassFailed: "تعذّر بدء اتصال الصف. تحقّق من الاتصال بالإنترنت وحاول مجددًا.",
+      gameClassCount: "الهواتف التي وصلتها اللعبة: {n}",
+      gameClassTitle: "افتحه على هاتفك لتلعب لعبة الصف",
+      gameLinkBroken: "رابط اللعب هذا غير مكتمل. اطلب الرابط كاملًا مرة أخرى.",
+      gamePlayMakeOwn: "اصنع لعبتك",
       briefHint: 'كن محددًا بشأن أدوات التحكم وشرط الفوز إن كان لديك واحد في ذهنك — يتبع الذكاء الاصطناعي ما تقدمه له. توقع آليات بسيطة وقابلة للعب بأشكال ورموز تعبيرية للشخصيات، وليس فنًا مرسومًا.',
       generateBtnLabel: 'إنشاء اللعبة',
       statusNotGenerated: 'GAME FORGE — لم يُنشأ شيء بعد',
@@ -1899,6 +2007,20 @@
       gamePhoneSent: "游戏已发送，在手机上玩吧。",
       gamePhoneTitle: "玩我的游戏",
       gamePhoneConnecting: "正在连接…",
+      gameLinkBtn: "🔗 永不过期的游戏链接",
+      gameClassBtn: "👩‍🏫 班级代码：每部手机都能收到",
+      gameLinkNoSupport: "此浏览器无法生成游戏链接。请试试 Chrome、Edge、Firefox 或 Safari 16.4 及以上版本。",
+      gameLinkHint: "整个游戏都打包在这个链接里，所以一直有效——不会存储在任何服务器上。通过 WhatsApp、短信或邮件发送；打开的人马上就能玩。",
+      gameLinkSize: "链接长度为 {kb} KB。聊天应用可以发送；但太长，无法做成二维码。",
+      gameLinkCopy: "📋 复制",
+      gameLinkCopied: "已复制",
+      gameLinkShareBtn: "📤 分享",
+      gameClassHint: "把它显示在大屏幕上。学生用手机打开链接或扫码，每部手机都会收到游戏。在大家都收到之前请保持此页面打开。",
+      gameClassFailed: "无法启动班级连接。请检查网络后重试。",
+      gameClassCount: "已收到游戏的手机：{n}",
+      gameClassTitle: "在手机上打开即可玩班级游戏",
+      gameLinkBroken: "这个游戏链接不完整。请重新索要完整链接。",
+      gamePlayMakeOwn: "自己做一个",
       briefHint: '如果你心中有具体的控制方式和获胜条件，请具体说明——AI 会遵循你给出的内容。预期是使用形状和表情符号表现角色的简单可玩机制，而非插画艺术。',
       generateBtnLabel: '生成游戏',
       statusNotGenerated: 'GAME FORGE — 尚未生成任何内容',
@@ -1995,6 +2117,20 @@
       gamePhoneSent: "Mchezo umetumwa. Ucheze kwenye simu.",
       gamePhoneTitle: "Cheza mchezo wangu",
       gamePhoneConnecting: "Inaunganisha…",
+      gameLinkBtn: "🔗 Kiungo cha kucheza kisichoisha",
+      gameClassBtn: "👩‍🏫 Msimbo wa darasa: kila simu inaupata",
+      gameLinkNoSupport: "Kivinjari hiki hakiwezi kutengeneza kiungo cha kucheza. Jaribu Chrome, Edge, Firefox au Safari 16.4 au mpya zaidi.",
+      gameLinkHint: "Mchezo wote umo ndani ya kiungo hiki, kwa hivyo unaendelea kufanya kazi — hakuna kinachohifadhiwa kwenye seva. Kitume kwa WhatsApp, ujumbe au barua pepe; atakayekifungua anaweza kucheza mara moja.",
+      gameLinkSize: "Kiungo kina urefu wa KB {kb}. Programu za ujumbe zinakikubali; ni kirefu mno kwa msimbo wa QR.",
+      gameLinkCopy: "📋 Nakili",
+      gameLinkCopied: "Imenakiliwa",
+      gameLinkShareBtn: "📤 Shiriki",
+      gameClassHint: "Onyesha hii kwenye skrini kubwa. Wanafunzi wanafungua kiungo au kuchanganua msimbo kwa simu zao, na kila simu inapata mchezo. Acha ukurasa huu wazi hadi kila mtu aupate.",
+      gameClassFailed: "Muunganisho wa darasa haukuweza kuanza. Angalia muunganisho wa intaneti ujaribu tena.",
+      gameClassCount: "Simu zilizopata mchezo: {n}",
+      gameClassTitle: "Fungua kwenye simu yako ili ucheze mchezo wa darasa",
+      gameLinkBroken: "Kiungo hiki cha kucheza hakijakamilika. Omba kiungo kizima tena.",
+      gamePlayMakeOwn: "Tengeneza wako",
       briefHint: 'Kuwa maalum kuhusu vidhibiti na sharti la kushinda ikiwa una moja akilini — AI hufuata unachompa. Tarajia mifumo rahisi, inayochezeka yenye maumbo na emoji kwa wahusika, si sanaa iliyochorwa.',
       generateBtnLabel: 'Tengeneza mchezo',
       statusNotGenerated: 'GAME FORGE — HAKUNA KILICHOTENGENEZWA BADO',
@@ -2091,6 +2227,20 @@
       gamePhoneSent: "Spelet är skickat. Spela det i telefonen.",
       gamePhoneTitle: "Spela mitt spel",
       gamePhoneConnecting: "Ansluter…",
+      gameLinkBtn: "🔗 Spellänk som aldrig går ut",
+      gameClassBtn: "👩‍🏫 Klasskod: alla telefoner får det",
+      gameLinkNoSupport: "Den här webbläsaren kan inte göra en spellänk. Prova Chrome, Edge, Firefox eller Safari 16.4 eller senare.",
+      gameLinkHint: "Hela spelet ligger i länken, så den fortsätter att fungera — inget sparas på någon server. Skicka den på WhatsApp, i ett meddelande eller e-post; den som öppnar den kan spela direkt.",
+      gameLinkSize: "Länken är {kb} kB lång. Meddelandeappar klarar den; den är för lång för en QR-kod.",
+      gameLinkCopy: "📋 Kopiera",
+      gameLinkCopied: "Kopierad",
+      gameLinkShareBtn: "📤 Dela",
+      gameClassHint: "Visa detta på storskärmen. Eleverna öppnar länken eller skannar koden med telefonen, och alla telefoner får spelet. Håll sidan öppen tills alla har fått det.",
+      gameClassFailed: "Klassanslutningen kunde inte starta. Kontrollera internetanslutningen och försök igen.",
+      gameClassCount: "Telefoner som har spelet: {n}",
+      gameClassTitle: "Öppna i telefonen för att spela klassens spel",
+      gameLinkBroken: "Spellänken är ofullständig. Be om hela länken igen.",
+      gamePlayMakeOwn: "Gör ditt eget",
       briefHint: "Var tydlig med kontroller och hur man vinner om du har något i tankarna — AI:n följer det du ger den. Räkna med enkel, spelbar mekanik med former och emoji som figurer, inte illustrerad grafik.",
       generateBtnLabel: "Skapa spel",
       statusNotGenerated: "GAME FORGE — INGET SKAPAT ÄNNU",
@@ -2187,6 +2337,20 @@
       gamePhoneSent: "Spiel gesendet. Spiel es auf dem Handy.",
       gamePhoneTitle: "Spiel mein Spiel",
       gamePhoneConnecting: "Verbinde…",
+      gameLinkBtn: "🔗 Spiellink, der nie abläuft",
+      gameClassBtn: "👩‍🏫 Klassencode: jedes Handy bekommt es",
+      gameLinkNoSupport: "Dieser Browser kann keinen Spiellink erstellen. Probiere Chrome, Edge, Firefox oder Safari 16.4 oder neuer.",
+      gameLinkHint: "Das ganze Spiel steckt in diesem Link, darum funktioniert er weiter — nichts wird auf einem Server gespeichert. Schick ihn per WhatsApp, Nachricht oder E-Mail; wer ihn öffnet, kann sofort spielen.",
+      gameLinkSize: "Der Link ist {kb} KB lang. Messenger-Apps nehmen ihn; für einen QR-Code ist er zu lang.",
+      gameLinkCopy: "📋 Kopieren",
+      gameLinkCopied: "Kopiert",
+      gameLinkShareBtn: "📤 Teilen",
+      gameClassHint: "Zeig das auf dem großen Bildschirm. Die Schüler öffnen den Link oder scannen den Code mit dem Handy, und jedes Handy bekommt das Spiel. Lass diese Seite offen, bis alle es haben.",
+      gameClassFailed: "Die Klassenverbindung konnte nicht starten. Prüfe die Internetverbindung und versuche es erneut.",
+      gameClassCount: "Handys mit dem Spiel: {n}",
+      gameClassTitle: "Öffne es auf dem Handy, um das Klassenspiel zu spielen",
+      gameLinkBroken: "Dieser Spiellink ist unvollständig. Frag noch einmal nach dem ganzen Link.",
+      gamePlayMakeOwn: "Mach dein eigenes",
       briefHint: "Sei genau bei Steuerung und Siegbedingung, falls du eine im Kopf hast — die KI folgt deinen Vorgaben. Erwarte einfache, spielbare Mechaniken mit Formen und Emojis als Figuren, keine gezeichneten Illustrationen.",
       generateBtnLabel: "Spiel erstellen",
       statusNotGenerated: "GAME FORGE — NOCH NICHTS ERSTELLT",
@@ -2283,6 +2447,20 @@
       gamePhoneSent: "Jogo enviado. Jogue no celular.",
       gamePhoneTitle: "Jogue meu jogo",
       gamePhoneConnecting: "Conectando…",
+      gameLinkBtn: "🔗 Link de jogo que nunca expira",
+      gameClassBtn: "👩‍🏫 Código da turma: todo celular recebe",
+      gameLinkNoSupport: "Este navegador não consegue criar um link de jogo. Tente Chrome, Edge, Firefox ou Safari 16.4 ou mais recente.",
+      gameLinkHint: "O jogo inteiro vai dentro deste link, então ele continua funcionando — nada fica guardado num servidor. Envie por WhatsApp, mensagem ou e-mail; quem abrir pode jogar na hora.",
+      gameLinkSize: "O link tem {kb} KB. Apps de mensagem aceitam; é longo demais para um código QR.",
+      gameLinkCopy: "📋 Copiar",
+      gameLinkCopied: "Copiado",
+      gameLinkShareBtn: "📤 Compartilhar",
+      gameClassHint: "Mostre isto na tela grande. Os alunos abrem o link ou escaneiam o código no celular, e todo celular recebe o jogo. Deixe esta página aberta até todos terem recebido.",
+      gameClassFailed: "Não foi possível iniciar a conexão da turma. Verifique a internet e tente de novo.",
+      gameClassCount: "Celulares com o jogo: {n}",
+      gameClassTitle: "Abra no celular para jogar o jogo da turma",
+      gameLinkBroken: "Este link de jogo está incompleto. Peça o link inteiro de novo.",
+      gamePlayMakeOwn: "Faça o seu",
       briefHint: "Seja específico sobre os controles e a condição de vitória, se tiver uma em mente — a IA segue o que você der. Espere mecânicas simples e jogáveis, com formas e emojis como personagens, não arte ilustrada.",
       generateBtnLabel: "Gerar jogo",
       statusNotGenerated: "GAME FORGE — NADA GERADO AINDA",
@@ -2379,6 +2557,20 @@
       gamePhoneSent: "Jeu envoyé. Jouez-y sur le téléphone.",
       gamePhoneTitle: "Jouez à mon jeu",
       gamePhoneConnecting: "Connexion…",
+      gameLinkBtn: "🔗 Lien de jeu qui n’expire jamais",
+      gameClassBtn: "👩‍🏫 Code de classe : chaque téléphone le reçoit",
+      gameLinkNoSupport: "Ce navigateur ne peut pas créer de lien de jeu. Essayez Chrome, Edge, Firefox ou Safari 16.4 ou plus récent.",
+      gameLinkHint: "Tout le jeu est contenu dans ce lien, il continue donc de fonctionner — rien n’est stocké sur un serveur. Envoyez-le par WhatsApp, message ou e-mail ; la personne qui l’ouvre peut jouer tout de suite.",
+      gameLinkSize: "Le lien fait {kb} Ko. Les messageries l’acceptent ; il est trop long pour un code QR.",
+      gameLinkCopy: "📋 Copier",
+      gameLinkCopied: "Copié",
+      gameLinkShareBtn: "📤 Partager",
+      gameClassHint: "Affichez ceci sur le grand écran. Les élèves ouvrent le lien ou scannent le code avec leur téléphone, et chaque téléphone reçoit le jeu. Gardez cette page ouverte jusqu’à ce que tout le monde l’ait.",
+      gameClassFailed: "La connexion de classe n’a pas pu démarrer. Vérifiez la connexion internet et réessayez.",
+      gameClassCount: "Téléphones qui ont le jeu : {n}",
+      gameClassTitle: "Ouvrez-le sur votre téléphone pour jouer au jeu de la classe",
+      gameLinkBroken: "Ce lien de jeu est incomplet. Redemandez le lien entier.",
+      gamePlayMakeOwn: "Créez le vôtre",
       briefHint: "Précisez les commandes et la condition de victoire si vous en avez une en tête — l'IA suit ce que vous lui donnez. Attendez-vous à des mécaniques simples et jouables, avec des formes et des emojis comme personnages, pas à des illustrations.",
       generateBtnLabel: "Générer le jeu",
       statusNotGenerated: "GAME FORGE — RIEN DE GÉNÉRÉ",
