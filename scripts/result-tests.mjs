@@ -2531,18 +2531,61 @@ function questionBank(file, start, end, globals) {
   const js = src.slice(src.indexOf(start), src.indexOf(end));
   return new Function(globals + js + ';buildBank();return bank;')();
 }
-test('reasoning-test: all 1,050 questions have one right answer among four different choices, and the rule questions are worked out correctly', 'reasoning-test.html', async () => {
-  const bank = questionBank('reasoning-test.html', 'function rng', 'function questionSignature', 'var bank={},BANDS=[80,90,100,110,120,130,140],PER_BAND=150;');
-  let n = 0;
+test('reasoning-test: the 1,050 questions are all different, each has one right answer among four choices, and every kind of logic question is used', 'reasoning-test.html', async () => {
+  const bank = questionBank('reasoning-test.html', 'function rng', 'function takeDistinct', 'var bank={},BANDS=[80,90,100,110,120,130,140],PER_BAND=150;');
+  const texts = new Set(), kinds = {}; let n = 0;
   for (const b of Object.keys(bank)) for (const q of bank[b]) {
-    n++;
+    n++; texts.add(q.text.toLowerCase()); (kinds[q.type] = kinds[q.type] || new Set()).add(q.shape);
+    expect(!/undefined|NaN|null/.test(JSON.stringify(q)), 'broken question: ' + q.text);
     expect(q.options.length === 4 && new Set(q.options).size === 4, 'choices repeat: ' + q.text + ' → ' + q.options.join(' / '));
     expect(q.options.filter(o => o === q.correct).length === 1, 'the answer is not a choice: ' + q.text);
-    const m = q.text.match(/: (\d+) becomes (\d+)\. What does (\d+) become/);
-    if (m) { const r = q.explain.match(/add (\d+), multiply by (\d+)/); const d = +r[1], k = +r[2];
-      expect((+m[1] + d) * k - d === +m[2] && String((+m[3] + d) * k - d) === q.correct, 'wrong key: ' + q.text + ' → ' + q.correct); }
+    let m = q.text.match(/It turns (\d+) into (\d+) and (\d+) into (\d+)\. What does it turn (\d+) into/);
+    if (m) { const k = (m[4] - m[2]) / (m[3] - m[1]); expect(String(+m[2] + (m[5] - m[1]) * k) === q.correct, 'wrong key: ' + q.text + ' → ' + q.correct); }
+    // Work out "who is oldest / second tallest / in the middle" again from the clues alone.
+    m = q.text.match(/^(.*) Who is (.*)\?$/);
+    if (m && /than/.test(m[1])) {
+      const over = [...m[1].matchAll(/(\w+) is (\w+) than (\w+)\./g)].map(c => /older|taller|faster/.test(c[2]) ? [c[1], c[3]] : [c[3], c[1]]);
+      const rank = {}; for (const c of over) { rank[c[0]] = rank[c[0]] || 0; rank[c[1]] = rank[c[1]] || 0; }
+      for (let i = 0; i < 6; i++) for (const [x, y] of over) rank[y] = Math.max(rank[y], rank[x] + 1);
+      const line = Object.keys(rank).sort((x, y) => rank[x] - rank[y]), low = /youngest|shortest|slowest/.test(m[2]);
+      const at = /middle/.test(m[2]) ? 2 : (/second/.test(m[2]) ? 1 : 0);
+      expect((low ? line.reverse() : line)[at] === q.correct, 'wrong order: ' + q.text + ' → ' + q.correct);
+    }
   }
-  expect(n === 1050, 'expected 1,050 questions, found ' + n);
+  expect(n === 1050 && texts.size === 1050, 'expected 1,050 different questions, found ' + texts.size + ' of ' + n);
+  expect(kinds.Logic.size >= 10, 'too few kinds of logic question: ' + [...kinds.Logic].join(', '));
+});
+test('reasoning-test: visual puzzles have one right picture among six, the time limit ends the test, and nothing is sent', 'reasoning-test.html', async (page) => {
+  const sent = []; page.on('request', r => { if (/test-result/.test(r.url())) sent.push(r.url()); });
+  const bad = await page.evaluate(() => {
+    const bits = { 'The third picture is the first two laid on top of each other.': (x, y) => x | y, 'Lay the first two pictures on top of each other: parts that are in both disappear.': (x, y) => x ^ y, 'Only the parts that are in both of the first two pictures stay.': (x, y) => x & y, 'Take the parts of the second picture away from the first.': (x, y) => x & ~y };
+    const out = [];
+    for (let k = 0; k < 20; k++) for (const p of MigaVisual.make(70)) {
+      const c = p.data.cells, a = p.data.answer, say = m => out.push(m + ': ' + p.why.join(' '));
+      if (p.options.length !== 6 || new Set(p.options).size !== 6) say('choices repeat');
+      if (JSON.stringify(p.data.options[p.correct]) !== JSON.stringify(a)) say('wrong key');
+      for (const w of p.why) {
+        const f = bits[w]; if (f && f(c[6].set, c[7].set) !== a.set) say('wrong combination');
+        const m = w.match(/^The (arrow|long hand|short hand) turns (\d+)° (counter-)?clockwise/);
+        if (m) { const key = { arrow: 'turn', 'long hand': 'long', 'short hand': 'short' }[m[1]]; if ((c[7][key] + (m[3] ? -m[2] : +m[2]) + 360) % 360 !== a[key]) say('wrong turn'); }
+        const d = w.match(/^The (black|white) dot moves (counter-)?clockwise.*: (\d)\.$/);
+        if (d && (c[7][d[1]] + (d[2] ? -d[3] : +d[3]) + 8) % 8 !== a[d[1]]) say('wrong move');
+        if (/first two together/.test(w) && c[6].count + c[7].count !== a.count) say('wrong sum');
+        const u = w.match(/^Every row uses each (shape|shading|size|number of shapes) once/);
+        if (u) { const key = { shape: 'shape', shading: 'fill', size: 'size', 'number of shapes': 'count' }[u[1]]; if (new Set([c[6][key], c[7][key], a[key]]).size !== 3) say('repeated in the row'); }
+      }
+    }
+    return out;
+  });
+  expect(!bad.length, bad.slice(0, 3).join(' | '));
+  await page.selectOption('#kind', 'visual'); await page.selectOption('#limit', 'yes'); await page.selectOption('#length', '21'); await page.click('#startBtn');
+  expect(await page.locator('#puzzle svg').count() === 8 && await page.locator('#answers svg').count() === 6, 'the puzzle is not drawn');
+  await page.click('.answer >> nth=2'); await page.click('#nextBtn'); await page.click('#nextBtn');
+  expect((await page.textContent('#answered')) === '1' && /^3 /.test(await page.textContent('#pos')), 'skipping a question does not work');
+  await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 15 * 60000; });
+  await page.waitForSelector('#timeUp:visible', { timeout: 5000 });
+  expect(await page.locator('.review').count() === 21, 'not every puzzle is in the review');
+  expect(!(await page.isVisible('#communityBenchmark')) && !sent.length, 'a visual test was sent to the community average');
 });
 test('pattern-lab: every question has its answer among different choices, with no "undefined" letters', 'pattern-lab.html', async () => {
   const bank = questionBank('pattern-lab.html', 'function shuffle', 'function signature', 'var categories=["Number sequences","Symbol patterns","Matrix rules","Rule transformations"],bank=[];');

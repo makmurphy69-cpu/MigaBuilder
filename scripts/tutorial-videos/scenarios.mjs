@@ -860,12 +860,13 @@ S('strength-compass.html', {
 
 S('reasoning-test.html', {
   title: 'Reasoning Test', subtitle: 'Practise reasoning with worked explanations',
-  intro: 'Welcome to the Reasoning Test. It helps you practise number, word and pattern reasoning.',
+  intro: 'Welcome to the Reasoning Test. It helps you practise with numbers, logic, words and shapes.',
   async run(h, page) {
+    await h.step('Choose visual puzzles, or questions with numbers, logic and words. You can also set a time limit.', async () => { await h.select('#kind', 'visual'); await h.point('#limit'); });
     await h.step('Choose the test length, then press Start.', async () => { await h.select('#length', '21'); await h.click('#startBtn'); });
-    await h.step('Pick the answer you think is right. The questions get harder as you go.', () => h.point('.answer >> nth=0'));
+    await h.step('Find the rule in the rows and pick the picture that fits. The puzzles get harder as you go.', () => h.point('.answer >> nth=0'));
     await h.skip('Skipping ahead through the questions', () => answerAll(h, page, '.answer', '#results'));
-    await h.step('At the end you see your score, and a worked explanation for every question, so you learn how to solve them.', () => h.point('#results'));
+    await h.step('At the end you see your score, and the rule behind every puzzle, so you learn how to solve them.', () => h.point('#results'));
     await h.sampleShot('#results', 'Example result from this video');
   }
 });

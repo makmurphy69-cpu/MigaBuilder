@@ -473,3 +473,9 @@ All of these were built in December 2026:
 | Invoice Forge year ZIP | ⭐ Shop owner: read a whole pile of receipt photos at once. Bookkeeper: a summary of tax per quarter. Driver: a trip log with distance and purpose. |
 | Media Convert films | ⭐ Family: photos that zoom slowly while they are shown. Sports club: a line of text over a clip (name, score). Traveller: cut each clip shorter in the list before joining. |
 | Coloring Forge large prints | ⭐ Teacher: keep an unfinished class wall for the next lesson. Parent: a poster from any photo as paint by numbers. Grandparent: a short film of the wall growing. |
+
+### Gaps found while building the visual puzzles
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Reasoning Test | ⭐ Learner: practise only one kind of puzzle (for example Turning) until it sticks. Teacher: print a sheet of puzzles with an answer page. Class or family: a link that gives everybody the same puzzles. Job seeker: a history on this device that shows progress over weeks. Child: an easy mode with big colourful shapes and only four choices. |

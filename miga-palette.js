@@ -42,7 +42,7 @@
     ["text-compare.html", "⚖️", "Text Compare", "See exactly what changed between two versions of a text.", "text compare diff checker difference compare documents versions changes contract json diff compare json code"],
     ["geo-forge.html", "🗺️", "Geography Forge", "Explore every country on a world map, then generate a quiz.", ""],
     ["sim-forge.html", "🚦", "Vehicle Simulator", "Learn to drive, ride and steer, and fly a 3D plane or helicopter with a real instrument panel.", ""],
-    ["reasoning-test.html", "🧠", "Reasoning Test", "Practice progressive reasoning questions with worked explanations.", ""],
+    ["reasoning-test.html", "🧠", "Reasoning Test", "Number, logic and shape puzzles with worked explanations.", ""],
     ["pattern-lab.html", "🔷", "Work Pattern Test", "Practise employer-style patterns and learn from worked explanations.", ""],
     ["strength-compass.html", "🧭", "Strength Compass", "Discover your top five personal strengths privately.", ""],
     ["big-five.html", "🧩", "Big Five Personality", "Explore five personality dimensions with a private 50-question report.", ""],
