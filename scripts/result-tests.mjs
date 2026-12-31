@@ -3937,6 +3937,15 @@ test('coloring-forge: a page printed large on several sheets of paper', 'colorin
   const bad = await page.evaluate(() => { const out = []; for (const [w, h] of [[1000, 1414], [1414, 1000], [800, 800], [300, 1500]]) for (const n of [2, 3, 5]) for (const paper of ['a4', 'letter']) { const p = PosterPrint.plan(w, h, n, paper), l = p.tiles[p.tiles.length - 1]; if (Math.abs(l.x + l.w - p.W) > .1 || Math.abs(l.y + l.h - p.H) > .1 || Math.abs(p.W / p.H - w / h) > .01 || p.tiles.some(t => t.w < 12 || t.h < 12 || t.w > p.pw - 19.9 || t.h > p.ph - 19.9)) out.push([w, h, n, paper]); } return JSON.stringify(out); }); expect(bad === '[]', 'sheets do not fit: ' + bad);
 });
 
+test('shop: every template is free to download, nothing can be bought, and earlier orders are still checked', 'shop.html', async (page) => {
+  const links = await page.$$eval('a.buy', l => l.map(a => a.textContent.trim() + ' ' + new URL(a.href).pathname + new URL(a.href).search)), skus = links.map(l => /^⬇ Download free \/free\?sku=(.+)$/.exec(l)?.[1]);
+  expect(skus.length === 7 && skus.every(Boolean) && new Set(skus).size === 7, 'the download buttons are wrong: ' + links.join(' | ')); expect(!/buy\.stripe\.com|checkout\.stripe\.com/.test(await page.content()), 'there is still a way to pay'); expect(!/[€$]\s?\d|Buy now|Coming soon/.test(await page.innerText('main')), 'a price or a Buy button still shows');
+  const worker = (await import('data:text/javascript;base64,' + fs.readFileSync(path.join(FIX, '../../cloudflare-worker/shop-download.js')).toString('base64'))).default;
+  const env = { PRODUCT_FILES: { list: async ({ prefix }) => ({ objects: [{ key: prefix + '.zip', uploaded: '2026-01-01' }] }), get: async key => ({ body: 'ZIP ' + key, size: 4 + key.length }) } }, get = u => worker.fetch(new Request('https://shop.test' + u), env);
+  for (const s of skus) { const r = await get('/free?sku=' + s); expect(r.status === 200 && await r.text() === 'ZIP ' + s + '.zip' && r.headers.get('Content-Disposition').includes(s + '.zip'), s + ' is not free'); }
+  expect((await get('/free?sku=secret-pack-v9')).status === 403, 'only the products in the list are free'); expect((await get('/download?sku=cv-pack-v1&session_id=cs_live_1234567890ab')).status === 500 && (await get('/download?sku=cv-pack-v1')).status === 400, 'orders are no longer checked');
+});
+
 // ---------- runner ----------
 const words = process.argv.slice(2).map(w => w.toLowerCase());
 const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number);

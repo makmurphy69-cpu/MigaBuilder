@@ -230,6 +230,13 @@ intended for product prioritisation, not billing or security decisions.
 
 # Shop downloads — deploy steps
 
+**Right now everything in the shop is free.** `shop.html` links straight to
+`/free?sku=…`, which hands out the products listed in `FREE_SKUS` without an
+order. To sell them again: empty `FREE_SKUS` and deploy the Worker, and bring
+back the prices, Buy buttons and `SHOP_LINKS` in `shop.html`, the Shop
+sections of `terms.html` and `privacy.html` (all as they were in commit
+`154f072`). Old buyers' links (`/order`, `/download`) work the whole time.
+
 `shop-download.js` delivers the files people buy on `shop.html`. Stripe
 (Managed Payments) takes the payment, handles VAT and sends the receipt;
 this Worker checks the order with Stripe and hands over the zip from a

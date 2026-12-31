@@ -7,8 +7,9 @@
  *
  *   GET /order?session_id=cs_...           → { ok, email, items: [{ sku, name, download }] }
  *   GET /download?session_id=cs_...&sku=X  → the file itself (attachment)
+ *   GET /free?sku=X                        → the file itself, without an order, for the products in FREE_SKUS
  *
- * Every request re-checks the Checkout Session with Stripe, so a download
+ * Every /order and /download request re-checks the Checkout Session with Stripe, so a download
  * only works for a paid session, for a product that session actually
  * bought, and for DOWNLOAD_DAYS after the purchase. The files live in a
  * private R2 bucket, so there is no public URL to share or guess.
@@ -30,6 +31,9 @@ const ALLOWED_ORIGINS = [
   'https://migabuilder.com',
   'https://www.migabuilder.com'
 ];
+
+// Products anybody may download. Empty the list to sell them again (see README.md).
+const FREE_SKUS = ['website-pack-v1', 'cv-pack-v1', 'business-pack-v1', 'social-pack-v1', 'menu-pack-v1', 'card-pack-v1', 'all-templates-v1'];
 
 const SESSION_RE = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
 const SKU_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -126,11 +130,15 @@ async function handleDownload(url, env, origin) {
   if (!result.items.some(item => item.sku === sku)) {
     return json({ ok: false, error: 'This order does not include that product.' }, 403, origin);
   }
+  return sendFile(sku, env, origin);
+}
+
+async function sendFile(sku, env, origin) {
   if (!env.PRODUCT_FILES) return json({ ok: false, error: 'The shop is not set up yet (missing file storage).' }, 500, origin);
   const object = await latestProductFile(env.PRODUCT_FILES, sku);
   if (!object) {
     console.log('Missing file in R2: ' + sku + '*.zip');
-    return json({ ok: false, error: 'The file is missing on our side. Email contact@migabuilder.com with your receipt number and we will send it.' }, 500, origin);
+    return json({ ok: false, error: 'The file is missing on our side. Email contact@migabuilder.com and we will send it.' }, 500, origin);
   }
   return new Response(object.body, {
     headers: {
@@ -159,6 +167,10 @@ export default {
     try {
       if (url.pathname === '/order') return await handleOrder(url, env, origin);
       if (url.pathname === '/download') return await handleDownload(url, env, origin);
+      if (url.pathname === '/free') {
+        const sku = url.searchParams.get('sku') || '';
+        return FREE_SKUS.includes(sku) ? await sendFile(sku, env, origin) : json({ ok: false, error: 'This product is not free to download.' }, 403, origin);
+      }
       return json({ ok: false, error: 'Not found.' }, 404, origin);
     } catch (e) {
       console.log('shop-download error: ' + (e && e.message));
