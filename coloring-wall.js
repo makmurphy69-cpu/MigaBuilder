@@ -1,6 +1,8 @@
 /* Coloring Forge: a class wall. One picture is cut into pieces, every child colours a piece on their own phone or tablet, and the
  * teacher's screen shows the whole picture growing.
  *   ColoringWall.host(page, { done(canvas) })   the big screen; page = { cv | lines: black lines on white, label }
+ *       { from: record }                      goes on with a wall that was saved
+ *   ColoringWall.saved() / .reopen(id) / .forget(id)   walls to go on with, kept in this browser
  *   ColoringWall.join(code)                     a child's screen (opened by coloring-forge.html?wall=CODE)
  * The devices are linked directly with miga-class.js, like the class quiz. The teacher's screen keeps the colours, so a child who
  * loses the connection gets the same piece back with the same name. */
@@ -27,53 +29,70 @@
   function reader(fn) { let box = '', queue = Promise.resolve(); return m => { if (typeof m.part !== 'string' || box.length > 4e7) return; box += m.part; if (!m.end) return; const t = box; box = ''; queue = queue.then(() => fn(JSON.parse(t))).catch(() => {}); }; }
   async function picture(u) { if (!/^data:image\/png;base64,[\w+/=]+$/.test(u)) throw new Error('bad picture'); const b = await createImageBitmap(await (await fetch(u)).blob()), c = make(b.width, b.height); c.getContext('2d', { willReadFrequently: true }).drawImage(b, 0, 0); return c; }
 
+  /* Walls that are not finished yet: the picture, the colours, and whose piece is whose. */
+  const KEEP = 'class-walls', png = c => new Promise(ok => c.toBlob(ok, 'image/png'));
+  const walls = async () => (window.MigaStore && await MigaStore.get(KEEP)) || [];
+  let line = Promise.resolve(); const change = fn => (line = line.then(async () => window.MigaStore ? !!await MigaStore.set(KEEP, fn(await walls()).slice(0, 8)) : false).catch(() => false));
+  const forget = id => change(l => l.filter(w => w.id !== id));
+  async function reopen(id) { const w = (await walls()).find(x => x.id === id); if (!w) return null; const b = await createImageBitmap(w.src), c = make(b.width, b.height); c.getContext('2d').drawImage(b, 0, 0); return { page: { cv: c, label: w.label }, from: w }; }
+
   /* ---- the big screen ---- */
   async function host(page, o) {
-    const src = page.lines || page.cv, d = dialog(T('Class wall')); let room = null, tiles = [], cols = 0, rows = 0, tw = 0, th = 0, paint = null, lines = null;
+    const src = page.lines || page.cv, d = dialog(T('Class wall')); let room = null, tiles = [], cols = 0, rows = 0, tw = 0, th = 0, paint = null, lines = null, dirty = false, picture0 = null; const from = o && o.from, id = from ? from.id : 'w' + Date.now().toString(36), free = t => !t.who && !t.was && !t.done;
     d.innerHTML = '<div class="cw-side"><h2>🧩 ' + esc(T('Class wall')) + '</h2><div class="cw-start"><p>' + esc(T('The picture is cut into pieces. Every child colours one on their own phone or tablet, and here you see the whole picture grow.')) + '</p><p><label>' + esc(T('How many pieces?')) + ' <select>' + Object.keys(SIZES).map(n => '<option' + (n === '12' ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label></p><p class="cw-row"><button type="button" class="go" data-a="start">' + esc(T('Start the wall')) + '</button><button type="button" data-a="close">' + esc(T('Close')) + '</button></p></div>' +
-      '<div class="cw-on" hidden><p>' + esc(T('Scan the code, or open this page and type the letters:')) + '</p><p><b class="cw-url" data-no-i18n></b></p><div class="cw-code" data-no-i18n></div><div class="cw-qr" aria-hidden="true"></div><p class="cw-say" role="status"></p><p class="cw-row"><button type="button" data-a="look">' + esc(T('Hide the names')) + '</button><button type="button" class="go" data-a="done">' + esc(T('✓ Finish the picture')) + '</button></p><p><small>' + esc(T('Tap a piece with a red name to give it to someone else.')) + '</small></p></div></div>' +
+      '<div class="cw-on" hidden><p>' + esc(T('Scan the code, or open this page and type the letters:')) + '</p><p><b class="cw-url" data-no-i18n></b></p><div class="cw-code" data-no-i18n></div><div class="cw-qr" aria-hidden="true"></div><p class="cw-say" role="status"></p><p class="cw-row"><button type="button" data-a="look">' + esc(T('Hide the names')) + '</button><button type="button" class="go" data-a="done">' + esc(T('✓ Finish the picture')) + '</button><button type="button" data-a="later">' + esc(T('💾 Save for the next lesson')) + '</button></p><p><small>' + esc(T('Tap a piece with a red name to give it to someone else.')) + '</small></p></div></div>' +
       '<div class="cw-stage"><div class="cw-pic"></div></div>';
     const $ = s => d.querySelector(s), box = $('.cw-pic');
     const fit = () => { const st = $('.cw-stage').getBoundingClientRect(), k = Math.min((st.width - 24) / src.width, ((innerWidth > 700 ? innerHeight : Math.max(st.height, innerHeight * .8)) - 24) / src.height); box.style.width = src.width * k + 'px'; box.style.height = src.height * k + 'px'; };
     const plain = make(src.width, src.height); plain.getContext('2d').drawImage(src, 0, 0); box.append(plain); fit(); window.addEventListener('resize', fit); d.addEventListener('close', () => window.removeEventListener('resize', fit));
-    const names = () => { const g = $('.cw-grid'); tiles.forEach((t, i) => { const b = g.children[i], off = t.who && !t.who.online && !t.done; b.className = t.done ? 'ok' : off ? 'off' : ''; b.innerHTML = t.who ? '<span>' + (t.done ? '✓ ' : '') + esc(t.who.name) + '</span>' : ''; b.tabIndex = off ? 0 : -1; });
+    const names = () => { const g = $('.cw-grid'); tiles.forEach((t, i) => { const b = g.children[i], off = !t.done && (t.who ? !t.who.online : !!t.was), name = t.who ? t.who.name : t.was; b.className = t.done ? 'ok' : off ? 'off' : ''; b.innerHTML = name ? '<span>' + (t.done ? '✓ ' : '') + esc(name) + '</span>' : ''; b.tabIndex = off ? 0 : -1; });
       const kids = room.students.size, ok = tiles.filter(t => t.done).length; $('.cw-say').textContent = ok === tiles.length ? T('🎉 Every piece is finished!') : T('{kids} children · {done} of {all} pieces finished', { kids, done: ok, all: tiles.length }); };
     function give(st) {
-      let t = tiles.find(x => x.who === st && !x.done); if (!t) { t = tiles.find(x => !x.who); if (t) t.who = st; } if (!t) { st.link.send({ t: 'full' }); return names(); }
+      let t = tiles.find(x => x.who === st && !x.done); if (!t) { const n = st.name.toLowerCase(); t = tiles.find(x => !x.who && !x.done && (x.was || '').toLowerCase() === n) || tiles.find(free); if (t) { t.who = st; t.was = st.name; } } if (!t) { st.link.send({ t: 'full' }); return names(); }
       const l = make(tw + 2 * M, th + 2 * M), g = l.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, l.width, l.height); g.drawImage(lines, t.x - M, t.y - M, l.width, l.height, 0, 0, l.width, l.height); g.strokeStyle = '#16202b'; g.lineWidth = 4; g.strokeRect(2, 2, l.width - 4, l.height - 4); // a frame, so the colour stays in the piece
       const p = make(l.width, l.height), h = p.getContext('2d'); h.fillStyle = '#fff'; h.fillRect(0, 0, p.width, p.height); h.drawImage(paint, t.x, t.y, tw, th, M, M, tw, th);
       post(st.link, { lines: l.toDataURL('image/png'), paint: p.toDataURL('image/png') }); names();
     }
     async function begin() {
-      const n = +$('select').value, wide = src.width > src.height; [cols, rows] = wide ? SIZES[n].slice().reverse() : SIZES[n];
+      const n = from ? from.tiles.length : +$('select').value, wide = src.width > src.height; [cols, rows] = wide ? SIZES[n].slice().reverse() : SIZES[n];
       const k = Math.min(Math.sqrt(11e6 / (src.width * src.height)), 1100 / Math.max(src.width / cols, src.height / rows)); tw = Math.round(src.width * k / cols); th = Math.round(src.height * k / rows);
       $('[data-a=start]').disabled = true; try { await ready(); } catch (e) { $('.cw-start p').textContent = T('Could not load. Check the internet connection.'); $('[data-a=start]').disabled = false; return; }
       if (!d.open) return; lines = make(tw * cols, th * rows); paint = make(lines.width, lines.height); const lg = lines.getContext('2d'); lg.imageSmoothingQuality = 'high'; lg.drawImage(src, 0, 0, lines.width, lines.height); const pg = paint.getContext('2d'); pg.fillStyle = '#fff'; pg.fillRect(0, 0, paint.width, paint.height);
-      tiles = Array.from({ length: n }, (_, i) => ({ x: i % cols * tw, y: (i / cols | 0) * th, who: null, done: false }));
+      tiles = Array.from({ length: n }, (_, i) => ({ x: i % cols * tw, y: (i / cols | 0) * th, who: null, was: from ? from.tiles[i].name : '', done: !!(from && from.tiles[i].done) }));
+      if (from) { const b = await createImageBitmap(from.paint); pg.drawImage(b, 0, 0, paint.width, paint.height); }
       const grid = document.createElement('div'); grid.className = 'cw-grid'; grid.style.gridTemplate = 'repeat(' + rows + ',minmax(0,1fr))/repeat(' + cols + ',minmax(0,1fr))'; grid.innerHTML = tiles.map(() => '<button type="button"></button>').join('');
       box.replaceChildren(paint, lines, grid); $('.cw-start').hidden = true; $('.cw-on').hidden = false;
-      grid.onclick = e => { const i = [...grid.children].indexOf(e.target.closest('button')), t = tiles[i]; if (!t || !t.who || t.who.online || t.done) return; if (confirm(T('Give the piece of {name} to someone else? The colours stay.', { name: t.who.name }))) { t.who = null; const w = [...room.students.values()].find(s => s.waits && s.online); if (w) { w.waits = false; give(w); } names(); } };
+      grid.onclick = e => { const i = [...grid.children].indexOf(e.target.closest('button')), t = tiles[i]; if (!t || t.done || (t.who ? t.who.online : !t.was)) return; if (confirm(T('Give the piece of {name} to someone else? The colours stay.', { name: t.who ? t.who.name : t.was }))) { t.who = null; t.was = ''; dirty = true; const w = [...room.students.values()].find(s => s.waits && s.online); if (w) { w.waits = false; give(w); } names(); } };
       const readers = new Map();
       room = MigaClass.host({
         onJoin: st => give(st), onLeave: names,
         onMessage: (st, m) => {
-          if (m.t === 'more') { if (tiles.some(t => !t.who)) give(st); else { st.waits = true; st.link.send({ t: 'full' }); } return; }
+          if (m.t === 'more') { if (tiles.some(free)) give(st); else { st.waits = true; st.link.send({ t: 'full' }); } return; }
           if (m.t === 'again') { const t = tiles.filter(x => x.who === st).pop(); if (t) { t.done = false; give(st); } return; }
-          if (m.t === 'done') { const t = tiles.find(x => x.who === st && !x.done); if (t) t.done = true; names(); st.link.send({ t: 'thanks', more: tiles.some(x => !x.who) }); return; }
-          if (!readers.has(st)) readers.set(st, reader(async q => { const t = tiles.find(x => x.who === st && !x.done); if (!t) return; const c = await picture(q.img), g = paint.getContext('2d'); g.save(); g.beginPath(); g.rect(t.x, t.y, tw, th); g.clip(); g.drawImage(c, t.x - M + (q.x | 0), t.y - M + (q.y | 0)); g.restore(); }));
+          if (m.t === 'done') { const t = tiles.find(x => x.who === st && !x.done); if (t) t.done = dirty = true; names(); st.link.send({ t: 'thanks', more: tiles.some(free) }); return; }
+          if (!readers.has(st)) readers.set(st, reader(async q => { const t = tiles.find(x => x.who === st && !x.done); if (!t) return; const c = await picture(q.img), g = paint.getContext('2d'); g.save(); g.beginPath(); g.rect(t.x, t.y, tw, th); g.clip(); g.drawImage(c, t.x - M + (q.x | 0), t.y - M + (q.y | 0)); g.restore(); dirty = true; }));
           readers.get(st)(m);
         }
       });
       const url = location.origin + location.pathname, link = url + '?wall=' + room.code; $('.cw-url').textContent = url.replace(/^https?:\/\//, '') + '?wall'; $('.cw-code').textContent = room.code;
       const qr = $('.cw-qr'), draw = () => { try { new window.QRCode(qr, { text: link, width: 200, height: 200, correctLevel: window.QRCode.CorrectLevel.M }); } catch (e) { qr.remove(); } }; if (window.QRCode) draw(); else load('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js').then(draw, () => qr.remove());
-      names(); fit();
+      names(); fit(); const every = setInterval(() => { if (dirty) keep(); }, 30000); d.addEventListener('close', () => clearInterval(every)); // so that a closed window does not cost the lesson
+    }
+    async function keep() {
+      dirty = false; const w = { id, label: page.label || '', at: Date.now(), src: picture0 = picture0 || await png(plain), paint: await png(paint), tiles: tiles.map(t => ({ name: t.who ? t.who.name : t.was, done: t.done })) }, s = make(120, Math.round(120 * src.height / src.width)); s.getContext('2d').drawImage(result(), 0, 0, s.width, s.height); w.thumb = s.toDataURL('image/jpeg', .7);
+      const ok = await change(l => [w].concat(l.filter(x => x.id !== id))); if (!ok) dirty = true; return ok;
+    }
+    async function later(b) {
+      b.disabled = true; if (!await keep()) { b.disabled = false; $('.cw-say').textContent = T('This browser could not save the picture. Finish it instead.'); return; }
+      const r = room; r.broadcast({ t: 'pause' }); setTimeout(() => r.close(), 1500); d.close(); if (o && o.kept) o.kept();
     }
     function result() { const c = make(src.width, src.height), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(paint, 0, 0, c.width, c.height); g.globalCompositeOperation = 'multiply'; g.drawImage(src, 0, 0);
       const b = make(paint.width, paint.height), h = b.getContext('2d'); h.drawImage(paint, 0, 0); h.globalCompositeOperation = 'multiply'; h.drawImage(lines, 0, 0); c.big = b; return c; } // big: as sharp as the children painted it, for printing large
     d.addEventListener('cancel', e => { if (room) { e.preventDefault(); finish(); } });
-    function finish() { if (tiles.some(t => t.who && !t.done && t.who.online) && !confirm(T('Some children are still colouring. Finish anyway?'))) return; const c = result(), r = room; r.broadcast({ t: 'bye' }); setTimeout(() => r.close(), 1500); d.close(); // the goodbye must arrive before the link closes
+    function finish() { if (tiles.some(t => t.who && !t.done && t.who.online) && !confirm(T('Some children are still colouring. Finish anyway?'))) return; const c = result(), r = room; dirty = false; forget(id).then(() => o && o.kept && o.kept()); r.broadcast({ t: 'bye' }); setTimeout(() => r.close(), 1500); d.close(); // the goodbye must arrive before the link closes
       if (o && o.done) o.done(c); }
-    d.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'start') begin(); else if (k === 'close') d.close(); else if (k === 'look') { const on = d.classList.toggle('clean'); a.textContent = T(on ? 'Show the names' : 'Hide the names'); } else finish(); });
+    d.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a; if (k === 'start') begin(); else if (k === 'close') d.close(); else if (k === 'look') { const on = d.classList.toggle('clean'); a.textContent = T(on ? 'Show the names' : 'Hide the names'); } else if (k === 'later') later(a); else finish(); });
+    if (from) { $('.cw-start p').textContent = T('The colours are back. Children who type the same name as last time get their own piece again.'); $('select').closest('p').hidden = true; $('[data-a=start]').textContent = T('Go on with the wall'); }
     return d;
   }
 
@@ -103,12 +122,13 @@
         onMessage: m => {
           if (m.t === 'part') got(m); else if (m.t === 'full') say(T('All the pieces are taken.'), T('Look at the big screen. If a piece becomes free, you get it.'));
           else if (m.t === 'thanks') say(T('🎉 Your piece is on the wall!'), T('Look at the big screen.'), [['again', 'Go on with my piece']].concat(m.more ? [['more', 'Colour one more piece', 1]] : []));
-          else if (m.t === 'bye') { mine.over = true; if (inside) ColoringPaint.close(); say(T('🎉 The big picture is finished!'), T('Thank you for colouring.'), [['close', 'Close', 1]]); }
+          else if (m.t === 'pause') { mine.over = true; if (inside) ColoringPaint.close(); say(T('💾 The picture is saved for the next lesson.'), T('Next time, join with the same name and you get your piece back.'), [['close', 'Close', 1]]); }
+          else if (m.t === 'bye') { if (mine.over) return; mine.over = true; if (inside) ColoringPaint.close(); say(T('🎉 The big picture is finished!'), T('Thank you for colouring.'), [['close', 'Close', 1]]); }
         }
       });
     }
     box.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; if (k === 'join') go(); else if (k === 'form') form(); else if (k === 'close') { if (link) link.close(); d.close(); } else { link.send({ t: k }); say(T('One moment…')); } });
     box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) go(); }); form(); return d;
   }
-  window.ColoringWall = { host, join };
+  window.ColoringWall = { host, join, saved: walls, reopen, forget };
 })();

@@ -78,6 +78,21 @@ Deployed as `migabuilder-link` → `https://migabuilder-link.makmurphy69.workers
 
 The old `migabuilder-screenshare` Worker is no longer used by any page and can be deleted.
 
+# Kitchen orders (`order-desk.js`) — deploy steps
+
+Price pages made with the Website Builder can send an order straight to `kitchen.html`. This
+Worker passes it on, waits for the kitchen screen to confirm it, and stores nothing. The page
+carries only a public id; the secret key that can read the orders stays with the restaurant.
+
+Deployed as `migabuilder-orders` → `https://migabuilder-orders.makmurphy69.workers.dev`.
+
+1. **Workers & Pages → Create → Create Worker**, name it `migabuilder-orders`, Deploy.
+2. **Edit code**: paste `order-desk.js`, Deploy.
+3. **Settings → Bindings → Add → Durable Object**: variable name `DESK`, class `OrderDesk`
+   (SQLite storage).
+4. The address is in `order-desk.js` in the repository root. Sites that restaurants have already
+   published carry it too, so do not rename the Worker.
+
 # Screen share signaling relay — deploy steps
 
 Screen Share Forge (`screen-forge.html`) lets one person watch another
