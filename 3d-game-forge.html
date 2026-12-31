@@ -584,7 +584,9 @@ $('saveBtn').onclick=()=>download(slug()+'.game.json',JSON.stringify(Object.assi
 $('openFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{setSpec(JSON.parse(await f.text()))}catch(err){alert('Could not open this file: '+err.message)}};
 
 (async()=>{const m=location.hash.match(/g=([\w-]+)/);if(m){try{const got=await unpack(m[1]);if(got&&got.challenge&&typeof got.challenge==='object'){board=cleanBoard(got.board&&got.board.length?got.board:[got.challenge]);challenge=board[0]||{n:ct('friend'),s:0};ghostRuns=(Array.isArray(got.ghosts)?got.ghosts.slice(0,3):got.ghost?[Object.assign({s:challenge.s},got.ghost)]:[]).map(g=>cleanGhost(g)).filter(Boolean);
-      if(ghostRuns.length){$('challengeGhost').textContent=ghostRuns.length>1?ct('ghosts',{n:ghostRuns.map(g=>g.n).join(', ')}):ct('ghost',{n:ghostRuns[0].n});$('challengeGhost').hidden=false}delete got.ghost;delete got.ghosts;delete got.challenge;delete got.board;$('challengeText').textContent=ct('start',{n:challenge.n,s:challenge.s});drawBoard();$('challengeBanner').hidden=false}setSpec(got);try{history.replaceState(null,'',location.pathname)}catch(e){}return}catch(e){}}setSpec(loadSaved()||Object.assign({},PRESETS.runner,{seed:0}))})();
+      const ghostNote=()=>{if(ghostRuns.length){$('challengeGhost').textContent=ghostRuns.length>1?ct('ghosts',{n:ghostRuns.map(g=>g.n).join(', ')}):ct('ghost',{n:ghostRuns[0].n});$('challengeGhost').hidden=false}};ghostNote();
+      // The page language can arrive a moment after the link is read: write the note again in it.
+      if(window.I18N&&I18N.onChange)I18N.onChange(ghostNote);delete got.ghost;delete got.ghosts;delete got.challenge;delete got.board;$('challengeText').textContent=ct('start',{n:challenge.n,s:challenge.s});drawBoard();$('challengeBanner').hidden=false}setSpec(got);try{history.replaceState(null,'',location.pathname)}catch(e){}return}catch(e){}}setSpec(loadSaved()||Object.assign({},PRESETS.runner,{seed:0}))})();
 window.G3Forge={get spec(){return spec},setSpec,play};
 })();
 </script>

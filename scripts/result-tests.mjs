@@ -3557,6 +3557,8 @@ test('clip-forge: one render also makes a 15-second vertical teaser, and the ful
   await page.waitForFunction(() => document.querySelectorAll('#lastVideoList .lv-row').length >= 2, null, { timeout: 10000 }).catch(() => {});
   expect(await page.$$eval('#lastVideoList .lv-row', l => l.length) >= 2, 'the full video and the teaser should both be kept: ' + await page.$$eval('#lastVideoList .lv-row', l => l.map(x => x.querySelector('input').value)));
   expect(await page.inputValue('#aspectSelect') === 'original', 'the settings were not put back after the teaser');
+  const names = await page.$$eval('#lastVideoList .lv-row input', l => l.map(x => x.value));
+  expect(names.join() === 'clip teaser,clip', 'kept names: ' + names);
   const d = await downloadOf(page, () => page.click('#downloadVideoBtn'));
   expect(/^clip-forge-teaser\./.test(d.name), 'download: ' + d.name);
   const wh = await page.evaluate(() => [document.getElementById('resultVideo').videoWidth, document.getElementById('resultVideo').videoHeight]);
