@@ -1,0 +1,80 @@
+/**
+ * Orders from the table to the kitchen, for price pages made with the Website Builder.
+ *
+ * A guest presses "Send to the kitchen" on the restaurant's own site; the kitchen has kitchen.html open.
+ * This Worker passes the order from one to the other and stores nothing: the guest only hears "the kitchen has
+ * your order" after the kitchen screen has confirmed it. When no screen is open, the guest is told so at once.
+ *
+ *   POST /<id>              { no, table, items: [{ n, name }], total, wish }
+ *                           → 200 { ok: true } | 409 no kitchen screen is open | 504 it did not confirm
+ *   GET  /<id> (WebSocket)  the kitchen screen; its first message is { key }
+ *
+ * The id is on the restaurant's public page. It is made from the secret key (the first 20 letters of SHA-256 in hex), so whoever
+ * has the page can send orders but only whoever has the key can read them.
+ *
+ * Needs a Durable Object binding DESK → class OrderDesk (SQLite storage). See README.md.
+ */
+const MAX_BYTES = 12000, ANSWER_MS = 8000, PER_MINUTE = 60, MAX_SCREENS = 8;
+const HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
+const json = (d, status) => new Response(JSON.stringify(d), { status: status || 200, headers: HEADERS });
+const text = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
+
+// Only the fields the screen shows, at a sensible length.
+function clean(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.items)) return null;
+  const items = o.items.slice(0, 80).map(i => ({ n: Math.max(1, Math.min(99, Math.round(Number(i && i.n)) || 1)), name: text(i && i.name, 160) })).filter(i => i.name);
+  const table = text(o.table, 12), no = text(o.no, 40);
+  return items.length && table && /^[\w-]{6,40}$/.test(no) ? { no, table, items, total: text(o.total, 40), wish: text(o.wish, 200) } : null;
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEADERS });
+    const id = new URL(request.url).pathname.slice(1);
+    if (!/^[0-9a-f]{20}$/.test(id)) return json({ ok: false, error: 'not-found' }, 404);
+    const stub = env.DESK.get(env.DESK.idFromName(id));
+    if (request.headers.get('Upgrade') === 'websocket') return stub.fetch(request);
+    if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
+    if (Number(request.headers.get('Content-Length')) > MAX_BYTES) return json({ ok: false, error: 'too-large' }, 413);
+    const body = await request.text(); let order = null;
+    if (body.length > MAX_BYTES) return json({ ok: false, error: 'too-large' }, 413);
+    try { order = clean(JSON.parse(body)); } catch (e) { /* not JSON */ }
+    if (!order) return json({ ok: false, error: 'order' }, 400);
+    const r = await stub.fetch('https://desk/' + id, { method: 'POST', body: JSON.stringify(order) });
+    return json(await r.json(), r.status);
+  }
+};
+
+export class OrderDesk {
+  constructor(state) {
+    this.state = state; this.waiting = new Map(); this.times = [];
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // keeps the line open without waking this up
+  }
+  screens() { return this.state.getWebSockets().filter(w => (w.deserializeAttachment() || {}).ok); }
+  async fetch(request) {
+    const answer = (d, status) => new Response(JSON.stringify(d), { status: status || 200 });
+    if (request.headers.get('Upgrade') === 'websocket') {
+      if (this.state.getWebSockets().length >= MAX_SCREENS * 2) return answer({ ok: false }, 429);
+      const [client, server] = Object.values(new WebSocketPair());
+      this.state.acceptWebSocket(server); server.serializeAttachment({ id: new URL(request.url).pathname.slice(1) });
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    const order = await request.json(), now = Date.now(), open = this.screens();
+    if (!open.length) return answer({ ok: false, error: 'closed' }, 409);
+    this.times = this.times.filter(t => now - t < 60000); if (this.times.length >= PER_MINUTE) return answer({ ok: false, error: 'busy' }, 429); this.times.push(now);
+    const seen = new Promise(ok => { const t = setTimeout(() => { this.waiting.delete(order.no); ok(false); }, ANSWER_MS); this.waiting.set(order.no, () => { clearTimeout(t); this.waiting.delete(order.no); ok(true); }); });
+    open.forEach(w => { try { w.send(JSON.stringify({ t: 'order', order })); } catch (e) { /* just closed */ } });
+    return await seen ? answer({ ok: true }) : answer({ ok: false, error: 'silent' }, 504);
+  }
+  async webSocketMessage(ws, m) {
+    let d = null; try { d = JSON.parse(m); } catch (e) { return; }
+    const me = ws.deserializeAttachment() || {};
+    if (!me.ok) {
+      const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(d.key || ''))))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
+      if (hash !== me.id || this.screens().length >= MAX_SCREENS) return ws.close(4003, 'key');
+      ws.serializeAttachment({ id: me.id, ok: true }); return ws.send(JSON.stringify({ t: 'ready' }));
+    }
+    if (d.got && this.waiting.has(d.got)) this.waiting.get(d.got)();
+  }
+  webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch (e) { /* closed */ } }
+}

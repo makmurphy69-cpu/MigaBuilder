@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#081826"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kitchen screen – MigaBuilder</title><meta name="description" content="Orders from the tables appear here by themselves."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:#0d1b2a;color:#fff;font:18px/1.4 "IBM Plex Sans",system-ui,sans-serif}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 18px;background:#081826;position:sticky;top:0;z-index:2}
+.top h1{font:700 22px "Space Grotesk",sans-serif;margin:0}
+#line{display:flex;align-items:center;gap:8px;font-weight:600}#line i{width:14px;height:14px;border-radius:50%;background:#e8a33a;flex:none}#line.on i{background:#45c46f}#line.off i{background:#ff6b57}
+.top .sp{flex:1}
+button,.btn{font:600 16px "IBM Plex Sans",system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #6fd1e0;outline-offset:2px}.go{background:#E2A63B;color:#16202b;border-color:#E2A63B}
+main{padding:18px}
+.say{max-width:620px;margin:8vh auto;text-align:center}.say h2{font:700 30px "Space Grotesk",sans-serif;margin:0 0 10px}.say p{color:#cfd9e3}
+#orders{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px;align-items:start}
+.card{background:#fffdf6;color:#16202b;border-radius:12px;padding:14px 16px;border-top:10px solid #45a567;overflow-wrap:anywhere}.card.warm{border-color:#E2A63B}.card.late{border-color:#d2402c}.card.new{animation:pop .8s 3}
+@keyframes pop{50%{box-shadow:0 0 0 8px #E2A63B}}@media(prefers-reduced-motion:reduce){.card.new{animation:none;box-shadow:0 0 0 6px #E2A63B}}
+.card header{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.card h2{font:700 26px "Space Grotesk",sans-serif;margin:0}.card time{font-weight:600;white-space:nowrap}
+.card ul{list-style:none;margin:10px 0;padding:0}.card li{font-size:21px;padding:6px 0;border-top:1px solid rgba(22,32,43,.15);display:flex;gap:10px}.card li b{min-width:1.6em}
+.wish{background:#ffe2a8;border-radius:8px;padding:8px 10px;font-weight:700;margin:0 0 10px}.sum{margin:0 0 10px;color:#46525f}.card button{width:100%;justify-content:center;background:#1f7a45;border-color:#1f7a45;color:#fff;font-size:18px}
+</style>
+<script src="web-analytics.js" defer></script>
+<script src="i18n.js"></script>
+<script src="i18n/kitchen.js"></script>
+</head><body>
+<header class="top"><h1>Kitchen screen</h1><div id="line" role="status"><i aria-hidden="true"></i><span></span></div><span class="sp"></span><button type="button" id="undo" hidden>↩ Bring the last one back</button><button type="button" id="test" hidden>Send a test order</button><button type="button" id="copy" hidden>Copy the link for another screen</button></header>
+<main>
+<section class="say" id="start"><h2>Orders from the tables appear here</h2><p>Leave this page open on a tablet or a computer in the kitchen. It rings when an order comes in.</p><p><button type="button" class="go" id="begin">▶ Start</button></p></section>
+<section class="say" id="none" hidden><h2>This screen needs its own link</h2><p>Open it from the Website Builder: paste your price list, choose “Straight to a screen in the kitchen”, and press “Open the kitchen screen”.</p><p><a class="btn" href="website-builder.html">Open the Website Builder</a></p></section>
+<section class="say" id="empty" hidden><h2>No orders right now</h2><p>New orders appear here by themselves, the oldest first.</p></section>
+<div id="orders" aria-live="polite"></div>
+</main>
+<script src="order-desk.js"></script>
+<script>
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id),T=(s,m)=>{s=window.I18N?I18N.tr(s):s;for(const k in m||{})s=s.split('{'+k+'}').join(m[k]);return s},LIST='miga-kitchen-orders';
+  const hash=location.hash.slice(1),key=OrderDesk.good(hash)?OrderDesk.key(hash):OrderDesk.has()?OrderDesk.key():'';if(hash)history.replaceState(null,'',location.pathname); // the key does not stay on the screen
+  let orders=[],done=[],ws=null,wait=1000,sound=null,state='',beat=0,heard=0;const seen=new Set();
+  try{const s=JSON.parse(localStorage.getItem(LIST)||'{}');orders=(s.orders||[]).filter(o=>Date.now()-o.at<16*36e5)}catch(e){/* nothing kept */}orders.forEach(o=>seen.add(o.no));
+  const keep=()=>{try{localStorage.setItem(LIST,JSON.stringify({orders}))}catch(e){/* private window */}};
+  function say(k){state=k;$('line').className=k;$('line').lastElementChild.textContent=T({on:'Connected',off:'No connection. Trying again…','':'Connecting…'}[k])}
+  function draw(){
+    const now=Date.now();$('empty').hidden=!!orders.length||$('start').hidden===false||!key;$('undo').hidden=!done.length;
+    $('orders').replaceChildren(...orders.map(o=>{const m=Math.floor((now-o.at)/6e4),c=document.createElement('article'),h=document.createElement('header'),t=document.createElement('h2'),w=document.createElement('time'),u=document.createElement('ul'),b=document.createElement('button');
+      c.className='card'+(m>=20?' late':m>=10?' warm':'')+(now-o.at<3000?' new':'');t.textContent=T('Table {n}',{n:o.table});w.textContent=new Date(o.at).toLocaleTimeString((window.I18N&&I18N.getLang())||[],{hour:'2-digit',minute:'2-digit'})+' · '+(m?T('{n} min',{n:m}):T('now'));h.append(t,w);
+      u.append(...o.items.map(i=>{const l=document.createElement('li'),n=document.createElement('b'),s=document.createElement('span');n.textContent=i.n+' ×';s.textContent=i.name;l.append(n,s);return l}));c.append(h,u);
+      if(o.wish){const p=document.createElement('p');p.className='wish';p.textContent='⚠ '+o.wish;c.append(p)}if(o.total){const p=document.createElement('p');p.className='sum';p.textContent=T('Total')+': '+o.total;c.append(p)}
+      b.type='button';b.textContent=T('✓ Done');b.setAttribute('aria-label',T('Done')+': '+t.textContent);b.onclick=()=>{orders=orders.filter(x=>x!==o);done.push(o);keep();draw()};c.append(b);return c}));
+    document.title=(orders.length?'('+orders.length+') ':'')+T('Kitchen screen');
+  }
+  function ring(){if(!sound)return;try{sound.resume();[0,.22,.44].forEach((t,i)=>{const o=sound.createOscillator(),g=sound.createGain(),at=sound.currentTime+t;o.type='triangle';o.frequency.value=[880,1175,1568][i];g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.5,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+.6);o.connect(g).connect(sound.destination);o.start(at);o.stop(at+.65)})}catch(e){/* no sound */}}
+  function take(o){if(!o||!o.no||!Array.isArray(o.items))return;if(!seen.has(o.no)){seen.add(o.no);orders.push({no:o.no,table:o.table,items:o.items,total:o.total,wish:o.wish,at:Date.now()});keep();draw();ring()}ws.send(JSON.stringify({got:o.no}))}
+  async function connect(){
+    say('');const at=OrderDesk.at(await OrderDesk.id(key)).replace(/^http/,'ws'),me=ws=new WebSocket(at);heard=Date.now();
+    me.onopen=()=>me.send(JSON.stringify({key}));
+    me.onmessage=e=>{heard=Date.now();if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t==='ready'){wait=1000;say('on')}else if(m.t==='order')take(m.order)};
+    me.onclose=()=>{if(ws!==me)return;ws=null;say('off');setTimeout(connect,wait);wait=Math.min(15000,wait*1.7)};
+  }
+  setInterval(()=>{if(!ws)return;if(Date.now()-heard>45000){const o=ws;ws=null;o.onclose=null;o.close();say('off');connect()}else if(ws.readyState===1)ws.send('ping')},15000); // notices a line that is dead without saying so
+  addEventListener('online',()=>{if(ws)ws.close()});
+  async function awake(){try{await navigator.wakeLock.request('screen')}catch(e){/* the screen may go dark */}}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('start').hidden)awake()});
+  $('begin').onclick=()=>{try{sound=new (window.AudioContext||window.webkitAudioContext)()}catch(e){/* no sound */}awake();$('start').hidden=true;$('test').hidden=$('copy').hidden=false;connect();draw()};
+  $('undo').onclick=()=>{const o=done.pop();if(o){orders.push(o);orders.sort((a,b)=>a.at-b.at);keep();draw()}};
+  $('test').onclick=async function(){this.disabled=true;try{const r=await fetch(OrderDesk.at(await OrderDesk.id(key)),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({no:'test-'+Date.now(),table:T('Test'),items:[{n:2,name:T('Coffee')},{n:1,name:T('Cake')}],total:'',wish:''})});if(!r.ok)throw 0}catch(e){alert(T('The test order did not arrive. Check the internet connection.'))}this.disabled=false};
+  $('copy').onclick=async function(){const u=OrderDesk.screen(key);try{await navigator.clipboard.writeText(u);const t=this.textContent;this.textContent=T('✓ Copied');setTimeout(()=>{this.textContent=t},2500)}catch(e){prompt(T('Copy this link:'),u)}};
+  if(!key){$('start').hidden=true;$('none').hidden=false;$('line').hidden=true}else say('');if(key)$('line').hidden=false;
+  $('line').lastElementChild.textContent=key?T('Not started'):'';draw();setInterval(draw,20000);
+  if(window.I18N)I18N.onChange(()=>{draw();if($('start').hidden&&key)say(state);else if(key)$('line').lastElementChild.textContent=T('Not started')});
+})();
+</script>
+</body></html>
