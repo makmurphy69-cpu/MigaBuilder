@@ -148,7 +148,6 @@
       rows.map((r, i) => tr(esc(T('Quarter {n}', { n: i + 1 })) + '<small>' + esc(mon(i * 3 + 1) + '–' + mon(i * 3 + 3)) + '</small>', r)).join('') + tr(esc(T('Whole year')), all, 1) + '</table></div><p class="hint">' + esc(T('From the invoices and costs in this browser. Leave out costs whose tax you may not take off, and check the sums before you send the tax form.')) + '</p></details>';
   }
   const taxOpen = new Set();
-  $('bookTotals').addEventListener('toggle', e => { const c = e.target.dataset && e.target.dataset.cur; if (c) taxOpen[e.target.open ? 'add' : 'delete'](c); }, true);
   $('bookTotals').addEventListener('change', e => { if (!e.target.matches('[data-tax]')) return; byPaid = !!e.target.value; try { localStorage.setItem('invoice-forge-tax-paid', byPaid ? '1' : ''); } catch (x) { /* private window */ } render(); const s = $('bookTotals').querySelector('details[open] [data-tax]'); if (s) s.focus(); });
 
   /* Costs: what you bought for the work, with a photo of the receipt kept in this browser. */
@@ -240,6 +239,7 @@
     $('bookNews').innerHTML = (dueSoon.length > 1 ? '<div class="bk-news"><span>🔁 ' + esc(T('{n} monthly invoices are due now.', { n: dueSoon.length })) + '</span><button type="button" data-a="all">' + esc(T('Make all of them (ZIP)')) + '</button></div>' : '') + dueSoon.map(r => '<div class="bk-news"><span>🔁 ' + esc(T('Time for the monthly invoice to {client}', { client: r.client || r.number })) + '</span><button type="button" data-a="repeat" data-id="' + esc(r.id) + '">' + esc(T('Make it now')) + '</button></div>').join('') +
       (lateRows.length ? '<div class="bk-news late"><span>⏰ ' + esc(T('Unpaid after the due date: {n}', { n: lateRows.length })) + '</span><button type="button" data-a="late">' + esc(T('Show them')) + '</button></div>' : '');
     const by = totals(list.filter(inYear)), cs = costSums(costs.filter(inYear)); Object.keys(cs).forEach(c => { by[c] = by[c] || { sum: 0, paid: 0, open: 0, late: 0, tax: 0 }; });
+    $('bookTotals').querySelectorAll('.bk-tax').forEach(d => taxOpen[d.open ? 'add' : 'delete'](d.dataset.cur)); // stays as it was
     $('bookTotals').innerHTML = Object.keys(by).map(c => { const t = by[c], tile = (label, v, cls) => '<div class="bk-tile ' + (cls || '') + '"><span>' + esc(T(label)) + '</span><b>' + esc(F.money(v, c)) + '</b></div>';
       return '<div class="bk-tiles">' + tile('Invoiced', t.sum) + tile('Paid', t.paid, 'ok') + tile('Not paid yet', t.open) + (t.late ? tile('Of this, late', t.late, 'late') : '') + (t.tax ? tile('Tax in the total', t.tax) : '') + (cs[c] ? tile('Costs', cs[c].sum) + tile('Left without tax', t.sum - t.tax - cs[c].sum + cs[c].tax, 'ok') : '') + '</div>' + chart(c) + (year === 'all' ? '' : quarters(c)); }).join('');
     renderCosts(); const rows = rowsOf();

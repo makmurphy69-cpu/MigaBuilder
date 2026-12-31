@@ -4129,6 +4129,7 @@ test('invoice-forge: tax per quarter, by date and by payment', 'invoice-forge.ht
   await page.reload(); await page.selectOption('#bookYear', '2026'); await page.click('.bk-tax summary'); const rows = () => page.evaluate(() => [...document.querySelectorAll('.bk-tax tr')].slice(1).map(r => [...r.querySelectorAll('td')].map(c => c.textContent.replace(/[$,\s]/g, '')).join('|')));
   let r = await rows(); expect(r[0] === '325.00topay|1400.00|350.00|100.00|25.00' && r[1] === '100.00togetback|0.00|0.00|400.00|100.00' && r[3] === '50.00topay|200.00|50.00|0.00|0.00' && r[4] === '275.00topay|1600.00|400.00|500.00|125.00', 'by date: ' + r.join(' / '));
   await page.selectOption('[data-tax]', '1'); r = await rows(); expect(r[0] === '75.00topay|400.00|100.00|100.00|25.00' && r[1] === '150.00topay|1000.00|250.00|400.00|100.00' && r[3] === '0.00|0.00|0.00|0.00|0.00', 'by payment: ' + r.join(' / ')); expect(await page.isVisible('.bk-tax table'), 'the table closed itself');
+  expect(await page.evaluate(() => { const q = s => document.querySelector(s); q('.bk-tax').open = false; q('[data-tax]').dispatchEvent(new Event('change', { bubbles: true })); const shut = !q('.bk-tax').open; q('.bk-tax').open = true; q('[data-tax]').dispatchEvent(new Event('change', { bubbles: true })); return shut && q('.bk-tax').open; }), 'open or closed is forgotten when it goes fast');
 });
 
 test('media-convert: clips and photos are dragged into the order of the film', 'media-convert.html', async (page) => {
