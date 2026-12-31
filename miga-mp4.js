@@ -227,5 +227,70 @@
     if (ffmpeg) { try { ffmpeg.terminate(); } catch (e) { /* ignore */ } ffmpeg = null; }
   }
 
-  window.MigaMp4 = { convert: convert, fromFrames: fromFrames, cancel: cancel };
+  // ---------- a ready-made "Save as MP4" box for any tool ----------
+  // MigaMp4.offer(host, blob, name, onDone): shows under a finished video
+  // whether it is already MP4 (ready for phones and social apps) or WebM,
+  // with a button that converts the WebM and saves name + '.mp4'.
+  // onDone(mp4Blob) lets the tool use the MP4 for its own Download button.
+  // MigaMp4.ext(blob) gives '.mp4' or '.webm' for a file name.
+  var OFFER_PHRASES = {
+    "MP4 video: ready for TikTok, Instagram, YouTube, WhatsApp and iPhone.": { es: "Vídeo MP4: listo para TikTok, Instagram, YouTube, WhatsApp e iPhone.", ar: "فيديو MP4: جاهز لتيك توك وإنستغرام ويوتيوب وواتساب والآيفون.", zh: "MP4 视频：可直接用于 TikTok、Instagram、YouTube、WhatsApp 和 iPhone。", sw: "Video ya MP4: iko tayari kwa TikTok, Instagram, YouTube, WhatsApp na iPhone.", sv: "MP4-video: klar för TikTok, Instagram, YouTube, WhatsApp och iPhone.", de: "MP4-Video: bereit für TikTok, Instagram, YouTube, WhatsApp und iPhone.", pt: "Vídeo MP4: pronto para TikTok, Instagram, YouTube, WhatsApp e iPhone.", fr: "Vidéo MP4 : prête pour TikTok, Instagram, YouTube, WhatsApp et iPhone." },
+    "This browser saved a WebM video. YouTube takes it, but TikTok, Instagram, WhatsApp and iPhones want MP4.": { es: "Este navegador guardó un vídeo WebM. YouTube lo acepta, pero TikTok, Instagram, WhatsApp y el iPhone piden MP4.", ar: "حفظ هذا المتصفح فيديو بصيغة WebM. يقبله يوتيوب، لكن تيك توك وإنستغرام وواتساب والآيفون تطلب MP4.", zh: "此浏览器保存的是 WebM 视频。YouTube 可以使用，但 TikTok、Instagram、WhatsApp 和 iPhone 需要 MP4。", sw: "Kivinjari hiki kimehifadhi video ya WebM. YouTube inaikubali, lakini TikTok, Instagram, WhatsApp na iPhone zinataka MP4.", sv: "Den här webbläsaren sparade en WebM-video. YouTube tar den, men TikTok, Instagram, WhatsApp och iPhone vill ha MP4.", de: "Dieser Browser hat ein WebM-Video gespeichert. YouTube nimmt es, aber TikTok, Instagram, WhatsApp und iPhones wollen MP4.", pt: "Este navegador salvou um vídeo WebM. O YouTube aceita, mas TikTok, Instagram, WhatsApp e iPhone pedem MP4.", fr: "Ce navigateur a enregistré une vidéo WebM. YouTube l’accepte, mais TikTok, Instagram, WhatsApp et l’iPhone veulent du MP4." },
+    "📱 Save as MP4 (for phones and social apps)": { es: "📱 Guardar como MP4 (para móviles y redes sociales)", ar: "📱 حفظ بصيغة MP4 (للهواتف وتطبيقات التواصل)", zh: "📱 保存为 MP4（适用于手机和社交应用）", sw: "📱 Hifadhi kama MP4 (kwa simu na mitandao ya kijamii)", sv: "📱 Spara som MP4 (för telefoner och sociala appar)", de: "📱 Als MP4 speichern (für Handys und soziale Apps)", pt: "📱 Salvar como MP4 (para celulares e redes sociais)", fr: "📱 Enregistrer en MP4 (pour téléphones et réseaux sociaux)" },
+    "Downloading the converter (first time only)… 0%": { es: "Descargando el conversor (solo la primera vez)… 0%", ar: "جارٍ تنزيل المحوّل (أول مرة فقط)… 0%", zh: "正在下载转换器（仅首次）… 0%", sw: "Inapakua kigeuzi (mara ya kwanza tu)… 0%", sv: "Laddar ner omvandlaren (bara första gången)… 0%", de: "Konverter wird geladen (nur beim ersten Mal)… 0%", pt: "Baixando o conversor (só na primeira vez)… 0%", fr: "Téléchargement du convertisseur (la première fois seulement)… 0%" },
+    "Making the MP4… 0%": { es: "Creando el MP4… 0%", ar: "جارٍ إنشاء MP4… 0%", zh: "正在生成 MP4… 0%", sw: "Inatengeneza MP4… 0%", sv: "Gör MP4-filen… 0%", de: "MP4 wird erstellt… 0%", pt: "Criando o MP4… 0%", fr: "Création du MP4… 0%" },
+    "Starting the converter…": { es: "Iniciando el conversor…", ar: "جارٍ تشغيل المحوّل…", zh: "正在启动转换器…", sw: "Inaanzisha kigeuzi…", sv: "Startar omvandlaren…", de: "Konverter wird gestartet…", pt: "Iniciando o conversor…", fr: "Démarrage du convertisseur…" },
+    "✓ MP4 saved to your downloads.": { es: "✓ MP4 guardado en tus descargas.", ar: "✓ تم حفظ MP4 في التنزيلات.", zh: "✓ MP4 已保存到下载文件夹。", sw: "✓ MP4 imehifadhiwa kwenye vipakuliwa vyako.", sv: "✓ MP4-filen är sparad i dina hämtade filer.", de: "✓ MP4 in deinen Downloads gespeichert.", pt: "✓ MP4 salvo nos seus downloads.", fr: "✓ MP4 enregistré dans vos téléchargements." },
+    "The MP4 could not be made. The WebM still works on YouTube; or try Chrome or Edge.": { es: "No se pudo crear el MP4. El WebM sigue sirviendo para YouTube; o prueba Chrome o Edge.", ar: "تعذّر إنشاء MP4. ما زال WebM يعمل على يوتيوب؛ أو جرّب كروم أو إيدج.", zh: "无法生成 MP4。WebM 仍可用于 YouTube；或试试 Chrome 或 Edge。", sw: "MP4 haikuweza kutengenezwa. WebM bado inafanya kazi kwenye YouTube; au jaribu Chrome au Edge.", sv: "MP4-filen kunde inte göras. WebM fungerar fortfarande på YouTube; eller prova Chrome eller Edge.", de: "Das MP4 konnte nicht erstellt werden. Das WebM funktioniert weiter auf YouTube; oder probiere Chrome oder Edge.", pt: "Não foi possível criar o MP4. O WebM ainda funciona no YouTube; ou tente o Chrome ou o Edge.", fr: "Le MP4 n’a pas pu être créé. Le WebM fonctionne toujours sur YouTube ; ou essayez Chrome ou Edge." }
+  };
+  var phrasesAdded = false;
+  function ext(blob) { return /mp4/.test((blob && blob.type) || '') ? '.mp4' : '.webm'; }
+  function saveBlob(blob, filename) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  }
+  function offer(host, blob, name, onDone) {
+    if (!host) return;
+    if (!phrasesAdded && window.I18N && I18N.phrases) { I18N.phrases(OFFER_PHRASES); phrasesAdded = true; }
+    host.innerHTML = '';
+    host.hidden = !blob;
+    if (!blob) return;
+    host.classList.add('miga-mp4-box');
+    var note = document.createElement('p');
+    note.className = 'hint miga-mp4-note';
+    note.style.cssText = 'margin:.5rem 0;font-size:.9rem';
+    host.appendChild(note);
+    if (/mp4/.test(blob.type || '')) { note.textContent = 'MP4 video: ready for TikTok, Instagram, YouTube, WhatsApp and iPhone.'; return; }
+    note.textContent = 'This browser saved a WebM video. YouTube takes it, but TikTok, Instagram, WhatsApp and iPhones want MP4.';
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'secondary miga-mp4-btn';
+    btn.textContent = '📱 Save as MP4 (for phones and social apps)';
+    var st = document.createElement('p');
+    st.className = 'hint miga-mp4-status'; st.setAttribute('role', 'status');
+    st.style.cssText = 'margin:.4rem 0;font-size:.9rem';
+    host.appendChild(btn); host.appendChild(st);
+    btn.onclick = async function () {
+      btn.disabled = true;
+      try {
+        var mp4 = await convert(blob, function (stage, f) {
+          var pct = Math.round((f || 0) * 100);
+          st.textContent = stage === 'download' ? 'Downloading the converter (first time only)… ' + pct + '%'
+            : stage === 'convert' ? 'Making the MP4… ' + pct + '%' : 'Starting the converter…';
+        });
+        saveBlob(mp4, (name || 'video') + '.mp4');
+        st.textContent = '✓ MP4 saved to your downloads.';
+        btn.hidden = true;
+        try { if (window.MigaUsage) MigaUsage.step('converted'); } catch (e) { /* ignore */ }
+        if (onDone) onDone(mp4);
+      } catch (err) {
+        console.warn(err);
+        st.textContent = 'The MP4 could not be made. The WebM still works on YouTube; or try Chrome or Edge.';
+        btn.disabled = false;
+      }
+    };
+  }
+
+  window.MigaMp4 = { convert: convert, fromFrames: fromFrames, cancel: cancel, offer: offer, ext: ext, save: saveBlob };
 })(window);

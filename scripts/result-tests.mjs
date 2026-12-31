@@ -3320,6 +3320,31 @@ test('mp4: a browser that cannot encode H.264 gets its MP4 from FFmpeg instead',
   expect(ffmpeg > 0 && r.type === 'video/mp4' && r.ftyp === 'ftyp' && r.h264, ffmpeg + ' ' + JSON.stringify(r));
 }, { timeout: 120000 });
 
+// A browser that records only WebM (Firefox): the finished video gets a "Save as MP4" button.
+const webmOnly = ctx => ctx.addInitScript(() => { const ok = MediaRecorder.isTypeSupported.bind(MediaRecorder); MediaRecorder.isTypeSupported = t => !/mp4/i.test(t) && ok(t); });
+
+test('merge-forge: a photo becomes a video, and a WebM can be saved as an MP4 for phones', 'merge-forge.html', async (page) => {
+  await page.setInputFiles('#mediaInput', fixture('small-photo.png', 'image/png'));
+  await page.waitForSelector('.item-duration'); await page.fill('.item-duration', '1'); await page.dispatchEvent('.item-duration', 'change');
+  await page.click('#renderBtn'); await page.waitForFunction(() => !document.getElementById('downloadVideoBtn').disabled, null, { timeout: 30000 });
+  const webm = await downloadOf(page, () => page.click('#downloadVideoBtn'));
+  expect(webm.name === 'merge-forge.webm' && magic(webm.buf, 0x1a, 0x45, 0xdf, 0xa3), 'not a WebM: ' + webm.name);
+  const mp4 = await downloadOf(page, () => page.click('#mp4Offer button'));
+  expect(mp4.name === 'merge-forge.mp4' && ascii(mp4.buf, 4, 'ftyp') && mp4.buf.includes('avc1'), 'not an H.264 MP4: ' + mp4.name);
+  await page.waitForSelector('text=MP4 saved to your downloads');
+}, { setup: webmOnly });
+
+test('3d-cartoon: a ready-made idea becomes a cartoon, plays to the end and is saved as a video', '3d-cartoon.html', async (page) => {
+  await page.click('#ideas button');
+  expect(/dragon/i.test(await page.inputValue('#story')), 'the idea did not fill the story');
+  await page.click('#makeBtn'); await page.waitForSelector('text=Your cartoon is ready');
+  await page.click('#startBtn'); await page.waitForSelector('#endSaveBtn:not([hidden])', { timeout: 60000 });
+  const vid = await downloadOf(page, () => page.click('#endSaveBtn'));
+  expect(/^sniffles-the-dragon\.(mp4|webm)$/.test(vid.name) && vid.buf.length > 20000, 'video: ' + vid.name + ' ' + vid.buf.length);
+  expect(vid.name.endsWith('.mp4') ? ascii(vid.buf, 4, 'ftyp') : magic(vid.buf, 0x1a, 0x45, 0xdf, 0xa3), 'the file is not the video it says');
+  expect(await page.isVisible('#mp4Offer'), 'no note about the video format');
+}, { timeout: 120000, setup: ctx => fakeAi(ctx, () => JSON.stringify({ title: 'Sniffles the Dragon', characters: [{ name: 'Sniffles', species: 'dragon', color: '#e05050' }, { name: 'Tom', species: 'cat', color: '#f0a040' }], beats: [{ setting: 'castle', who: 'Sniffles', action: 'sad', line: 'Achoo! Only bubbles!' }, { who: 'Tom', action: 'talk', line: 'Try some honey tea.' }, { who: 'Sniffles', action: 'dance', line: 'Fire is back!' }] })) });
+
 test('party-forge: three phones join, draw and guess, vote for a sentence and spot who wrote what', 'party-forge.html', async (page, ctx) => {
   await page.selectOption('#len', '1'); await page.click('#openRoom');
   await page.waitForSelector('#stage .code', { timeout: 20000 });

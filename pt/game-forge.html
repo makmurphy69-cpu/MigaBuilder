@@ -21,7 +21,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <script src="i18n.js"></script>
 <script src="i18n/game-forge.js"></script>
-<script src="sandbox-frame.js"></script>
+<script src="sandbox-frame.js"></script><script src="miga-link.js"></script><script src="i18n/miga-link.js"></script>
 
 <style>
   :root {
@@ -285,6 +285,7 @@
     <div class="field">
       <label for="brief" data-i18n="briefLabel">Describe the game you want</label>
       <textarea id="brief" data-i18n-placeholder="briefPlaceholder" placeholder="e.g. A ninja who fights other ninjas — arrow keys to move, space to attack, best of 3 rounds wins"></textarea>
+      <div class="game-ideas" id="gameIdeas" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;"><span class="hint" style="margin:0;" data-i18n="gameIdeasLabel">No idea? Tap one:</span></div>
       <p class="hint" data-i18n="briefHint">Be specific about controls and the win condition if you have one in mind — the AI follows what you give it. Expect simple, playable mechanics with shapes and emoji for characters, not illustrated art.</p>
     </div>
     <button type="button" class="draft-btn" id="draftBtn" data-i18n="generateBtnLabel">Generate game</button>
@@ -364,8 +365,10 @@
     <div class="table-actions">
       <button type="button" id="viewSourceBtn" data-i18n="viewSourceLabel" disabled>View source</button>
       <button type="button" id="downloadBtn" data-i18n="downloadBtnLabel" disabled>Download as HTML</button>
+      <button type="button" id="gamePhoneBtn" data-i18n="gamePhoneBtn" disabled>📱 Play it on my phone</button>
       <button type="button" id="pwaBtn" disabled title="A .zip with the game, a manifest.json, icons and a service worker — upload it to any https host and players can install it on their phone and play offline">📲 Download as installable app (.zip)</button>
     </div>
+    <div id="gamePhoneBox"></div>
     <div class="source-view" id="sourceView" style="display:none;margin-top:14px;">
       <textarea id="sourceText" readonly style="width:100%;height:220px;font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--navy-deep);color:var(--paper);border:1px solid var(--line-cyan-dim);"></textarea>
     </div>
@@ -424,6 +427,8 @@
   const sourceView = document.getElementById('sourceView');
   const sourceText = document.getElementById('sourceText');
 
+  function usageStep(name) { try { if (window.MigaUsage && MigaUsage.step) MigaUsage.step(name); } catch (e) { /* not essential */ } }
+  window.addEventListener('load', function () { usageStep('opened'); });
   function showError(message) { errorBox.textContent = message; errorBox.classList.add('show'); }
   function clearError() { errorBox.textContent = ''; errorBox.classList.remove('show'); }
 
@@ -899,6 +904,7 @@
   // "Embed me": one self-contained iframe block. srcdoc (not a data: URL) so the game keeps
   // a normal origin and features such as saved high scores keep working on the host page.
   embedBtn.addEventListener('click', async function () {
+    usageStep('saved');
     if (!currentGameHtml) return;
     const snippet = '<iframe title="Game made with MigaBuilder" srcdoc="' + currentGameHtml.replace(/&/g, '&amp;').replace(/"/g, '&quot;') +
       '" style="width:100%;max-width:820px;aspect-ratio:8/5;border:0;border-radius:8px" allow="autoplay; fullscreen" loading="lazy"></iframe>';
@@ -1185,6 +1191,7 @@
     });
   }
   pwaBtn.addEventListener('click', async () => {
+    usageStep('saved');
     if (!currentGameHtml) return;
     pwaBtn.disabled = true; const label = pwaBtn.textContent; pwaBtn.textContent = 'Packing…';
     try {
@@ -1226,6 +1233,7 @@
 
   const STARTER_GAME = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Sky Dash \u2014 a MigaBuilder starter game<\/title>\n<script id=\"game-config\">\nwindow.GAME_CONFIG = {\"gravity\": 2200, \"jumpPower\": 820, \"gameSpeed\": 330, \"speedUp\": 6, \"jumps\": 2, \"obstacleGap\": 1, \"coinChance\": 0.6};\nwindow.GAME_CONFIG_UI = {\"gravity\": {\"label\": \"Gravity\", \"min\": 400, \"max\": 5000, \"step\": 50}, \"jumpPower\": {\"label\": \"Jump height\", \"min\": 300, \"max\": 1600, \"step\": 10}, \"gameSpeed\": {\"label\": \"Game speed\", \"min\": 100, \"max\": 900, \"step\": 10}, \"speedUp\": {\"label\": \"Speed-up per second\", \"min\": 0, \"max\": 40, \"step\": 1}, \"jumps\": {\"label\": \"Jumps in the air\", \"min\": 1, \"max\": 4, \"step\": 1}, \"obstacleGap\": {\"label\": \"Space between obstacles\", \"min\": 0.5, \"max\": 2.5, \"step\": 0.05}, \"coinChance\": {\"label\": \"Coin chance\", \"min\": 0, \"max\": 1, \"step\": 0.05}};\n<\/script>\n<style>\n  html, body { margin: 0; height: 100%; background: #0b1d33; font-family: system-ui, sans-serif; color: #fff; overflow: hidden; }\n  #wrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }\n  canvas { width: 100%; max-width: 960px; aspect-ratio: 8 / 5; max-height: 100%; display: block; border-radius: 8px; touch-action: manipulation; background: #87c7ef; }\n  #legend { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 12px; opacity: .8; pointer-events: none; text-shadow: 0 1px 2px #000; white-space: nowrap; }\n<\/style>\n<\/head>\n<body>\n<div id=\"wrap\"><canvas id=\"game\" width=\"800\" height=\"500\" aria-label=\"Sky Dash game\"><\/canvas><div id=\"legend\">Space / \u2191 / tap to jump \u00b7 jump again in the air \u00b7 P to pause<\/div><\/div>\n<script>\n(function () {\n  'use strict';\n  var C = function () { return window.GAME_CONFIG; };\n  var img = function (name) { return window.gameImage ? window.gameImage(name) : null; };\n  var cv = document.getElementById('game'), ctx = cv.getContext('2d');\n  var W = 800, H = 500, GROUND = 430;\n  var best = 0; try { best = +localStorage.getItem('skyDashBest') || 0; } catch (e) {}\n  var audio = null;\n  function beep(freq, dur, type, vol) {\n    try {\n      audio = audio || new (window.AudioContext || window.webkitAudioContext)();\n      var o = audio.createOscillator(), g = audio.createGain();\n      o.type = type || 'square'; o.frequency.value = freq;\n      g.gain.setValueAtTime(vol || 0.08, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);\n      o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);\n    } catch (e) {}\n  }\n  var state, player, obstacles, coins, clouds, dist, score, speed, elapsed, coinsGot, nextObstacle, paused;\n  function reset() {\n    state = 'ready'; paused = false;\n    player = { x: 130, y: GROUND - 46, w: 46, h: 46, vy: 0, jumpsUsed: 0, onGround: true };\n    obstacles = []; coins = []; dist = 0; score = 0; elapsed = 0; coinsGot = 0; speed = C().gameSpeed; nextObstacle = 500;\n    clouds = [0, 1, 2, 3, 4].map(function (i) { return { x: i * 190 + Math.random() * 80, y: 40 + Math.random() * 140, s: 0.6 + Math.random() * 0.8 }; });\n  }\n  function jump() {\n    if (state === 'over') { reset(); return; }\n    if (state === 'ready') state = 'play';\n    if (paused) return;\n    var maxJumps = Math.max(1, Math.round(C().jumps));\n    if (player.onGround || player.jumpsUsed < maxJumps) {\n      player.vy = -C().jumpPower; player.onGround = false; player.jumpsUsed++;\n      if (window.sfx) sfx('jump'); else beep(520 + player.jumpsUsed * 120, 0.12, 'square');\n    }\n  }\n  function spawn() {\n    var kind = Math.random();\n    var o;\n    if (kind < 0.45) o = { type: 'crate', w: 44, h: 44 };\n    else if (kind < 0.75) o = { type: 'spikes', w: 70, h: 26 };\n    else o = { type: 'tall', w: 38, h: 86 };\n    o.x = W + 20; o.y = GROUND - o.h; obstacles.push(o);\n    if (Math.random() < C().coinChance) {\n      var n = 3 + Math.floor(Math.random() * 3), cy = GROUND - o.h - 70 - Math.random() * 80;\n      for (var i = 0; i < n; i++) coins.push({ x: o.x - 30 + i * 34, y: cy - Math.sin(i / (n - 1) * Math.PI) * 40, r: 11, got: false });\n    }\n    nextObstacle = (320 + Math.random() * 360) * C().obstacleGap;\n  }\n  function hit(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }\n  function update(dt) {\n    var cfg = C();\n    clouds.forEach(function (c) { c.x -= (state === 'play' && !paused ? speed : C().gameSpeed * 0.4) * 0.15 * c.s * dt; if (c.x < -120) { c.x = W + 40; c.y = 40 + Math.random() * 140; } });\n    if (state !== 'play' || paused) return;\n    elapsed += dt; speed = Math.min(cfg.gameSpeed + cfg.speedUp * elapsed, 2000);\n    var dx = speed * dt; dist += dx; score = Math.floor(dist / 10) + coinsGot;\n    player.vy += cfg.gravity * dt; player.y += player.vy * dt;\n    if (player.y + player.h >= GROUND) { player.y = GROUND - player.h; player.vy = 0; player.onGround = true; player.jumpsUsed = 0; }\n    nextObstacle -= dx; if (nextObstacle <= 0) spawn();\n    obstacles.forEach(function (o) { o.x -= dx; });\n    obstacles = obstacles.filter(function (o) { return o.x + o.w > -10; });\n    coins.forEach(function (c) { c.x -= dx; if (!c.got && Math.hypot(c.x - (player.x + player.w / 2), c.y - (player.y + player.h / 2)) < c.r + player.w / 2) { c.got = true; coinsGot += 5; if (window.sfx) sfx('coin'); else beep(990, 0.09, 'triangle', 0.1); } });\n    coins = coins.filter(function (c) { return c.x > -20 && !c.got; });\n    var box = { x: player.x + 6, y: player.y + 6, w: player.w - 12, h: player.h - 8 };\n    for (var i = 0; i < obstacles.length; i++) {\n      var o = obstacles[i], ob = o.type === 'spikes' ? { x: o.x + 6, y: o.y + 8, w: o.w - 12, h: o.h - 8 } : o;\n      if (hit(box, ob)) {\n        state = 'over'; if (window.sfx) sfx('lose'); else beep(140, 0.45, 'sawtooth', 0.12);\n        if (score > best) { best = score; try { localStorage.setItem('skyDashBest', best); } catch (e) {} }\n        break;\n      }\n    }\n  }\n  function drawPlayer() {\n    var p = player, sprite = img('player');\n    if (sprite) { ctx.drawImage(sprite, p.x, p.y, p.w, p.h); return; }\n    ctx.save(); ctx.translate(p.x + p.w / 2, p.y + p.h / 2); ctx.rotate(p.onGround ? 0 : Math.min(0.5, p.vy / 2000));\n    ctx.fillStyle = '#ff8a3d'; ctx.beginPath(); ctx.roundRect(-p.w / 2, -p.h / 2, p.w, p.h, 10); ctx.fill();\n    ctx.fillStyle = '#fff'; ctx.fillRect(4, -10, 12, 12); ctx.fillStyle = '#16202b'; ctx.fillRect(10, -7, 5, 6);\n    ctx.fillStyle = '#c94f12'; ctx.fillRect(-p.w / 2, 6, p.w, 6);\n    ctx.restore();\n  }\n  function draw() {\n    var bg = img('background');\n    if (bg) ctx.drawImage(bg, 0, 0, W, H);\n    else {\n      var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6fb8ea'); g.addColorStop(1, '#cdeafc');\n      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);\n      ctx.fillStyle = 'rgba(255,255,255,.9)';\n      clouds.forEach(function (c) { ctx.beginPath(); ctx.ellipse(c.x, c.y, 46 * c.s, 18 * c.s, 0, 0, 7); ctx.ellipse(c.x + 26 * c.s, c.y - 10 * c.s, 30 * c.s, 16 * c.s, 0, 0, 7); ctx.fill(); });\n    }\n    ctx.fillStyle = '#4e9e53'; ctx.fillRect(0, GROUND, W, 12);\n    ctx.fillStyle = '#8b5a2b'; ctx.fillRect(0, GROUND + 12, W, H - GROUND);\n    ctx.fillStyle = 'rgba(0,0,0,.12)'; for (var s = -(dist % 40); s < W; s += 40) ctx.fillRect(s, GROUND + 22, 20, 6);\n    obstacles.forEach(function (o) {\n      if (o.type === 'spikes') {\n        ctx.fillStyle = '#6b7784';\n        for (var i = 0; i < o.w; i += 14) { ctx.beginPath(); ctx.moveTo(o.x + i, GROUND); ctx.lineTo(o.x + i + 7, o.y); ctx.lineTo(o.x + i + 14, GROUND); ctx.fill(); }\n      } else {\n        ctx.fillStyle = o.type === 'tall' ? '#5a3e8c' : '#b07a3a'; ctx.fillRect(o.x, o.y, o.w, o.h);\n        ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 3; ctx.strokeRect(o.x + 1.5, o.y + 1.5, o.w - 3, o.h - 3);\n        if (o.type === 'crate') { ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + o.w, o.y + o.h); ctx.stroke(); }\n      }\n    });\n    coins.forEach(function (c) { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 7); ctx.fill(); ctx.fillStyle = '#e0a800'; ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 0.5, 0, 7); ctx.fill(); });\n    drawPlayer();\n    ctx.fillStyle = '#16202b'; ctx.font = 'bold 22px system-ui, sans-serif'; ctx.textAlign = 'left';\n    ctx.fillText('Score ' + score, 18, 34); ctx.font = '15px system-ui, sans-serif'; ctx.fillText('Best ' + best, 18, 56);\n    ctx.textAlign = 'center';\n    if (state !== 'play' || paused) {\n      ctx.fillStyle = 'rgba(8,24,38,.55)'; ctx.fillRect(0, 0, W, H);\n      ctx.fillStyle = '#fff'; ctx.font = 'bold 42px system-ui, sans-serif';\n      ctx.fillText(state === 'over' ? 'Game over' : paused ? 'Paused' : 'Sky Dash', W / 2, H / 2 - 20);\n      ctx.font = '18px system-ui, sans-serif';\n      ctx.fillText(state === 'over' ? 'Score ' + score + ' \u2014 press Space or tap to play again' : paused ? 'Press P to continue' : 'Press Space or tap to start', W / 2, H / 2 + 20);\n    }\n  }\n  var last = performance.now();\n  function loop(now) {\n    var dt = Math.min(0.033, (now - last) / 1000); last = now;\n    update(dt); draw(); requestAnimationFrame(loop);\n  }\n  addEventListener('keydown', function (e) {\n    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); if (!e.repeat) jump(); }\n    if (e.code === 'KeyP' && state === 'play') paused = !paused;\n  });\n  cv.addEventListener('pointerdown', function (e) { e.preventDefault(); jump(); });\n  reset(); requestAnimationFrame(loop);\n})();\n<\/script>\n<\/body>\n<\/html>\n";
   starterBtn.addEventListener('click', function () {
+    usageStep('sample');
     if (currentGameHtml && currentGameHtml.indexOf('<title>Sky Dash') === -1 && !confirm('Replace the current game with the starter game?')) return;
     showGame(injectSprites(STARTER_GAME));
     titleBlock.textContent = (window.I18N ? I18N.tr : String)('STARTER GAME — SKY DASH · TUNE IT, SWAP THE PICTURES, OR DESCRIBE YOUR OWN');
@@ -1392,6 +1400,7 @@
     if (!brief) { showError(I18N.t('errorNoBrief')); return; }
 
     draftBtn.disabled = true;
+    usageStep('started');
     draftBtn.textContent = I18N.t('buildingLabel');
     titleBlock.textContent = I18N.t('statusBuilding');
     try {
@@ -1399,7 +1408,9 @@
       const html = await callChat(key, model, buildGameSystemPrompt(), brief);
       showGame(injectSprites(injectCustomAudio(html)));
       titleBlock.textContent = I18N.t('statusReady');
+      usageStep('finished');
     } catch (err) {
+      usageStep('ai_failed');
       showError(err.message || I18N.t('errorCouldNotGenerate'));
       titleBlock.textContent = I18N.t('statusFailed');
     } finally {
@@ -1408,6 +1419,59 @@
     }
   }
   draftBtn.addEventListener('click', generateGame);
+
+  /* Play it on my phone: the game goes straight to the phone through the device link (WebRTC) and runs there in a sandbox. */
+  const gamePhoneBtn = document.getElementById('gamePhoneBtn');
+  new MutationObserver(function () { gamePhoneBtn.disabled = downloadBtn.disabled || !currentGameHtml; }).observe(downloadBtn, { attributes: true, attributeFilter: ['disabled'] });
+  let gamePhoneLink = null;
+  gamePhoneBtn.addEventListener('click', function () {
+    if (!currentGameHtml || !window.MigaLink) return;
+    usageStep('phone');
+    if (gamePhoneLink) try { gamePhoneLink.close(); } catch (e) { /* closed */ }
+    const box = document.getElementById('gamePhoneBox');
+    box.innerHTML = '<p class="hint">' + I18N.t('gamePhoneHint') + '</p><div id="gamePhoneInvite"></div><p class="hint" id="gamePhoneStatus"></p>';
+    const send = function () { const html = currentGameHtml, P = 48000, n = Math.ceil(html.length / P); for (let i = 0; i < n; i++) gamePhoneLink.send({ t: 'game', i: i, n: n, s: html.slice(i * P, (i + 1) * P) }); };
+    gamePhoneLink = MigaLink.host({ onStatus: function (t) { document.getElementById('gamePhoneStatus').textContent = t; }, onOpen: function () { send(); document.getElementById('gamePhoneStatus').textContent = '✓ ' + I18N.t('gamePhoneSent'); }, onMessage: function () {}, onClose: function () {} });
+    MigaLink.invite(document.getElementById('gamePhoneInvite'), location.origin + location.pathname + '?play=' + gamePhoneLink.code, gamePhoneLink.code, I18N.t('gamePhoneTitle'));
+  });
+  (function () {
+    const code = new URLSearchParams(location.search).get('play'); if (!code || !window.MigaLink) return;
+    history.replaceState(null, '', location.pathname);
+    const view = document.createElement('div'); view.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#081826;color:#EDEAE0;display:flex;flex-direction:column';
+    view.innerHTML = '<div style="display:flex;gap:8px;align-items:center;padding:8px 10px;font:600 14px system-ui,sans-serif"><span id="playName" style="flex:1"></span><button type="button" id="playSave" hidden style="padding:6px 10px">⬇</button><button type="button" id="playClose" style="padding:6px 10px">✕</button></div><iframe id="playFrame" title="Game" sandbox="allow-scripts allow-modals" style="flex:1;border:0;background:#000;width:100%"></iframe>';
+    document.body.appendChild(view);
+    document.getElementById('playName').textContent = I18N.t('gamePhoneConnecting');
+    document.getElementById('playClose').onclick = function () { view.remove(); };
+    const parts = []; let full = '';
+    MigaLink.join(code, { onStatus: function (t) { document.getElementById('playName').textContent = t; }, onOpen: function () {}, onClose: function () {}, onMessage: function (m) {
+      if (!m || m.t !== 'game') return; parts[m.i] = m.s; if (parts.filter(function (x) { return x != null; }).length < m.n) return;
+      full = parts.join(''); parts.length = 0;
+      document.getElementById('playName').textContent = I18N.t('gamePhoneTitle'); document.getElementById('playSave').hidden = false;
+      document.getElementById('playFrame').srcdoc = window.MigaSandbox ? MigaSandbox.prepare(full) : full;
+    } });
+    document.getElementById('playSave').onclick = function () { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([full], { type: 'text/html' })); a.download = 'game.html'; a.click(); };
+  })();
+
+  // One-tap game ideas: fill the description and pick the matching genre.
+  const GAME_IDEAS = [['idea1', 'platformer'], ['idea2', 'shooter'], ['idea3', 'runner'], ['idea4', 'racing']];
+  const gameIdeas = document.getElementById('gameIdeas');
+  function renderGameIdeas() {
+    gameIdeas.querySelectorAll('button').forEach(b => b.remove());
+    GAME_IDEAS.forEach(function (idea) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip-btn'; b.textContent = I18N.t(idea[0] + 'Label');
+      b.addEventListener('click', function () {
+        briefInput.value = I18N.t(idea[0] + 'Text');
+        document.getElementById('genre').value = idea[1];
+        usageStep('idea');
+        draftBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        draftBtn.focus({ preventScroll: true });
+      });
+      gameIdeas.appendChild(b);
+    });
+  }
+  renderGameIdeas();
+  I18N.onChange(renderGameIdeas);
 
   const QUICK_REFINE_PRESET_KEYS = [
     { labelKey: 'presetSoundLabel', textKey: 'presetSoundText' },
@@ -1467,6 +1531,7 @@
       const html = await callChat(key, model, rules, userMsg);
       showGame(injectSprites(injectCustomAudio(html)));
       refineInput.value = '';
+      usageStep('changed');
     } catch (err) {
       showError(err.message || I18N.t('errorCouldNotApply'));
     } finally {
@@ -1482,6 +1547,7 @@
   });
 
   downloadBtn.addEventListener('click', function () {
+    usageStep('saved');
     if (!currentGameHtml) return;
     const blob = new Blob([currentGameHtml], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
@@ -1532,6 +1598,20 @@
       stopRecordingLabel: '⏹ Stop recording',
       briefLabel: 'Describe the game you want',
       briefPlaceholder: 'e.g. A ninja who fights other ninjas — arrow keys to move, space to attack, best of 3 rounds wins',
+      gameIdeasLabel: "No idea? Tap one:",
+      idea1Label: "🐱 Cat platformer",
+      idea1Text: "A cat jumps across rooftops collecting fish and avoiding pigeons. Arrow keys to move, up or space to jump, 3 lives, reach the flag at the end of each level.",
+      idea2Text: "A spaceship shoots falling asteroids. Left and right arrows to move, space to shoot, asteroids get faster over time, score points and keep a high score.",
+      idea2Label: "🚀 Asteroid shooter",
+      idea3Label: "🍕 Catch the pizza",
+      idea3Text: "Catch falling pizza slices with a plate and avoid the burnt ones. Move with the arrow keys or by dragging on a phone, 60 seconds per round, it gets faster as you score.",
+      idea4Label: "🏎️ Car dodge race",
+      idea4Text: "A race car drives up a busy 3-lane road. Left and right arrows to change lanes, dodge the other cars, pick up fuel cans, the road speeds up the longer you survive.",
+      gamePhoneBtn: "📱 Play it on my phone",
+      gamePhoneHint: "Scan the code with your phone, or open the link there. The game opens on the phone at once — nothing is uploaded.",
+      gamePhoneSent: "Game sent. Play it on the phone.",
+      gamePhoneTitle: "Play my game",
+      gamePhoneConnecting: "Connecting…",
       briefHint: 'Be specific about controls and the win condition if you have one in mind — the AI follows what you give it. Expect simple, playable mechanics with shapes and emoji for characters, not illustrated art.',
       generateBtnLabel: 'Generate game',
       statusNotGenerated: 'GAME FORGE — NOTHING GENERATED YET',
@@ -1614,6 +1694,20 @@
       stopRecordingLabel: '⏹ Detener grabación',
       briefLabel: 'Describe el juego que quieres',
       briefPlaceholder: 'p. ej. Un ninja que lucha contra otros ninjas — flechas para moverse, espacio para atacar, el mejor de 3 rondas gana',
+      gameIdeasLabel: "¿Sin ideas? Toca una:",
+      idea1Label: "🐱 Plataformas con gato",
+      idea1Text: "Un gato salta por los tejados recogiendo peces y esquivando palomas. Flechas para moverse, arriba o espacio para saltar, 3 vidas, llega a la bandera al final de cada nivel.",
+      idea2Text: "Una nave dispara a asteroides que caen. Flechas izquierda y derecha para moverse, espacio para disparar, los asteroides van cada vez más rápido, suma puntos y guarda el récord.",
+      idea2Label: "🚀 Dispara a asteroides",
+      idea3Label: "🍕 Atrapa la pizza",
+      idea3Text: "Atrapa porciones de pizza que caen con un plato y evita las quemadas. Muévete con las flechas o arrastrando en el móvil, 60 segundos por ronda, va más rápido a medida que sumas puntos.",
+      idea4Label: "🏎️ Carrera esquivando coches",
+      idea4Text: "Un coche de carreras sube por una carretera de 3 carriles llena de tráfico. Flechas izquierda y derecha para cambiar de carril, esquiva los otros coches, recoge bidones de gasolina; la carretera acelera cuanto más aguantas.",
+      gamePhoneBtn: "📱 Jugarlo en mi móvil",
+      gamePhoneHint: "Escanea el código con tu móvil o abre allí el enlace. El juego se abre en el móvil al instante; no se sube nada.",
+      gamePhoneSent: "Juego enviado. Juégalo en el móvil.",
+      gamePhoneTitle: "Juega a mi juego",
+      gamePhoneConnecting: "Conectando…",
       briefHint: 'Sé específico sobre los controles y la condición de victoria si tienes una en mente — la IA sigue lo que le indiques. Espera mecánicas simples y jugables con formas y emojis para los personajes, no arte ilustrado.',
       generateBtnLabel: 'Generar juego',
       statusNotGenerated: 'GAME FORGE — NADA GENERADO AÚN',
@@ -1696,6 +1790,20 @@
       stopRecordingLabel: '⏹ إيقاف التسجيل',
       briefLabel: 'صف اللعبة التي تريدها',
       briefPlaceholder: 'مثال: نينجا يقاتل نينجات آخرين — أسهم الاتجاه للحركة، مسافة للهجوم، الفائز بأفضل 3 من 5 جولات',
+      gameIdeasLabel: "لا فكرة لديك؟ اضغط واحدة:",
+      idea1Label: "🐱 قطة تقفز بين المنصات",
+      idea1Text: "قطة تقفز فوق الأسطح تجمع الأسماك وتتجنب الحمام. الأسهم للحركة، السهم العلوي أو المسافة للقفز، 3 أرواح، والوصول إلى العلم في نهاية كل مستوى.",
+      idea2Text: "مركبة فضائية تطلق النار على كويكبات تتساقط. السهمان الأيمن والأيسر للحركة، المسافة لإطلاق النار، تزداد سرعة الكويكبات مع الوقت، اجمع النقاط واحتفظ بأعلى نتيجة.",
+      idea2Label: "🚀 إطلاق النار على الكويكبات",
+      idea3Label: "🍕 التقط البيتزا",
+      idea3Text: "التقط شرائح البيتزا المتساقطة بطبق وتجنّب المحترقة. تحرّك بالأسهم أو بالسحب على الهاتف، 60 ثانية لكل جولة، وتزداد السرعة كلما سجلت نقاطًا.",
+      idea4Label: "🏎️ سباق تفادي السيارات",
+      idea4Text: "سيارة سباق تسير على طريق مزدحم من 3 حارات. السهمان الأيمن والأيسر لتغيير الحارة، تفادَ السيارات الأخرى، اجمع عبوات الوقود، ويزداد الطريق سرعة كلما صمدت أكثر.",
+      gamePhoneBtn: "📱 العبها على هاتفي",
+      gamePhoneHint: "امسح الرمز بهاتفك أو افتح الرابط هناك. تفتح اللعبة على الهاتف فورًا — لا يُرفع شيء.",
+      gamePhoneSent: "أُرسلت اللعبة. العبها على الهاتف.",
+      gamePhoneTitle: "العب لعبتي",
+      gamePhoneConnecting: "جارٍ الاتصال…",
       briefHint: 'كن محددًا بشأن أدوات التحكم وشرط الفوز إن كان لديك واحد في ذهنك — يتبع الذكاء الاصطناعي ما تقدمه له. توقع آليات بسيطة وقابلة للعب بأشكال ورموز تعبيرية للشخصيات، وليس فنًا مرسومًا.',
       generateBtnLabel: 'إنشاء اللعبة',
       statusNotGenerated: 'GAME FORGE — لم يُنشأ شيء بعد',
@@ -1778,6 +1886,20 @@
       stopRecordingLabel: '⏹ 停止录制',
       briefLabel: '描述你想要的游戏',
       briefPlaceholder: '例如：一个忍者与其他忍者战斗——方向键移动，空格键攻击，三局两胜',
+      gameIdeasLabel: "没有灵感？点一个：",
+      idea1Label: "🐱 小猫跳台",
+      idea1Text: "一只猫在屋顶间跳跃，收集鱼并躲开鸽子。方向键移动，上键或空格跳跃，3 条命，到达每关终点的旗子。",
+      idea2Text: "一艘飞船射击下落的小行星。左右方向键移动，空格射击，小行星越来越快，得分并记录最高分。",
+      idea2Label: "🚀 射击小行星",
+      idea3Label: "🍕 接披萨",
+      idea3Text: "用盘子接住掉下来的披萨片，避开烤焦的。用方向键或在手机上拖动来移动，每轮 60 秒，得分越多速度越快。",
+      idea4Label: "🏎️躲车赛跑",
+      idea4Text: "一辆赛车在繁忙的三车道公路上行驶。左右方向键换道，躲开其他车，捡起油桶，坚持越久道路越快。",
+      gamePhoneBtn: "📱 在我的手机上玩",
+      gamePhoneHint: "用手机扫码，或在手机上打开链接。游戏会立即在手机上打开——不会上传任何内容。",
+      gamePhoneSent: "游戏已发送，在手机上玩吧。",
+      gamePhoneTitle: "玩我的游戏",
+      gamePhoneConnecting: "正在连接…",
       briefHint: '如果你心中有具体的控制方式和获胜条件，请具体说明——AI 会遵循你给出的内容。预期是使用形状和表情符号表现角色的简单可玩机制，而非插画艺术。',
       generateBtnLabel: '生成游戏',
       statusNotGenerated: 'GAME FORGE — 尚未生成任何内容',
@@ -1860,6 +1982,20 @@
       stopRecordingLabel: '⏹ Simamisha kurekodi',
       briefLabel: 'Eleza mchezo unaotaka',
       briefPlaceholder: 'mfano: Ninja anayepigana na ninja wengine — vitufe vya mshale kusogea, nafasi kushambulia, bora wa raundi 3 kati ya 5 hushinda',
+      gameIdeasLabel: "Huna wazo? Gusa moja:",
+      idea1Label: "🐱 Paka anaruka",
+      idea1Text: "Paka anaruka juu ya mapaa akikusanya samaki na kuepuka njiwa. Vitufe vya mishale kusogea, juu au nafasi kuruka, maisha 3, fika kwenye bendera mwishoni mwa kila ngazi.",
+      idea2Text: "Chombo cha anga kinapiga risasi vimondo vinavyoanguka. Mishale ya kushoto na kulia kusogea, nafasi kupiga risasi, vimondo vinaongeza kasi, pata alama na uhifadhi alama ya juu.",
+      idea2Label: "🚀 Piga vimondo",
+      idea3Label: "🍕 Daka pizza",
+      idea3Text: "Daka vipande vya pizza vinavyoanguka kwa sahani na uepuke vilivyoungua. Sogea kwa mishale au kwa kuburuta kwenye simu, sekunde 60 kwa kila raundi, kasi inaongezeka unapopata alama.",
+      idea4Label: "🏎️ Mbio za kukwepa magari",
+      idea4Text: "Gari la mbio linaendesha kwenye barabara yenye shughuli ya njia 3. Mishale ya kushoto na kulia kubadili njia, kwepa magari mengine, okota madumu ya mafuta, barabara inaongeza kasi kadri unavyodumu.",
+      gamePhoneBtn: "📱 Icheze kwenye simu yangu",
+      gamePhoneHint: "Changanua msimbo kwa simu yako, au fungua kiungo huko. Mchezo unafunguka kwenye simu mara moja — hakuna kinachopakiwa.",
+      gamePhoneSent: "Mchezo umetumwa. Ucheze kwenye simu.",
+      gamePhoneTitle: "Cheza mchezo wangu",
+      gamePhoneConnecting: "Inaunganisha…",
       briefHint: 'Kuwa maalum kuhusu vidhibiti na sharti la kushinda ikiwa una moja akilini — AI hufuata unachompa. Tarajia mifumo rahisi, inayochezeka yenye maumbo na emoji kwa wahusika, si sanaa iliyochorwa.',
       generateBtnLabel: 'Tengeneza mchezo',
       statusNotGenerated: 'GAME FORGE — HAKUNA KILICHOTENGENEZWA BADO',
@@ -1942,6 +2078,20 @@
       stopRecordingLabel: "⏹ Stoppa inspelningen",
       briefLabel: "Beskriv spelet du vill ha",
       briefPlaceholder: "t.ex. En ninja som slåss mot andra ninjor — piltangenterna för att röra sig, mellanslag för att attackera, bäst av 3 ronder vinner",
+      gameIdeasLabel: "Ingen idé? Tryck på en:",
+      idea1Label: "🐱 Katt-plattformsspel",
+      idea1Text: "En katt hoppar över hustak, samlar fisk och undviker duvor. Piltangenterna för att röra sig, upp eller mellanslag för att hoppa, 3 liv, nå flaggan i slutet av varje bana.",
+      idea2Text: "Ett rymdskepp skjuter på fallande asteroider. Vänster- och högerpil för att flytta, mellanslag för att skjuta, asteroiderna blir snabbare, samla poäng och spara rekordet.",
+      idea2Label: "🚀 Skjut asteroider",
+      idea3Label: "🍕 Fånga pizzan",
+      idea3Text: "Fånga fallande pizzabitar med en tallrik och undvik de brända. Flytta med piltangenterna eller genom att dra på mobilen, 60 sekunder per runda, det går snabbare ju mer poäng du får.",
+      idea4Label: "🏎️ Väja för bilar",
+      idea4Text: "En racerbil kör på en tät väg med 3 filer. Vänster- och högerpil för att byta fil, väj för andra bilar, plocka bensindunkar, vägen går fortare ju längre du klarar dig.",
+      gamePhoneBtn: "📱 Spela i min telefon",
+      gamePhoneHint: "Skanna koden med telefonen eller öppna länken där. Spelet öppnas direkt i telefonen — inget laddas upp.",
+      gamePhoneSent: "Spelet är skickat. Spela det i telefonen.",
+      gamePhoneTitle: "Spela mitt spel",
+      gamePhoneConnecting: "Ansluter…",
       briefHint: "Var tydlig med kontroller och hur man vinner om du har något i tankarna — AI:n följer det du ger den. Räkna med enkel, spelbar mekanik med former och emoji som figurer, inte illustrerad grafik.",
       generateBtnLabel: "Skapa spel",
       statusNotGenerated: "GAME FORGE — INGET SKAPAT ÄNNU",
@@ -2024,6 +2174,20 @@
       stopRecordingLabel: "⏹ Aufnahme stoppen",
       briefLabel: "Beschreibe das gewünschte Spiel",
       briefPlaceholder: "z. B. Ein Ninja, der gegen andere Ninjas kämpft — Pfeiltasten zum Bewegen, Leertaste zum Angreifen, wer 2 von 3 Runden gewinnt, siegt",
+      gameIdeasLabel: "Keine Idee? Tippe auf eine:",
+      idea1Label: "🐱 Katzen-Jump’n’Run",
+      idea1Text: "Eine Katze springt über Dächer, sammelt Fische und weicht Tauben aus. Pfeiltasten zum Laufen, Pfeil hoch oder Leertaste zum Springen, 3 Leben, erreiche die Flagge am Ende jedes Levels.",
+      idea2Text: "Ein Raumschiff schießt auf fallende Asteroiden. Pfeiltasten links und rechts zum Bewegen, Leertaste zum Schießen, die Asteroiden werden schneller, sammle Punkte und halte einen Highscore.",
+      idea2Label: "🚀 Asteroiden-Shooter",
+      idea3Label: "🍕 Fang die Pizza",
+      idea3Text: "Fang fallende Pizzastücke mit einem Teller und weiche den verbrannten aus. Bewegen mit den Pfeiltasten oder durch Ziehen auf dem Handy, 60 Sekunden pro Runde, es wird schneller, je mehr Punkte du hast.",
+      idea4Label: "🏎️ Auto-Ausweichrennen",
+      idea4Text: "Ein Rennwagen fährt eine volle dreispurige Straße hinauf. Pfeiltasten links und rechts zum Spurwechsel, weiche den anderen Autos aus, sammle Benzinkanister, die Straße wird schneller, je länger du durchhältst.",
+      gamePhoneBtn: "📱 Auf meinem Handy spielen",
+      gamePhoneHint: "Scanne den Code mit dem Handy oder öffne dort den Link. Das Spiel öffnet sich sofort auf dem Handy — nichts wird hochgeladen.",
+      gamePhoneSent: "Spiel gesendet. Spiel es auf dem Handy.",
+      gamePhoneTitle: "Spiel mein Spiel",
+      gamePhoneConnecting: "Verbinde…",
       briefHint: "Sei genau bei Steuerung und Siegbedingung, falls du eine im Kopf hast — die KI folgt deinen Vorgaben. Erwarte einfache, spielbare Mechaniken mit Formen und Emojis als Figuren, keine gezeichneten Illustrationen.",
       generateBtnLabel: "Spiel erstellen",
       statusNotGenerated: "GAME FORGE — NOCH NICHTS ERSTELLT",
@@ -2106,6 +2270,20 @@
       stopRecordingLabel: "⏹ Parar gravação",
       briefLabel: "Descreva o jogo que você quer",
       briefPlaceholder: "ex.: Um ninja que luta contra outros ninjas — setas para mover, espaço para atacar, vence quem ganhar 2 de 3 rodadas",
+      gameIdeasLabel: "Sem ideia? Toque em uma:",
+      idea1Label: "🐱 Plataforma com gato",
+      idea1Text: "Um gato pula pelos telhados pegando peixes e desviando de pombos. Setas para mover, cima ou espaço para pular, 3 vidas, chegue à bandeira no fim de cada fase.",
+      idea2Text: "Uma nave atira em asteroides que caem. Setas esquerda e direita para mover, espaço para atirar, os asteroides ficam mais rápidos, marque pontos e guarde o recorde.",
+      idea2Label: "🚀 Atire nos asteroides",
+      idea3Label: "🍕 Pegue a pizza",
+      idea3Text: "Pegue fatias de pizza que caem com um prato e evite as queimadas. Mova com as setas ou arrastando no celular, 60 segundos por rodada, fica mais rápido conforme você pontua.",
+      idea4Label: "🏎️ Corrida desviando de carros",
+      idea4Text: "Um carro de corrida sobe uma estrada movimentada de 3 faixas. Setas esquerda e direita para mudar de faixa, desvie dos outros carros, pegue galões de combustível, a estrada acelera quanto mais você sobrevive.",
+      gamePhoneBtn: "📱 Jogar no meu celular",
+      gamePhoneHint: "Escaneie o código com o celular ou abra o link nele. O jogo abre no celular na hora — nada é enviado para a internet.",
+      gamePhoneSent: "Jogo enviado. Jogue no celular.",
+      gamePhoneTitle: "Jogue meu jogo",
+      gamePhoneConnecting: "Conectando…",
       briefHint: "Seja específico sobre os controles e a condição de vitória, se tiver uma em mente — a IA segue o que você der. Espere mecânicas simples e jogáveis, com formas e emojis como personagens, não arte ilustrada.",
       generateBtnLabel: "Gerar jogo",
       statusNotGenerated: "GAME FORGE — NADA GERADO AINDA",
@@ -2188,6 +2366,20 @@
       stopRecordingLabel: "⏹ Arrêter l'enregistrement",
       briefLabel: "Décrivez le jeu que vous voulez",
       briefPlaceholder: "ex. : Un ninja qui affronte d'autres ninjas — flèches pour se déplacer, espace pour attaquer, le premier à 2 manches gagnantes l'emporte",
+      gameIdeasLabel: "Pas d’idée ? Touchez-en une :",
+      idea1Label: "🐱 Plateforme avec un chat",
+      idea1Text: "Un chat saute de toit en toit en ramassant des poissons et en évitant les pigeons. Flèches pour bouger, haut ou espace pour sauter, 3 vies, atteindre le drapeau à la fin de chaque niveau.",
+      idea2Text: "Un vaisseau tire sur des astéroïdes qui tombent. Flèches gauche et droite pour bouger, espace pour tirer, les astéroïdes accélèrent, marquez des points et gardez le meilleur score.",
+      idea2Label: "🚀 Tir d’astéroïdes",
+      idea3Label: "🍕 Attrape la pizza",
+      idea3Text: "Attrape les parts de pizza qui tombent avec une assiette et évite celles qui sont brûlées. Déplace-toi avec les flèches ou en glissant sur téléphone, 60 secondes par manche, ça accélère quand tu marques.",
+      idea4Label: "🏎️ Course d’esquive",
+      idea4Text: "Une voiture de course roule sur une route chargée à 3 voies. Flèches gauche et droite pour changer de voie, évite les autres voitures, ramasse des bidons d’essence, la route accélère plus tu tiens.",
+      gamePhoneBtn: "📱 Y jouer sur mon téléphone",
+      gamePhoneHint: "Scannez le code avec votre téléphone ou ouvrez-y le lien. Le jeu s’ouvre aussitôt sur le téléphone — rien n’est mis en ligne.",
+      gamePhoneSent: "Jeu envoyé. Jouez-y sur le téléphone.",
+      gamePhoneTitle: "Jouez à mon jeu",
+      gamePhoneConnecting: "Connexion…",
       briefHint: "Précisez les commandes et la condition de victoire si vous en avez une en tête — l'IA suit ce que vous lui donnez. Attendez-vous à des mécaniques simples et jouables, avec des formes et des emojis comme personnages, pas à des illustrations.",
       generateBtnLabel: "Générer le jeu",
       statusNotGenerated: "GAME FORGE — RIEN DE GÉNÉRÉ",

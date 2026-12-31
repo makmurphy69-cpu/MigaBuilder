@@ -23,6 +23,7 @@
 <script src="i18n.js"></script>
 <script src="i18n/video-forge.js"></script>
 <script src="media-utils.js"></script>
+<script src="miga-mp4.js" defer></script>
 <script src="youtube-upload.js"></script>
 
 <style>
@@ -399,7 +400,8 @@
       <button type="button" id="playPreviewBtn" data-i18n="playPreviewLabel">▶ Play preview</button>
       <button type="button" id="stopPreviewBtn" disabled data-i18n="stopPreviewLabel">■ Stop preview</button>
       <button type="button" id="cancelRenderBtn" style="display:none;" data-i18n="cancelRenderLabel">✕ Cancel render</button>
-      <button type="button" id="downloadVideoBtn" disabled class="primary" data-i18n="downloadVideoLabel">⬇ Download video (.webm)</button>
+      <button type="button" id="downloadVideoBtn" disabled class="primary" data-i18n="downloadVideoLabel">⬇ Download video</button>
+      <div id="mp4Offer" hidden></div>
     </div>
     <p class="hint" style="color: rgba(237,234,224,0.55); margin-top: 8px;" data-i18n-html="renderDisclaimerHtml">Rendering happens in real time in your browser (a 30-second video takes about 30 seconds to render) — nothing is uploaded anywhere unless you use the YouTube button below. Most desktop browsers (Chrome, Edge, Firefox) support this; Safari's support is limited. Made more than one video this way? Combine them (and add more music) in <a href="/sv/merge-forge.html" style="color:var(--line-cyan);">Merge Forge</a>. Want a photo of people to actually talk instead of just pan and zoom? Try <a href="/sv/talk-forge.html" style="color:var(--line-cyan);">Talk Forge</a>.</p>
 
@@ -1195,7 +1197,7 @@
     stopPreview();
     const timeline = buildTimeline();
     if (!timeline.total) { showError(I18N.t('errorNothingToRender')); return; }
-    const mimeType = MediaUtils.pickMimeType();
+    const mimeType = MediaUtils.pickMimeType({ allowMp4: true, preferMp4: true });
     if (!mimeType) { showError(I18N.t('errorNoVideoFormat')); return; }
 
     const { w, h } = currentSize();
@@ -1204,6 +1206,7 @@
     resultVideo.style.display = 'none';
     stageCanvas.style.display = 'block';
     downloadVideoBtn.disabled = true;
+    if (window.MigaMp4) MigaMp4.offer(document.getElementById('mp4Offer'), null, 'video-forge');
     renderedVideoBlob = null;
     refreshUploadEnabled();
 
@@ -1243,12 +1246,13 @@
     recorder.onstop = function () {
       if (rafId) cancelAnimationFrame(rafId);
       if (cancelled) { finish(); titleBlockRight.textContent = I18N.t('statusCancelled'); return; }
-      renderedVideoBlob = new Blob(chunks, { type: 'video/webm' });
+      renderedVideoBlob = new Blob(chunks, { type: (mimeType || 'video/webm').split(';')[0] });
       const url = URL.createObjectURL(renderedVideoBlob);
       resultVideo.src = url;
       resultVideo.style.display = 'block';
       stageCanvas.style.display = 'none';
       downloadVideoBtn.disabled = false;
+      if (window.MigaMp4) MigaMp4.offer(document.getElementById('mp4Offer'), renderedVideoBlob, 'video-forge');
       refreshUploadEnabled();
       titleBlockRight.textContent = I18N.t('statusRenderComplete');
       finish();
@@ -1285,7 +1289,7 @@
     const url = URL.createObjectURL(renderedVideoBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'video-forge.webm';
+    a.download = 'video-forge' + (window.MigaMp4 ? MigaMp4.ext(renderedVideoBlob) : '.webm');
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1519,7 +1523,7 @@
       playPreviewLabel: '▶ Play preview',
       stopPreviewLabel: '■ Stop preview',
       cancelRenderLabel: '✕ Cancel render',
-      downloadVideoLabel: '⬇ Download video (.webm)',
+      downloadVideoLabel: '⬇ Download video',
       renderDisclaimerHtml: "Rendering happens in real time in your browser (a 30-second video takes about 30 seconds to render) — nothing is uploaded anywhere unless you use the YouTube button below. Most desktop browsers (Chrome, Edge, Firefox) support this; Safari's support is limited. Made more than one video this way? Combine them (and add more music) in <a href=\"merge-forge.html\" style=\"color:var(--line-cyan);\">Merge Forge</a>. Want a photo of people to actually talk instead of just pan and zoom? Try <a href=\"talk-forge.html\" style=\"color:var(--line-cyan);\">Talk Forge</a>.",
       ytHeading: 'Upload straight to YouTube',
       ytClientIdLabel: 'Your Google OAuth Client ID',
@@ -1688,7 +1692,7 @@
       playPreviewLabel: '▶ Reproducir vista previa',
       stopPreviewLabel: '■ Detener vista previa',
       cancelRenderLabel: '✕ Cancelar renderizado',
-      downloadVideoLabel: '⬇ Descargar video (.webm)',
+      downloadVideoLabel: '⬇ Descargar video',
       renderDisclaimerHtml: 'El renderizado ocurre en tiempo real en tu navegador (un video de 30 segundos tarda unos 30 segundos en renderizarse) — no se sube nada a ningún lado a menos que uses el botón de YouTube abajo. La mayoría de los navegadores de escritorio (Chrome, Edge, Firefox) lo admiten; el soporte de Safari es limitado. ¿Hiciste más de un video así? Combínalos (y agrega más música) en <a href="merge-forge.html" style="color:var(--line-cyan);">Merge Forge</a>. ¿Quieres que una foto de personas realmente hable en vez de solo panear y hacer zoom? Prueba <a href="talk-forge.html" style="color:var(--line-cyan);">Talk Forge</a>.',
       ytHeading: 'Subir directamente a YouTube',
       ytClientIdLabel: 'Tu ID de cliente OAuth de Google',
@@ -1857,7 +1861,7 @@
       playPreviewLabel: '▶ تشغيل المعاينة',
       stopPreviewLabel: '■ إيقاف المعاينة',
       cancelRenderLabel: '✕ إلغاء العرض',
-      downloadVideoLabel: '⬇ تنزيل الفيديو (.webm)',
+      downloadVideoLabel: '⬇ تنزيل الفيديو',
       renderDisclaimerHtml: 'يحدث العرض في الوقت الفعلي في متصفحك (يستغرق فيديو مدته 30 ثانية حوالي 30 ثانية للعرض) — لا يُرفع شيء إلى أي مكان ما لم تستخدم زر YouTube أدناه. تدعم معظم متصفحات سطح المكتب (Chrome وEdge وFirefox) ذلك؛ دعم Safari محدود. صنعت أكثر من فيديو بهذه الطريقة؟ ادمجها (وأضف المزيد من الموسيقى) في <a href="merge-forge.html" style="color:var(--line-cyan);">Merge Forge</a>. تريد أن تتحدث صورة أشخاص فعليًا بدلاً من مجرد التحريك والتكبير؟ جرّب <a href="talk-forge.html" style="color:var(--line-cyan);">Talk Forge</a>.',
       ytHeading: 'الرفع مباشرة إلى YouTube',
       ytClientIdLabel: 'معرّف عميل OAuth من Google الخاص بك',
@@ -2026,7 +2030,7 @@
       playPreviewLabel: '▶ 播放预览',
       stopPreviewLabel: '■ 停止预览',
       cancelRenderLabel: '✕ 取消渲染',
-      downloadVideoLabel: '⬇ 下载视频（.webm）',
+      downloadVideoLabel: '⬇ 下载视频',
       renderDisclaimerHtml: '渲染会在浏览器中实时进行（一个 30 秒的视频渲染大约需要 30 秒）——除非你使用下方的 YouTube 按钮，否则不会上传到任何地方。大多数桌面浏览器（Chrome、Edge、Firefox）都支持此功能；Safari 的支持有限。用这种方式制作了不止一个视频？在 <a href="merge-forge.html" style="color:var(--line-cyan);">Merge Forge</a> 中合并它们（并添加更多音乐）。想让人物照片真正说话，而不只是平移和缩放？试试 <a href="talk-forge.html" style="color:var(--line-cyan);">Talk Forge</a>。',
       ytHeading: '直接上传到 YouTube',
       ytClientIdLabel: '你的 Google OAuth 客户端 ID',
@@ -2195,7 +2199,7 @@
       playPreviewLabel: '▶ Cheza hakikisho',
       stopPreviewLabel: '■ Simamisha hakikisho',
       cancelRenderLabel: '✕ Ghairi utoaji',
-      downloadVideoLabel: '⬇ Pakua video (.webm)',
+      downloadVideoLabel: '⬇ Pakua video',
       renderDisclaimerHtml: 'Utoaji hufanyika kwa wakati halisi kwenye kivinjari chako (video ya sekunde 30 huchukua sekunde 30 hivi kutoa) — hakuna kinachopakiwa popote isipokuwa utumie kitufe cha YouTube hapa chini. Vivinjari vingi vya kompyuta (Chrome, Edge, Firefox) vinaunga mkono hili; msaada wa Safari ni mdogo. Umetengeneza zaidi ya video moja kwa njia hii? Ziunganishe (na uongeze muziki zaidi) katika <a href="merge-forge.html" style="color:var(--line-cyan);">Merge Forge</a>. Unataka picha ya watu izungumze kikweli badala ya kusonga na kukuza tu? Jaribu <a href="talk-forge.html" style="color:var(--line-cyan);">Talk Forge</a>.',
       ytHeading: 'Pakia moja kwa moja kwenye YouTube',
       ytClientIdLabel: 'Kitambulisho chako cha Mteja wa Google OAuth',
@@ -2364,7 +2368,7 @@
       playPreviewLabel: "▶ Spela förhandsvisning",
       stopPreviewLabel: "■ Stoppa förhandsvisning",
       cancelRenderLabel: "✕ Avbryt rendering",
-      downloadVideoLabel: "⬇ Ladda ner video (.webm)",
+      downloadVideoLabel: "⬇ Ladda ner video",
       renderDisclaimerHtml: "Renderingen sker i realtid i din webbläsare (en 30 sekunders video tar ungefär 30 sekunder att rendera) — ingenting laddas upp någonstans om du inte använder YouTube-knappen nedan. De flesta webbläsare på dator (Chrome, Edge, Firefox) stöder detta; stödet i Safari är begränsat. Har du gjort fler än en video på det här sättet? Slå ihop dem (och lägg till mer musik) i <a href=\"merge-forge.html\" style=\"color:var(--line-cyan);\">Merge Forge</a>. Vill du att ett foto på personer faktiskt ska prata i stället för att bara panorera och zooma? Prova <a href=\"talk-forge.html\" style=\"color:var(--line-cyan);\">Talk Forge</a>.",
       ytHeading: "Ladda upp direkt till YouTube",
       ytClientIdLabel: "Ditt Google OAuth Client ID",
@@ -2533,7 +2537,7 @@
       playPreviewLabel: "▶ Vorschau abspielen",
       stopPreviewLabel: "■ Vorschau stoppen",
       cancelRenderLabel: "✕ Rendern abbrechen",
-      downloadVideoLabel: "⬇ Video herunterladen (.webm)",
+      downloadVideoLabel: "⬇ Video herunterladen",
       renderDisclaimerHtml: "Das Rendern läuft in Echtzeit in deinem Browser (ein 30-Sekunden-Video braucht etwa 30 Sekunden) — nichts wird hochgeladen, außer du nutzt den YouTube-Knopf unten. Die meisten Desktop-Browser (Chrome, Edge, Firefox) unterstützen das; Safari nur eingeschränkt. Mehrere Videos so gemacht? Kombiniere sie (und füge mehr Musik hinzu) in <a href=\"merge-forge.html\" style=\"color:var(--line-cyan);\">Merge Forge<\/a>. Soll ein Foto von Menschen wirklich sprechen statt nur zu schwenken und zu zoomen? Probier <a href=\"talk-forge.html\" style=\"color:var(--line-cyan);\">Talk Forge<\/a>.",
       ytHeading: "Direkt auf YouTube hochladen",
       ytClientIdLabel: "Deine Google-OAuth-Client-ID",
@@ -2702,7 +2706,7 @@
       playPreviewLabel: "▶ Reproduzir prévia",
       stopPreviewLabel: "■ Parar prévia",
       cancelRenderLabel: "✕ Cancelar renderização",
-      downloadVideoLabel: "⬇ Baixar vídeo (.webm)",
+      downloadVideoLabel: "⬇ Baixar vídeo",
       renderDisclaimerHtml: "A renderização acontece em tempo real no seu navegador (um vídeo de 30 segundos leva uns 30 segundos) — nada é enviado a menos que você use o botão do YouTube abaixo. A maioria dos navegadores de computador (Chrome, Edge, Firefox) suporta; o Safari tem suporte limitado. Fez mais de um vídeo assim? Junte todos (e adicione mais música) no <a href=\"merge-forge.html\" style=\"color:var(--line-cyan);\">Merge Forge<\/a>. Quer que uma foto de pessoas fale de verdade em vez de só pan e zoom? Experimente o <a href=\"talk-forge.html\" style=\"color:var(--line-cyan);\">Talk Forge<\/a>.",
       ytHeading: "Enviar direto para o YouTube",
       ytClientIdLabel: "Seu ID de cliente OAuth do Google",
@@ -2871,7 +2875,7 @@
       playPreviewLabel: "▶ Lire l'aperçu",
       stopPreviewLabel: "■ Arrêter l'aperçu",
       cancelRenderLabel: "✕ Annuler le rendu",
-      downloadVideoLabel: "⬇ Télécharger la vidéo (.webm)",
+      downloadVideoLabel: "⬇ Télécharger la vidéo",
       renderDisclaimerHtml: "Le rendu se fait en temps réel dans votre navigateur (une vidéo de 30 secondes prend environ 30 secondes) — rien n'est envoyé sauf si vous utilisez le bouton YouTube ci-dessous. La plupart des navigateurs de bureau (Chrome, Edge, Firefox) le gèrent ; Safari de façon limitée. Plusieurs vidéos faites ainsi ? Combinez-les (et ajoutez de la musique) dans <a href=\"merge-forge.html\" style=\"color:var(--line-cyan);\">Merge Forge<\/a>. Envie qu'une photo de personnes parle vraiment au lieu de simplement bouger et zoomer ? Essayez <a href=\"talk-forge.html\" style=\"color:var(--line-cyan);\">Talk Forge<\/a>.",
       ytHeading: "Envoyer directement sur YouTube",
       ytClientIdLabel: "Votre ID client OAuth Google",

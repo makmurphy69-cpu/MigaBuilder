@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="ai-client.js"></script>
+<script src="miga-mp4.js" defer></script>
 <style>
 main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:18px;align-items:start}
 .stage-wrap{background:#081826;border:1px solid var(--line);border-radius:6px;padding:12px}
@@ -27,6 +28,8 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
 .title-card.hidden{opacity:0;pointer-events:none}
 .title-card h2{font:700 clamp(20px,3.4vw,34px) 'Space Grotesk';margin:0;color:#fff}
 .title-card p{margin:0;color:rgba(237,234,224,.75);max-width:520px}
+.ideas{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}.ideas span{font-size:.85rem;color:rgba(237,234,224,.7);align-self:center}.ideas button{padding:5px 10px;border-radius:14px;border:1px solid var(--line);background:#0e2a47;color:var(--paper);cursor:pointer;font-size:.85rem}.ideas button:hover{border-color:#ff3366}
+.end-save{background:transparent;color:#fff;border:2px solid #fff;padding:10px 24px;border-radius:40px;font:700 clamp(14px,2vw,18px) 'Space Grotesk';cursor:pointer}
 .play-big{background:#ff3366;color:#fff;border:0;padding:14px 34px;font:700 clamp(16px,2.4vw,22px) 'Space Grotesk';border-radius:40px;cursor:pointer;box-shadow:0 5px 0 #b3002d}
 .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .controls button{padding:8px 12px;border-radius:3px;border:1px solid var(--line);background:#0e2a47;color:var(--paper);cursor:pointer;font-weight:600}
@@ -70,6 +73,7 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
     <h2>Your story</h2>
     <p>Say who is in it and what happens. The AI writes the script and picks the characters and places.</p>
     <div class="field"><label for="story">Story idea</label><textarea id="story" placeholder="e.g. A shy robot and a grumpy alien get lost in the forest and a furry little forest creature helps them find the way home."></textarea></div>
+    <div class="ideas" id="ideas"><span>No idea? Tap one:</span></div>
     <div class="grid">
       <div class="field"><label for="length">Length</label><select id="length"><option value="8">Short (about 30 s)</option><option value="14" selected>Medium (about 50 s)</option><option value="22">Long (about 80 s)</option></select></div>
       <div class="field"><label for="tone">Tone</label><select id="tone"><option>funny</option><option>adventurous</option><option>sweet</option><option>spooky but kind</option><option>silly</option></select></div>
@@ -85,7 +89,7 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
     <div class="stage" id="stage">
       <canvas id="gl" aria-label="3D cartoon"></canvas>
       <div class="caption" id="caption" aria-live="polite"></div>
-      <div class="title-card" id="titleCard"><h2 id="titleText">The Lost Moon Cookie</h2><p id="titleSub">A sample cartoon. Press play, or write your own story.</p><button class="play-big" id="startBtn">▶ PLAY 3D CARTOON</button></div>
+      <div class="title-card" id="titleCard"><h2 id="titleText">The Lost Moon Cookie</h2><p id="titleSub">A sample cartoon. Press play, or write your own story.</p><button class="play-big" id="startBtn">▶ PLAY 3D CARTOON</button><button class="end-save" id="endSaveBtn" hidden>⬇ Save it as a video</button></div>
       <div class="nogl" id="nogl"></div>
     </div>
     <div class="controls">
@@ -99,6 +103,7 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
       <a href="/pt/music-forge.html" class="music-make" title="Make free music for your cartoon in Music Forge, then use Use it in → 3D Cartoon">Make music ↗</a>
       <button id="recBtn" title="Plays the cartoon from the start and saves it as a video file">⬇ Download video</button>
     </div>
+    <div id="mp4Offer" hidden></div>
   </section>
 </main>
 <section class="miga-about" aria-labelledby="miga-about-h">
@@ -123,6 +128,10 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
 const $ = id => document.getElementById(id);
 const status = (msg, err) => { const s = $('status'); s.textContent = msg; s.classList.toggle('show', !!msg); s.style.background = err ? 'rgba(216,96,74,.14)' : ''; };
 MigaAI.mount($('aiBox'));
+// Steps for Site Visits ("Where visitors stop"): only the step name is sent.
+const usageStep = name => { const go = () => { try { if (window.MigaUsage && MigaUsage.step) MigaUsage.step(name); } catch (e) { /* not essential */ } }; if (window.MigaUsage) go(); else window.addEventListener('load', go); };
+let ownScript = false; // the visitor's own AI cartoon, not the sample
+window.addEventListener('load', () => usageStep('opened'));
 
 const SPECIES = ['kid', 'robot', 'alien', 'forest', 'gremlin', 'cat', 'bear', 'dragon', 'ghost', 'frog', 'cyclops'];
 const SETTINGS = ['park', 'forest', 'city', 'space', 'beach', 'room', 'night', 'castle'];
@@ -491,6 +500,7 @@ function finish() {
   $('titleSub').textContent = 'The end! Watch again, or write a new story.';
   $('startBtn').textContent = '↻ WATCH AGAIN'; $('titleCard').classList.remove('hidden');
   $('playBtn').disabled = true;
+  $('endSaveBtn').hidden = !!(recorder && recorder.state === 'recording');
   if (recorder && recorder.state === 'recording') recorder.stop();
 }
 
@@ -594,7 +604,7 @@ function frame() {
 async function make() {
   const idea = $('story').value.trim();
   if (!idea) { status('Write a story idea first, or press "Play the sample".', true); $('story').focus(); return; }
-  $('makeBtn').disabled = true; status('Writing your cartoon script…');
+  $('makeBtn').disabled = true; status('Writing your cartoon script…'); usageStep('started');
   try {
     const sys = 'You write scripts for short 3D cartoons that play in a browser. Reply with ONE JSON object only, no markdown.';
     const user = 'Story idea: ' + idea.slice(0, 2000) + '\nTone: ' + $('tone').value + '.\n' +
@@ -615,11 +625,11 @@ async function make() {
       }
     }
     if (!data) throw new Error('The AI did not return a script. Try again.');
-    load(data);
+    load(data); ownScript = true; usageStep('finished');
     status('Your cartoon is ready. Press play!');
     $('titleSub').textContent = 'Your cartoon. Press play.'; $('startBtn').textContent = '▶ PLAY 3D CARTOON'; $('titleCard').classList.remove('hidden');
     try { localStorage.setItem('miga3dLast', JSON.stringify(script)); } catch (err) { /* private mode */ }
-  } catch (err) { status('Could not make the cartoon: ' + err.message, true); }
+  } catch (err) { status('Could not make the cartoon: ' + err.message, true); usageStep('ai_failed'); }
   finally { $('makeBtn').disabled = false; }
 }
 
@@ -633,28 +643,49 @@ function download() {
   recChunks = []; recorder = new MediaRecorder(recStream, type ? { mimeType: type, videoBitsPerSecond: 5e6 } : undefined);
   recorder.ondataavailable = ev => ev.data.size && recChunks.push(ev.data);
   recorder.onstop = () => {
-    const blob = new Blob(recChunks, { type: recorder.mimeType || 'video/webm' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = (script.title || '3d-cartoon').replace(/[^\w-]+/g, '-').toLowerCase() + (/mp4/.test(blob.type) ? '.mp4' : '.webm'); a.click();
+    const blob = new Blob(recChunks, { type: String(recorder.mimeType || 'video/webm').split(';')[0] }), a = document.createElement('a');
+    const fileName = (script.title || '3d-cartoon').replace(/[^\w-]+/g, '-').toLowerCase();
+    a.href = URL.createObjectURL(blob); a.download = fileName + (/mp4/.test(blob.type) ? '.mp4' : '.webm'); a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('recBtn').disabled = false; status('Video saved to your downloads.');
+    usageStep('saved'); if (ownScript) usageStep('own_saved');
+    if (window.MigaMp4) MigaMp4.offer($('mp4Offer'), blob, fileName);
     recorder = null;
   };
+  if (window.MigaMp4) MigaMp4.offer($('mp4Offer'), null);
   reset(); recorder.start(); play(); $('recBtn').disabled = true;
   status('Recording… the video downloads when the cartoon ends.');
 }
 
-$('startBtn').onclick = play;
+$('startBtn').onclick = () => { usageStep(ownScript ? 'played' : 'sample'); $('endSaveBtn').hidden = true; play(); };
+$('endSaveBtn').onclick = () => { $('endSaveBtn').hidden = true; download(); };
 $('playBtn').onclick = () => (playing ? pause() : play());
 $('restartBtn').onclick = () => { if (recorder && recorder.state === 'recording') { recorder.onstop = null; recorder.stop(); recorder = null; $('recBtn').disabled = false; } reset(); play(); };
 $('recBtn').onclick = download;
 $('makeBtn').onclick = make;
-$('sampleBtn').onclick = () => { load(SAMPLE); play(); status(''); };
+$('sampleBtn').onclick = () => { usageStep('sample'); load(SAMPLE); ownScript = false; $('endSaveBtn').hidden = true; play(); status(''); };
+
+// One-tap story ideas for visitors who don't know what to write.
+const IDEAS = [
+  ['🐉 Dragon’s cold', 'A little dragon catches a cold and can only sneeze bubbles instead of fire, so a cat and a frog help him find a cure before the castle party.'],
+  ['🤖 Robot learns to dance', 'A clumsy robot wants to win the city dance contest, and a kid and a ghost teach him their best moves.'],
+  ['👽 Lost on the beach', 'An alien lands on a beach by mistake and a bear and a cat help him fix his spaceship before the tide comes in.'],
+  ['👻 Shy ghost', 'A shy ghost in a castle is scared of people, until a kid and a dragon throw him a surprise party.'],
+  ['🐸 Frog in space', 'A frog dreams of the stars, builds a rocket with a robot friend and visits a grumpy cyclops on the moon.']
+];
+IDEAS.forEach(([label, story]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = label;
+  b.onclick = () => { $('story').value = (window.I18N && I18N.tr) ? I18N.tr(story) : story; usageStep('idea'); status('Story filled in. Press “Make my 3D cartoon”.'); $('makeBtn').focus(); };
+  $('ideas').appendChild(b);
+});
 
 let start = SAMPLE;
 try { const last = JSON.parse(localStorage.getItem('miga3dLast')); if (last && last.beats) start = last; } catch (e) { /* none saved */ }
 try { load(start); } catch (e) { load(SAMPLE); }
+if (start !== SAMPLE) ownScript = true;
 if (start !== SAMPLE) $('titleSub').textContent = 'Your last cartoon. Press play, or write a new story.';
 // Random Forge (and other tools) can open this page with a story idea filled in: #idea=...
-try { const idea = (location.hash.match(/[#&]idea=([^&]*)/)||[])[1]; if (idea) { $('story').value = decodeURIComponent(idea).slice(0, 2000); history.replaceState(null, '', location.pathname); status('Your story idea is filled in. Press “Make my 3D cartoon”.'); } } catch (e) { /* bad link */ }
+try { const idea = (location.hash.match(/[#&]idea=([^&]*)/)||[])[1]; if (idea) { $('story').value = decodeURIComponent(idea).slice(0, 2000); history.replaceState(null, '', location.pathname); status('Your story idea is filled in. Press “Make my 3D cartoon”.'); usageStep('idea'); } } catch (e) { /* bad link */ }
 frame();
 })();
 </script>

@@ -15,6 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="local-tools.css"><link rel="stylesheet" href="tutorials.css">
 <script src="ai-client.js"></script>
+<script src="miga-mp4.js" defer></script>
 <style>
 .hidden{display:none!important}
 main.g3-main{max-width:1400px;display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;align-items:start}
@@ -50,6 +51,8 @@ main.g3-main{max-width:1400px;display:grid;grid-template-columns:360px minmax(0,
 </style>
 <script src="i18n.js"></script>
 <script src="i18n/3d-game-forge.js"></script>
+<script src="miga-link.js"></script>
+<script src="i18n/miga-link.js"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Puis-je partager mon jeu 3D ?","acceptedAnswer":{"@type":"Answer","text":"Oui. Copiez un lien de partage pour que d'autres puissent y jouer, ou téléchargez tout le jeu en un seul fichier HTML."}},{"@type":"Question","name":"3D Game Forge est-il gratuit ?","acceptedAnswer":{"@type":"Answer","text":"Oui. Il est gratuit, sans compte, sans filigrane et sans paiement. L'IA utilise un quota gratuit partagé ; s'il est saturé ou à sa limite quotidienne, réessayez plus tard ou ajoutez votre propre clé Gemini."}},{"@type":"Question","name":"Mes fichiers sont-ils envoyés ?","acceptedAnswer":{"@type":"Answer","text":"Seul le texte que vous donnez à l'IA quitte votre appareil : il est envoyé au modèle Gemini de Google via le service d'IA gratuit de MigaBuilder, ou via votre propre clé Gemini si vous en ajoutez une. L'édition, les aperçus et les téléchargements se font tous dans votre navigateur."}}],"inLanguage":"fr"}</script>
 <!-- language versions (scripts/build-language-pages.mjs) -->
 <link rel="alternate" hreflang="en" href="https://migabuilder.com/3d-game-forge.html">
@@ -71,6 +74,8 @@ main.g3-main{max-width:1400px;display:grid;grid-template-columns:360px minmax(0,
 <aside class="panel side" aria-label="Game settings">
   <h3>1 · Describe your game</h3>
   <textarea id="prompt" placeholder="e.g. A fox collects glowing mushrooms in a snowy forest at night while ghosts chase it">A robot races through a neon city at night, dodging barriers and grabbing coins</textarea>
+  <div class="ideas3d" id="ideas3d"><span>Or tap an idea:</span></div>
+  <style>.ideas3d{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px;font-size:12.5px;align-items:center}.ideas3d span{opacity:.75}.ideas3d button{padding:4px 9px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;font-size:12.5px}.ideas3d button:hover{border-color:var(--line-cyan,#6fd1e0)}</style>
   <div id="aiBox" style="margin-top:8px"></div>
   <button class="primary" id="makeBtn" style="width:100%;margin-top:4px">✨ Make my 3D game</button>
   <span class="status" id="status"></span>
@@ -113,6 +118,7 @@ main.g3-main{max-width:1400px;display:grid;grid-template-columns:360px minmax(0,
     <div class="bar">
       <button class="primary" id="playBtn">▶ Restart game</button>
       <button class="secondary" id="shareBtn">🔗 Copy share link</button>
+      <button class="secondary" id="phoneBtn">📱 Play on my phone</button>
       <button class="secondary" id="dlBtn">⬇ Download game (HTML)</button>
       <button class="secondary" id="shotBtn">📸 Screenshot</button>
       <button class="secondary" id="clipBtn" title="Records 15 seconds of the game, with its music, to show your friends">🎬 Record a 15 s clip</button>
@@ -125,6 +131,8 @@ main.g3-main{max-width:1400px;display:grid;grid-template-columns:360px minmax(0,
       <label class="secondary" style="cursor:pointer">📂 Open<input type="file" id="openFile" accept=".json" hidden></label>
     </div>
     <span class="status" id="shareOut"></span>
+    <div id="phoneBox"></div>
+    <div id="mp4Offer" hidden></div>
   </section>
   <section class="panel how">
     <h2>How to play</h2>
@@ -438,8 +446,19 @@ function loadSaved(){try{const s=JSON.parse(localStorage.getItem('miga-3dgame-v1
 function save(){try{localStorage.setItem('miga-3dgame-v1',JSON.stringify(spec))}catch(e){}}
 $('f_env').innerHTML=Object.entries(G3.ENVS).map(([k,v])=>'<option value="'+k+'">'+v.name+'</option>').join('');
 $('tpls').innerHTML=Object.entries(G3.TEMPLATES).map(([k,v])=>'<button data-t="'+k+'" id="tpl-'+k+'"><span>'+v.ico+'</span><b>'+v.name+'</b>'+v.d+'</button>').join('');
-$('tpls').querySelectorAll('button').forEach(b=>b.onclick=()=>{setSpec(Object.assign({},PRESETS[b.dataset.t],{seed:0}));});
+$('tpls').querySelectorAll('button').forEach(b=>b.onclick=()=>{usageStep('sample');setSpec(Object.assign({},PRESETS[b.dataset.t],{seed:0}));});
 MigaAI.mount($('aiBox'));
+// Steps for Site Visits ("Where visitors stop"): only the step name is sent.
+const usageStep=name=>{const go=()=>{try{if(window.MigaUsage&&MigaUsage.step)MigaUsage.step(name)}catch(e){/* not essential */}};if(window.MigaUsage)go();else window.addEventListener('load',go)};
+usageStep('opened');
+// One-tap ideas for the description box.
+[['🦊 Fox in the snow','A fox collects glowing mushrooms in a snowy forest at night while ghosts chase it'],
+ ['🏎️ Beach kart race','A kart race around a sunny beach track against 5 fast rivals, 3 laps'],
+ ['🧟 Zombie arena','A robot zaps waves of slow zombies in a lava arena and has to survive 2 minutes'],
+ ['🏰 Castle maze','A first-person maze inside a dark castle: find the flag before the time runs out'],
+ ['⭐ Sky platforms','A rolling ball jumps across floating platforms in the sky at sunset, collecting stars']].forEach(([label,idea])=>{
+  const b=document.createElement('button');b.type='button';b.textContent=label;
+  b.onclick=()=>{$('prompt').value=window.I18N&&I18N.tr?I18N.tr(idea):idea;usageStep('idea');$('makeBtn').focus()};$('ideas3d').appendChild(b)});
 const SL=[['speed','Hero speed',2,16,0.5],['jump','Jump power',3,18,0.5],['gravity','Gravity',8,45,1],['enemies','Enemies / rivals',0,40,1],['enemySpeed','Enemy speed',0.5,12,0.5],['items','Pick-ups',0,80,1],['timeLimit','Time limit (0 = none)',0,600,5,'s'],['lives','Lives',1,9,1],['laps','Laps (racer)',1,9,1],['distance','Distance (runner, 0 = endless)',0,20000,50,'m']];
 $('sliders').innerHTML=SL.map(([k,l,a,b,st,u])=>'<div class="sl" id="row_'+k+'"><label for="s_'+k+'">'+l+'</label><output id="o_'+k+'"></output><input type="range" id="s_'+k+'" min="'+a+'" max="'+b+'" step="'+st+'"></div>').join('');
 SL.forEach(([k,,,,,u])=>{const el=$('s_'+k);el.oninput=()=>{spec[k]=+el.value;$('o_'+k).textContent=el.value+(u?' '+u:'');if((k==='enemies'||k==='items')&&spec.level&&!spec.edited)spec.level=null;schedule()}});
@@ -464,9 +483,9 @@ $('musicOff').onclick=()=>{bgm.pause();bgm.removeAttribute('src');bgm.load();if(
 $('clipBtn').onclick=async()=>{const c=$('stage').querySelector('canvas');if(!c||!c.captureStream||!window.MediaRecorder)return alert('This browser cannot record the game. Try Chrome, Edge or Firefox.');
   const btn=$('clipBtn');if(btn.dataset.rec)return;btn.dataset.rec='1';const stream=c.captureStream(30);
   try{if(bgmUrl&&!bgm.paused&&bgm.captureStream){bgm.captureStream().getAudioTracks().forEach(t=>stream.addTrack(t))}}catch(e){/* no music track */}
-  const type=['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'video/webm';
+  const type=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'video/webm';if(window.MigaMp4)MigaMp4.offer($('mp4Offer'),null);
   const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:4e6}),parts=[];rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
-  rec.onstop=()=>{delete btn.dataset.rec;btn.textContent='🎬 Record a 15 s clip';const blob=new Blob(parts,{type:type.split(';')[0]}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-3d-game.'+(type.startsWith('video/mp4')?'mp4':'webm');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+  rec.onstop=()=>{delete btn.dataset.rec;btn.textContent='🎬 Record a 15 s clip';const blob=new Blob(parts,{type:type.split(';')[0]}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=slug()+'.'+(type.startsWith('video/mp4')?'mp4':'webm');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);usageStep('saved');if(window.MigaMp4)MigaMp4.offer($('mp4Offer'),blob,slug())};
   rec.start(500);let left=15;btn.textContent='⏺ 15';c.focus&&c.focus();const t=setInterval(()=>{left--;btn.textContent='⏺ '+left;if(left<=0){clearInterval(t);rec.stop()}},1000)};
 $('playBtn').onclick=()=>play();
 
@@ -493,7 +512,7 @@ $('clearItems').onclick=()=>{spec.level.items=spec.level.items.map((s,z)=>s.repl
 
 // ---------- AI
 const setStatus=(t,err)=>{$('status').textContent=t;$('status').className='status'+(err?' err':'')};
-$('makeBtn').onclick=async()=>{const idea=$('prompt').value.trim();if(!idea){setStatus('Describe your game first.',true);return}$('makeBtn').disabled=true;setStatus('Designing your game…');
+$('makeBtn').onclick=async()=>{const idea=$('prompt').value.trim();if(!idea){setStatus('Describe your game first.',true);return}$('makeBtn').disabled=true;setStatus('Designing your game…');usageStep('started');
   const sys='You design small 3D browser games for a fixed engine. Reply with ONE JSON object only, no markdown.';
   const user='Game idea: '+idea.slice(0,1500)+'\nPick the fields that best fit the idea. Allowed values:\n'+
     'template: explore (open world, collect items, enemies chase), maze (first-person maze to a flag), platformer (jump across platforms to a flag), runner (3-lane endless runner), racer (kart race with rivals), arena (top-down, zap enemy waves, survive)\n'+
@@ -504,22 +523,26 @@ $('makeBtn').onclick=async()=>{const idea=$('prompt').value.trim();if(!idea){set
     'Also: title (max 40 chars), intro (one friendly sentence telling the player what to do, max 120 chars), playerColor and enemyColor as #rrggbb. Keep it kind and suitable for all ages.\n'+
     'Format: {"title":"...","template":"...","camera":"...","env":"...","time":"...","player":"...","playerColor":"#...","item":"...","enemy":"...","enemyColor":"#...","goal":"...","speed":6,"jump":9,"gravity":24,"enemies":5,"enemySpeed":2.5,"items":14,"timeLimit":0,"lives":3,"laps":3,"distance":800,"intro":"..."}';
   let data=null;
-  for(let a=0;a<3&&!data;a++){try{data=MigaAI.json(await MigaAI.ask(sys,user,{maxTokens:1500}))}catch(err){if(a===2){setStatus('Could not make the game: '+err.message,true);$('makeBtn').disabled=false;return}const w=/too many|wait a minute|429/i.test(err.message)?30:4+a*6;setStatus('The AI did not answer ('+err.message+'). Trying again in '+w+' s… ('+(a+2)+' of 3)');await new Promise(r=>setTimeout(r,w*1000));setStatus('Designing your game… (try '+(a+2)+' of 3)')}}
+  for(let a=0;a<3&&!data;a++){try{data=MigaAI.json(await MigaAI.ask(sys,user,{maxTokens:1500}))}catch(err){if(a===2){setStatus('Could not make the game: '+err.message,true);usageStep('ai_failed');$('makeBtn').disabled=false;return}const w=/too many|wait a minute|429/i.test(err.message)?30:4+a*6;setStatus('The AI did not answer ('+err.message+'). Trying again in '+w+' s… ('+(a+2)+' of 3)');await new Promise(r=>setTimeout(r,w*1000));setStatus('Designing your game… (try '+(a+2)+' of 3)')}}
   $('makeBtn').disabled=false;if(!data||typeof data!=='object'){setStatus('The AI did not return a game. Try again.',true);return}
-  data.seed=0;delete data.level;setSpec(data);setStatus('Your game “'+spec.title+'” is ready — press Play!');$('stage').scrollIntoView({behavior:'smooth',block:'center'})};
+  data.seed=0;delete data.level;setSpec(data);usageStep('finished');setStatus('Your game “'+spec.title+'” is ready — press Play!');$('stage').scrollIntoView({behavior:'smooth',block:'center'})};
 
 // ---------- share, download, save
 const b64u={enc:b=>{let s='';new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},dec:s=>{const t=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(t,c=>c.charCodeAt(0))}};
 async function pack(o){const raw=new TextEncoder().encode(JSON.stringify(o));if(!('CompressionStream' in window))return 'j'+b64u.enc(raw);return 'z'+b64u.enc(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())}
 async function unpack(s){const b=b64u.dec(s.slice(1));if(s[0]==='z')return JSON.parse(new TextDecoder().decode(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()));return JSON.parse(new TextDecoder().decode(b))}
 const shareSpec=()=>{const s=Object.assign({},spec);if(!s.edited)delete s.level;return s};
-$('shareBtn').onclick=async()=>{const url=location.origin+location.pathname+'#g='+await pack(shareSpec());try{await navigator.clipboard.writeText(url);$('shareOut').textContent='✅ Link copied. Anyone who opens it can play “'+spec.title+'” and remix it.'+(bgmUrl?' (Music is too big for a link: download the game to include it.)':'')}catch(e){$('shareOut').textContent=url}};
+$('shareBtn').onclick=async()=>{usageStep('shared');const url=location.origin+location.pathname+'#g='+await pack(shareSpec());try{await navigator.clipboard.writeText(url);$('shareOut').textContent='✅ Link copied. Anyone who opens it can play “'+spec.title+'” and remix it.'+(bgmUrl?' (Music is too big for a link: download the game to include it.)':'')}catch(e){$('shareOut').textContent=url}};
+$('phoneBtn').onclick=async()=>{usageStep('phone');const url=location.origin+location.pathname+'#g='+await pack(shareSpec());
+  if(!window.MigaLink){$('shareOut').textContent=url;return}
+  const inv=MigaLink.invite($('phoneBox'),url,'',spec.title||'3D game');inv.box.querySelectorAll('.mlink-code,.mlink-note').forEach(e=>e.remove());
+  const p=document.createElement('p');p.className='hint';p.style.margin='4px 0';p.textContent='Scan the code with your phone to play this game there. Touch buttons appear on the phone’s screen.';$('phoneBox').prepend(p)};
 function download(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const slug=()=>(spec.title||'game').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'game';
-$('dlBtn').onclick=()=>{const eng=$('engine').textContent,t=spec.title.replace(/[<&]/g,'');
+$('dlBtn').onclick=()=>{usageStep('saved');const eng=$('engine').textContent,t=spec.title.replace(/[<&]/g,'');
   const html='<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+t+'</title>\n<style>html,body{margin:0;height:100%;background:#081826;overflow:hidden}#g{position:fixed;inset:0}</style></head><body><div id="g"></div>\n'+(bgmData?'<audio id="bgm" loop preload="auto" src="'+bgmData+'"></audio>\n':'')+'<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>\n<script>'+eng.replace(/<\/script/gi,'<\\/script')+'<\/script>\n<script>(function(){var spec='+JSON.stringify(spec).replace(/</g,'\\u003c')+';'+(bgmData?'var bgm=document.getElementById("bgm");bgm.volume='+(+$('musicVol').value)+';':'var bgm=null;')+'function go(){if(window.__g)window.__g.stop();if(bgm)bgm.pause();window.__g=MigaGame3D.start(document.getElementById("g"),spec,{restart:go,onPlay:function(){if(bgm){bgm.currentTime=0;bgm.play().catch(function(){})}},onEnd:function(){if(bgm)bgm.pause()}})}go()})();<\/script>\n<!-- Made with 3D Game Forge — https://migabuilder.com/3d-game-forge.html -->\n</body></html>';
   download(slug()+'.html',html,'text/html')};
-$('shotBtn').onclick=()=>{if(!game||!game.canvas)return;game.render();game.canvas.toBlob(b=>download(slug()+'.png',b))};
+$('shotBtn').onclick=()=>{usageStep('saved');if(!game||!game.canvas)return;game.render();game.canvas.toBlob(b=>download(slug()+'.png',b))};
 $('saveBtn').onclick=()=>download(slug()+'.game.json',JSON.stringify(Object.assign({app:'MigaBuilder 3D Game Forge'},spec),null,1),'application/json');
 $('openFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{setSpec(JSON.parse(await f.text()))}catch(err){alert('Could not open this file: '+err.message)}};
 

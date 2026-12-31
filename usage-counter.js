@@ -20,7 +20,9 @@
   // aggregate event type "tool_action" are sent; the label stays in the browser.
 
   var endpoint = window.__VISITS_URL_OVERRIDE || "https://migabuilder-visits.makmurphy69.workers.dev";
-  var page = location.pathname.split("/").pop() || "index.html";
+  // The file name, also when a link leaves out ".html" (migabuilder.com/clip-forge).
+  var page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+  if (!/\./.test(page)) page += ".html";
 
   var excluded = false;
   try {
@@ -63,7 +65,7 @@
   // Steps inside a tool (for example "loaded" → "started" → "finished" →
   // "saved"), so Site Visits can show where visitors stop. Each step counts
   // at most once per page load; only the page name and the step name are sent.
-  var STEPS = ["opened", "sample", "loaded", "load_failed", "started", "quick_started", "finished", "own_finished", "saved", "own_saved", "converted", "youtube", "rerender"];
+  var STEPS = ["opened", "sample", "idea", "loaded", "load_failed", "started", "quick_started", "ai_failed", "finished", "own_finished", "played", "changed", "saved", "own_saved", "converted", "phone", "shared", "youtube", "rerender"];
   var stepsSent = {};
   function step(name) {
     try {
