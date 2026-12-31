@@ -170,6 +170,10 @@
   }
   .table-actions button:hover:not(:disabled) { border-color: var(--line-cyan); }
   .table-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .last-video { margin: 0 0 10px; padding: 10px 12px; border-radius: 6px; background: rgba(111,209,224,0.10); border: 1px solid var(--line-cyan); color: var(--paper); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .last-video[hidden] { display: none; }
+  .last-video span { flex: 1 1 240px; }
+  .last-video button { padding: 6px 10px; cursor: pointer; }
   .save-nudge { margin: 10px 0 0; padding: 10px 12px; border-radius: 6px; background: rgba(240,180,60,0.14); border: 1px solid var(--amber); color: var(--paper); font-weight: 600; }
   #downloadVideoBtn.ready { animation: saveGlow 1.6s ease-in-out infinite; font-size: 1.05rem; padding: 12px 20px; }
   @keyframes saveGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(240,180,60,0.6); } 50% { box-shadow: 0 0 0 8px rgba(240,180,60,0); } }
@@ -649,6 +653,7 @@
     </div>
 
     <div class="compat-note" id="compatNote" role="status" hidden></div>
+    <div class="last-video" id="lastVideo" hidden><span id="lastVideoText"></span> <button type="button" id="lastVideoDownload" data-i18n="lastVideoDownload">⬇ Download it</button> <button type="button" id="lastVideoShow" data-i18n="lastVideoShow">▶ Show it</button> <button type="button" id="lastVideoForget" data-i18n="lastVideoForget">✕ Forget it</button></div>
     <div class="stage-wrap" id="stageWrap">
       <div class="sheet-empty" id="stageEmpty">
         <strong data-i18n="stageEmptyStrong">No video loaded yet.</strong>
@@ -683,6 +688,7 @@
     <div class="table-actions">
       <button type="button" id="cancelRenderBtn" style="display:none;" data-i18n="cancelRenderLabel">✕ Cancel render</button>
       <button type="button" id="downloadVideoBtn" disabled class="primary" data-i18n="downloadVideoLabel">⬇ Download video (.webm)</button>
+      <button type="button" id="shareVideoBtn" hidden data-i18n="shareVideoBtn">📤 Share to TikTok, Instagram, WhatsApp…</button>
     </div>
     <div class="mp4-box" id="mp4Box" hidden>
       <p class="hint" id="mp4Note"></p>
@@ -2059,6 +2065,58 @@
   // clearly and ask before the visitor closes the page without it.
   const saveNudge = document.getElementById('saveNudge');
   let savedThisVideo = true;
+  // ---------- Share straight to an app (phones), and keep the last video for a day ----------
+  const shareVideoBtn = document.getElementById('shareVideoBtn');
+  function videoFile(blob) { return new File([blob], 'clip-forge.' + videoExt(blob.type), { type: blob.type }); }
+  function showShareButton() {
+    let ok = false;
+    try { ok = !!(renderedVideoBlob && navigator.canShare && navigator.canShare({ files: [videoFile(renderedVideoBlob)] })); } catch (e) { ok = false; }
+    shareVideoBtn.hidden = !ok;
+  }
+  shareVideoBtn.addEventListener('click', async function () {
+    if (!renderedVideoBlob) return;
+    try {
+      await navigator.share({ files: [videoFile(renderedVideoBlob)] });
+      usageStep('shared'); markSaved();
+    } catch (e) { /* the visitor closed the share sheet */ }
+  });
+  const LAST_DB = 'clipForgeLast', DAY_MS = 24 * 3600 * 1000;
+  function lastStore(mode, fn) {
+    return new Promise(function (ok, no) {
+      let req; try { req = indexedDB.open(LAST_DB, 1); } catch (e) { return no(e); }
+      req.onupgradeneeded = function () { req.result.createObjectStore('v'); };
+      req.onerror = function () { no(req.error); };
+      req.onsuccess = function () { const db = req.result, tx = db.transaction('v', mode), r = fn(tx.objectStore('v')); tx.oncomplete = function () { db.close(); ok(r && r.result); }; tx.onerror = function () { db.close(); no(tx.error); }; };
+    });
+  }
+  function keepLastVideo(blob) { if (blob && window.indexedDB) lastStore('readwrite', function (st) { st.put({ blob: blob, time: Date.now() }, 'last'); }).catch(function () { /* full or private mode: not essential */ }); }
+  function forgetLastVideo() { return window.indexedDB ? lastStore('readwrite', function (st) { st.delete('last'); }).catch(function () {}) : Promise.resolve(); }
+  (async function offerLastVideo() {
+    if (!window.indexedDB) return;
+    let last = null;
+    try { last = await lastStore('readonly', function (st) { return st.get('last'); }); } catch (e) { return; }
+    if (!last || !last.blob) return;
+    if (Date.now() - last.time > DAY_MS) { forgetLastVideo(); return; }
+    const box = document.getElementById('lastVideo'), text = document.getElementById('lastVideoText');
+    const say = function () { let lang; try { lang = I18N.getLang && I18N.getLang(); } catch (e) { lang = undefined; } let time; try { time = new Date(last.time).toLocaleTimeString(lang || [], { hour: '2-digit', minute: '2-digit' }); } catch (e) { time = new Date(last.time).toLocaleTimeString(); } text.textContent = I18N.t('lastVideoText').replace('{time}', time); };
+    say(); I18N.onChange(say);
+    box.hidden = false;
+    document.getElementById('lastVideoDownload').onclick = function () {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(last.blob); a.download = 'clip-forge.' + videoExt(last.blob.type);
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      usageStep('saved');
+    };
+    document.getElementById('lastVideoShow').onclick = function () {
+      renderedVideoBlob = last.blob;
+      resultVideo.src = URL.createObjectURL(last.blob);
+      resultVideo.style.display = 'block';
+      document.getElementById('stageEmpty').style.display = 'none';
+      sourceVideo.style.display = 'none'; stageCanvas.style.display = 'none';
+      downloadVideoBtn.disabled = false; labelDownload(); showShareButton();
+      resultVideo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    document.getElementById('lastVideoForget').onclick = function () { box.hidden = true; forgetLastVideo().then(function () { box.dataset.forgotten = '1'; }); };
+  })();
   function markSaved() {
     savedThisVideo = true;
     saveNudge.hidden = true;
@@ -2085,6 +2143,7 @@
       quickRender.hidden = true;
       if (finishedOnce) usageStep('rerender');
       saveNudge.hidden = true; downloadVideoBtn.classList.remove('ready');
+      shareVideoBtn.hidden = true;
       usageStep('started');
     } else {
       if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
@@ -2094,6 +2153,8 @@
       if (done) { usageStep('finished'); if (!usingSample) usageStep('own_finished'); }
       if (done) {
         savedThisVideo = false;
+        if (!usingSample) keepLastVideo(renderedVideoBlob);
+        showShareButton();
         saveNudge.textContent = I18N.t('saveNudge');
         saveNudge.hidden = false;
         downloadVideoBtn.classList.add('ready');
@@ -2148,6 +2209,8 @@
           : stage === 'start' ? I18N.t('mp4Starting') : I18N.t('mp4Converting').replace('{pct}', pct(f));
       });
       renderedVideoBlob = mp4;
+      if (!usingSample) keepLastVideo(mp4);
+      showShareButton();
       resultVideo.src = URL.createObjectURL(mp4);
       usageStep('converted');
       converting = false;
@@ -3042,6 +3105,11 @@
       renderTimeHint: "Saving takes about {time}: the video plays through once while it is recorded. Keep this tab open and in front until it finishes.",
       renderTimeLeft: "about {time} left",
       renderReadyTitle: "Video ready",
+      shareVideoBtn: "📤 Share to TikTok, Instagram, WhatsApp…",
+      lastVideoText: "🎬 The video you made at {time} is still here. It is kept only in this browser, for 24 hours.",
+      lastVideoDownload: "⬇ Download it",
+      lastVideoShow: "▶ Show it",
+      lastVideoForget: "✕ Forget it",
       saveNudge: "✓ Your video is ready. Press Download video to save it — it is not saved until you do.",
       saveNudgeTitle: "Download it now – it is not saved yet",
       renderWentHidden: "This tab was in the background during the render, so parts of the video may be frozen. If it looks wrong, render it again and keep the tab open.",
@@ -3201,6 +3269,11 @@
       renderTimeHint: "Guardar tarda unos {time}: el video se reproduce una vez mientras se graba. Mantén esta pestaña abierta y al frente hasta que termine.",
       renderTimeLeft: "quedan unos {time}",
       renderReadyTitle: "Video listo",
+      shareVideoBtn: "📤 Compartir en TikTok, Instagram, WhatsApp…",
+      lastVideoText: "🎬 El video que hiciste a las {time} sigue aquí. Solo se guarda en este navegador, durante 24 horas.",
+      lastVideoDownload: "⬇ Descargarlo",
+      lastVideoShow: "▶ Verlo",
+      lastVideoForget: "✕ Olvidarlo",
       saveNudge: "✓ Tu video está listo. Pulsa Descargar video para guardarlo: no se guarda hasta que lo hagas.",
       saveNudgeTitle: "Descárgalo ahora: aún no está guardado",
       renderWentHidden: "Esta pestaña estuvo en segundo plano durante el renderizado, así que partes del video pueden haberse congelado. Si se ve mal, vuelve a renderizarlo con la pestaña abierta.",
@@ -3360,6 +3433,11 @@
       renderTimeHint: "يستغرق الحفظ نحو {time}: يُشغَّل الفيديو مرة واحدة أثناء تسجيله. أبقِ هذا التبويب مفتوحًا وفي المقدمة حتى ينتهي.",
       renderTimeLeft: "يتبقى نحو {time}",
       renderReadyTitle: "الفيديو جاهز",
+      shareVideoBtn: "📤 مشاركة على تيك توك وإنستغرام وواتساب…",
+      lastVideoText: "🎬 الفيديو الذي صنعته في {time} ما زال هنا. يُحفظ في هذا المتصفح فقط لمدة 24 ساعة.",
+      lastVideoDownload: "⬇ نزّله",
+      lastVideoShow: "▶ اعرضه",
+      lastVideoForget: "✕ احذفه",
       saveNudge: "✓ الفيديو جاهز. اضغط تنزيل الفيديو لحفظه — لن يُحفظ حتى تفعل ذلك.",
       saveNudgeTitle: "نزّله الآن — لم يُحفظ بعد",
       renderWentHidden: "كان هذا التبويب في الخلفية أثناء العرض، لذلك قد تكون أجزاء من الفيديو متجمدة. إذا بدا غير صحيح، فأعد عرضه مع إبقاء التبويب مفتوحًا.",
@@ -3519,6 +3597,11 @@
       renderTimeHint: "保存大约需要 {time}：视频会在录制时完整播放一遍。请保持此标签页打开并处于前台，直到完成。",
       renderTimeLeft: "还剩约 {time}",
       renderReadyTitle: "视频已就绪",
+      shareVideoBtn: "📤 分享到 TikTok、Instagram、WhatsApp…",
+      lastVideoText: "🎬 你在 {time} 做的视频还在这里。它只保存在这个浏览器中，保留 24 小时。",
+      lastVideoDownload: "⬇ 下载",
+      lastVideoShow: "▶ 查看",
+      lastVideoForget: "✕ 删除",
       saveNudge: "✓ 视频已做好。点击“下载视频”保存——不点就不会保存。",
       saveNudgeTitle: "现在就下载——还没有保存",
       renderWentHidden: "渲染期间此标签页处于后台，视频的部分画面可能会卡住。如果效果不对，请保持标签页打开并重新渲染。",
@@ -3678,6 +3761,11 @@
       renderTimeHint: "Kuhifadhi huchukua takriban {time}: video huchezwa mara moja huku ikirekodiwa. Acha kichupo hiki wazi na mbele hadi kimalize.",
       renderTimeLeft: "zimebaki takriban {time}",
       renderReadyTitle: "Video iko tayari",
+      shareVideoBtn: "📤 Shiriki kwenye TikTok, Instagram, WhatsApp…",
+      lastVideoText: "🎬 Video uliyotengeneza saa {time} bado iko hapa. Inahifadhiwa kwenye kivinjari hiki tu, kwa saa 24.",
+      lastVideoDownload: "⬇ Ipakue",
+      lastVideoShow: "▶ Ionyeshe",
+      lastVideoForget: "✕ Isahau",
       saveNudge: "✓ Video yako iko tayari. Bonyeza Pakua video ili kuihifadhi — haihifadhiwi hadi ufanye hivyo.",
       saveNudgeTitle: "Ipakue sasa – bado haijahifadhiwa",
       renderWentHidden: "Kichupo hiki kilikuwa nyuma wakati wa kutoa video, kwa hiyo sehemu za video zinaweza kuwa zimeganda. Ikiwa inaonekana vibaya, itoe tena huku kichupo kikiwa wazi.",
@@ -3837,6 +3925,11 @@
       renderTimeHint: "Att spara tar ungefär {time}: videon spelas upp en gång medan den spelas in. Håll den här fliken öppen och längst fram tills den är klar.",
       renderTimeLeft: "cirka {time} kvar",
       renderReadyTitle: "Videon är klar",
+      shareVideoBtn: "📤 Dela till TikTok, Instagram, WhatsApp…",
+      lastVideoText: "🎬 Videon du gjorde klockan {time} finns kvar här. Den sparas bara i den här webbläsaren, i 24 timmar.",
+      lastVideoDownload: "⬇ Ladda ner den",
+      lastVideoShow: "▶ Visa den",
+      lastVideoForget: "✕ Glöm den",
       saveNudge: "✓ Din video är klar. Tryck på Ladda ner video för att spara den – den sparas inte förrän du gör det.",
       saveNudgeTitle: "Ladda ner den nu – den är inte sparad än",
       renderWentHidden: "Fliken låg i bakgrunden under renderingen, så delar av videon kan ha frusit. Om den ser fel ut, rendera igen och håll fliken öppen.",
@@ -3996,6 +4089,11 @@
       renderTimeHint: "Das Speichern dauert etwa {time}: Das Video läuft einmal durch, während es aufgenommen wird. Lass diesen Tab offen und im Vordergrund, bis es fertig ist.",
       renderTimeLeft: "noch etwa {time}",
       renderReadyTitle: "Video fertig",
+      shareVideoBtn: "📤 Teilen auf TikTok, Instagram, WhatsApp…",
+      lastVideoText: "🎬 Das Video, das du um {time} gemacht hast, ist noch da. Es bleibt nur in diesem Browser, 24 Stunden lang.",
+      lastVideoDownload: "⬇ Herunterladen",
+      lastVideoShow: "▶ Anzeigen",
+      lastVideoForget: "✕ Vergessen",
       saveNudge: "✓ Dein Video ist fertig. Tippe auf Video herunterladen, um es zu speichern – vorher ist es nicht gespeichert.",
       saveNudgeTitle: "Jetzt herunterladen – noch nicht gespeichert",
       renderWentHidden: "Dieser Tab war während des Renderns im Hintergrund, daher können Teile des Videos eingefroren sein. Wenn es falsch aussieht, render es noch einmal und lass den Tab offen.",
@@ -4155,6 +4253,11 @@
       renderTimeHint: "Salvar leva cerca de {time}: o vídeo é reproduzido uma vez enquanto é gravado. Mantenha esta aba aberta e em primeiro plano até terminar.",
       renderTimeLeft: "faltam cerca de {time}",
       renderReadyTitle: "Vídeo pronto",
+      shareVideoBtn: "📤 Compartilhar no TikTok, Instagram, WhatsApp…",
+      lastVideoText: "🎬 O vídeo que você fez às {time} ainda está aqui. Ele fica só neste navegador, por 24 horas.",
+      lastVideoDownload: "⬇ Baixar",
+      lastVideoShow: "▶ Ver",
+      lastVideoForget: "✕ Esquecer",
       saveNudge: "✓ Seu vídeo está pronto. Toque em Baixar vídeo para salvá-lo — ele só é salvo quando você fizer isso.",
       saveNudgeTitle: "Baixe agora – ainda não foi salvo",
       renderWentHidden: "Esta aba ficou em segundo plano durante a renderização, então partes do vídeo podem ter congelado. Se ficar estranho, renderize de novo com a aba aberta.",
@@ -4314,6 +4417,11 @@
       renderTimeHint: "L’enregistrement prend environ {time} : la vidéo est lue une fois pendant qu’elle est enregistrée. Gardez cet onglet ouvert et au premier plan jusqu’à la fin.",
       renderTimeLeft: "encore environ {time}",
       renderReadyTitle: "Vidéo prête",
+      shareVideoBtn: "📤 Partager sur TikTok, Instagram, WhatsApp…",
+      lastVideoText: "🎬 La vidéo que vous avez faite à {time} est toujours là. Elle est gardée uniquement dans ce navigateur, pendant 24 heures.",
+      lastVideoDownload: "⬇ La télécharger",
+      lastVideoShow: "▶ L’afficher",
+      lastVideoForget: "✕ L’oublier",
       saveNudge: "✓ Votre vidéo est prête. Appuyez sur Télécharger la vidéo pour l’enregistrer — elle n’est pas enregistrée tant que vous ne le faites pas.",
       saveNudgeTitle: "Téléchargez-la maintenant – elle n’est pas encore enregistrée",
       renderWentHidden: "Cet onglet était en arrière-plan pendant la génération, donc certaines parties de la vidéo peuvent être figées. Si le résultat semble incorrect, relancez-la en gardant l’onglet ouvert.",

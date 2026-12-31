@@ -113,7 +113,10 @@ main.g3-main{max-width:1400px;display:grid;grid-template-columns:360px minmax(0,
 </aside>
 <div>
   <section class="panel">
+    <div class="challenge" id="challengeBanner" hidden></div>
     <div class="stagewrap"><div id="stage"></div></div>
+    <div class="challenge" id="challengeBox" hidden><span id="challengeBest"></span> <input id="challengeName" maxlength="20" placeholder="Your name" aria-label="Your name"> <button class="primary" id="challengeBtn">🏆 Challenge a friend</button><span class="status" id="challengeOut"></span></div>
+    <style>.challenge{margin:8px 0;padding:10px 12px;border-radius:8px;background:rgba(226,166,59,.14);border:1px solid #E2A63B;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:600}.challenge[hidden]{display:none}.challenge input{padding:7px 9px;border-radius:4px;border:1px solid var(--line);width:150px;max-width:100%}.challenge .status{flex-basis:100%;font-weight:400}</style>
     <div class="bar">
       <button class="primary" id="playBtn">▶ Restart game</button>
       <button class="secondary" id="shareBtn">🔗 Copy share link</button>
@@ -121,6 +124,7 @@ main.g3-main{max-width:1400px;display:grid;grid-template-columns:360px minmax(0,
       <button class="secondary" id="dlBtn">⬇ Download game (HTML)</button>
       <button class="secondary" id="shotBtn">📸 Screenshot</button>
       <button class="secondary" id="clipBtn" title="Records 15 seconds of the game, with its music, to show your friends">🎬 Record a 15 s clip</button>
+      <select class="secondary" id="clipShape" aria-label="Clip shape" title="The shape of the clip"><option value="wide">▭ Wide clip</option><option value="tall">▯ Tall 9:16 clip (TikTok, Shorts)</option></select>
       <style>.music-btn{cursor:pointer;display:inline-flex;gap:4px;align-items:center}.music-make{font-size:12.5px;align-self:center}</style>
       <label class="secondary music-btn" title="Background music that loops while you play; it is also saved in the downloaded game">🎵 <span id="musicName">Game music</span><input type="file" id="musicInput" accept="audio/*" hidden></label>
       <input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.5" aria-label="Music volume" title="Music volume" hidden>
@@ -471,7 +475,20 @@ function syncUI(){Object.entries(FIELDS).forEach(([id,k])=>{$(id).value=spec[k]}
 function setSpec(s){spec=G3.normalize(s);syncUI();play()}
 // Background music: starts when the player presses Play in the game, stops when the game ends.
 const bgm=new Audio();bgm.loop=true;let bgmUrl='',bgmData='',bgmName='';
-function play(){if(game)game.stop();bgm.pause();game=G3.start($('stage'),spec,{restart:()=>play(),onPlay:()=>{if(bgmUrl){bgm.currentTime=0;bgm.volume=+$('musicVol').value;bgm.play().catch(()=>{})}},onEnd:()=>bgm.pause()});window.__g3=game}
+function play(){if(game)game.stop();bgm.pause();game=G3.start($('stage'),spec,{restart:()=>play(),onPlay:()=>{if(bgmUrl){bgm.currentTime=0;bgm.volume=+$('musicVol').value;bgm.play().catch(()=>{})}},onEnd:r=>{bgm.pause();gameEnded(r)}});window.__g3=game}
+// ---------- "Beat my score": a share link that carries the player's name and score
+const CH={"en": {"start": "🏆 {n} scored {s} points. Can you beat it?", "beat": "🎉 You beat {n}’s {s} points with {r}! Send your own challenge back.", "stand": "🏆 {n}’s {s} points still stand (you got {r}). Try again!", "best": "Your best: {s} points.", "copied": "✅ Challenge link copied. Send it to a friend: they see your score and try to beat it.", "sent": "✅ Challenge sent.", "share": "Can you beat my {s} points in “{t}”?", "friend": "A friend"}, "es": {"start": "🏆 {n} hizo {s} puntos. ¿Puedes superarlo?", "beat": "🎉 ¡Superaste los {s} puntos de {n} con {r}! Devuélvele tu propio reto.", "stand": "🏆 Los {s} puntos de {n} siguen en pie (tú hiciste {r}). ¡Inténtalo otra vez!", "best": "Tu mejor marca: {s} puntos.", "copied": "✅ Enlace de reto copiado. Envíalo a un amigo: verá tu puntuación e intentará superarla.", "sent": "✅ Reto enviado.", "share": "¿Puedes superar mis {s} puntos en «{t}»?", "friend": "Un amigo"}, "ar": {"start": "🏆 سجّل {n} ‏{s} نقطة. هل يمكنك التفوق عليه؟", "beat": "🎉 تفوقت على نقاط {n} البالغة {s} بـ {r}! أرسل تحديك أنت.", "stand": "🏆 ما زالت نقاط {n} البالغة {s} صامدة (حصلت على {r}). حاول مجددًا!", "best": "أفضل نتيجة لك: {s} نقطة.", "copied": "✅ نُسخ رابط التحدي. أرسله إلى صديق: سيرى نتيجتك ويحاول التفوق عليها.", "sent": "✅ أُرسل التحدي.", "share": "هل تستطيع التفوق على نقاطي الـ {s} في «{t}»؟", "friend": "صديق"}, "zh": {"start": "🏆 {n} 得了 {s} 分。你能超过吗？", "beat": "🎉 你以 {r} 分超过了 {n} 的 {s} 分！把你自己的挑战发回去吧。", "stand": "🏆 {n} 的 {s} 分仍未被打破（你得了 {r} 分）。再试一次！", "best": "你的最好成绩：{s} 分。", "copied": "✅ 挑战链接已复制。发给朋友：他们会看到你的分数并试着超过它。", "sent": "✅ 挑战已发送。", "share": "你能在“{t}”里超过我的 {s} 分吗？", "friend": "一位朋友"}, "sw": {"start": "🏆 {n} alipata alama {s}. Unaweza kumshinda?", "beat": "🎉 Umeshinda alama {s} za {n} kwa {r}! Mtumie changamoto yako.", "stand": "🏆 Alama {s} za {n} bado zinasimama (ulipata {r}). Jaribu tena!", "best": "Alama yako bora: {s}.", "copied": "✅ Kiungo cha changamoto kimenakiliwa. Mtumie rafiki: ataona alama zako na kujaribu kuzishinda.", "sent": "✅ Changamoto imetumwa.", "share": "Unaweza kushinda alama zangu {s} katika “{t}”?", "friend": "Rafiki"}, "sv": {"start": "🏆 {n} fick {s} poäng. Kan du slå det?", "beat": "🎉 Du slog {n}s {s} poäng med {r}! Skicka en egen utmaning tillbaka.", "stand": "🏆 {n}s {s} poäng står sig (du fick {r}). Försök igen!", "best": "Ditt bästa: {s} poäng.", "copied": "✅ Utmaningslänken är kopierad. Skicka den till en vän: hen ser ditt resultat och försöker slå det.", "sent": "✅ Utmaningen är skickad.", "share": "Kan du slå mina {s} poäng i ”{t}”?", "friend": "En vän"}, "de": {"start": "🏆 {n} hat {s} Punkte geschafft. Schaffst du mehr?", "beat": "🎉 Du hast {n}s {s} Punkte mit {r} geschlagen! Schick deine eigene Herausforderung zurück.", "stand": "🏆 {n}s {s} Punkte stehen noch (du hast {r}). Versuch es noch mal!", "best": "Dein Rekord: {s} Punkte.", "copied": "✅ Herausforderungs-Link kopiert. Schick ihn einem Freund: Er sieht deine Punkte und versucht, sie zu schlagen.", "sent": "✅ Herausforderung gesendet.", "share": "Schaffst du mehr als meine {s} Punkte in „{t}“?", "friend": "Ein Freund"}, "pt": {"start": "🏆 {n} fez {s} pontos. Consegue superar?", "beat": "🎉 Você superou os {s} pontos de {n} com {r}! Mande seu próprio desafio de volta.", "stand": "🏆 Os {s} pontos de {n} continuam de pé (você fez {r}). Tente de novo!", "best": "Seu recorde: {s} pontos.", "copied": "✅ Link do desafio copiado. Mande para um amigo: ele vê sua pontuação e tenta superar.", "sent": "✅ Desafio enviado.", "share": "Consegue superar meus {s} pontos em “{t}”?", "friend": "Um amigo"}, "fr": {"start": "🏆 {n} a fait {s} points. Pouvez-vous faire mieux ?", "beat": "🎉 Vous avez battu les {s} points de {n} avec {r} ! Renvoyez votre propre défi.", "stand": "🏆 Les {s} points de {n} tiennent toujours (vous avez fait {r}). Réessayez !", "best": "Votre record : {s} points.", "copied": "✅ Lien du défi copié. Envoyez-le à un ami : il voit votre score et essaie de le battre.", "sent": "✅ Défi envoyé.", "share": "Pouvez-vous battre mes {s} points dans « {t} » ?", "friend": "Un ami"}};
+const ct=(k,o)=>{let l='en';try{l=(window.I18N&&I18N.getLang&&I18N.getLang())||'en'}catch(e){}return ((CH[l]||CH.en)[k]||CH.en[k]).replace(/\{(\w)\}/g,(m,x)=>o&&o[x]!=null?o[x]:m)};
+let best=null,challenge=null;
+function gameEnded(r){if(!r)return;
+  if(challenge){const beat=r.score>challenge.s;$('challengeBanner').textContent=ct(beat?'beat':'stand',{n:challenge.n,s:challenge.s,r:r.score});if(beat)usageStep('played')}
+  if(!best||r.score>best.score)best={score:r.score,time:r.time};
+  $('challengeBest').textContent=ct('best',{s:best.score});$('challengeBox').hidden=!(best.score>0);
+  try{const n=localStorage.getItem('g3Name');if(n&&!$('challengeName').value)$('challengeName').value=n}catch(e){}}
+$('challengeBtn').onclick=async()=>{if(!best)return;const n=$('challengeName').value.replace(/[<>]/g,'').trim().slice(0,20)||ct('friend');try{localStorage.setItem('g3Name',n)}catch(e){}
+  usageStep('shared');const url=location.origin+location.pathname+'#g='+await pack(Object.assign(shareSpec(),{challenge:{n:n,s:best.score}}));
+  if(navigator.share){try{await navigator.share({title:spec.title,text:ct('share',{s:best.score,t:spec.title}),url:url});$('challengeOut').textContent=ct('sent');return}catch(e){/* closed: copy instead */}}
+  try{await navigator.clipboard.writeText(url);$('challengeOut').textContent=ct('copied')}catch(e){$('challengeOut').textContent=url}};
 $('musicInput').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(bgmUrl)URL.revokeObjectURL(bgmUrl);bgmUrl=URL.createObjectURL(f);bgm.src=bgmUrl;bgmName=f.name;
   $('musicName').textContent=f.name.length>18?f.name.slice(0,16)+'…':f.name;$('musicVol').hidden=false;$('musicOff').hidden=false;
   const r=new FileReader();r.onload=()=>{bgmData=r.result};r.readAsDataURL(f);
@@ -480,7 +497,11 @@ $('musicVol').oninput=()=>{bgm.volume=+$('musicVol').value};
 $('musicOff').onclick=()=>{bgm.pause();bgm.removeAttribute('src');bgm.load();if(bgmUrl)URL.revokeObjectURL(bgmUrl);bgmUrl='';bgmData='';$('musicName').textContent='Game music';$('musicVol').hidden=true;$('musicOff').hidden=true};
 /* Record a 15-second clip of the game canvas (and the music) as a video file. */
 $('clipBtn').onclick=async()=>{const c=$('stage').querySelector('canvas');if(!c||!c.captureStream||!window.MediaRecorder)return alert('This browser cannot record the game. Try Chrome, Edge or Firefox.');
-  const btn=$('clipBtn');if(btn.dataset.rec)return;btn.dataset.rec='1';const stream=c.captureStream(30);
+  const btn=$('clipBtn');if(btn.dataset.rec)return;btn.dataset.rec='1';
+  // Tall clips: the middle of the game, cut to 9:16 on a second canvas, for TikTok, Shorts and Reels.
+  let src=c,drawTall=null;if($('clipShape').value==='tall'){const o=document.createElement('canvas');o.width=720;o.height=1280;const ox=o.getContext('2d');
+    drawTall=()=>{if(!btn.dataset.rec)return;const h=c.height,w=Math.min(c.width,Math.round(h*9/16));ox.drawImage(c,Math.round((c.width-w)/2),0,w,h,0,0,o.width,o.height);requestAnimationFrame(drawTall)};drawTall();src=o;usageStep('changed')}
+  const stream=src.captureStream(30);
   try{if(bgmUrl&&!bgm.paused&&bgm.captureStream){bgm.captureStream().getAudioTracks().forEach(t=>stream.addTrack(t))}}catch(e){/* no music track */}
   const type=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'video/webm';if(window.MigaMp4)MigaMp4.offer($('mp4Offer'),null);
   const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:4e6}),parts=[];rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
@@ -545,7 +566,7 @@ $('shotBtn').onclick=()=>{usageStep('saved');if(!game||!game.canvas)return;game.
 $('saveBtn').onclick=()=>download(slug()+'.game.json',JSON.stringify(Object.assign({app:'MigaBuilder 3D Game Forge'},spec),null,1),'application/json');
 $('openFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{setSpec(JSON.parse(await f.text()))}catch(err){alert('Could not open this file: '+err.message)}};
 
-(async()=>{const m=location.hash.match(/g=([\w-]+)/);if(m){try{setSpec(await unpack(m[1]));try{history.replaceState(null,'',location.pathname)}catch(e){}return}catch(e){}}setSpec(loadSaved()||Object.assign({},PRESETS.runner,{seed:0}))})();
+(async()=>{const m=location.hash.match(/g=([\w-]+)/);if(m){try{const got=await unpack(m[1]);if(got&&got.challenge&&typeof got.challenge==='object'){challenge={n:String(got.challenge.n||ct('friend')).slice(0,20),s:Math.max(0,Math.round(+got.challenge.s||0))};delete got.challenge;$('challengeBanner').textContent=ct('start',{n:challenge.n,s:challenge.s});$('challengeBanner').hidden=false}setSpec(got);try{history.replaceState(null,'',location.pathname)}catch(e){}return}catch(e){}}setSpec(loadSaved()||Object.assign({},PRESETS.runner,{seed:0}))})();
 window.G3Forge={get spec(){return spec},setSpec,play};
 })();
 </script>
