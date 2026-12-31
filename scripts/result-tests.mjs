@@ -3473,6 +3473,20 @@ test('3d-cartoon: a ready-made idea becomes a cartoon, plays to the end and is s
   expect(await page.isVisible('#mp4Offer'), 'no note about the video format');
 }, { timeout: 120000, setup: ctx => fakeAi(ctx, () => JSON.stringify({ title: 'Sniffles the Dragon', characters: [{ name: 'Sniffles', species: 'dragon', color: '#e05050' }, { name: 'Tom', species: 'cat', color: '#f0a040' }], beats: [{ setting: 'castle', who: 'Sniffles', action: 'sad', line: 'Achoo! Only bubbles!' }, { who: 'Tom', action: 'talk', line: 'Try some honey tea.' }, { who: 'Sniffles', action: 'dance', line: 'Fire is back!' }] })) });
 
+test('clip-forge: one render also makes a 15-second vertical teaser, and the full video is kept', 'clip-forge.html', async (page) => {
+  await page.setInputFiles('#videoInput', fixture('clip.webm', 'video/webm'));
+  await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 });
+  await page.check('#teaserChk'); await page.click('#quickRenderBtn');
+  await page.waitForFunction(() => /teaser is ready/.test(document.getElementById('saveNudge').textContent), null, { timeout: 90000 });
+  await page.waitForFunction(() => document.querySelectorAll('#lastVideoList .lv-row').length >= 2, null, { timeout: 10000 }).catch(() => {});
+  expect(await page.$$eval('#lastVideoList .lv-row', l => l.length) >= 2, 'the full video and the teaser should both be kept: ' + await page.$$eval('#lastVideoList .lv-row', l => l.map(x => x.querySelector('input').value)));
+  expect(await page.inputValue('#aspectSelect') === 'original', 'the settings were not put back after the teaser');
+  const d = await downloadOf(page, () => page.click('#downloadVideoBtn'));
+  expect(/^clip-forge-teaser\./.test(d.name), 'download: ' + d.name);
+  const wh = await page.evaluate(() => [document.getElementById('resultVideo').videoWidth, document.getElementById('resultVideo').videoHeight]);
+  expect(wh[1] > wh[0], 'the teaser is not vertical: ' + wh);
+}, { timeout: 150000 });
+
 test('clip-forge: "tell me when it is ready" sends a notice when the video finishes in the background', 'clip-forge.html', async (page) => {
   await page.setInputFiles('#videoInput', fixture('clip.webm', 'video/webm'));
   await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 }); await page.click('#quickRenderBtn');
@@ -3571,6 +3585,15 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   await page.click('#gameClassTimeGo');
   for (const p of phones) await p.waitForFunction(() => /⏱ 0:0\d/.test(document.getElementById('playName').textContent), null, { timeout: 10000 });
   for (const p of phones) await p.waitForSelector('#playStop', { timeout: 15000 });
+  // Teams: every phone gets a team, the big screen adds up each team, and a winner's certificate reaches their phone.
+  await page.check('#gameClassTeams');
+  for (const p of phones) await p.waitForFunction(() => /team/i.test(document.getElementById('playTeam').textContent), null, { timeout: 10000 });
+  expect(/Blue team: \d+/.test(await page.textContent('#gameTeamTotals')) && /Red team: \d+/.test(await page.textContent('#gameTeamTotals')), 'team totals: ' + await page.textContent('#gameTeamTotals'));
+  expect(/wins|draw/.test(await page.textContent('#gameClassBoard > b')), 'no team result: ' + await page.textContent('#gameClassBoard > b'));
+  const cert = await downloadOf(page, () => page.click('#gameClassBoard li .cert-btn >> nth=0'));
+  expect(/^certificate-[a-z0-9-]+\.jpg$/.test(cert.name) && cert.buf[0] === 0xff && cert.buf[1] === 0xd8, 'certificate: ' + cert.name);
+  let gotCert = false; for (const p of phones) if (await p.waitForSelector('#playCert img', { timeout: 15000 }).then(() => true, () => false)) gotCert = true;
+  expect(gotCert, 'the certificate did not reach the winner\'s phone');
   for (const p of phones) await p.context().close();
 }, { timeout: 120000, setup: fakeLink });
 
@@ -3591,6 +3614,12 @@ test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil
   expect(await phone.isVisible('#cvLines .cv-hear'), 'no way to listen back on the phone');
   await page.waitForFunction(n => document.querySelectorAll('#script button.has').length > n || /Ana/.test(document.getElementById('cvCast').textContent), before);
   expect(/Ana/.test(await page.textContent('#cvCast')), 'the pupil is not on the big screen');
+  // A sound effect on a line, then the finished cartoon goes back to the phone, which plays it with the voice.
+  await page.selectOption('#script select[data-act=sfx] >> nth=0', 'boing');
+  expect(await page.$eval('#script select[data-act=sfx]', e => e.value) === 'boing', 'the sound effect was not kept');
+  await page.click('#cvSendBtn'); await phone.waitForSelector('.cv-show button', { timeout: 30000 }); await phone.click('.cv-show button');
+  await phone.waitForSelector('.cv-phone', { state: 'detached' });
+  expect(await phone.textContent('#titleText') === 'Space Frogs' && await phone.$$eval('#script button.has', l => l.length) >= 1, 'the phone did not get the cartoon with the voice');
   await c.close();
 }, { timeout: 150000, setup: async ctx => { await fakeLink(ctx); await fakeAi(ctx, () => JSON.stringify({ title: 'Space Frogs', characters: [{ name: 'Fred', species: 'frog' }, { name: 'Rob', species: 'robot' }], beats: [{ setting: 'space', who: 'Fred', action: 'talk', line: 'Look at the stars!' }, { who: 'Rob', action: 'talk', line: 'Beep. Pretty.' }] })); } });
 
@@ -3614,6 +3643,7 @@ test('3d-game-forge: a "beat my score" link shows the score to the friend, and a
   await third.waitForSelector('#challengeList li');
   const names = await third.$$eval('#challengeList li', l => l.map(x => x.textContent.split(' · ')[0]).sort());
   expect(names.join() === 'Anna,Bo', 'score list: ' + names);
+  expect(/Anna/.test(await third.textContent('#challengeGhost')) && /Bo/.test(await third.textContent('#challengeGhost')), 'both ghosts should race: ' + await third.textContent('#challengeGhost'));
   expect(await friend.isVisible('#challengeGhost'), 'no ghost run in the challenge link');
   await page.selectOption('#clipShape', 'tall');
   const clip = await downloadOf(page, () => page.click('#clipBtn'), 40000);
