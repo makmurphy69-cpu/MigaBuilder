@@ -2664,6 +2664,7 @@ test('reasoning-test: pupils join by link and the teacher sees their scores, the
   expect(/teacher’s screen/.test(await ana.textContent('#sentNote')), 'the pupil is not told that the result arrived');
   const csv = (await downloadOf(page, () => page.click('#classCsv'))).buf.toString('utf8');
   expect(/"Ana","7","7","0"/.test(csv) && /"'=Ben <b>","0","0","1"/.test(csv), 'wrong CSV: ' + csv);
+  for (const p of phones) await p.context().close();
 }, { setup: fakeLink });
 test('miga-class: ten pupils who join in the same second all get in', 'class.html', async (page, ctx) => {
   const code = await page.evaluate(async () => { await MigaClass.ready(); window.room = MigaClass.host({}); return room.code; });
@@ -2671,6 +2672,7 @@ test('miga-class: ten pupils who join in the same second all get in', 'class.htm
   await page.waitForTimeout(5000); // the first seats are ready
   await phones.evaluate(async code => { await MigaClass.ready(); for (let i = 0; i < 10; i++) MigaClass.join(code, 'Pupil ' + i, {}); }, code);
   await page.waitForFunction(() => room.students.size === 10, null, { timeout: 60000 });
+  await c.close();
 }, { setup: fakeLink, timeout: 120000 });
 test('pattern-lab: every question has its answer among different choices, with no "undefined" letters', 'pattern-lab.html', async () => {
   const bank = questionBank('pattern-lab.html', 'function shuffle', 'function signature', 'var categories=["Number sequences","Symbol patterns","Matrix rules","Rule transformations"],bank=[];');
@@ -3686,6 +3688,7 @@ test('party-forge: three phones join, draw and guess, vote for a sentence and sp
   const s = await state();
   expect(s.phase === 'end' && seen.size === 4 && s.scores.every(x => x > 0), JSON.stringify([s, [...seen]]));
   await phones.Anna.waitForSelector('text=Thanks for playing'); await page.waitForSelector('text=wins!');
+  for (const p of Object.values(phones)) await p.context().close();
 }, { setup: fakeLink, timeout: 170000 });
 
 test('party-forge: in Bluff the phones never get the true meaning early, a copy of it is refused, and finding it or fooling others gives points', 'party-forge.html', async (page, ctx) => {
@@ -3709,6 +3712,7 @@ test('party-forge: in Bluff the phones never get the true meaning early, a copy 
   const s = await page.evaluate(() => Object.fromEntries([...PartyForge.game.room.students.values()].map(p => [p.name, p.score])));
   expect(s.Anna === 1000 && s.Ben === 0 && s.Cleo === 0, 'wrong points: ' + JSON.stringify(s));
   await phones.Anna.waitForSelector('text=You fooled 2');
+  for (const p of Object.values(phones)) await p.context().close();
 }, { setup: fakeLink, timeout: 120000 });
 
 test('stopmotion-forge: a voice starts at its picture in the finished film, the music gets quieter under it, and it is kept', 'stopmotion-forge.html', async (page) => {
