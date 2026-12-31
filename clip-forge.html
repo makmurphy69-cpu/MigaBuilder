@@ -2075,7 +2075,7 @@
     teaser = { start: trimStartInput.value, end: trimEndInput.value, aspect: aspectSelect.value, name: window.__clipName || '' };
     const e0 = Math.min(videoDuration, parseFloat(trimEndInput.value) || videoDuration);
     trimEndInput.value = Math.min(e0, s0 + 15 * speed).toFixed(2); aspectSelect.value = '9:16'; aspectSelect.dispatchEvent(new Event('change'));
-    window.__clipName = (teaser.name ? teaser.name + ' ' : '') + 'teaser'; keptId = null;
+    keptId = null;
     saveNudge.textContent = I18N.t('teaserMaking'); saveNudge.hidden = false; usageStep('teaser');
     setTimeout(function () { renderBtn.click(); }, 50);
   }
@@ -2126,14 +2126,14 @@
     if (!list.length) { try { const old = await lastStore('readonly', function (st) { return st.get('last'); }); if (old && old.blob) list = [{ id: old.time, blob: old.blob, time: old.time }]; } catch (e) { /* none */ } }
     return list.filter(function (v) { return v && v.blob && Date.now() - v.time < DAY_MS; });
   }
-  async function keepLastVideo(blob, sameRender) {
+  async function keepLastVideo(blob, sameRender, nameNow) {
     if (!blob || !window.indexedDB) return;
     try {
       let list = await keptList();
       if (!sameRender || !keptId) keptId = Date.now();
       const was = list.find(function (v) { return v.id === keptId; });
       list = list.filter(function (v) { return v.id !== keptId; });
-      list.unshift({ id: keptId, blob: blob, time: Date.now(), name: (was && was.name) || window.__clipName || '' });
+      list.unshift({ id: keptId, blob: blob, time: Date.now(), name: (was && was.name) || nameNow || window.__clipName || '' });
       list = list.slice(0, 3);
       await lastStore('readwrite', function (st) { st.put(list, 'list'); st.delete('last'); });
     } catch (e) { /* full or private mode: not essential */ }
@@ -2253,7 +2253,7 @@
       if (done && !teaserEnded && document.getElementById('teaserChk').checked) { finishedOnce = true; setTimeout(function () { startTeaser(true); }, 30); return; }
       if (done) {
         savedThisVideo = false;
-        if (!usingSample || lastWasTeaser) keepLastVideo(renderedVideoBlob).then(function () { if (lastWasTeaser && window.__showKept) window.__showKept(); });
+        if (!usingSample || lastWasTeaser) keepLastVideo(renderedVideoBlob, false, lastWasTeaser ? ((window.__clipName ? window.__clipName + ' ' : '') + 'teaser') : '').then(function () { if (lastWasTeaser && window.__showKept) window.__showKept(); });
         showShareButton();
         saveNudge.textContent = I18N.t(lastWasTeaser ? 'teaserDone' : 'saveNudge');
         saveNudge.hidden = false; teaserBtn.hidden = lastWasTeaser;
