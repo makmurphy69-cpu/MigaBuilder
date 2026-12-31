@@ -3388,6 +3388,70 @@ test('3d-cartoon: a ready-made idea becomes a cartoon, plays to the end and is s
   expect(await page.isVisible('#mp4Offer'), 'no note about the video format');
 }, { timeout: 120000, setup: ctx => fakeAi(ctx, () => JSON.stringify({ title: 'Sniffles the Dragon', characters: [{ name: 'Sniffles', species: 'dragon', color: '#e05050' }, { name: 'Tom', species: 'cat', color: '#f0a040' }], beats: [{ setting: 'castle', who: 'Sniffles', action: 'sad', line: 'Achoo! Only bubbles!' }, { who: 'Tom', action: 'talk', line: 'Try some honey tea.' }, { who: 'Sniffles', action: 'dance', line: 'Fire is back!' }] })) });
 
+test('clip-forge: a finished video says it is not saved yet, can be shared, and is still there after the page is closed', 'clip-forge.html', async (page, ctx, base) => {
+  await page.evaluate(() => { window.__shared = []; navigator.canShare = d => !!(d && d.files); navigator.share = async d => { window.__shared.push(d.files[0].name); }; });
+  await page.setInputFiles('#videoInput', fixture('clip.webm', 'video/webm'));
+  await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 }); await page.click('#quickRenderBtn');
+  await page.waitForSelector('#saveNudge:not([hidden])', { timeout: 60000 });
+  expect(/not saved/.test(await page.textContent('#saveNudge')) && /not saved yet/.test(await page.title()), 'no "not saved yet" note');
+  await page.click('#shareVideoBtn'); await page.waitForFunction(() => window.__shared.length === 1);
+  expect(await page.$eval('#saveNudge', e => e.hidden), 'the note stays after sharing');
+  const again = await ctx.newPage(); await again.goto(base + '/clip-forge.html');
+  await again.waitForSelector('#lastVideo:not([hidden])', { timeout: 10000 });
+  const kept = await downloadOf(again, () => again.click('#lastVideoDownload'));
+  expect(/^clip-forge\.(webm|mp4)$/.test(kept.name) && kept.buf.length > 10000, 'kept video: ' + kept.name + ' ' + kept.buf.length);
+  await again.click('#lastVideoForget'); await again.waitForSelector('#lastVideo[data-forgotten]', { state: 'attached' }); await again.reload(); await again.waitForTimeout(1000);
+  expect(!(await again.isVisible('#lastVideo')), 'the video was not forgotten');
+}, { timeout: 120000 });
+
+test('3d-cartoon: a name goes into the story, a line is changed by hand and the video is tall for TikTok', '3d-cartoon.html', async (page) => {
+  await page.fill('#kidName', 'Emma'); await page.click('#ideas button');
+  expect(/Emma/.test(await page.inputValue('#story')), 'the name is not in the story');
+  await page.click('#makeBtn'); await page.waitForSelector('#script .ln');
+  const line = page.locator('#script .ln').nth(1); await line.click(); await page.keyboard.press('Control+A'); await page.keyboard.type('Honey tea with Emma.'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => /Honey tea with Emma/.test(document.getElementById('script').textContent));
+  await page.selectOption('#shape', 'tall');
+  const vid = await downloadOf(page, () => page.click('#recBtn'));
+  const size = await page.evaluate(async b64 => { const v = document.createElement('video'); v.src = 'data:video/' + (atob(b64.slice(0, 40)).includes('ftyp') ? 'mp4' : 'webm') + ';base64,' + b64; await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = no; }); return [v.videoWidth, v.videoHeight]; }, vid.buf.toString('base64'));
+  expect(size[0] === 720 && size[1] === 1280, 'video size ' + size);
+}, { timeout: 120000, setup: ctx => fakeAi(ctx, () => JSON.stringify({ title: 'Sniffles the Dragon', characters: [{ name: 'Sniffles', species: 'dragon', color: '#e05050' }, { name: 'Emma', species: 'kid', color: '#f0a040' }], beats: [{ setting: 'castle', who: 'Sniffles', action: 'sad', line: 'Achoo!' }, { who: 'Emma', action: 'talk', line: 'Try some tea.' }] })) });
+
+test('game-forge: a play link holds the whole game and opens it on another device', 'game-forge.html', async (page, ctx) => {
+  await page.click('#starterBtn'); await page.waitForFunction(() => !document.getElementById('gameLinkBtn').disabled);
+  await page.click('#gameLinkBtn'); await page.waitForSelector('#gameLinkOut');
+  const url = await page.inputValue('#gameLinkOut');
+  expect(/#game=[\w-]{500,}$/.test(url), 'no game in the link');
+  const phone = await ctx.newPage(); await phone.goto(url);
+  await phone.waitForFunction(() => { const f = document.getElementById('playFrame'); return f && f.srcdoc.length > 2000; }, null, { timeout: 15000 });
+  expect(/<canvas|getContext/.test(await phone.evaluate(() => document.getElementById('playFrame').srcdoc)), 'the game did not arrive');
+});
+
+test('game-forge: a class code sends the game to every phone that joins', 'game-forge.html', async (page, ctx) => {
+  await page.click('#starterBtn'); await page.waitForFunction(() => !document.getElementById('gameClassBtn').disabled);
+  await page.click('#gameClassBtn'); await page.waitForSelector('#gameClassInvite input', { timeout: 20000 });
+  const url = await page.inputValue('#gameClassInvite input');
+  const phones = [];
+  for (let i = 0; i < 2; i++) { const c = await ctx.browser().newContext({ viewport: { width: 390, height: 780 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(url); phones.push(p); }
+  for (const p of phones) await p.waitForFunction(() => { const f = document.getElementById('playFrame'); return f && f.srcdoc.length > 2000; }, null, { timeout: 60000 });
+  await page.waitForFunction(() => /2/.test(document.getElementById('gameClassCount').textContent));
+}, { timeout: 120000, setup: fakeLink });
+
+test('3d-game-forge: a "beat my score" link shows the score to the friend, and a tall clip is 9:16', '3d-game-forge.html', async (page, ctx, base) => {
+  await page.evaluate(() => G3Forge.setSpec(Object.assign({}, G3Forge.spec, { distance: 60, lives: 9, timeLimit: 0 })));
+  await page.locator('#stage button:visible').first().click();
+  await page.waitForSelector('#challengeBox:not([hidden])', { timeout: 30000 });
+  const score = +(await page.textContent('#challengeBest')).match(/\d+/)[0];
+  await page.evaluate(() => { delete Navigator.prototype.share; window.__copied = ''; navigator.clipboard.writeText = async t => { window.__copied = t; }; });
+  await page.fill('#challengeName', 'Anna'); await page.click('#challengeBtn'); await page.waitForFunction(() => window.__copied);
+  const friend = await ctx.newPage(); await friend.goto((await page.evaluate(() => window.__copied)).replace(/^https?:\/\/[^/]+/, base));
+  await friend.waitForSelector('#challengeBanner:not([hidden])');
+  expect((await friend.textContent('#challengeBanner')).includes('Anna scored ' + score), await friend.textContent('#challengeBanner'));
+  await page.selectOption('#clipShape', 'tall');
+  const clip = await downloadOf(page, () => page.click('#clipBtn'), 40000);
+  const size = await page.evaluate(async b64 => { const v = document.createElement('video'); v.src = 'data:video/' + (atob(b64.slice(0, 40)).includes('ftyp') ? 'mp4' : 'webm') + ';base64,' + b64; await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = no; }); return [v.videoWidth, v.videoHeight]; }, clip.buf.toString('base64'));
+  expect(size[0] === 720 && size[1] === 1280, 'clip size ' + size);
+}, { timeout: 120000 });
+
 test('party-forge: three phones join, draw and guess, vote for a sentence and spot who wrote what', 'party-forge.html', async (page, ctx) => {
   await page.selectOption('#len', '1'); await page.click('#openRoom');
   await page.waitForSelector('#stage .code', { timeout: 20000 });
@@ -3914,6 +3978,15 @@ test('coloring-forge: a page printed large on several sheets of paper', 'colorin
   const pdf = await downloadOf(page, () => page.click('.pp .go')); expect(/-large\.pdf$/.test(pdf.name) && ascii(pdf.buf, 0, '%PDF') && (pdf.buf.toString('latin1').match(/\/Type \/Page\b/g) || []).length === 9, 'the PDF does not have 9 pages'); await page.click('.pp [data-x]');
   // the sheets cover the whole picture, and neighbours share a strip
   const bad = await page.evaluate(() => { const out = []; for (const [w, h] of [[1000, 1414], [1414, 1000], [800, 800], [300, 1500]]) for (const n of [2, 3, 5]) for (const paper of ['a4', 'letter']) { const p = PosterPrint.plan(w, h, n, paper), l = p.tiles[p.tiles.length - 1]; if (Math.abs(l.x + l.w - p.W) > .1 || Math.abs(l.y + l.h - p.H) > .1 || Math.abs(p.W / p.H - w / h) > .01 || p.tiles.some(t => t.w < 12 || t.h < 12 || t.w > p.pw - 19.9 || t.h > p.ph - 19.9)) out.push([w, h, n, paper]); } return JSON.stringify(out); }); expect(bad === '[]', 'sheets do not fit: ' + bad);
+});
+
+test('shop: every template is free to download, nothing can be bought, and earlier orders are still checked', 'shop.html', async (page) => {
+  const links = await page.$$eval('a.buy', l => l.map(a => a.textContent.trim() + ' ' + new URL(a.href).pathname + new URL(a.href).search)), skus = links.map(l => /^⬇ Download free \/free\?sku=(.+)$/.exec(l)?.[1]);
+  expect(skus.length === 7 && skus.every(Boolean) && new Set(skus).size === 7, 'the download buttons are wrong: ' + links.join(' | ')); expect(!/buy\.stripe\.com|checkout\.stripe\.com/.test(await page.content()), 'there is still a way to pay'); expect(!/[€$]\s?\d|Buy now|Coming soon/.test(await page.innerText('main')), 'a price or a Buy button still shows');
+  const worker = (await import('data:text/javascript;base64,' + fs.readFileSync(path.join(FIX, '../../cloudflare-worker/shop-download.js')).toString('base64'))).default;
+  const env = { PRODUCT_FILES: { list: async ({ prefix }) => ({ objects: [{ key: prefix + '.zip', uploaded: '2026-01-01' }] }), get: async key => ({ body: 'ZIP ' + key, size: 4 + key.length }) } }, get = u => worker.fetch(new Request('https://shop.test' + u), env);
+  for (const s of skus) { const r = await get('/free?sku=' + s); expect(r.status === 200 && await r.text() === 'ZIP ' + s + '.zip' && r.headers.get('Content-Disposition').includes(s + '.zip'), s + ' is not free'); }
+  expect((await get('/free?sku=secret-pack-v9')).status === 403, 'only the products in the list are free'); expect((await get('/download?sku=cv-pack-v1&session_id=cs_live_1234567890ab')).status === 500 && (await get('/download?sku=cv-pack-v1')).status === 400, 'orders are no longer checked');
 });
 
 // ---------- runner ----------

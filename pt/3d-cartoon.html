@@ -28,11 +28,12 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
 .title-card.hidden{opacity:0;pointer-events:none}
 .title-card h2{font:700 clamp(20px,3.4vw,34px) 'Space Grotesk';margin:0;color:#fff}
 .title-card p{margin:0;color:rgba(237,234,224,.75);max-width:520px}
-.ideas{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}.ideas span{font-size:.85rem;color:rgba(237,234,224,.7);align-self:center}.ideas button{padding:5px 10px;border-radius:14px;border:1px solid var(--line);background:#0e2a47;color:var(--paper);cursor:pointer;font-size:.85rem}.ideas button:hover{border-color:#ff3366}
+.ideas{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}.ideas span{font-size:.85rem;color:rgba(237,234,224,.7);align-self:center}.ideas input{padding:5px 8px;border:1px solid var(--line);border-radius:4px;font-size:.85rem;width:170px;max-width:100%}.ideas button{padding:5px 10px;border-radius:14px;border:1px solid var(--line);background:#0e2a47;color:var(--paper);cursor:pointer;font-size:.85rem}.ideas button:hover{border-color:#ff3366}
 .end-save{background:transparent;color:#fff;border:2px solid #fff;padding:10px 24px;border-radius:40px;font:700 clamp(14px,2vw,18px) 'Space Grotesk';cursor:pointer}
 .play-big{background:#ff3366;color:#fff;border:0;padding:14px 34px;font:700 clamp(16px,2.4vw,22px) 'Space Grotesk';border-radius:40px;cursor:pointer;box-shadow:0 5px 0 #b3002d}
 .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .controls button{padding:8px 12px;border-radius:3px;border:1px solid var(--line);background:#0e2a47;color:var(--paper);cursor:pointer;font-weight:600}
+.controls select{padding:8px;border-radius:3px;border:1px solid var(--line);background:#0e2a47;color:var(--paper);font-weight:600}
 .controls button:disabled{opacity:.45;cursor:default}
 .controls label{display:flex;gap:6px;align-items:center;font-size:13px;color:rgba(237,234,224,.8)}
 .controls .music-btn{cursor:pointer;padding:7px 10px;border:1px solid var(--line);border-radius:3px;background:#0e2a47;font-weight:600;color:var(--paper)}
@@ -45,6 +46,7 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
 .script{margin-top:12px;max-height:260px;overflow:auto;font-size:13px;background:#fff;border:1px solid rgba(22,32,43,.14);padding:8px 10px}
 .script div{padding:3px 0;border-bottom:1px dashed rgba(22,32,43,.12)}
 .script div.now{background:#fff7e6}
+.script .ln{outline:none;border-radius:3px;padding:0 2px;cursor:text}.script .ln:hover,.script .ln:focus{background:#eef6ff;box-shadow:0 0 0 1px #8fb8de}
 .script em{color:rgba(22,32,43,.72);font-style:normal}
 .nogl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--paper);background:#081826}
 .nogl.show{display:flex}
@@ -73,7 +75,7 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
     <h2>Your story</h2>
     <p>Say who is in it and what happens. The AI writes the script and picks the characters and places.</p>
     <div class="field"><label for="story">Story idea</label><textarea id="story" placeholder="e.g. A shy robot and a grumpy alien get lost in the forest and a furry little forest creature helps them find the way home."></textarea></div>
-    <div class="ideas" id="ideas"><span>No idea? Tap one:</span></div>
+    <div class="ideas" id="ideas"><input id="kidName" maxlength="24" placeholder="Child’s name (optional)" aria-label="Child’s name (optional)" title="Put this name into the story you tap"><span>No idea? Tap one:</span></div>
     <div class="grid">
       <div class="field"><label for="length">Length</label><select id="length"><option value="8">Short (about 30 s)</option><option value="14" selected>Medium (about 50 s)</option><option value="22">Long (about 80 s)</option></select></div>
       <div class="field"><label for="tone">Tone</label><select id="tone"><option>funny</option><option>adventurous</option><option>sweet</option><option>spooky but kind</option><option>silly</option></select></div>
@@ -82,6 +84,7 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
     <div class="actions"><button class="primary" id="makeBtn">🎬 Make my 3D cartoon</button><button class="secondary" id="sampleBtn">Play the sample</button></div>
     <p class="status" id="status" role="status"></p>
     <div class="cast" id="cast"></div>
+    <p class="muted script-hint" id="scriptHint" hidden>✏️ Tap a line to change what they say, then press play.</p>
     <div class="script" id="script" aria-label="Script" tabindex="0"></div>
     <p class="muted">Characters: kid, robot, alien, furry forest creature, gremlin imp, cat, bear, dragon, ghost, frog and cyclops monster. Places: park, forest, city, space, beach, living room, night street and castle.</p>
   </section>
@@ -101,6 +104,7 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
       <input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.6" aria-label="Music volume" title="Music volume" hidden>
       <button id="musicOff" title="Remove the music" hidden>✕</button>
       <a href="/pt/music-forge.html" class="music-make" title="Make free music for your cartoon in Music Forge, then use Use it in → 3D Cartoon">Make music ↗</a>
+      <select id="shape" aria-label="Video shape" title="The shape of the downloaded video"><option value="wide">▭ Wide 16:9 (YouTube)</option><option value="tall">▯ Tall 9:16 (TikTok, Shorts, Reels)</option></select>
       <button id="recBtn" title="Plays the cartoon from the start and saves it as a video file">⬇ Download video</button>
     </div>
     <div id="mp4Offer" hidden></div>
@@ -199,13 +203,16 @@ catch (e) { noGL('This browser or device has 3D graphics (WebGL) turned off, so 
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 400);
+let tall = false; // 9:16 for TikTok, Shorts and Reels
+let recordingNow = false;
 camera.position.set(0, 3, 12);
 const camLook = new THREE.Vector3(0, 1.3, 0), camPos = camera.position.clone(), camLookGoal = camLook.clone();
 scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.55));
 const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(5, 10, 7); scene.add(sun);
 
 function resize() {
-  const w = canvas.clientWidth || 640, h = Math.round(w * 9 / 16);
+  if (recordingNow) return; // the recording keeps its full size
+  const w = canvas.clientWidth || 640, h = Math.round(tall ? w * 16 / 9 : w * 9 / 16);
   renderer.setSize(w, h, false);
 }
 resize(); window.addEventListener('resize', resize);
@@ -444,7 +451,8 @@ function load(s) {
   total = at + 1.5;
   $('titleText').textContent = script.title;
   $('cast').innerHTML = cast.map(c => '<span>' + esc(c.name) + ' · ' + label(c.species) + '</span>').join('');
-  $('script').innerHTML = timeline.map((e, i) => '<div data-i="' + i + '">' + (e.b.setting ? '<em>[' + e.b.setting + ']</em> ' : '') + '<b>' + esc(e.b.who) + '</b> <em>(' + e.b.action + ')</em> ' + esc(e.b.line) + '</div>').join('');
+  $('script').innerHTML = timeline.map((e, i) => '<div data-i="' + i + '">' + (e.b.setting ? '<em>[' + e.b.setting + ']</em> ' : '') + '<b>' + esc(e.b.who) + '</b> <em>(' + e.b.action + ')</em> <span class="ln" contenteditable="true" spellcheck="true" data-i="' + i + '">' + esc(e.b.line) + '</span></div>').join('');
+  $('scriptHint').hidden = false;
   reset();
 }
 const label = sp => ({ forest: 'forest creature', gremlin: 'gremlin imp', cyclops: 'cyclops monster' })[sp] || sp;
@@ -570,10 +578,13 @@ const rec = document.createElement('canvas'); rec.width = 1280; rec.height = 720
 function drawRecording() {
   rc.drawImage(canvas, 0, 0, rec.width, rec.height);
   const e = timeline[beatIndex]; if (!e || !e.b.line || finished) return;
-  rc.font = 'bold 34px sans-serif'; rc.textAlign = 'center'; rc.lineJoin = 'round';
+  const size = tall ? 46 : 34, gap = tall ? 56 : 42, maxW = rec.width - (tall ? 120 : 160);
+  // Tall videos keep the caption above the bottom fifth, where TikTok and Shorts put their buttons.
+  const base = tall ? Math.round(rec.height * 0.74) : rec.height - 50;
+  rc.font = 'bold ' + size + 'px sans-serif'; rc.textAlign = 'center'; rc.lineJoin = 'round';
   const words = (e.b.who + ': ' + e.b.line).split(' '), lines = []; let cur = '';
-  words.forEach(w => { const test = cur ? cur + ' ' + w : w; if (rc.measureText(test).width > 1120) { lines.push(cur); cur = w; } else cur = test; }); lines.push(cur);
-  lines.forEach((l, i) => { const y = rec.height - 50 - (lines.length - 1 - i) * 42; rc.lineWidth = 7; rc.strokeStyle = '#000'; rc.strokeText(l, rec.width / 2, y); rc.fillStyle = '#fff'; rc.fillText(l, rec.width / 2, y); });
+  words.forEach(w => { const test = cur ? cur + ' ' + w : w; if (rc.measureText(test).width > maxW) { lines.push(cur); cur = w; } else cur = test; }); lines.push(cur);
+  lines.forEach((l, i) => { const y = base - (lines.length - 1 - i) * gap; rc.lineWidth = 7; rc.strokeStyle = '#000'; rc.strokeText(l, rec.width / 2, y); rc.fillStyle = '#fff'; rc.fillText(l, rec.width / 2, y); });
 }
 
 let lastFrame = performance.now() / 1000;
@@ -648,10 +659,12 @@ function download() {
     a.href = URL.createObjectURL(blob); a.download = fileName + (/mp4/.test(blob.type) ? '.mp4' : '.webm'); a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('recBtn').disabled = false; status('Video saved to your downloads.');
     usageStep('saved'); if (ownScript) usageStep('own_saved');
+    recordingNow = false; $('shape').disabled = false; resize();
     if (window.MigaMp4) MigaMp4.offer($('mp4Offer'), blob, fileName);
     recorder = null;
   };
   if (window.MigaMp4) MigaMp4.offer($('mp4Offer'), null);
+  recordingNow = true; renderer.setSize(rec.width, rec.height, false); $('shape').disabled = true; // record at full size, whatever the screen
   reset(); recorder.start(); play(); $('recBtn').disabled = true;
   status('Recording… the video downloads when the cartoon ends.');
 }
@@ -659,7 +672,33 @@ function download() {
 $('startBtn').onclick = () => { usageStep(ownScript ? 'played' : 'sample'); $('endSaveBtn').hidden = true; play(); };
 $('endSaveBtn').onclick = () => { $('endSaveBtn').hidden = true; download(); };
 $('playBtn').onclick = () => (playing ? pause() : play());
-$('restartBtn').onclick = () => { if (recorder && recorder.state === 'recording') { recorder.onstop = null; recorder.stop(); recorder = null; $('recBtn').disabled = false; } reset(); play(); };
+$('restartBtn').onclick = () => { if (recorder && recorder.state === 'recording') { recorder.onstop = null; recorder.stop(); recorder = null; $('recBtn').disabled = false; recordingNow = false; $('shape').disabled = false; resize(); } reset(); play(); };
+
+// Video shape: wide 16:9, or tall 9:16 for TikTok, Shorts and Reels (the stage shows what will be recorded).
+function setShape(isTall) {
+  tall = isTall;
+  const st = $('stage');
+  st.style.aspectRatio = tall ? '9 / 16' : '';
+  st.style.maxWidth = tall ? 'min(100%, 46vh)' : '';
+  st.style.margin = tall ? '0 auto' : '';
+  camera.fov = tall ? 75 : 42; camera.aspect = tall ? 9 / 16 : 16 / 9; camera.updateProjectionMatrix();
+  rec.width = tall ? 720 : 1280; rec.height = tall ? 1280 : 720;
+  resize();
+}
+$('shape').onchange = () => { setShape($('shape').value === 'tall'); usageStep('changed'); };
+
+// Change a line by hand, without asking the AI again.
+$('script').addEventListener('keydown', ev => { if (ev.target.classList.contains('ln') && ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); } });
+$('script').addEventListener('focusout', ev => {
+  const el = ev.target; if (!el.classList || !el.classList.contains('ln')) return;
+  const i = +el.dataset.i, text = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!script.beats[i] || text === script.beats[i].line) return;
+  script.beats[i].line = text;
+  load(script);
+  if (ownScript) { try { localStorage.setItem('miga3dLast', JSON.stringify(script)); } catch (err) { /* private mode */ } }
+  usageStep('changed');
+  status('Line changed. Press play to watch it.');
+});
 $('recBtn').onclick = download;
 $('makeBtn').onclick = make;
 $('sampleBtn').onclick = () => { usageStep('sample'); load(SAMPLE); ownScript = false; $('endSaveBtn').hidden = true; play(); status(''); };
@@ -670,12 +709,16 @@ const IDEAS = [
   ['🤖 Robot learns to dance', 'A clumsy robot wants to win the city dance contest, and a kid and a ghost teach him their best moves.'],
   ['👽 Lost on the beach', 'An alien lands on a beach by mistake and a bear and a cat help him fix his spaceship before the tide comes in.'],
   ['👻 Shy ghost', 'A shy ghost in a castle is scared of people, until a kid and a dragon throw him a surprise party.'],
-  ['🐸 Frog in space', 'A frog dreams of the stars, builds a rocket with a robot friend and visits a grumpy cyclops on the moon.']
+  ['🐸 Frog in space', 'A frog dreams of the stars, builds a rocket with a robot friend and visits a grumpy cyclops on the moon.'],
+  ['🌙 Bedtime story', 'A kid cannot fall asleep, so a friendly bear and a sleepy ghost take them on a gentle moonlit walk through the forest until they yawn and fall asleep.']
 ];
+// "Put a child called … in the story", in the page's language (the name itself is never translated).
+const NAME_LINE = { en: 'Put a child called {name} in the story as the hero.', es: 'Pon en la historia a un niño o niña llamado {name} como protagonista.', ar: 'اجعل طفلًا اسمه {name} بطل القصة.', zh: '让一个名叫 {name} 的孩子成为故事的主角。', sw: 'Mweke mtoto anayeitwa {name} kwenye hadithi kama shujaa.', sv: 'Låt ett barn som heter {name} vara hjälten i berättelsen.', de: 'Lass ein Kind namens {name} die Hauptfigur der Geschichte sein.', pt: 'Coloque uma criança chamada {name} na história como herói.', fr: 'Mets un enfant appelé {name} dans l’histoire comme héros.' };
+const withName = story => { const n = $('kidName').value.replace(/[<>{}]/g, '').trim(); if (!n) return story; let l = 'en'; try { l = (window.I18N && I18N.getLang && I18N.getLang()) || 'en'; } catch (e) { /* English */ } return story + ' ' + (NAME_LINE[l] || NAME_LINE.en).replace('{name}', n); };
 IDEAS.forEach(([label, story]) => {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = label;
-  b.onclick = () => { $('story').value = (window.I18N && I18N.tr) ? I18N.tr(story) : story; usageStep('idea'); status('Story filled in. Press “Make my 3D cartoon”.'); $('makeBtn').focus(); };
+  b.onclick = () => { $('story').value = withName((window.I18N && I18N.tr) ? I18N.tr(story) : story); usageStep('idea'); status('Story filled in. Press “Make my 3D cartoon”.'); $('makeBtn').focus(); };
   $('ideas').appendChild(b);
 });
 
