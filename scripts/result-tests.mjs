@@ -3578,13 +3578,6 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   for (const p of phones) await p.waitForSelector('#playStop', { timeout: 15000 });
   expect(/75/.test(await phones[1].textContent('#playStop')), 'phone does not show its best');
   await page.waitForFunction(() => /🥇 Ben/.test(document.getElementById('gameClassBoard').textContent));
-  await page.click('#gameClassGo');
-  for (const p of phones) await p.waitForSelector('#playStop', { state: 'detached', timeout: 15000 });
-  // A timed round: the clock shows on every phone and the round stops by itself.
-  await page.evaluate(() => { const sel = document.getElementById('gameClassTime'), o = document.createElement('option'); o.value = '3'; sel.appendChild(o); sel.value = '3'; });
-  await page.click('#gameClassTimeGo');
-  for (const p of phones) await p.waitForFunction(() => /⏱ 0:0\d/.test(document.getElementById('playName').textContent), null, { timeout: 10000 });
-  for (const p of phones) await p.waitForSelector('#playStop', { timeout: 15000 });
   // Teams: every phone gets a team, the big screen adds up each team, and a winner's certificate reaches their phone.
   await page.check('#gameClassTeams');
   for (const p of phones) await p.waitForFunction(() => /team/i.test(document.getElementById('playTeam').textContent), null, { timeout: 10000 });
@@ -3592,8 +3585,15 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   expect(/wins|draw/.test(await page.textContent('#gameClassBoard > b')), 'no team result: ' + await page.textContent('#gameClassBoard > b'));
   const cert = await downloadOf(page, () => page.click('#gameClassBoard li .cert-btn >> nth=0'));
   expect(/^certificate-[a-z0-9-]+\.jpg$/.test(cert.name) && cert.buf[0] === 0xff && cert.buf[1] === 0xd8, 'certificate: ' + cert.name);
-  let gotCert = false; for (const p of phones) if (await p.waitForSelector('#playCert img', { timeout: 15000 }).then(() => true, () => false)) gotCert = true;
-  expect(gotCert, 'the certificate did not reach the winner\'s phone');
+  await phones[1].waitForSelector('#playCert img', { timeout: 15000 });
+  await page.click('#gameClassGo');
+  for (const p of phones) await p.waitForSelector('#playStop', { state: 'detached', timeout: 15000 });
+  expect(!(await phones[1].$('#playCert')), 'the certificate still covers the game in the new round');
+  // A timed round: the clock shows on every phone and the round stops by itself.
+  await page.evaluate(() => { const sel = document.getElementById('gameClassTime'), o = document.createElement('option'); o.value = '3'; sel.appendChild(o); sel.value = '3'; });
+  await page.click('#gameClassTimeGo');
+  for (const p of phones) await p.waitForFunction(() => /⏱ 0:0\d/.test(document.getElementById('playName').textContent), null, { timeout: 10000 });
+  for (const p of phones) await p.waitForSelector('#playStop', { timeout: 15000 });
   for (const p of phones) await p.context().close();
 }, { timeout: 120000, setup: fakeLink });
 

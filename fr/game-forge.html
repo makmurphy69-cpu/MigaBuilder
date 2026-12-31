@@ -1645,7 +1645,7 @@
       history.replaceState(null, '', location.pathname);
       const player = openPlayer();
       const go = function (name) { MigaClass.ready().then(function () { let best = null; const take = collector(player), certParts = [];
-          const ctl = MigaClass.join(klass, name, { onStatus: player.status, onMessage: function (m) { if (m && m.t === 'stop') { player.untimer(); player.freeze(true, best); } else if (m && m.t === 'go') { best = null; player.freeze(false); } else if (m && m.t === 'timer' && Number.isFinite(m.left) && m.left > 0 && m.left < 3600e3) player.timer(m.left);
+          const ctl = MigaClass.join(klass, name, { onStatus: player.status, onMessage: function (m) { if (m && m.t === 'stop') { player.untimer(); player.freeze(true, best); } else if (m && m.t === 'go') { best = null; const pc = document.getElementById('playCert'); if (pc) pc.remove(); player.freeze(false); } else if (m && m.t === 'timer' && Number.isFinite(m.left) && m.left > 0 && m.left < 3600e3) player.timer(m.left);
             else if (m && m.t === 'team') player.team(m.team);
             else if (m && m.t === 'cert' && typeof m.s === 'string' && +m.n < 40) { certParts[+m.i] = m.s; if (certParts.filter(function (x) { return x != null; }).length >= +m.n) { const u = certParts.join(''); certParts.length = 0; if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u)) player.cert(u); } }
             else take(m); } });
