@@ -506,8 +506,18 @@ All of these were built in December 2026:
 
 | Feature | Who it is for → what to add |
 | --- | --- |
-| Website Builder sold out dishes | ⭐ Guest: a message on the phone when the food is ready to pick up. Owner: how many of each dish were sold today. Lunch place: a menu that changes by weekday. |
-| CAD Forge stair check | ⭐ Family with small children: a gate at the top of the stairs. Self-builder: enough head room under the upper floor. Swede and German: their own rules, once the numbers are confirmed from the official text. |
-| Invoice Forge tax per quarter | ⭐ Driver: a trip log with distance and purpose that becomes a cost. Bookkeeper: the quarter table as a CSV file. Small firm: a reminder before the tax form is due. |
-| Media Convert order of clips | ⭐ Family: cut each clip shorter in the list before joining. Sports club: a line of text over a clip. Traveller: photos sorted by the day they were taken. |
-| Coloring Forge wall files | ⭐ Parent evening: a short film of the wall growing. Substitute teacher: a printed list of who has which piece. Two classes: one wall that both can colour. |
+| Website Builder sold out dishes | ✅ Guest: a message on the phone when the food is ready to pick up. Owner: how many of each dish were sold today. Lunch place: a menu that changes by weekday. |
+| CAD Forge stair check | ✅ Family with small children: a gate at the top of the stairs. Self-builder: enough head room under the upper floor. Swede and German: their own rules, once the numbers are confirmed from the official text. |
+| Invoice Forge tax per quarter | ✅ Driver: a trip log with distance and purpose that becomes a cost. Bookkeeper: the quarter table as a CSV file. Small firm: a reminder before the tax form is due. |
+| Media Convert order of clips | ✅ Family: cut each clip shorter in the list before joining. Sports club: a line of text over a clip. Traveller: photos sorted by the day they were taken. |
+| Coloring Forge wall files | ✅ Parent evening: a short film of the wall growing. Substitute teacher: a printed list of who has which piece. Two classes: one wall that both can colour. |
+
+### Gaps found while building the ready message, the child gate, the driving log, shorter clips and the film of the wall
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Website Builder ready message | ⭐ Café: a big "ready now" board with the table names on a second screen. Guest: see how long the kitchen usually needs. Owner: how many of each dish were sold today. |
+| CAD Forge child gate | ⭐ Self-builder: enough head room above the stairs. Family: a list of sharp corners and low windows in a child's room. Grandparents: a hand rail on both sides. |
+| Invoice Forge driving log | ⭐ Driver: the usual places (home, office, clients) to pick from, with their distance. Two cars: which car was used. Bookkeeper: a share of private trips. |
+| Media Convert shorter clips | ⭐ Sports club: a line of text over a clip. Family: louder and quieter clips brought to the same sound. Traveller: photos sorted by the day they were taken. |
+| Coloring Forge film of the wall | ⭐ Teacher: soft music under the film. Parent: a certificate for the child with their own piece. Substitute teacher: a printed list of who has which piece. |
