@@ -56,6 +56,7 @@ async function downloadOf(page, action, timeout) {
 // Answer AI requests (Gemini proxy) with canned text chosen by the request.
 /* A stand-in for MigaBuilder's device-link service (cloudflare-worker/link-signal.js), so two pages
    in one browser can connect through miga-link.js without the internet. */
+let gameIds = 0;
 const linkBox = new Map(); // shared, so two browser contexts (two "devices") can meet
 async function fakeLink(ctx) {
   const box = linkBox, h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
@@ -63,7 +64,7 @@ async function fakeLink(ctx) {
   await ctx.route('https://signal.test/**', async r => {
     const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
-    if (m === 'POST' && k === '/game') { const id = 'abcdefgh' + String(box.size).padStart(4, '2').replace(/[01]/g, '2'); box.set('/game/' + id, r.request().postData()); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ id }) }); }
+    if (m === 'POST' && k === '/game') { const id = 'abcdefgh' + (gameIds++).toString(6).padStart(4, '0').replace(/\d/g, d => +d + 2); /* like the real service: only a–z and 2–7 */ box.set('/game/' + id, r.request().postData()); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ id }) }); }
     if (m === 'PUT') { box.set(k, r.request().postData()); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
     if (m === 'DELETE') { box.delete(k); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
     if (!box.has(k) && u.searchParams.get('wait')) await new Promise(res => setTimeout(res, 400));
@@ -2532,14 +2533,17 @@ function questionBank(file, start, end, globals) {
   const js = src.slice(src.indexOf(start), src.indexOf(end));
   return new Function(globals + js + ';buildBank();return bank;')();
 }
-test('reasoning-test: the 1,050 questions are all different, each has one right answer among four choices, and every kind of logic question is used', 'reasoning-test.html', async () => {
-  const bank = questionBank('reasoning-test.html', 'function rng', 'function takeDistinct', 'var bank={},BANDS=[80,90,100,110,120,130,140],PER_BAND=150;');
+test('reasoning-test: the 1,050 questions are all different, each has one right answer among four choices, and every kind of logic question is used', 'reasoning-test.html', async (page) => {
+  const bank = await page.evaluate(() => MigaQuestions.bank());
   const texts = new Set(), kinds = {}; let n = 0;
   for (const b of Object.keys(bank)) for (const q of bank[b]) {
     n++; texts.add(q.text.toLowerCase()); (kinds[q.type] = kinds[q.type] || new Set()).add(q.shape);
     expect(!/undefined|NaN|null/.test(JSON.stringify(q)), 'broken question: ' + q.text);
     expect(q.options.length === 4 && new Set(q.options).size === 4, 'choices repeat: ' + q.text + ' → ' + q.options.join(' / '));
     expect(q.options.filter(o => o === q.correct).length === 1, 'the answer is not a choice: ' + q.text);
+    // The hint never gives the answer away; only the last step does.
+    expect(q.hint && q.steps.length >= 2 && q.steps[q.steps.length - 1].includes(q.correct), 'no hint or no steps to the answer: ' + q.text);
+    expect(!q.steps.slice(0, -1).some(x => x.endsWith(': ' + q.correct)), 'the answer comes before the last step: ' + q.text);
     let m = q.text.match(/It turns (\d+) into (\d+) and (\d+) into (\d+)\. What does it turn (\d+) into/);
     if (m) { const k = (m[4] - m[2]) / (m[3] - m[1]); expect(String(+m[2] + (m[5] - m[1]) * k) === q.correct, 'wrong key: ' + q.text + ' → ' + q.correct); }
     // Work out "who is oldest / second tallest / in the middle" again from the clues alone.
@@ -2604,6 +2608,70 @@ test('reasoning-test: a shared link gives the same questions, one skill can be p
   expect(await other.locator('#answers svg').count() === 4, 'the children\'s puzzles do not have four choices');
   await other.close();
 });
+test('reasoning-test: number and logic questions are translated in every language, with four different choices', 'reasoning-test.html', async (page) => {
+  for (const lang of ['es', 'ar', 'zh', 'sw', 'sv', 'de', 'pt', 'fr']) {
+    const bad = await page.evaluate(l => {
+      I18N.setLang(l); const S = MigaQuestions.show, out = [], names = /\b(Lina|Omar|Kai|Maya|Noah|Zuri|Ines|Tomas|nims|tals|rofs|bliks|dorps|zeps|wugs|mibs|plons|kests)\b/g;
+      for (const q of Object.values(MigaQuestions.bank()).flat()) {
+        if (q.type === 'Verbal reasoning') continue;
+        for (const t of [q.text, q.hint].concat(q.steps)) { const x = S(t); if (/\{\d/.test(x) || (x === t && /[a-z]{3}/i.test(t.replace(names, '')))) out.push(t + ' → ' + x); }
+        if (new Set(q.options.map(S)).size !== 4) out.push('choices repeat: ' + q.options.map(S).join(' / '));
+      }
+      return out;
+    }, lang);
+    expect(!bad.length, lang + ': ' + bad.slice(0, 3).join(' | '));
+    expect(await page.inputValue('#kind') === 'logic', lang + ' does not start with the translated questions');
+  }
+});
+test('reasoning-test: a hint, step-by-step reasoning, stars after each answer, and three daily puzzles that are the same for everybody', 'reasoning-test.html', async (page, ctx) => {
+  await page.selectOption('#kind', 'kids'); await page.selectOption('#length', '7');
+  expect(await page.inputValue('#when') === 'each', 'children do not get their stars after each question');
+  await page.click('#startBtn'); await page.click('#hintBtn');
+  expect(/💡 \w/.test(await page.textContent('#hintText')) && !(await page.isVisible('#thinkSteps')), 'the hint is missing');
+  while (await page.isVisible('#thinkBtn')) await page.click('#thinkBtn');
+  const letter = (await page.textContent('#thinkSteps li:last-child')).match(/answer is: ([A-D])$/)[1];
+  await page.click(`.answer:has(b:text-is("${letter}"))`);
+  expect(await page.isVisible('.answer.is-right') && /with help/.test(await page.textContent('#feedback')) && /Stars: 0/.test(await page.textContent('#feedback')), 'an opened answer earned a star');
+  await page.click('#nextBtn'); await page.click('.answer >> nth=0');
+  expect(await page.locator('.answer:disabled').count() === 4 && /Stars: [01]/.test(await page.textContent('#feedback')), 'no feedback after the answer');
+  const daily = async p => { const seen = []; for (let i = 0; i < 3; i++) { seen.push(await p.textContent('#question') + await p.innerHTML('#puzzle')); await p.click('.answer >> nth=0'); await p.click('#nextBtn'); } return seen.join(); };
+  await page.goto(page.url().split('?')[0] + '?daily=1'); const mine = await daily(page);
+  expect(/Days in a row: 1/.test(await page.textContent('#dailyDone')) && /^[⬛🟩🟨]{3}$/u.test((await page.textContent('#dailyDone .grid3')).trim()), 'the daily result is missing');
+  const c = await ctx.browser().newContext(); const other = await c.newPage(); await other.goto(page.url()); expect(await daily(other) === mine, 'another device gets other daily puzzles'); await c.close();
+  // The next day the streak grows and the puzzles change.
+  await page.evaluate(() => { const d = JSON.parse(localStorage.migabuilderReasoningDaily); d.day--; localStorage.migabuilderReasoningDaily = JSON.stringify(d); });
+  await page.reload(); await daily(page); expect(/Days in a row: 2/.test(await page.textContent('#dailyDone')), 'the streak did not grow');
+});
+test('reasoning-test: pupils join by link and the teacher sees their scores, the hardest questions and a CSV', 'reasoning-test.html', async (page, ctx) => {
+  await page.selectOption('#length', '7'); await page.click('#classBtn'); await page.waitForSelector('#classInvite input', { timeout: 20000 });
+  const link = await page.inputValue('#classInvite input'), phones = [];
+  for (const name of ['Ana', '=Ben <b>']) {
+    const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c);
+    const p = await c.newPage(); await p.goto(link); await p.fill('#pupilName', name); await p.click('#joinBox .btn'); phones.push(p);
+    await p.waitForFunction(() => /Connected/.test(document.getElementById('classStatus').textContent), null, { timeout: 40000 });
+  }
+  const [ana, ben] = phones; expect(await ana.textContent('#question') === await ben.textContent('#question'), 'pupils get different questions');
+  // Ana answers everything right (the key comes from the question bank); Ben skips everything.
+  for (let i = 0; i < 7; i++) {
+    await ana.evaluate(() => { const t = document.getElementById('question').textContent, q = Object.values(MigaQuestions.bank()).flat().find(x => x.text === t); [...document.querySelectorAll('.answer')].find(b => b.dataset.value === q.correct).click(); });
+    await ana.click('#nextBtn');
+  }
+  ben.on('dialog', d => d.accept()); await ben.click('#hintBtn'); for (let i = 0; i < 7; i++) await ben.click('#nextBtn');
+  await page.waitForFunction(() => (document.getElementById('classTable').textContent.match(/✓/g) || []).length === 2, null, { timeout: 15000 });
+  const rows = await page.$$eval('#classTable tbody tr', r => r.map(x => [...x.cells].slice(0, 4).map(c => c.textContent).join('|')));
+  expect(rows[0] === 'Ana|✓ 7 / 7|7|0' && rows[1] === '=Ben <b>|✓ 0 / 7|0|1', 'wrong table: ' + rows.join(' // '));
+  expect(/1 \(1×\)/.test(await page.textContent('#classHard')), 'the missed questions are not listed');
+  expect(/teacher’s screen/.test(await ana.textContent('#sentNote')), 'the pupil is not told that the result arrived');
+  const csv = (await downloadOf(page, () => page.click('#classCsv'))).buf.toString('utf8');
+  expect(/"Ana","7","7","0"/.test(csv) && /"'=Ben <b>","0","0","1"/.test(csv), 'wrong CSV: ' + csv);
+}, { setup: fakeLink });
+test('miga-class: ten pupils who join in the same second all get in', 'class.html', async (page, ctx) => {
+  const code = await page.evaluate(async () => { await MigaClass.ready(); window.room = MigaClass.host({}); return room.code; });
+  const c = await ctx.browser().newContext(); await fakeLink(c); const phones = await c.newPage(); await phones.goto(page.url());
+  await page.waitForTimeout(5000); // the first seats are ready
+  await phones.evaluate(async code => { await MigaClass.ready(); for (let i = 0; i < 10; i++) MigaClass.join(code, 'Pupil ' + i, {}); }, code);
+  await page.waitForFunction(() => room.students.size === 10, null, { timeout: 60000 });
+}, { setup: fakeLink, timeout: 120000 });
 test('pattern-lab: every question has its answer among different choices, with no "undefined" letters', 'pattern-lab.html', async () => {
   const bank = questionBank('pattern-lab.html', 'function shuffle', 'function signature', 'var categories=["Number sequences","Symbol patterns","Matrix rules","Rule transformations"],bank=[];');
   for (const q of bank) {

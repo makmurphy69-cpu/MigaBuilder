@@ -18,7 +18,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const COLORS = ['#d64545', '#2f7bd8', '#c99a12', '#2f9e6b', '#8a4fc4', '#d8602f'];
   const SHAPES = ['▲', '◆', '●', '■', '★', '⬟'];
-  const OPEN_SEATS = 3, MAX_SEATS = 240;
+  const OPEN_SEATS = 8, MAX_SEATS = 240;
   const here = (document.currentScript && document.currentScript.src) || location.href;
   const url = f => new URL(f, here).href;
   function load(src) { return new Promise((res, rej) => { if (document.querySelector('script[src="' + src + '"]')) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); }); }
@@ -36,8 +36,9 @@
     function openSeat() {
       if (room.closed || next >= MAX_SEATS) return;
       const n = next++; seats.add(n);
-      let st = null, opened = false;
+      let st = null, opened = false, ready = false, empty = 0;
       const link = MigaLink.host({
+        onStatus(t, k) { if (k === 'wait') ready = true; },
         onOpen() { opened = true; seats.delete(n); fill(); },
         onMessage(m) {
           if (!m) return;
@@ -57,6 +58,13 @@
         onError() { seats.delete(n); if (!opened) fill(); }
       }, seatCode(base, n));
       link.seat = n;
+      // A phone may take a seat and then vanish (screen off, no network): give that seat up and open another.
+      const look = setInterval(async () => {
+        if (opened || room.closed || !seats.has(n)) return clearInterval(look);
+        if (!ready) return;
+        empty = await MigaLink.peek(link.code) ? 0 : empty + 1;
+        if (empty > 1 && !opened) { clearInterval(look); link.close(); seats.delete(n); fill(); }
+      }, 30000);
     }
     function fill() { while (!room.closed && seats.size < OPEN_SEATS) openSeat(); }
     room.broadcast = m => room.students.forEach(s => { if (s.online) s.link.send(m); });
@@ -80,21 +88,28 @@
       }
       return -1;
     }
+    let seen = false;
     async function attempt(tries) {
       if (ctl.closed) return;
       h.onStatus && h.onStatus('Looking for the class…');
       const n = await findSeat();
-      if (n < 0) { if (tries < 4) { setTimeout(() => attempt(tries + 1), 2500); h.onStatus && h.onStatus('Waiting for the teacher’s screen…'); } else h.onStatus && h.onStatus('No class found with this code. Check the code on the big screen.', 'bad'); return; }
-      let open = false;
+      if (ctl.closed) return;
+      // Once a seat was seen the class exists: when many join together, the next free seats take a moment.
+      if (n < 0) { if (tries < (seen ? 60 : 8)) { setTimeout(() => attempt(tries + 1), 1000 + Math.random() * 500); h.onStatus && h.onStatus('Waiting for the teacher’s screen…'); } else h.onStatus && h.onStatus('No class found with this code. Check the code on the big screen.', 'bad'); return; }
+      seen = true;
+      let open = false, over = false;
+      // Two phones may grab the same seat at once; the one that is left out tries another.
+      const again = () => { if (open || over || ctl.closed) return; over = true; bad.add(n); try { link.close(); } catch (e) { /* closed */ } setTimeout(() => attempt(0), 100 + Math.random() * 600); };
       const link = ctl.link = MigaLink.join(seatCode(base, n), {
-        onStatus: (t, k) => h.onStatus && h.onStatus(t, k),
-        onOpen() { open = true; link.send({ t: 'hi', name }); },
+        take: true,
+        onStatus: (t, k) => { if (!over && (open || k !== 'bad') && h.onStatus) h.onStatus(t, k); },
+        onOpen() { if (over) return; open = true; link.send({ t: 'hi', name }); },
         onMessage: m => h.onMessage && h.onMessage(m),
-        onClose: () => { if (open && h.onClose) h.onClose(); }
+        onClose: () => { if (open && h.onClose) h.onClose(); },
+        onError: again
       });
       ctl.send = m => link.send(m);
-      // Two phones may grab the same seat at once; the one that is left out tries another.
-      setTimeout(() => { if (!open && !ctl.closed) { bad.add(n); try { link.close(); } catch (e) { /* closed */ } attempt(tries); } }, 12000);
+      setTimeout(again, 12000);
     }
     attempt(0);
     return ctl;

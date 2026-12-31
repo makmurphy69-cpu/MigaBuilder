@@ -494,7 +494,13 @@ All of these were built in December 2026:
 
 | Feature | Who it is for → what to add |
 | --- | --- |
-| Reasoning Test | ⭐ Child: a star or a sound right after each answer, so small children do not wait until the end. Teacher: a class table where pupils' scores on a shared set appear by themselves. Learner: a "show me a hint" button that points at the rule. Family: a daily puzzle that is the same for everybody. Speaker of another language: the number and logic questions translated too. |
+| Reasoning Test | ✅ Child: a star or a sound right after each answer, so small children do not wait until the end. Teacher: a class table where pupils' scores on a shared set appear by themselves. Learner: a "show me a hint" button that points at the rule. Family: a daily puzzle that is the same for everybody. Speaker of another language: the number and logic questions translated too. |
+
+### Gaps found while building hints, step-by-step reasoning, daily puzzles and class scores
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Reasoning Test | ⭐ Learner: "practise my mistakes" — a new set with only the kinds of question missed last time. Child who cannot read yet: a button that reads the question, the hint and each step aloud. Teacher: tap a missed question in the class table to show it, with its steps, on the big screen. Family: a head-to-head race where two phones get the same question. Traveller or commuter: a reminder for the daily puzzles and a calendar of solved days. |
 
 ### Gaps found while building sold out dishes, the stair check, tax per quarter, dragging clips and wall files
 
