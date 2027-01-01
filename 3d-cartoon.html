@@ -824,6 +824,7 @@ $('classVoiceBtn').onclick = async () => {
           const d = await b64.enc(v.blob), n = Math.ceil(d.length / P);
           for (let k = 0; k < n; k++) { while (st.link && st.link.dc && st.link.dc.bufferedAmount > 1e6) await new Promise(r => setTimeout(r, 40)); room.send(st, { t: 'pvc', i, k, n, type: v.blob.type, d: d.slice(k * P, (k + 1) * P) }); }
         }
+        room.send(st, { t: 'pvd' }); // all sent: the phone can start
         return;
       }
       if (!m || m.t !== 'voice') return;
@@ -926,7 +927,7 @@ function pupilVoices(code) {
       const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'cvPracticeBtn'; btn.className = 'cv-practice-btn'; btn.textContent = '🎭 Practise my part';
       const pane = document.createElement('div'); pane.id = 'cvPractice'; pane.className = 'cv-practice'; pane.hidden = true; box.append(btn, pane);
       btn.onclick = () => {
-        practiceStop(); btn.hidden = true; pane.hidden = false; const me = practice = { k: 0, stop: false, timer: 0 }; try { ctl.send({ t: 'pv' }); } catch (e) { /* the computer voice reads then */ }
+        practiceStop(); btn.hidden = true; pane.hidden = false; const me = practice = { k: 0, stop: false, timer: 0 }; let sent = false; try { ctl.send({ t: 'pv' }); sent = true; } catch (e) { /* the computer voice reads then */ }
         pane.innerHTML = '<div class="cv-pr-who"></div><div class="cv-pr-line"></div><div class="cv-pr-acts"><button type="button" class="cv-pr-next">✓ Next</button> <button type="button" class="cv-pr-stop">⏹ Stop practising</button></div>';
         const who = pane.querySelector('.cv-pr-who'), line = pane.querySelector('.cv-pr-line'), next = pane.querySelector('.cv-pr-next');
         pane.querySelector('.cv-pr-stop').onclick = practiceStop;
@@ -942,7 +943,10 @@ function pupilVoices(code) {
           if (window.speechSynthesis && c.line) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(c.line); u.lang = document.documentElement.lang || 'en'; u.onend = () => { if (practice === me) me.timer = setTimeout(step, 350); }; speechSynthesis.speak(u); me.timer = setTimeout(step, wait + 6000); } catch (e) { me.timer = setTimeout(step, wait); } }
           else me.timer = setTimeout(step, wait);
         };
-        next.onclick = step; step();
+        // Wait (at most 4 s) for the classmates' recordings, so even the first line is in their voice.
+        next.onclick = step; who.textContent = ''; line.textContent = '⏳'; next.hidden = true;
+        let started = false; const go = () => { if (started || practice !== me) return; started = true; step(); };
+        me.go = go; setTimeout(go, sent ? 4000 : 0);
       };
     }
     const ctl = MigaClass.join(code, name, {
@@ -964,6 +968,7 @@ function pupilVoices(code) {
         } else if (m.t === 'show' && m.script && Array.isArray(m.script.beats)) {
           practiceStop();
           show = { script: m.script, want: (Array.isArray(m.voices) ? m.voices : []).filter(x => x && +x.n > 0 && +x.n < 40).slice(0, 30), parts: {}, types: {} }; showReady();
+        } else if (m.t === 'pvd') { if (practice && practice.go) practice.go();
         } else if (m.t === 'pvc' && typeof m.d === 'string' && +m.n > 0 && +m.n < 60 && +m.i >= 0 && +m.i < 80) {
           const p = pvParts[+m.i] = pvParts[+m.i] || []; p[+m.k] = m.d;
           if (p.filter(x => x != null).length >= +m.n) { if (pvUrl[+m.i]) URL.revokeObjectURL(pvUrl[+m.i]); const type = /^audio\/[\w.+-]+(;.*)?$/.test(m.type) ? m.type : 'audio/webm'; try { pvUrl[+m.i] = URL.createObjectURL(b64.dec(p.join(''), type)); } catch (e) { /* the computer voice reads it */ } delete pvParts[+m.i]; }
