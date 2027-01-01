@@ -1,5 +1,6 @@
 /* 3d-game-forge.html — translations of this page's text, matched by the English original (see i18n.js). */
 I18N.phrases({
+  "📺 Big screen": {es: "📺 Pantalla grande", ar: "📺 الشاشة الكبيرة", zh: "📺 大屏幕", sw: "📺 Skrini kubwa", sv: "📺 Storskärm", de: "📺 Großer Bildschirm", pt: "📺 Tela grande", fr: "📺 Grand écran"},
   "📅 Put my run on the club board": {es: "📅 Poner mi partida en la tabla del club", ar: "📅 ضع جولتي على لوحة النادي", zh: "📅 把我的成绩放上俱乐部排行榜", sw: "📅 Weka mchezo wangu kwenye ubao wa klabu", sv: "📅 Lägg in min runda på klubblistan", de: "📅 Meinen Lauf auf die Club-Liste setzen", pt: "📅 Colocar minha partida no placar do clube", fr: "📅 Mettre ma partie au classement du club"},
   "📅 Ghost-of-the-week link for a class or club": {es: "📅 Enlace «fantasma de la semana» para una clase o club", ar: "📅 رابط «شبح الأسبوع» لصف أو نادٍ", zh: "📅 班级或俱乐部的“本周幽灵”链接", sw: "📅 Kiungo cha “mzimu wa wiki” kwa darasa au klabu", sv: "📅 Länk med veckans spöke för en klass eller klubb", de: "📅 „Geist der Woche“-Link für Klasse oder Verein", pt: "📅 Link “fantasma da semana” para turma ou clube", fr: "📅 Lien « fantôme de la semaine » pour une classe ou un club"},
   "Club link": {es: "Enlace del club", ar: "رابط النادي", zh: "俱乐部链接", sw: "Kiungo cha klabu", sv: "Klubblänk", de: "Club-Link", pt: "Link do clube", fr: "Lien du club"},
