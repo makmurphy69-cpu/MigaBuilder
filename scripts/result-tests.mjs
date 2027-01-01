@@ -61,9 +61,18 @@ const linkBox = new Map(); // shared, so two browser contexts (two "devices") ca
 async function fakeLink(ctx) {
   const box = linkBox, h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
   await ctx.addInitScript(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test';
-    // Every connection this page tried, for the message of a test that fails: how far each one came, and the kinds of addresses it knew.
-    const Real = window.RTCPeerConnection, all = window.__pcs = []; if (Real) window.RTCPeerConnection = class extends Real { constructor(c) { super(c); all.push(this); } };
-    window.__pcSays = () => all.map(c => { const kinds = s => [...new Set((((s || {}).sdp || '').match(/typ \w+/g) || []).map(t => t.slice(4)).concat(/\.local /.test((s || {}).sdp || '') ? 'mdns' : []))].join('+') || '-'; return c.iceGatheringState + '/' + c.iceConnectionState + '/' + c.connectionState + ' ' + kinds(c.localDescription) + '>' + kinds(c.remoteDescription); }).join(', '); });
+    // What every connection of this page did and when, printed when a test fails.
+    const Real = window.RTCPeerConnection, all = [], log = window.__pcLog = []; if (!Real) return;
+    const say = (pc, what) => { const t = new Date().toISOString().slice(14, 23), n = all.indexOf(pc); log.push(t + ' #' + n + ' ' + what); if (log.length > 400) log.splice(100, 1); };
+    const kinds = d => [...new Set(((d.sdp || '').match(/a=candidate\S* \d \w+ \d+ \S+ \d+ typ \w+/g) || []).map(c => c.split(' ')).map(c => c[2] + ' ' + c[7] + (/\.local$/.test(c[4]) ? ' (hidden name)' : '')))].join(', ') || 'no address';
+    const watch = (pc, ch) => { ch.addEventListener('open', () => say(pc, 'channel open')); ch.addEventListener('close', () => say(pc, 'channel closed')); ch.addEventListener('message', e => say(pc, 'got ' + String(e.data).slice(0, 40))); const send = ch.send; ch.send = function (d) { say(pc, 'sends ' + String(d).slice(0, 40)); return send.apply(ch, arguments); }; };
+    window.RTCPeerConnection = class extends Real {
+      constructor(c) { super(c); all.push(this); say(this, 'new'); for (const k of ['iceGatheringState', 'iceConnectionState', 'connectionState']) this.addEventListener(k.toLowerCase() + 'change', () => say(this, k + ' ' + this[k])); this.addEventListener('datachannel', e => { say(this, 'channel arrives ' + e.channel.readyState); watch(this, e.channel); }); }
+      createDataChannel(...a) { const ch = super.createDataChannel(...a); watch(this, ch); return ch; }
+      async setRemoteDescription(d) { say(this, 'is given the ' + d.type + ': ' + kinds(d)); return super.setRemoteDescription(d); }
+      close() { say(this, 'is closed by the page'); return super.close(); }
+    };
+  });
   await ctx.route('https://signal.test/**', async r => {
     const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
@@ -78,6 +87,16 @@ async function fakeLink(ctx) {
     if (!box.has(k) && u.searchParams.get('wait')) await new Promise(res => setTimeout(res, 400));
     return box.has(k) ? r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: box.get(k) }) : r.fulfill({ status: 404, headers: h, body: '{}' });
   });
+}
+
+// The connections of every open page that links with another device, side by side by time. Seats that nobody took are left out.
+async function tellConnections() {
+  const all = []; let n = 0;
+  for (const c of browser.contexts()) for (const p of c.pages()) {
+    const l = await p.evaluate(() => window.__pcLog || []).catch(() => []), used = new Set(l.filter(x => /is given/.test(x)).map(x => x.split(' ')[1])); if (!l.length) continue;
+    n++; all.push(...l.filter(x => used.has(x.split(' ')[1])).map(x => x.slice(0, 9) + ' page ' + n + x.slice(9)));
+  }
+  if (all.length) console.log('    connections:\n      ' + all.sort().slice(-120).join('\n      '));
 }
 
 async function fakeAi(ctx, answer) {
@@ -2125,7 +2144,9 @@ test('go-forge: every lesson can be solved, the coach reviews a move and the gam
   await page.click('#newGame');
   const idle = n => page.waitForFunction(k => !window.__goForge.busy && window.__goForge.game.moves.length === k, n, { timeout: 60000 });
   await page.evaluate(() => window.__goForge.playUser('E5')); await idle(2);
-  await page.evaluate(() => window.__goForge.playUser('C3')); await idle(4);
+  // Now and then the computer's own first move is C3; then that square is taken.
+  const [square, inSgf] = await page.evaluate(() => /;W\[cg\]/.test(window.__goForge.toSgf())) ? ['G7', 'gc'] : ['C3', 'cg'];
+  await page.evaluate(q => window.__goForge.playUser(q), square); await idle(4);
   await page.click('#adviceBtn'); await page.waitForFunction(() => !window.__goForge.busy && /Best idea|pass/.test(document.getElementById('coach').textContent), null, { timeout: 60000 });
   const adv = await page.$eval('#coach', e => e.textContent);
   expect(/pass/.test(adv) || (/Why it comes up/.test(adv) && /What it exposes/.test(adv)), 'the advice does not explain its options: ' + adv.slice(0, 200));
@@ -2134,7 +2155,7 @@ test('go-forge: every lesson can be solved, the coach reviews a move and the gam
   const sgf = out.buf.toString('utf8');
   expect(/^go-forge-9x9-\d{4}-\d{2}-\d{2}\.sgf$/.test(out.name), 'unexpected file name ' + out.name);
   expect(sgf.startsWith('(;GM[1]FF[4]') && /SZ\[9\]/.test(sgf) && /KM\[7\.5\]/.test(sgf), 'the SGF header is wrong: ' + sgf.slice(0, 120));
-  expect(/;B\[ee\]/.test(sgf) && /;B\[cg\]/.test(sgf), 'the SGF does not contain the moves E5 and C3');
+  expect(/;B\[ee\]/.test(sgf) && sgf.includes(';B[' + inSgf + ']'), 'the SGF does not contain the moves E5 and ' + square);
   expect((sgf.match(/;[BW]\[/g) || []).length === 4, 'the SGF should have 4 moves');
   expect(/C\[(Best move|Good move|Inaccuracy|Mistake|Blunder)/.test(sgf), 'the coach review is missing from the SGF');
   const back = await page.evaluate(s => window.__goForge.parseSgf(s), sgf);
@@ -2789,6 +2810,56 @@ test('reasoning-test: a race on two phones gives the point to the fastest right 
   await other.click('#raceBox .btn'); await at(other, 1); expect(await score(other) === '0 – 0', 'the new race keeps the old score');
   await page.click('#raceQuit'); await other.waitForFunction(() => /left the race/.test(document.getElementById('raceStatus').textContent), null, { timeout: 20000 });
 }, { setup: fakeLink, timeout: 180000 });
+test('miga-class: when the first messages on a new line get lost, the teacher still hears the name and the pupil the answer', 'coloring-forge.html', async (page, ctx) => {
+  // Chrome sometimes loses what is sent in the instant a line opens. Here that always happens: to one side, to the other, or to both.
+  const lose = ms => { const send = RTCDataChannel.prototype.send; RTCDataChannel.prototype.send = function (d) { this.first = this.first || performance.now(); if (performance.now() - this.first >= ms) return send.call(this, d); }; };
+  const ready = async p => { await p.addScriptTag({ url: 'miga-class.js' }); await p.evaluate(() => MigaClass.ready()); };
+  await ready(page); const link = page.url().split('?')[0];
+  for (const [teacher, pupil] of [[0, 100], [100, 0], [100, 100]]) {
+    await page.reload(); await ready(page); await page.evaluate(lose, teacher);
+    const code = await page.evaluate(() => { window.got = []; window.room = MigaClass.host({ onJoin: st => { got.push('joined ' + st.name); st.link.send({ t: 'task', n: 1 }); }, onMessage: (st, m) => got.push(m.t) }); return room.code; });
+    const c = await ctx.browser().newContext(); await fakeLink(c); const p = await c.newPage(); await p.goto(link); await ready(p); await p.evaluate(lose, pupil);
+    await p.evaluate(code => { window.got = []; const l = MigaClass.join(code, 'Cleo', { onMessage: m => { got.push(m.t); if (m.t === 'task') { l.send({ t: 'one' }); l.send({ t: 'two' }); } } }); }, code);
+    const where = ' (lost at the start: teacher ' + teacher + ' ms, pupil ' + pupil + ' ms)';
+    await page.waitForFunction(() => got.length >= 3, null, { timeout: 9000 }).catch(async () => { throw new Error('the teacher got: ' + await page.evaluate(() => got.join()) + where); });
+    const t = await page.evaluate(() => got.join()), q = await p.evaluate(() => got.join());
+    expect(t === 'joined Cleo,one,two' && q === 'welcome,task', 'teacher: ' + t + ', pupil: ' + q + where); await c.close();
+  }
+}, { setup: fakeLink });
+
+test('miga-class: five pupils who all want the same seat in the same instant get one each, without long waits', 'coloring-forge.html', async (page, ctx) => {
+  const ready = async p => { await p.addScriptTag({ url: 'miga-class.js' }); await p.evaluate(() => { Math.random = () => 0; return MigaClass.ready(); }); }; // everybody chooses the first free seat
+  await ready(page); const code = await page.evaluate(() => { window.room = MigaClass.host({}); return room.code; });
+  const names = ['Ada', 'Bo', 'Cleo', 'Dan', 'Eve'], pupils = await Promise.all(names.map(async () => { const c = await ctx.browser().newContext(); await fakeLink(c); const p = await c.newPage(); await p.goto(page.url().split('?')[0]); await ready(p); return p; }));
+  await page.waitForTimeout(5000); // the seats are open
+  const ms = await Promise.all(pupils.map((p, i) => p.evaluate(([code, name]) => new Promise(ok => { const t = Date.now(); MigaClass.join(code, name, { onMessage: m => { if (m.t === 'welcome') ok(Date.now() - t); } }); }), [code, names[i]])));
+  expect(ms.every(x => x < 11000), 'the pupils got in after ' + ms.join(', ') + ' ms'); // a phone that is blocked gives up only after 12 seconds
+  expect(await page.evaluate(() => [...room.students.values()].map(s => s.name).sort().join()) === names.join(), 'not everybody is on the list');
+  for (const p of pupils) await p.context().close();
+}, { setup: fakeLink });
+
+test('miga-class: on a network that allows six requests at a time, a pupil is still heard at once in every seat', 'coloring-forge.html', async (page, ctx) => {
+  // A real waiting service with six places: the seventh request stands in line, as in a browser behind such a network.
+  const answers = new Map(), heard = new Set(), line = []; let busy = 0;
+  const place = async () => { if (busy < 6) busy++; else await new Promise(r => line.push(r)); }, leave = () => { if (line.length) line.shift()(); else busy--; };
+  const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+  await page.route('https://signal.test/**', async r => {
+    const u = new URL(r.request().url()), k = u.pathname, wait = +u.searchParams.get('wait') * 1000;
+    if (r.request().method() !== 'GET') return r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: h, body: r.request().method() === 'OPTIONS' ? '' : '{}' });
+    await place(); heard.add(k); const end = Date.now() + wait; while (!answers.has(k) && Date.now() < end) await new Promise(s => setTimeout(s, 50)); heard.delete(k); leave();
+    if (answers.has(k) && !answers.get(k)) answers.set(k, Date.now());
+    await r.fulfill({ status: answers.has(k) ? 200 : 404, headers: h, contentType: 'application/json', body: answers.has(k) ? '{"type":"answer","sdp":"v=0"}' : '{}' }).catch(() => {});
+  });
+  await page.addScriptTag({ url: 'miga-class.js' }); await page.evaluate(async () => { await MigaClass.ready(); window.room = MigaClass.host({}); });
+  const code = await page.evaluate(() => room.code), slow = [];
+  await page.waitForTimeout(11000); // past the first short waits
+  // The pupils take the seats that nobody is listening to at this moment.
+  const left = [...'23456789'].filter(c => !heard.has('/' + code + '2' + c + '/answer')); expect(left.length >= 2, 'the line was not full: ' + heard.size);
+  const late = left.map(async c => { const k = '/' + code + '2' + c + '/answer', t = Date.now(); answers.set(k, 0); while (!answers.get(k) && Date.now() - t < 15000) await new Promise(s => setTimeout(s, 50)); const took = (answers.get(k) || Date.now()) - t; if (took > 6000) slow.push(c + ' after ' + took + ' ms'); });
+  await Promise.all(late); expect(!slow.length, 'these seats were not heard in time: ' + slow.join(', '));
+  await page.evaluate(() => room.close());
+}, { setup: fakeLink, timeout: 60000 });
+
 test('quiz-forge: pasted text and spreadsheet rows become questions, a quiz is kept, shared as a link and played alone', 'quiz-forge.html', async (page, ctx) => {
   await page.evaluate(() => QuizForge.ready);
   const k = t => page.evaluate(t => QuizForge.fromText(t).map(d => [d.k, d.q, d.o.join('|'), d.r.join(), d.t, d.why].join('~')), t);
@@ -4499,7 +4570,7 @@ test('media-convert: a photo zooms slowly in the film', 'media-convert.html', as
 test('coloring-forge: a class wall is saved, and next lesson the child gets the same piece back', 'coloring-forge.html', async (page, ctx) => {
   const link = page.url().split('?')[0]; await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 800; c.height = 1130; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 800, 1130); g.lineWidth = 8; g.strokeRect(60, 60, 680, 1010); ColoringWall.host({ cv: c, label: 'Frame' }, { done() {} }); }); await page.selectOption('dialog.cw select', '4');
   const start = async () => { await page.click('.cw [data-a=start]'); await page.waitForFunction(() => /^[A-Z2-9]{8}$/.test(document.querySelector('.cw-code').textContent)); return page.textContent('.cw-code'); };
-  const child = async (code, name) => { const errs = [], c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(link + '?wall=' + code); await p.fill('[data-f=name]', name); p.on('pageerror', e => errs.push(e.message)); await p.click('[data-k=join]'); await p.waitForSelector('dialog.cp[open]', { timeout: 40000 }).catch(async () => { throw new Error(name + ' did not get a piece. The phone said: ' + (await p.locator('dialog').last().innerText().catch(() => '')).replace(/\s+/g, ' ') + ' ' + errs.join(' | ') + ' The big screen said: ' + await page.textContent('.cw-say') + ' Connections, phone: ' + await p.evaluate(() => window.__pcSays()) + '; screen: ' + await page.evaluate(() => window.__pcSays())); }); return { c, p }; };
+  const child = async (code, name) => { const errs = [], c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(link + '?wall=' + code); await p.fill('[data-f=name]', name); p.on('pageerror', e => errs.push(e.message)); await p.click('[data-k=join]'); await p.waitForSelector('dialog.cp[open]', { timeout: 40000 }).catch(async () => { throw new Error(name + ' did not get a piece. The phone said: ' + (await p.locator('dialog').last().innerText().catch(() => '')).replace(/\s+/g, ' ') + ' ' + errs.join(' | ') + ' The big screen said: ' + await page.textContent('.cw-say') ); }); return { c, p }; };
   const names = want => page.waitForFunction(w => [...document.querySelectorAll('.cw-grid button')].map(b => b.textContent).join() === w, want, { timeout: 15000 });
   const colour = () => page.evaluate(() => { const c = document.querySelector('.cw-pic canvas'); return [...c.getContext('2d').getImageData(c.width * .75, c.height * .25, 1, 1).data].slice(0, 3).join(); });
   let code = await start(); const a = await child(code, 'Ada'), b = await child(code, 'Bo'); await names('Ada,Bo,,'); await b.p.click('.cp-c[data-c="#e53935"]'); const r = await b.p.locator('.cp-stage').boundingBox(); await b.p.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
@@ -4689,8 +4760,9 @@ for (const t of chosen) {
     // What the tool itself was saying helps tell a network problem from a broken tool.
     const said = await page.evaluate(() => Array.from(document.querySelectorAll('.mp-panel,.status.show,[role=alert]')).map(n => n.innerText.trim()).filter(Boolean).join(' | ')).catch(() => '');
     if (said) console.log('    page said: ' + said.slice(0, 300));
+    await tellConnections();
   }
-  await ctx.close();
+  for (const c of browser.contexts()) await c.close(); // also the phones a failed test left open
 }
 await browser.close();
 srv.close();
