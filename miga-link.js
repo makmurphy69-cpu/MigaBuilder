@@ -90,13 +90,14 @@
       raw({ __ping: 1, g: 1 });
     }
     function wire(dc) {
-      ctl.dc = dc; waiting = [];
+      let opened = false; ctl.dc = dc; waiting = [];
       dc.addEventListener('message', e => { // beside onmessage, because Screen Share Forge puts its own there
         if (typeof e.data !== 'string' || e.data.length > 60 || !/"g":[12]/.test(e.data)) return;
         let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (!m || !m.__ping) return;
         if (m.g === 1) raw({ __ping: 1, g: 2 }); else flush();
       });
-      dc.onopen = () => { ctl.open = true; greet(); status('Connected', 'ok'); del(code, 'offer'); if (!h.many && !h.take) del(code, 'answer'); if (h.onOpen) h.onOpen(); };
+      // Chrome sometimes says twice that a line is open, when it arrives just as it opens: then a pupil was on the list twice.
+      dc.onopen = () => { if (opened) return; opened = true; ctl.open = true; greet(); status('Connected', 'ok'); del(code, 'offer'); if (!h.many && !h.take) del(code, 'answer'); if (h.onOpen) h.onOpen(); };
       dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (m && m.__ping) return; if (h.onMessage) h.onMessage(m); };
       dc.onclose = () => lost();
     }

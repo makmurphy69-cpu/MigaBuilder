@@ -2827,6 +2827,17 @@ test('miga-class: when the first messages on a new line get lost, the teacher st
   }
 }, { setup: fakeLink });
 
+test('miga-class: a browser that says twice that the line is open does not put the pupil on the list twice', 'coloring-forge.html', async (page, ctx) => {
+  const ready = async p => { await p.addScriptTag({ url: 'miga-class.js' }); await p.evaluate(() => MigaClass.ready()); };
+  await ready(page); const code = await page.evaluate(() => { window.got = []; window.room = MigaClass.host({ onJoin: st => got.push('joined ' + st.name), onMessage: (st, m) => got.push(m.t) }); return room.code; });
+  const c = await ctx.browser().newContext(); await fakeLink(c); const p = await c.newPage(); await p.goto(page.url().split('?')[0]); await ready(p);
+  await p.evaluate(code => { // Chrome does this now and then, when a line arrives just as it opens
+    window.got = []; const add = RTCPeerConnection.prototype.createAnswer; RTCPeerConnection.prototype.createAnswer = function (...a) { this.addEventListener('datachannel', e => e.channel.addEventListener('open', () => e.channel.dispatchEvent(new Event('open')), { once: true })); return add.apply(this, a); };
+    const l = MigaClass.join(code, 'Cleo', { onMessage: m => { got.push(m.t); if (m.t === 'welcome') l.send({ t: 'one' }); } });
+  }, code);
+  await page.waitForFunction(() => got.includes('one'), null, { timeout: 20000 }); await page.waitForTimeout(700); const t = await page.evaluate(() => got.join()), q = await p.evaluate(() => got.join()); expect(t === 'joined Cleo,one' && q === 'welcome', 'teacher: ' + t + ', pupil: ' + q); await c.close();
+}, { setup: fakeLink });
+
 test('miga-class: five pupils who all want the same seat in the same instant get one each, without long waits', 'coloring-forge.html', async (page, ctx) => {
   const ready = async p => { await p.addScriptTag({ url: 'miga-class.js' }); await p.evaluate(() => { Math.random = () => 0; return MigaClass.ready(); }); }; // everybody chooses the first free seat
   await ready(page); const code = await page.evaluate(() => { window.room = MigaClass.host({}); return room.code; });
