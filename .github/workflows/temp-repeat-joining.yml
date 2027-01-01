@@ -1,0 +1,35 @@
+# Temporary: removed before this branch is merged.
+name: Temporary - repeat the joining tests
+on:
+  push:
+    branches: [claude/admiring-davinci-ruk2vq]
+permissions: { contents: read }
+
+jobs:
+  repeat:
+    runs-on: ubuntu-24.04  # pinned, so a new runner image cannot break the browser install
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { part: [1, 2, 3, 4] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          npm install -g playwright@1.63.0
+          # Ubuntu's package servers sometimes stall (no output for 20 minutes), so give
+          # apt network timeouts and retry the install instead of losing the whole job.
+          echo 'Acquire::http::Timeout "30"; Acquire::https::Timeout "30"; Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/99-timeouts
+          for i in 1 2 3; do
+            timeout 300 playwright install --with-deps chromium && break
+            [ "$i" = 3 ] && exit 1
+            echo "::warning::Browser install stalled or failed (try $i of 3); retrying"
+            sudo pkill -f apt-get || true
+            sleep 10
+          done
+      - name: Main tools produce the right files
+        run: |
+          end=$((SECONDS+400)); bad=0
+          while [ $SECONDS -lt $end ]; do for t in "pupils join by link" "class wall is saved" "class code sends" "ten pupils"; do node scripts/result-tests.mjs "$t" || bad=1; done; done
+          exit $bad
