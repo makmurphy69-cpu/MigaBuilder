@@ -4342,7 +4342,7 @@ test('invoice-forge: a pile of receipt photos is read, checked and added togethe
   const rows = () => page.evaluate(() => [...document.querySelectorAll('.pile-row')].map(r => ['amount', 'tax', 'date', 'what'].map(k => r.querySelector('[data-p=' + k + ']').value).join('|'))), r = await rows();
   expect(r[0] === '245.00|49.00|2026-12-03|CITY HARDWARE' && r[1] === '31.50|3.38|2026-12-05|GREEN CAFE' && /^\|\|/.test(r[2]), 'read as ' + r.join(' / ')); expect(/Without an amount: 1/.test(await page.textContent('#pileSay')), 'the empty one is not pointed out');
   await page.click('#pileAdd'); await page.waitForFunction(() => /added: 2/.test(document.querySelector('#costMsg').textContent)); expect((await rows()).length === 1, 'the one without an amount should stay');
-  await page.fill('.pile-row [data-p=amount]', '12,50'); await page.click('#pileAdd'); await page.waitForFunction(() => /added: 1/.test(document.querySelector('#costMsg').textContent)); expect(await page.isHidden('#pile') && await page.locator('#costRows .bk-row').count() === 3, 'three costs should be in the list');
+  await page.fill('.pile-row [data-p=amount]', '12,50'); await page.click('#pileAdd'); await page.waitForFunction(() => /added: 1/.test(document.querySelector('#costMsg').textContent)); await page.selectOption('#bookYear', 'all'); /* the receipts may fall in two years */ expect(await page.isHidden('#pile') && await page.locator('#costRows .bk-row').count() === 3, 'three costs should be in the list');
   await page.setInputFiles('#costPhoto', files.slice(0, 2)); await ready(); expect(/already in your costs/.test(await page.textContent('.pile-row >> nth=0')), 'the same receipt twice is not pointed out');
 }, { timeout: 200000 });
 
