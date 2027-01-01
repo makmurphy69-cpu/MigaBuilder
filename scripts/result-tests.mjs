@@ -4723,6 +4723,53 @@ test('media-convert: text over a clip and a photo, and over a single video', 'me
   await page.selectOption('#ffMode', 'mp3'); await page.waitForTimeout(100); expect(await page.locator('.ff-cut').count() === 1, 'a photo has no text in a sound file');
 }, { timeout: 300000 });
 
+// ---------- Speak Forge: tones, and the connector for a visitor's own AI ----------
+/* cloudflare-worker/ai-practice.js in Node, with its storage in memory. */
+async function aiPractice() {
+  const src = fs.readFileSync(path.join(ROOT, 'cloudflare-worker', 'ai-practice.js'), 'utf8'), mod = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64')), all = new Map();
+  const env = { PRACTICE: { idFromName: n => n, get: n => { if (!all.has(n)) { const m = new Map(); all.set(n, new mod.PracticeBox({ storage: { get: async k => m.has(k) ? structuredClone(m.get(k)) : undefined, put: async (k, v) => { m.set(k, structuredClone(v)); }, deleteAll: async () => m.clear(), setAlarm: async () => {}, deleteAlarm: async () => {} } })); } return { fetch: (u, o) => all.get(n).fetch(new Request(u, o)) }; } } };
+  const call = (p, o) => mod.default.fetch(new Request('https://ai.test' + p, o), env);
+  const rpc = async (method, params) => (await call('/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json();
+  return { mod, call, rpc, tool: async (name, args) => { const r = (await rpc('tools/call', { name, arguments: args })).result; return r.isError ? { error: r.content[0].text } : r.structuredContent; } };
+}
+/* A microphone that hears a hummed line (1–5 scale) instead of a person. */
+const HUM = () => {
+  window.__AI_PRACTICE_URL = 'https://ai.test'; window.hum = { line: [3, 3], s: 0.45 };
+  navigator.mediaDevices.getUserMedia = async () => { const c = new AudioContext(); await c.resume(); const o = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain(), d = c.createMediaStreamDestination(), t = c.currentTime + 0.5, { line, s } = window.hum; o.type = 'sawtooth'; lp.frequency.value = 900; o.connect(lp); lp.connect(g); g.connect(d); g.gain.value = 0; line.forEach((v, i) => { const f = 130 * 2 ** ((v - 3) * 2.3 / 12), T = t + s * i / (line.length - 1); if (i) o.frequency.linearRampToValueAtTime(f, T); else o.frequency.setValueAtTime(f, T); }); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.3, t + 0.03); g.gain.setValueAtTime(0.3, t + s - 0.04); g.gain.linearRampToValueAtTime(0, t + s); o.start(); return d.stream; };
+};
+async function sayTone(page, nth, line) {
+  await page.click('#tnList button:nth-child(' + nth + ')'); await page.evaluate(l => { window.hum = { line: l, s: 0.45 }; }, line); await page.click('#tnSay');
+  await page.waitForSelector('#tnResult:not([hidden])', { timeout: 10000 }); return { score: +await page.textContent('#tnScore'), title: await page.textContent('#tnTitle') };
+}
+let practice = null;
+const withPractice = async ctx => { practice = await aiPractice(); await ctx.addInitScript(HUM); await ctx.route('https://ai.test/**', async r => { const q = r.request(), u = new URL(q.url()), a = await practice.call(u.pathname + u.search, { method: q.method(), headers: { Origin: 'https://migabuilder.com' }, body: q.postData() || undefined }); await r.fulfill({ status: a.status, headers: Object.assign(Object.fromEntries(a.headers), { 'access-control-allow-origin': '*' }), body: await a.text() }); }); };
+
+test('speak-forge: every tone line is recognised as itself, at any voice height, and a wrong tone is named', 'speak-forge.html', async (page) => {
+  const bad = await page.evaluate(() => { const E = ToneEngine, out = []; for (const k in ToneData) { const L = ToneData[k]; for (const w of Object.values(L.sets).flat()) if (!L.tones[w[3]]) out.push(k + ' ' + w[0]); if (k === 'id' || !L.tones.fall) for (const t in L.tones) for (const hz of [95, 210]) { const sr = 48000, n = sr * 0.5, x = new Float32Array(sr), sh = E.shape(L.tones[t].shape); let ph = 0; for (let i = 0; i < n; i++) { const q = i / n * 23, a = Math.floor(q), s = sh[a] + ((sh[a + 1] ?? sh[a]) - sh[a]) * (q - a); ph += hz * 2 ** (s / 12) / sr; x[i + 9000] = 0.2 * (Math.sin(6.283 * ph) + 0.5 * Math.sin(12.566 * ph) + 0.3 * Math.sin(18.85 * ph)); } const c = E.contour(E.track(x, sr), L.kind !== 'tone'), j = c && E.judge(c, L.tones, t, hz, { level: L.level }); if (!j || !j.right) out.push(k + ' ' + t + ' ' + hz + ' → ' + (j && j.heard)); } } return out; });
+  expect(!bad.length, 'not recognised: ' + bad.join(', '));
+  const one = await page.evaluate(() => { const E = ToneEngine, say = (l, sys, want) => E.judge({ st: E.shape(l), ms: 400 }, sys, want, 100, {}), vi = ToneData.vi.tones; return [say([5, 1], { x: { shape: [1, 5] } }, 'x').right, say([1, 5], { x: { shape: [1, 5] } }, 'x').right, say(vi.sac.shape, vi, 'nga').twin, say(vi.sac.shape, vi, 'hoi').right]; });
+  const ref = await page.evaluate(() => { const E = ToneEngine, T = ToneData.zh.tones, h = {}; for (const t of ['t1', 't2', 't4']) h[t] = [E.implied({ st: E.shape(T[t].shape).map(v => v + 12 * Math.log2(1.6)) }, T[t])]; return [E.settle(200, h), E.settle(200, { t1: [160, 160, 160] })]; });
+  expect(Math.abs(ref[0] - 160) < 1 && ref[1] === 200, 'the normal pitch is not corrected as it should: ' + ref);
+  expect(JSON.stringify(one) === '[false,true,"sac",false]', 'a lone line or a twin tone is judged wrongly: ' + JSON.stringify(one));
+  await page.click('[data-tab=tone]'); expect(await page.isVisible('#tnVoiceCard'), 'it does not ask for the normal pitch first');
+  await page.evaluate(() => { window.hum = { line: [3, 3], s: 2.5 }; }); await page.click('#tnVoice'); await page.waitForFunction(() => /Ready/.test(document.getElementById('tnHeard').textContent)); expect(/13\d Hz|12\d Hz/.test(await page.textContent('#tnVoiceInfo')), await page.textContent('#tnVoiceInfo'));
+  const good = await sayTone(page, 5, [2, 1.4, 1.5, 2.7, 4.3]), wrong = await sayTone(page, 5, [4, 4.8, 4.2, 2.6, 1.3]); expect(good.score >= 85, 'a rising tone got ' + good.score); expect(wrong.score < 50 && /Falling/.test(wrong.title), 'a falling tone got ' + wrong.score + ' ' + wrong.title);
+}, { setup: ctx => ctx.addInitScript(HUM) });
+
+test('speak-forge: an AI connects, sends words in a language of its own, reads the pitch, and everything is deleted', 'speak-forge.html', async (page) => {
+  const { mod, rpc, tool, call } = practice, ids = await page.evaluate(() => Object.fromEntries(Object.entries(ToneData).map(([k, v]) => [k, [v.name, Object.keys(v.tones).join(' ')]])));
+  expect(JSON.stringify(ids) === JSON.stringify(mod.LANGUAGES), 'the connector and tone-data.js list different languages or tones');
+  expect((await rpc('initialize', { protocolVersion: '2025-06-18' })).result.protocolVersion === '2025-06-18' && (await rpc('tools/list')).result.tools.length === 3, 'the connector does not introduce itself');
+  const s = await tool('start_practice', { language: 'lo', message: 'Two <b>words</b>', words: [{ text: 'one', expected_line: [4, 3, 2] }, { text: 'two', expected_line: [2, 1, 4] }] }); expect(/#practice=[a-z2-7]{12}$/.test(s.link), JSON.stringify(s));
+  await page.evaluate(h => { localStorage.setItem('toneVoice', '130'); sessionStorage.clear(); location.hash = h; }, s.link.split('#')[1]); await page.reload(); await page.waitForSelector('#tnConsent:not([hidden])'); expect(!/practice=/.test(page.url()), 'the code stays in the address');
+  expect((await tool('get_results', { code: s.code, wait_seconds: 0 })).page_open === false, 'the page talked to the AI before the visitor agreed');
+  await page.click('#tnYes'); await page.waitForFunction(() => document.querySelectorAll('#tnList button').length === 2); expect(await page.textContent('#tnAiMsg') === '🤖 Two <b>words</b>', 'the message is not shown as plain text');
+  await sayTone(page, 2, [2, 1, 4]); const r = await tool('get_results', { code: s.link, wait_seconds: 5 }); expect(r.results.length === 1 && r.results[0].text === 'two' && r.results[0].correct === true && r.results[0].said_line.length === 5, JSON.stringify(r));
+  expect((await tool('send_to_page', { code: 'nope', message: 'x' })).error && (await tool('start_practice', { language: 'th', words: [{ text: 'a', tone: 't1' }] })).error, 'wrong input is accepted');
+  expect((await call('/s/' + s.code, { method: 'POST', headers: { Origin: 'https://evil.test' }, body: '{}' })).status === 403, 'another site may send results');
+  await page.click('#tnAiOff'); await page.waitForFunction(() => /deleted/.test(document.getElementById('tnAiErr').textContent)); expect((await tool('get_results', { code: s.code })).error, 'the results are still there');
+}, { setup: withPractice });
+
 // ---------- runner ----------
 const words = process.argv.slice(2).map(w => w.toLowerCase());
 const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number);
