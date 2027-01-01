@@ -2744,6 +2744,28 @@ test('reasoning-test: a race on two phones gives the point to the fastest right 
   await other.click('#raceBox .btn'); await at(other, 1); expect(await score(other) === '0 – 0', 'the new race keeps the old score');
   await page.click('#raceQuit'); await other.waitForFunction(() => /left the race/.test(document.getElementById('raceStatus').textContent), null, { timeout: 20000 });
 }, { setup: fakeLink, timeout: 180000 });
+test('miga-class: on a network that allows six requests at a time, a pupil is still heard at once in every seat', 'coloring-forge.html', async (page, ctx) => {
+  // A real waiting service with six places: the seventh request stands in line, as in a browser behind such a network.
+  const answers = new Map(), heard = new Set(), line = []; let busy = 0;
+  const place = async () => { if (busy < 6) busy++; else await new Promise(r => line.push(r)); }, leave = () => { if (line.length) line.shift()(); else busy--; };
+  const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+  await page.route('https://signal.test/**', async r => {
+    const u = new URL(r.request().url()), k = u.pathname, wait = +u.searchParams.get('wait') * 1000;
+    if (r.request().method() !== 'GET') return r.fulfill({ status: r.request().method() === 'OPTIONS' ? 204 : 200, headers: h, body: r.request().method() === 'OPTIONS' ? '' : '{}' });
+    await place(); heard.add(k); const end = Date.now() + wait; while (!answers.has(k) && Date.now() < end) await new Promise(s => setTimeout(s, 50)); heard.delete(k); leave();
+    if (answers.has(k) && !answers.get(k)) answers.set(k, Date.now());
+    await r.fulfill({ status: answers.has(k) ? 200 : 404, headers: h, contentType: 'application/json', body: answers.has(k) ? '{"type":"answer","sdp":"v=0"}' : '{}' }).catch(() => {});
+  });
+  await page.addScriptTag({ url: 'miga-class.js' }); await page.evaluate(async () => { await MigaClass.ready(); window.room = MigaClass.host({}); });
+  const code = await page.evaluate(() => room.code), slow = [];
+  await page.waitForTimeout(11000); // past the first short waits
+  // The pupils take the seats that nobody is listening to at this moment.
+  const left = [...'23456789'].filter(c => !heard.has('/' + code + '2' + c + '/answer')); expect(left.length >= 2, 'the line was not full: ' + heard.size);
+  const late = left.map(async c => { const k = '/' + code + '2' + c + '/answer', t = Date.now(); answers.set(k, 0); while (!answers.get(k) && Date.now() - t < 15000) await new Promise(s => setTimeout(s, 50)); const took = (answers.get(k) || Date.now()) - t; if (took > 6000) slow.push(c + ' after ' + took + ' ms'); });
+  await Promise.all(late); expect(!slow.length, 'these seats were not heard in time: ' + slow.join(', '));
+  await page.evaluate(() => room.close());
+}, { setup: fakeLink, timeout: 60000 });
+
 test('miga-class: ten pupils who join in the same second all get in', 'class.html', async (page, ctx) => {
   const code = await page.evaluate(async () => { await MigaClass.ready(); window.room = MigaClass.host({}); return room.code; });
   const c = await ctx.browser().newContext(); await fakeLink(c); const phones = await c.newPage(); await phones.goto(page.url());

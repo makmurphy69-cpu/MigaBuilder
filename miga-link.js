@@ -39,11 +39,26 @@
     return r.json();
   }
   function del(code, kind) { fetch(SIGNAL_URL() + '/' + code + '/' + kind, { method: 'DELETE' }).catch(() => {}); }
-  async function poll(code, kind, guard, timeoutMs) {
+  // A class keeps eight seats open, each with a request that waits for an answer. Some school and work networks let a
+  // browser hold only six requests at a time; the other seats were then not heard for up to 20 seconds, and a pupil who
+  // took one of them was left waiting. So with many seats the first waits are short, and when one of them had to stand
+  // in line (it took much longer than asked) the seats take turns: at most FEW held at a time, and not for long.
+  const FEW = 5, TRY_MS = 6000;
+  let held = 0, narrow = false; const line = [];
+  async function hold(code, kind, t0, many) {
+    const turn = many && narrow, wait = turn ? 4 : many && Date.now() - t0 < TRY_MS ? 2 : 20;
+    if (turn) { if (held >= FEW) await new Promise(r => line.push(r)); else held++; } // whoever leaves hands over the place
+    const start = Date.now();
+    try { return await get(code, kind, wait); } finally {
+      if (many && !turn && wait === 2 && Date.now() - start > 3700) narrow = true;
+      if (turn) { if (line.length) line.shift()(); else held--; }
+    }
+  }
+  async function poll(code, kind, guard, timeoutMs, many) {
     const t0 = Date.now();
     while (Date.now() - t0 < timeoutMs) {
       if (guard.closed) throw new Error('Cancelled');
-      const v = await get(code, kind, 20); // the Worker holds the request until the other device answers
+      const v = await hold(code, kind, t0, many); // the Worker holds the request until the other device answers
       if (v) return v;
       await new Promise(r => setTimeout(r, 300));
     }
@@ -88,7 +103,7 @@
         await iceDone(pc);
         await put(code, 'offer', pc.localDescription);
         status('Waiting for the other device to open the link…', 'wait');
-        const ans = await poll(code, 'answer', ctl, 600000);
+        const ans = await poll(code, 'answer', ctl, 600000, h.many);
         status('Connecting…'); if (h.onAnswer) h.onAnswer();
         await pc.setRemoteDescription(ans);
       } else {
