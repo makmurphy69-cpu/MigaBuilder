@@ -192,7 +192,7 @@ async function poll() {
     if (r.status === 404) { leave('This practice session has ended. Ask your AI for a new link, or connect again.'); return; }
     if (r.ok) {
       const d = await r.json(); if (ai !== me) return; idle++;
-      if (d.ai && !me.seen) { me.seen = true; panel(); }
+      if ((d.ai || d.step > 0) && !me.seen) { me.seen = true; panel(); }
       if (d.step > me.step) {
         idle = 0; me.step = d.step; $('tnAiMsg').textContent = d.message ? '🤖 ' + d.message : ''; $('tnAiMsg').hidden = !d.message;
         if (d.words) { me.lang = d.language; me.def = Object.assign({ name: langName(d.language), speech: d.language, kind: 'word', tones: {} }, DATA[d.language]); me.words = d.words; show(0); }
