@@ -59,6 +59,23 @@ tier is hitting that limit under real traffic, you can pool several keys
   `Gemini key ...abcd is invalid` (the key's last 4 characters) in the
   Worker's **Logs** tab; remove that key from the list when you can.
 
+# AI practice connector (`ai-practice.js`) — deploy steps
+
+Lets a visitor's own AI assistant (Claude, ChatGPT or any other that supports MCP) coach them in
+Speak Forge → Tones & melody. It passes words, pitch numbers and short messages between the
+assistant and the page. No sound, no accounts, no keys; a session is a random 12-letter code and is
+deleted two hours after its last use. **Deploy it before the page goes live.**
+
+1. **Workers & Pages → Create → Create Worker**, name it `migabuilder-ai`, Deploy.
+2. **Edit code**: paste `ai-practice.js`, Deploy.
+3. **Settings → Bindings → Add → Durable Object**: variable name `PRACTICE`, class `PracticeBox`
+   (SQLite storage).
+4. The page expects `https://migabuilder-ai.makmurphy69.workers.dev`; change `WORKER` in
+   `tone-trainer.js` if your URL differs.
+
+To use it, add `https://migabuilder-ai.makmurphy69.workers.dev/mcp` as a custom connector in the
+assistant's settings (no sign-in), then say "I want to practise Thai tones with MigaBuilder".
+
 # Device link relay (`link-signal.js`) — deploy steps
 
 Used by Screen Share Forge, Chess/Go Forge "play on another device" and Slide Forge's
