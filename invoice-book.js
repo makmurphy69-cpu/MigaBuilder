@@ -156,11 +156,11 @@
     const rows = costs.filter(inYear).sort((a, b) => a.date < b.date ? 1 : -1);
     $('costCat').innerHTML = CATS.map(c => '<option value="' + c + '">' + esc(T(c)) + '</option>').join('');
     if (!$('costDate').value) $('costDate').value = F.todayIso();
-    $('costRows').innerHTML = rows.map(c => '<div class="bk-row"><div class="bk-main"><b>' + esc(c.what || T(c.cat)) + '</b> <span>' + esc(T(c.cat)) + '</span><small>' + esc(F.showDate(c.date) + (c.trip ? ' · 🚗 ' + dist(c.trip.km) + ' ' + c.trip.unit : '')) + '</small></div><div class="bk-sum"><b>' + esc(F.money(c.amount, c.currency)) + '</b>' + (c.tax ? '<span class="bk-state">' + esc(T('of which tax {sum}', { sum: F.money(c.tax, c.currency) })) + '</span>' : '') + '</div><div class="bk-acts">' + (c.trip ? '<button type="button" data-c="again" data-id="' + esc(c.id) + '">' + esc(T('🔁 Same trip again')) + '</button>' : '') + (c.photo ? '<button type="button" data-c="photo" data-id="' + esc(c.id) + '">' + esc(T('📷 Receipt photo')) + '</button>' : '') + '<button type="button" data-c="del" data-id="' + esc(c.id) + '" aria-label="' + esc(T('Remove')) + '">✕</button></div></div>').join('');
+    $('costRows').innerHTML = rows.map(c => '<div class="bk-row"><div class="bk-main"><b>' + esc(c.what || T(c.cat)) + '</b> <span>' + esc(T(c.cat)) + '</span><small>' + esc(F.showDate(c.date) + (c.trip ? ' · 🚗 ' + dist(c.trip.km) + ' ' + c.trip.unit + (c.trip.car ? ' · ' + c.trip.car : '') : '')) + '</small></div><div class="bk-sum"><b>' + esc(F.money(c.amount, c.currency)) + '</b>' + (c.tax ? '<span class="bk-state">' + esc(T('of which tax {sum}', { sum: F.money(c.tax, c.currency) })) + '</span>' : '') + '</div><div class="bk-acts">' + (c.trip ? '<button type="button" data-c="again" data-id="' + esc(c.id) + '">' + esc(T('🔁 Same trip again')) + '</button>' : '') + (c.photo ? '<button type="button" data-c="photo" data-id="' + esc(c.id) + '">' + esc(T('📷 Receipt photo')) + '</button>' : '') + '<button type="button" data-c="del" data-id="' + esc(c.id) + '" aria-label="' + esc(T('Remove')) + '">✕</button></div></div>').join('');
   }
   /* Trips with your own car: where, why and how far. Each becomes a cost, and the year comes out as a driving log. */
   const dist = v => String(Math.round(v * 10) / 10), CAR = 'invoice-forge-car';
-  function tripOf() { const a = $('tripA').value.trim(), b = $('tripB').value.trim(), one = number($('tripKm').value), back = $('tripBack').checked, rate = Math.max(0, number($('tripRate').value)), km = Math.round(one * (back ? 2 : 1) * 10) / 10; return { from: $('tripFrom').value.trim(), to: $('tripTo').value.trim(), why: $('tripWhy').value.trim(), km, unit: $('tripUnit').value, rate, a, b, back }; }
+  function tripOf() { const a = $('tripA').value.trim(), b = $('tripB').value.trim(), one = number($('tripKm').value), back = $('tripBack').checked, rate = Math.max(0, number($('tripRate').value)), km = Math.round(one * (back ? 2 : 1) * 10) / 10; return { car: $('tripCar').value.trim(), from: $('tripFrom').value.trim(), to: $('tripTo').value.trim(), why: $('tripWhy').value.trim(), km, unit: $('tripUnit').value, rate, a, b, back }; }
   function tripSum() { const t = tripOf(); $('tripSay').textContent = t.km > 0 ? dist(t.km) + ' ' + t.unit + (t.rate ? ' × ' + t.rate + ' = ' + F.money(Math.round(t.km * t.rate * 100) / 100, F.get().currency) : '') : ''; }
   function trips() { return costs.filter(c => c.trip && inYear(c)).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (x.t || 0) - (y.t || 0)); }
   /* The usual trips, learnt from the trips that are written down: the most used first, each way on its own. Two places that were driven between before also give the distance. */
@@ -170,6 +170,13 @@
     return [...by.values()].sort((x, y) => y.n - x.n || (x.last < y.last ? 1 : x.last > y.last ? -1 : 0));
   }
   const oneWay = t => t.back ? t.km / 2 : t.km;
+  /* The cars, by the name that is written with the trip: the one that was used last comes first. Each has its own meter, its own rate and its own log. */
+  const byDay = (x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (x.t || 0) - (y.t || 0);
+  function cars(l) { const by = new Map(); l.slice().sort(byDay).forEach(c => { const k = same(c.trip.car || ''), o = by.get(k); by.delete(k); by.set(k, { key: k, name: c.trip.car || '', last: c.trip, l: (o ? o.l : []).concat(c) }); }); return [...by.values()].reverse(); }
+  function useCar() { // the meter goes on where this car stopped
+    const k = same($('tripCar').value), c = k && cars(costs.filter(x => x.trip)).find(x => x.key === k); if (!$('tripB').value) $('tripA').value = c ? c.last.b : ''; if (!c) return; $('tripUnit').value = c.last.unit; $('tripRate').value = c.last.rate || ''; tripSum();
+  }
+  $('tripCar').addEventListener('change', useCar);
   function renderUsual() {
     const l = usual(), places = new Map(); l.forEach(u => [u.t.from, u.t.to].forEach(p => { if (!places.has(same(p))) places.set(same(p), p); }));
     $('tripPlaces').replaceChildren(...[...places.values()].slice(0, 200).map(p => { const o = document.createElement('option'); o.value = p; return o; }));
@@ -182,18 +189,22 @@
     if (u) { km.value = guessed = dist(oneWay(u.t)); $('tripUnit').value = u.t.unit; } else if (guessed) km.value = guessed = '';
   }
   function fillTrip(t) {
-    $('tripBox').open = true; $('tripDate').value = F.todayIso(); $('tripFrom').value = t.from; $('tripTo').value = t.to; $('tripWhy').value = t.why; $('tripKm').value = dist(oneWay(t)); guessed = ''; $('tripBack').checked = t.back; $('tripUnit').value = t.unit; $('tripRate').value = t.rate || ''; $('tripA').value = $('tripB').value = ''; tripSum(); $('tripMsg').textContent = T('Filled in for today. Check it, then add it.'); $('tripAdd').focus({ preventScroll: true }); $('tripAdd').scrollIntoView({ block: 'nearest' });
+    $('tripBox').open = true; $('tripDate').value = F.todayIso(); $('tripFrom').value = t.from; $('tripTo').value = t.to; $('tripCar').value = t.car || ''; $('tripWhy').value = t.why; $('tripKm').value = dist(oneWay(t)); guessed = ''; $('tripBack').checked = t.back; $('tripUnit').value = t.unit; $('tripRate').value = t.rate || ''; $('tripA').value = $('tripB').value = ''; if (t.car) { const rate = $('tripRate').value; useCar(); $('tripUnit').value = t.unit; $('tripRate').value = rate; } tripSum(); $('tripMsg').textContent = T('Filled in for today. Check it, then add it.'); $('tripAdd').focus({ preventScroll: true }); $('tripAdd').scrollIntoView({ block: 'nearest' });
   }
-  function tripCsv() {
-    const cell = v => { let s = String(v == null ? '' : v); if (/^[=+@\t]|^-(?!\d)/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, l = trips(), sum = {}; l.forEach(c => { const k = c.trip.unit + ' ' + c.currency, s = sum[k] = sum[k] || [0, 0, c.trip.unit, c.currency]; s[0] += c.trip.km; s[1] += c.amount; });
-    return '\ufeff' + [['Date', 'From', 'To', 'Why the trip?', 'Meter at the start', 'Meter at the end', 'Distance', 'Unit', 'Money per km or mile', 'Amount', 'Currency'].map(h => T(h))].concat(l.map(c => [c.date, c.trip.from, c.trip.to, c.trip.why, c.trip.a, c.trip.b, dist(c.trip.km), c.trip.unit, c.trip.rate || '', c.amount.toFixed(2), c.currency]), Object.values(sum).map(s => [T('Total'), '', '', '', '', '', dist(s[0]), s[2], '', s[1].toFixed(2), s[3]])).map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  function tripCsv(only) {
+    const cell = v => { let s = String(v == null ? '' : v); if (/^[=+@\t]|^-(?!\d)/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, l = only || trips(), named = l.some(c => c.trip.car), sum = {}; l.forEach(c => { const k = c.trip.unit + ' ' + c.currency, s = sum[k] = sum[k] || [0, 0, c.trip.unit, c.currency]; s[0] += c.trip.km; s[1] += c.amount; });
+    return '\ufeff' + [['Date', 'From', 'To', 'Why the trip?', 'Meter at the start', 'Meter at the end', 'Distance', 'Unit', 'Money per km or mile', 'Amount', 'Currency'].concat(named ? ['Car'] : []).map(h => T(h))].concat(l.map(c => [c.date, c.trip.from, c.trip.to, c.trip.why, c.trip.a, c.trip.b, dist(c.trip.km), c.trip.unit, c.trip.rate || '', c.amount.toFixed(2), c.currency].concat(named ? [c.trip.car || ''] : [])), Object.values(sum).map(s => [T('Total'), '', '', '', '', '', dist(s[0]), s[2], '', s[1].toFixed(2), s[3]])).map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
   }
   function renderTrips() {
     renderUsual();
     if (!$('tripDate').value) $('tripDate').value = F.todayIso(); const l = trips(), by = {}; l.forEach(c => { by[c.trip.unit] = (by[c.trip.unit] || 0) + c.trip.km; });
     $('tripYear').hidden = !l.length; $('tripTotal').textContent = (year === 'all' ? T('All years') : year) + ': ' + Object.keys(by).map(u => dist(by[u]) + ' ' + u).join(' + ') + ' · ' + T('Trips: {n}', { n: l.length });
+    const all = cars(costs.filter(c => c.trip && c.trip.car)), mine = cars(l).sort((x, y) => x.key < y.key ? -1 : 1), many = mine.length > 1; $('tripCars').replaceChildren(...all.slice(0, 30).map(c => { const o = document.createElement('option'); o.value = c.name; return o; }));
+    $('tripCsv').hidden = many; $('tripLogs').hidden = !many; $('tripLogs').replaceChildren(...(many ? mine : []).map(c => { const r = document.createElement('p'), s = document.createElement('span'), n = document.createElement('b'), k = document.createElement('button'), km = {}; r.className = 'bk-read'; c.l.forEach(x => { km[x.trip.unit] = (km[x.trip.unit] || 0) + x.trip.km; }); n.textContent = '🚗 ' + carName(c); s.textContent = ': ' + Object.keys(km).map(u => dist(km[u]) + ' ' + u).join(' + ') + ' · ' + T('Trips: {n}', { n: c.l.length }) + ' '; k.type = 'button'; k.textContent = T('⬇ Driving log (CSV)'); k.setAttribute('aria-label', k.textContent + ': ' + carName(c)); k.onclick = () => saveFile(tripCsv(c.l), logName(c), 'text/csv;charset=utf-8'); r.append(n, s, k); return r; }));
   }
-  { let car = {}; try { car = JSON.parse(localStorage.getItem(CAR)) || {}; } catch (e) { /* nothing kept */ } $('tripUnit').value = car.unit || (/USD|GBP/.test(F.get().currency) && lang() === 'en' ? 'mi' : 'km'); $('tripRate').value = car.rate || ''; }
+  const carName = c => c.name || T('Without the name of a car'), logName = c => 'trips-' + year + '-' + (c.key.normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'no-car') + '.csv';
+  const tripLogs = () => { const l = cars(trips()); return l.length > 1 ? l.map(c => [logName(c), tripCsv(c.l)]) : l.length ? [['trips-' + year + '.csv', tripCsv()]] : []; }; // for the ZIP with everything
+  { let car = {}; try { car = JSON.parse(localStorage.getItem(CAR)) || {}; } catch (e) { /* nothing kept */ } $('tripUnit').value = car.unit || (/USD|GBP/.test(F.get().currency) && lang() === 'en' ? 'mi' : 'km'); $('tripRate').value = car.rate || ''; $('tripCar').value = typeof car.car === 'string' ? car.car : ''; }
   $('tripForm').addEventListener('input', e => {
     if (e.target.id === 'tripA' || e.target.id === 'tripB') { const a = number($('tripA').value), b = number($('tripB').value); if ($('tripA').value && b > a) { $('tripKm').value = dist(b - a); $('tripBack').checked = false; guessed = ''; } }
     if (e.target.id === 'tripFrom' || e.target.id === 'tripTo') guess(); tripSum();
@@ -201,9 +212,10 @@
   $('tripForm').addEventListener('submit', e => {
     e.preventDefault(); const t = tripOf(), say = (m, id) => { $('tripMsg').textContent = T(m); if (id) $(id).focus(); }; if (!t.from || !t.to) return say('Write where the trip started and where it went.', t.from ? 'tripTo' : 'tripFrom'); if (!(t.km > 0)) return say('Write how far it was.', 'tripKm');
     const c = newCost($('tripDate').value, t.from + ' – ' + t.to + (t.why ? ': ' + t.why : ''), 'Travel', Math.round(t.km * t.rate * 100) / 100, ''); c.trip = t; costs.push(c); year = c.date.slice(0, 4);
-    try { localStorage.setItem(CAR, JSON.stringify({ unit: t.unit, rate: $('tripRate').value.trim() })); } catch (x) { /* private window */ } const ok = write(); render();
+    try { localStorage.setItem(CAR, JSON.stringify({ unit: t.unit, rate: $('tripRate').value.trim(), car: t.car })); } catch (x) { /* private window */ } const ok = write(); render();
     ['tripTo', 'tripWhy', 'tripKm', 'tripA', 'tripB'].forEach(i => { $(i).value = ''; }); if (t.b) $('tripA').value = t.b; $('tripBack').checked = false; guessed = ''; tripSum(); if (ok) say(t.rate ? 'Added.' : 'Added without money, because the amount per km or mile is empty.', 'tripFrom');
   });
+  if ($('tripCar').value) useCar();
   $('tripCsv').onclick = () => saveFile(tripCsv(), 'trips-' + year + '.csv', 'text/csv;charset=utf-8');
   const number = v => { let t = String(v).replace(/[^\d.,-]/g, ''); const c = t.lastIndexOf(','), d = t.lastIndexOf('.'); if (c > d && (d > 0 || t.length - c !== 4)) t = t.replace(/\./g, '').replace(',', '.'); else t = t.replace(/,/g, ''); return parseFloat(t) || 0; };
   async function small(file) { // a readable copy of the receipt, not the 5 MB original
@@ -360,7 +372,7 @@
         if (blob) { file = 'receipts/' + unique([c.date, safe(c.what || T(c.cat)), c.amount.toFixed(2)].filter(Boolean).join('_')) + (/png/.test(blob.type) ? '.png' : /webp/.test(blob.type) ? '.webp' : '.jpg'); z.file(file, blob); } else if (c.photo) { file = T('on the other device'); missing.push(c); }
         rows.push([c.date, c.what, T(c.cat), c.amount.toFixed(2), (c.tax || 0).toFixed(2), c.currency, file]);
       }
-      if (trips().length) z.file('trips-' + year + '.csv', tripCsv());
+      tripLogs().forEach(x => z.file(x[0], x[1]));
       if (cs.length) z.file('receipts-' + year + '.csv', '\ufeff' + rows.map(l => l.map(cell).join(',')).join('\r\n') + '\r\n');
       for (let i = 0; i < inv.length && !run.stop; i++) { out.textContent = T('Making PDF {i} of {n}…', { i: i + 1, n: inv.length }); F.set(inv[i]); const d = await F.pdf(); z.file('invoices/' + unique(inv[i].date + '_' + safe(inv[i].number || inv[i].type)) + '.pdf', d.blob); }
       if (run.stop) out.textContent = T('Cancelled.');
@@ -375,7 +387,7 @@
     const str = (v, n) => String(v == null ? '' : v).slice(0, n), num = v => Number.isFinite(+v) ? +v : 0, date = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '', cur = v => /^[A-Z]{3}$/.test(v) ? v : 'USD', id = v => str(v, 40).replace(/[^\w]/g, ''); let n = 0;
     const invoice = r => ({ id: id(r.id), t: num(r.t), type: ['Quote', 'Invoice', 'Receipt'].includes(r.type) ? r.type : 'Invoice', number: str(r.number, 60), client: str(r.client, 200), address: str(r.address, 500), email: str(r.email, 200), date: r.date, due: date(r.due), dueSel: str(r.dueSel, 10), dueDate: date(r.dueDate), currency: cur(r.currency),
       items: (Array.isArray(r.items) ? r.items : []).slice(0, 200).map(i => ({ desc: str(i && i.desc, 500), qty: num(i && i.qty), rate: num(i && i.rate) })), discount: str(r.discount, 20), tax: str(r.tax, 20), shipping: str(r.shipping, 20), notes: str(r.notes, 3000), pay: str(r.pay, 1000), biz: str(r.biz, 200), total: num(r.total), taxAmt: num(r.taxAmt), paid: date(r.paid), every: !!r.every, of: str(r.of, 60) });
-    const cost = c => ({ id: id(c.id), t: num(c.t), date: c.date, what: str(c.what, 200), cat: CATS.includes(c.cat) ? c.cat : 'Other', amount: num(c.amount), tax: num(c.tax), currency: cur(c.currency), photo: !!c.photo, trip: c.trip && typeof c.trip === 'object' ? { from: str(c.trip.from, 80), to: str(c.trip.to, 80), why: str(c.trip.why, 120), km: Math.max(0, num(c.trip.km)), unit: c.trip.unit === 'mi' ? 'mi' : 'km', rate: Math.max(0, num(c.trip.rate)), a: str(c.trip.a, 12), b: str(c.trip.b, 12), back: !!c.trip.back } : undefined });
+    const cost = c => ({ id: id(c.id), t: num(c.t), date: c.date, what: str(c.what, 200), cat: CATS.includes(c.cat) ? c.cat : 'Other', amount: num(c.amount), tax: num(c.tax), currency: cur(c.currency), photo: !!c.photo, trip: c.trip && typeof c.trip === 'object' ? { car: str(c.trip.car, 40), from: str(c.trip.from, 80), to: str(c.trip.to, 80), why: str(c.trip.why, 120), km: Math.max(0, num(c.trip.km)), unit: c.trip.unit === 'mi' ? 'mi' : 'km', rate: Math.max(0, num(c.trip.rate)), a: str(c.trip.a, 12), b: str(c.trip.b, 12), back: !!c.trip.back } : undefined });
     const take = (into, from, clean) => (Array.isArray(from) ? from : []).slice(0, 20000).forEach(x => { if (!x || !date(x.date) || !id(x.id)) return; const y = clean(x), i = into.findIndex(z => z.id === y.id); if (i >= 0) { if (y.t > (into[i].t || 0)) { into[i] = y; n++; } } else if (!(gone[y.id] >= y.t) || d.file) { delete gone[y.id]; into.push(y); n++; } });
     if (!d.file && d.gone && typeof d.gone === 'object') Object.keys(d.gone).slice(0, 20000).forEach(k => { const t = num(d.gone[k]), x = list.concat(costs).find(r => r.id === k); if (!x || (x.t || 0) > t) return; gone[k] = t; list = list.filter(r => r.id !== k); costs = costs.filter(r => r.id !== k); n++; });
     take(list, d.invoices, invoice); take(costs, d.costs, cost);

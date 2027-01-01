@@ -2,6 +2,7 @@
  * teacher's screen shows the whole picture growing.
  *   ColoringWall.host(page, { done(canvas) })   the big screen; page = { cv | lines: black lines on white, label }
  *                                               canvas.film: small pictures of the wall while it grew, without names
+ *                                               canvas.kids: [{ name, parts: [[x, y, w, h], …] }], who coloured which part, from 0 to 1
  *       { from: record }                      goes on with a wall that was saved
  *   ColoringWall.saved() / .reopen(id) / .forget(id)   walls to go on with, kept in this browser
  *   ColoringWall.toFile(id) / .fromFile(file)          the same wall on another computer
@@ -108,8 +109,14 @@
       b.disabled = true; if (!await keep()) { b.disabled = false; $('.cw-say').textContent = T('This browser could not save the picture. Finish it instead.'); return; }
       const r = room; r.broadcast({ t: 'pause' }); setTimeout(() => r.close(), 1500); d.close(); if (o && o.kept) o.kept();
     }
+    // Who coloured what. A child can have several pieces; pieces from an earlier lesson only have a name, and go to the child who has it today.
+    function kids() {
+      const l = [], s = make(24, 24), g = s.getContext('2d', { willReadFrequently: true }), used = t => { g.drawImage(paint, t.x, t.y, tw, th, 0, 0, 24, 24); return g.getImageData(0, 0, 24, 24).data.some(v => v < 245); };
+      tiles.slice().sort((a, b) => !a.who - !b.who).forEach(t => { const name = t.who ? t.who.name : t.was; if (!name || !used(t)) return; let k = l.find(x => t.who ? x.who === t.who : x.name.toLowerCase() === name.toLowerCase()); if (!k) l.push(k = { who: t.who, name, parts: [] }); k.parts.push([t.x / paint.width, t.y / paint.height, tw / paint.width, th / paint.height]); });
+      return l.map(k => ({ name: k.name, parts: k.parts }));
+    }
     function result() { const c = make(src.width, src.height), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(paint, 0, 0, c.width, c.height); g.globalCompositeOperation = 'multiply'; g.drawImage(src, 0, 0);
-      const b = make(paint.width, paint.height), h = b.getContext('2d'); h.drawImage(paint, 0, 0); h.globalCompositeOperation = 'multiply'; h.drawImage(lines, 0, 0); c.big = b; c.film = film.slice(); return c; } // big: as sharp as the children painted it, for printing large
+      const b = make(paint.width, paint.height), h = b.getContext('2d'); h.drawImage(paint, 0, 0); h.globalCompositeOperation = 'multiply'; h.drawImage(lines, 0, 0); c.big = b; c.film = film.slice(); c.kids = kids(); return c; } // big: as sharp as the children painted it, for printing large
     d.addEventListener('cancel', e => { if (room) { e.preventDefault(); finish(); } });
     function finish() { if (tiles.some(t => t.who && !t.done && t.who.online) && !confirm(T('Some children are still colouring. Finish anyway?'))) return; const c = result(), r = room; dirty = false; forget(id).then(() => o && o.kept && o.kept()); r.broadcast({ t: 'bye' }); setTimeout(() => r.close(), 1500); d.close(); // the goodbye must arrive before the link closes
       if (o && o.done) o.done(c); }

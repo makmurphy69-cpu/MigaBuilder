@@ -539,9 +539,19 @@ All of these were built in December 2026:
 
 | Feature | Who it is for → what to add |
 | --- | --- |
-| Website Builder ready board | ⭐ Owner: how many of each dish were sold today. Café without tables: a number for each order by itself. Guest: the board says the number aloud. |
-| CAD Forge head room | ⭐ Parent: see where a sloping roof makes an upper room too low to stand in. Builder: a cut through the stairs with the head room drawn in. Grandparents: a hand rail on both sides. |
-| Invoice Forge usual trips | ⭐ Driver with two cars: which car was used, with a log for each. Employee: a month of trips as a page to sign. Bookkeeper: private trips kept apart. |
-| Media Convert text over clips | ⭐ Family: loud and quiet clips brought to the same sound. Shop: text colour and a logo in the corner. Traveller: photos sorted by the day they were taken. |
-| Coloring Forge music under the film | ⭐ Parent: a certificate for the child with their own piece. Teacher: an own song under the film. Substitute teacher: a printed list of who has which piece. |
+| Website Builder ready board | ✅ Owner: how many of each dish were sold today. Café without tables: a number for each order by itself. Guest: the board says the number aloud. |
+| CAD Forge head room | ✅ Parent: see where a sloping roof makes an upper room too low to stand in. Builder: a cut through the stairs with the head room drawn in. Grandparents: a hand rail on both sides. |
+| Invoice Forge usual trips | ✅ Driver with two cars: which car was used, with a log for each. Employee: a month of trips as a page to sign. Bookkeeper: private trips kept apart. |
+| Media Convert text over clips | ✅ Family: loud and quiet clips brought to the same sound. Shop: text colour and a logo in the corner. Traveller: photos sorted by the day they were taken. |
+| Coloring Forge music under the film | ✅ Parent: a certificate for the child with their own piece. Teacher: an own song under the film. Substitute teacher: a printed list of who has which piece. |
 | Speak Forge tones and AI coach | ⭐ Learner on a walk: a hands-free round that hums a tone, listens and goes on by itself. ⭐ Beginner: an ear game first — hear two tones, tap which is which. Thai, Chinese or Vietnamese learner: two-syllable words, where tones change each other. Teacher: a shared word list by link, with the class results. Anyone: their most difficult tones come back more often. |
+
+### Gaps found while building the dishes sold, the room under the roof, two cars, equal sound and the certificates
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Kitchen screen, dishes sold | ⭐ Owner: the money of the day next to the dishes, and a whole week side by side. Waiter: take a cancelled order out of the count. Cook: a warning when a dish is close to running out. |
+| CAD Forge room under the roof | ⭐ Self-builder: roof windows and dormers that give more height. Parent: furniture in the loft, with a warning where it does not fit under the slope. Builder: a cut through the house with the heights drawn in. |
+| Invoice Forge two cars | ⭐ Employee: a month of trips as a page to sign. Bookkeeper: private trips kept apart. Owner: what each car costs in a year, with fuel and repairs. |
+| Media Convert equal sound | ⭐ Parent: take away wind and humming from a clip. Podcaster: the same for one file without joining. Traveller: photos sorted by the day they were taken. |
+| Coloring Forge certificates | ⭐ Teacher: own words on the certificate and a school logo. Substitute teacher: a printed list of who has which piece. Parent: the certificate sent straight to the child's own device. |
