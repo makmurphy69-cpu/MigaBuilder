@@ -109,6 +109,7 @@
     ['perm', /Notification\.requestPermission/, 'Asks to show notifications only if you turn on desktop alerts.'],
     ['net', /RTCPeerConnection/, 'Sharing connects your browser directly to the people you invite; a small MigaBuilder server only introduces you.'],
     ['net', /window\.PartyForge/, 'The phones connect directly to the big screen; a small MigaBuilder server only introduces them. Names, drawings and answers do not go through it.'],
+    ['net', /window\.QuizForge/, 'In a live quiz the phones connect directly to the big screen; a small MigaBuilder server only introduces them. Questions, names and answers do not go through it.'],
     ['net', /meet\.jit\.si/, 'Meetings run on Jitsi Meet (meet.jit.si): audio, video and chat go through Jitsi\'s servers.'],
     ['net', /bsky|atproto/, 'Posting to Bluesky sends your post and login to Bluesky, only when you press post.'],
     ['net', /api\.inaturalist\.org/, 'Species names, photos and maps are loaded from iNaturalist and OpenStreetMap; only what you search for and open is sent.'],

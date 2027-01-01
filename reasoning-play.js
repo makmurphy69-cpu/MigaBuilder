@@ -14,7 +14,7 @@ function load(key){try{return JSON.parse(localStorage.getItem(key))}catch(e){ret
 function save(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch(e){/* storage is off */}}
 // One question as HTML: used on the big screen and in a race.
 function card(item){
- return "<p class='qmeta'><span>Level "+item.level+" of 7</span> · <span>"+item.type+"</span></p><h2 class='question'>"+word(item.text)+"</h2>"+(item.visual?"<div class='puzzle'>"+page.gridHtml(item,"<i class='gap'>?</i>")+"</div>":"")+
+ return "<p class='qmeta'>"+(item.level?"<span>Level "+item.level+" of 7</span> · ":"")+"<span>"+item.type+"</span></p><h2 class='question'>"+word(item.text)+"</h2>"+(item.visual?"<div class='puzzle'>"+page.gridHtml(item,"<i class='gap'>?</i>")+"</div>":"")+
   "<div class='answers"+(item.visual?" pics"+(item.options.length===4?" four":""):"")+"'>"+item.options.map(function(o,i){return "<button type='button' class='answer' data-i='"+i+"'>"+(item.visual?o+"<b>"+ABC.charAt(i)+"</b>":word(o))+"</button>"}).join("")+"</div>";
 }
 function valueOf(item,i){return item.visual?String(i):item.options[i]}
@@ -24,12 +24,12 @@ function markRight(box,item,mine){box.querySelectorAll(".answer").forEach(functi
 // A missed question is kept as {v: 0 text, 1 picture, 2 children's picture, t: skill, s: kind of puzzle, l: level}.
 var MISSED="migabuilderReasoningMissed";
 function family(item){return item.visual?item.kind:(/^(pair|same|odd|opposite)/.exec(item.shape)||[item.shape])[0]}
-function readMissed(){var l=load(MISSED);return Array.isArray(l)?l.filter(function(x){return x&&x.l>=1&&x.l<=7&&x.t}):[]}
+function readMissed(){var l=load(MigaWho.key(MISSED));return Array.isArray(l)?l.filter(function(x){return x&&x.l>=1&&x.l<=7&&x.t}):[]}
 function usable(){return readMissed().filter(function(x){return lang()==="en"||x.t!=="Verbal reasoning"})} // word questions exist only in English
 function kindsLeft(){return new Set(usable().map(function(x){return x.v+x.t+x.s})).size}
 var mistakes={
  left:kindsLeft,
- clear:function(){try{localStorage.removeItem(MISSED)}catch(e){/* storage is off */}},
+ clear:function(){try{localStorage.removeItem(MigaWho.key(MISSED))}catch(e){/* storage is off */}},
  // results: [{item, ok, seen}] — a question that was never reached is not a mistake.
  note:function(results,kids){
   var list=readMissed();
@@ -38,7 +38,7 @@ var mistakes={
    if(r.ok){var i=list.findIndex(same);if(i>=0)list.splice(i,1)}
    else if(r.seen&&list.filter(same).length<2)list.push(x);
   });
-  save(MISSED,list.slice(-60));
+  save(MigaWho.key(MISSED),list.slice(-60));
  },
  session:function(seed){
   var r=rng(seed),list=usable().map(function(x){return [r(),x]}).sort(function(a,b){return a[0]-b[0]}).map(function(x){return x[1]}),out=[],used=new Set(),bank=MigaQuestions.bank();
@@ -167,7 +167,7 @@ var race={
   raceReset();var s=page.readSetup();s.total=TOTAL;s.limit=false;s.mixed=false;R=raceMake(true,s);page.show("race");scrollTo(0,0);
   el("raceBox").innerHTML="";el("raceScore").innerHTML="";raceSay("Waiting for the other phone…");
   var code=MigaLink.newCode(10);R.link=MigaLink.host(raceHooks(),code);
-  var inv=MigaLink.invite(el("raceInvite"),page.setUrl(s)+"&race="+code,"","The other phone opens this link or scans the code:");inv.box.querySelectorAll(".mlink-code,.mlink-note").forEach(function(e){e.remove()});
+  var inv=MigaLink.invite(el("raceInvite"),page.setUrl(s,"&race="+code),"","The other phone opens this link or scans the code:");inv.box.querySelectorAll(".mlink-code,.mlink-note").forEach(function(e){e.remove()});
  },
  join:function(code){
   page.show("race");el("raceScore").innerHTML="";raceSay("You are invited to a race: seven questions, and the fastest right answer gets the point.");
