@@ -18,26 +18,32 @@ main{padding:18px}
 .wish{background:#ffe2a8;border-radius:8px;padding:8px 10px;font-weight:700;margin:0 0 10px}.sum{margin:0 0 10px;color:#46525f}.card button{width:100%;justify-content:center;background:#1f7a45;border-color:#1f7a45;color:#fff;font-size:18px}.card .tell{background:#16202b;border-color:#16202b;margin-bottom:8px}.card .tell[aria-pressed=true]{background:#fffdf6;color:#14603a;border-color:#1f7a45}
 dialog{border:0;border-radius:14px;padding:20px;width:min(680px,94vw);max-height:90vh;overflow:auto;background:#fffdf6;color:#16202b}dialog::backdrop{background:rgba(0,0,0,.6)}dialog h2{margin:0 0 6px;font:700 24px "Space Grotesk",sans-serif}dialog p{margin:0 0 12px}
 #soldList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px;margin:0 0 16px}#soldList button{border-color:#6b7684;justify-content:flex-start;text-align:start;overflow-wrap:anywhere}#soldList button[aria-pressed=true]{background:#9c2a18;border-color:#9c2a18;color:#fff;text-decoration:line-through}.acts{display:flex;flex-wrap:wrap;gap:10px}.acts button:not(.go){border-color:#16202b}
+.board main{padding:clamp(14px,3vw,48px)}.board #ready{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,clamp(170px,24vw,460px)),1fr));gap:clamp(10px,1.6vw,26px)}#ready div{background:#1f7a45;border-radius:16px;padding:.35em .3em;text-align:center;font:700 clamp(34px,6.4vw,120px)/1.1 "Space Grotesk",sans-serif;overflow-wrap:anywhere}#ready div.new{animation:pop .9s 8}@media(prefers-reduced-motion:reduce){#ready div.new{animation:none;box-shadow:0 0 0 8px #E2A63B}}.board .top h1{font-size:clamp(24px,3.4vw,56px)}
 </style>
 <script src="web-analytics.js" defer></script>
 <script src="i18n.js"></script>
 <script src="i18n/kitchen.js"></script>
 </head><body>
-<header class="top"><h1>Kitchen screen</h1><div id="line" role="status"><i aria-hidden="true"></i><span></span></div><span class="sp"></span><button type="button" id="soldBtn" hidden>Sold out</button><button type="button" id="undo" hidden>↩ Bring the last one back</button><button type="button" id="test" hidden>Send a test order</button><button type="button" id="copy" hidden>Copy the link for another screen</button></header>
+<header class="top"><h1>Kitchen screen</h1><div id="line" role="status"><i aria-hidden="true"></i><span></span></div><span class="sp"></span><button type="button" id="soldBtn" hidden>Sold out</button><button type="button" id="undo" hidden>↩ Bring the last one back</button><button type="button" id="test" hidden>Send a test order</button><button type="button" id="boardBtn" hidden>📺 Ready board for the guests</button><button type="button" id="full" hidden>⛶ Full screen</button><button type="button" id="copy" hidden>Copy the link for another screen</button></header>
 <main>
 <section class="say" id="start"><h2>Orders from the tables appear here</h2><p>Leave this page open on a tablet or a computer in the kitchen. It rings when an order comes in.</p><p><button type="button" class="go" id="begin">▶ Start</button></p></section>
 <section class="say" id="none" hidden><h2>This screen needs its own link</h2><p>Open it from the Website Builder: paste your price list, choose “Straight to a screen in the kitchen”, and press “Open the kitchen screen”.</p><p><a class="btn" href="website-builder.html">Open the Website Builder</a></p></section>
 <section class="say" id="empty" hidden><h2>No orders right now</h2><p>New orders appear here by themselves, the oldest first.</p></section>
+<section class="say" id="boardEmpty" hidden><h2>Nothing is ready yet</h2><p>The table shows here as soon as the kitchen says that the food is ready.</p></section>
+<section class="say" id="boardBad" hidden><h2>This link does not work</h2><p>Open the kitchen screen, press Start, and open the ready board from there.</p></section>
+<div id="ready" role="log" aria-live="polite"></div>
 <div id="orders" aria-live="polite"></div>
+<dialog id="boardBox" aria-labelledby="boardTitle"><h2 id="boardTitle">Ready board for the guests</h2><p>A second screen in the restaurant shows in big letters which tables can fetch their food. It shows only the tables, never what they ordered.</p><p>Press “Ready to pick up” on an order to put it on the board, and “Picked up” when the guest has it.</p><p class="acts"><a class="btn go" id="boardOpen" target="_blank" rel="noopener">Open the board</a> <button type="button" id="boardCopy">Copy the link</button> <button type="button" id="boardShut">Close</button></p></dialog>
 <dialog id="soldBox" aria-labelledby="soldTitle"><h2 id="soldTitle">What has run out?</h2><p>Tap a dish. Guests can no longer order it until you tap it again.</p><p id="soldNone" hidden>The dishes come here when you put the prices on your site with the Website Builder, or with the first order.</p><div id="soldList"></div><p class="acts"><button type="button" id="soldFresh">Everything is available again</button> <button type="button" class="go" id="soldShut">Close</button></p></dialog>
 </main>
 <script src="order-desk.js"></script>
 <script>
 (function(){
   'use strict';
-  const $=id=>document.getElementById(id),T=(s,m)=>{s=window.I18N?I18N.tr(s):s;for(const k in m||{})s=s.split('{'+k+'}').join(m[k]);return s},LIST='miga-kitchen-orders';
+  const $=id=>document.getElementById(id),T=(s,m)=>{s=window.I18N?I18N.tr(s):s;for(const k in m||{})s=s.split('{'+k+'}').join(m[k]);return s},LIST='miga-kitchen-orders',BOARD='miga-kitchen-board';
+  const at=/^#board-([0-9a-f]{20})-([0-9a-f]{20})$/.exec(location.hash);if(at)return board(at[1],at[2]);
   const hash=location.hash.slice(1),key=OrderDesk.good(hash)?OrderDesk.key(hash):OrderDesk.has()?OrderDesk.key():'';if(hash)history.replaceState(null,'',location.pathname); // the key does not stay on the screen
-  let orders=[],done=[],ws=null,wait=1000,sound=null,state='',beat=0,heard=0,menu=[],sold=[];const seen=new Set();
+  let orders=[],done=[],ws=null,wait=1000,sound=null,state='',beat=0,heard=0,menu=[],sold=[],boards=false;try{boards=!!localStorage.getItem(BOARD)}catch(e){/* private window */}const seen=new Set();
   try{const s=JSON.parse(localStorage.getItem(LIST)||'{}');orders=(s.orders||[]).filter(o=>Date.now()-o.at<16*36e5)}catch(e){/* nothing kept */}orders.forEach(o=>seen.add(o.no));
   const keep=()=>{try{localStorage.setItem(LIST,JSON.stringify({orders}))}catch(e){/* private window */}};
   function say(k){state=k;$('line').className=k;$('line').lastElementChild.textContent=T({on:'Connected',off:'No connection. Trying again…','':'Connecting…'}[k]);if($('soldBox').open)shelf();draw()}
@@ -48,9 +54,10 @@ dialog{border:0;border-radius:14px;padding:20px;width:min(680px,94vw);max-height
       c.className='card'+(m>=20?' late':m>=10?' warm':'')+(now-o.at<3000?' new':'');t.textContent=T('Table {n}',{n:o.table});w.textContent=new Date(o.at).toLocaleTimeString((window.I18N&&I18N.getLang())||[],{hour:'2-digit',minute:'2-digit'})+' · '+(m?T('{n} min',{n:m}):T('now'));h.append(t,w);
       u.append(...o.items.map(i=>{const l=document.createElement('li'),n=document.createElement('b'),s=document.createElement('span');n.textContent=i.n+' ×';s.textContent=i.name;l.append(n,s);return l}));c.append(h,u);
       if(o.wish){const p=document.createElement('p');p.className='wish';p.textContent='⚠ '+o.wish;c.append(p)}if(o.total){const p=document.createElement('p');p.className='sum';p.textContent=T('Total')+': '+o.total;c.append(p)}
-      b.type='button';b.textContent=T('✓ Done');b.setAttribute('aria-label',T('Done')+': '+t.textContent);b.onclick=()=>{orders=orders.filter(x=>x!==o);done.push(o);keep();draw()};if(o.wait){const r=document.createElement('button');r.type='button';r.className='tell';r.disabled=state!=='on';r.textContent=T(o.ready?'✓ The guest can see that it is ready':'🔔 Ready to pick up');r.setAttribute('aria-pressed',!!o.ready);r.dataset.no=o.no;r.onclick=()=>{if(!ws||ws.readyState!==1)return;o.ready=!o.ready;ws.send(JSON.stringify({ready:o.no,on:o.ready}));keep();draw()};c.append(r)}c.append(b);return c}));if(at)[...$('orders').querySelectorAll('.tell')].forEach(b=>{if(b.dataset.no===at)b.focus()});
+      const fin=o.ready?'✓ Picked up':'✓ Done';b.type='button';b.textContent=T(fin);b.setAttribute('aria-label',T(fin)+': '+t.textContent);b.onclick=()=>{orders=orders.filter(x=>x!==o);done.push(o);if(o.ready)tell({gone:o.no});keep();draw()};if(o.wait||boards){const r=document.createElement('button');r.type='button';r.className='tell';r.disabled=state!=='on';r.textContent=T(!o.ready?'🔔 Ready to pick up':o.wait?'✓ The guest can see that it is ready':'✓ It is on the ready board');r.setAttribute('aria-pressed',!!o.ready);r.dataset.no=o.no;r.onclick=()=>{if(!ws||ws.readyState!==1)return;o.ready=!o.ready;tell({ready:o.no,on:o.ready,name:o.table});keep();draw()};c.append(r)}c.append(b);return c}));if(at)[...$('orders').querySelectorAll('.tell')].forEach(b=>{if(b.dataset.no===at)b.focus()});
     document.title=(orders.length?'('+orders.length+') ':'')+T('Kitchen screen');
   }
+  const tell=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))};
   function ring(){if(!sound)return;try{sound.resume();[0,.22,.44].forEach((t,i)=>{const o=sound.createOscillator(),g=sound.createGain(),at=sound.currentTime+t;o.type='triangle';o.frequency.value=[880,1175,1568][i];g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.5,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+.6);o.connect(g).connect(sound.destination);o.start(at);o.stop(at+.65)})}catch(e){/* no sound */}}
   function take(o){if(!o||!o.no||!Array.isArray(o.items))return;if(!seen.has(o.no)){seen.add(o.no);orders.push({no:o.no,table:o.table,items:o.items,total:o.total,wish:o.wish,wait:!!o.wait,at:Date.now()});keep();draw();ring()}ws.send(JSON.stringify({got:o.no}))}
   function dishes(m){menu=Array.isArray(m.menu)?m.menu:[];sold=Array.isArray(m.sold)?m.sold:[];shelf()}
@@ -70,13 +77,31 @@ dialog{border:0;border-radius:14px;padding:20px;width:min(680px,94vw);max-height
   addEventListener('online',()=>{if(ws)ws.close()});
   async function awake(){try{await navigator.wakeLock.request('screen')}catch(e){/* the screen may go dark */}}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('start').hidden)awake()});
-  $('begin').onclick=()=>{try{sound=new (window.AudioContext||window.webkitAudioContext)()}catch(e){/* no sound */}awake();$('start').hidden=true;$('test').hidden=$('copy').hidden=$('soldBtn').hidden=false;connect();draw()};
-  $('undo').onclick=()=>{const o=done.pop();if(o){orders.push(o);orders.sort((a,b)=>a.at-b.at);keep();draw()}};
+  $('begin').onclick=()=>{try{sound=new (window.AudioContext||window.webkitAudioContext)()}catch(e){/* no sound */}awake();$('start').hidden=true;$('test').hidden=$('copy').hidden=$('soldBtn').hidden=$('boardBtn').hidden=false;connect();draw()};
+  $('undo').onclick=()=>{const o=done.pop();if(o){orders.push(o);orders.sort((a,b)=>a.at-b.at);if(o.ready)tell({ready:o.no,on:true,name:o.table});keep();draw()}};
   $('test').onclick=async function(){this.disabled=true;try{const r=await fetch(OrderDesk.at(await OrderDesk.id(key)),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({no:'test-'+Date.now(),table:T('Test'),items:[{n:2,name:T('Coffee')},{n:1,name:T('Cake')}],total:'',wish:''})});if(!r.ok)throw 0}catch(e){alert(T('The test order did not arrive. Check the internet connection.'))}this.disabled=false};
-  $('copy').onclick=async function(){const u=OrderDesk.screen(key);try{await navigator.clipboard.writeText(u);const t=this.textContent;this.textContent=T('✓ Copied');setTimeout(()=>{this.textContent=t},2500)}catch(e){prompt(T('Copy this link:'),u)}};
+  const copyTo=b=>async function(){const u=await b();try{await navigator.clipboard.writeText(u);const t=this.textContent;this.textContent=T('✓ Copied');setTimeout(()=>{this.textContent=t},2500)}catch(e){prompt(T('Copy this link:'),u)}};$('copy').onclick=copyTo(()=>OrderDesk.screen(key));$('boardCopy').onclick=copyTo(()=>OrderDesk.board(key));
+  $('boardBtn').onclick=async()=>{$('boardOpen').href=await OrderDesk.board(key);boards=true;try{localStorage.setItem(BOARD,'1')}catch(e){/* private window */}draw();$('boardBox').showModal()};$('boardShut').onclick=()=>$('boardBox').close();
   if(!key){$('start').hidden=true;$('none').hidden=false;$('line').hidden=true}else say('');if(key)$('line').hidden=false;
   $('line').lastElementChild.textContent=key?T('Not started'):'';draw();setInterval(draw,20000);
   if(window.I18N)I18N.onChange(()=>{draw();shelf();if($('start').hidden&&key)say(state);else if(key)$('line').lastElementChild.textContent=T('Not started')});
+
+  /* The other kind of screen: a big board in the restaurant with the tables whose food is ready. It gets only those names. */
+  function board(id,code){
+    let list=[],fresh=new Set(),known=null,ws=null,wait=1000,heard=0,sound=null,state='',bad=false;document.body.classList.add('board');document.querySelector('h1').textContent=T('Ready to pick up');$('full').hidden=!document.documentElement.requestFullscreen;
+    const name=t=>/^\d/.test(t)?T('Table {n}',{n:t}):t;
+    function draw(){document.title=(list.length?'('+list.length+') ':'')+T('Ready to pick up');$('boardBad').hidden=!bad;$('boardEmpty').hidden=bad||!!list.length||!$('start').hidden;$('line').className=state;$('line').lastElementChild.textContent=T($('start').hidden?{on:'Connected',off:'No connection. Trying again…','':'Connecting…'}[state]:'Not started');$('ready').replaceChildren(...list.map(r=>{const d=document.createElement('div');d.textContent=name(r[1]);if(fresh.has(r[0]))d.className='new';return d}))}
+    function chime(){if(!sound)return;try{sound.resume();[0,.3].forEach((t,i)=>{const o=sound.createOscillator(),g=sound.createGain(),at=sound.currentTime+t;o.frequency.value=[988,784][i];g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.4,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+1);o.connect(g).connect(sound.destination);o.start(at);o.stop(at+1.05)})}catch(e){/* no sound */}}
+    function connect(){state='';draw();const me=ws=new WebSocket(OrderDesk.at(id).replace(/^http/,'ws'));heard=Date.now();me.onopen=()=>me.send(JSON.stringify({board:code}));
+      me.onmessage=e=>{heard=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t!=='board'||!Array.isArray(m.list))return;wait=1000;state='on';const now=m.list.slice().reverse(),add=known?now.filter(r=>!known.has(r[0])):[];known=new Set(now.map(r=>r[0]));list=now;add.forEach(r=>{fresh.add(r[0]);setTimeout(()=>fresh.delete(r[0]),9000)});draw();if(add.length)chime()};
+      me.onclose=e=>{if(ws!==me)return;ws=null;if(e.code===4003){bad=true;list=[];state='off';return draw()}state='off';draw();setTimeout(connect,wait);wait=Math.min(15000,wait*1.7)}}
+    setInterval(()=>{if(!ws)return;if(Date.now()-heard>45000){const o=ws;ws=null;o.onclose=null;o.close();connect()}else if(ws.readyState===1)ws.send('ping')},15000);addEventListener('online',()=>{if(ws)ws.close()});
+    const awake=async()=>{try{await navigator.wakeLock.request('screen')}catch(e){/* the screen may go dark */}};document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('start').hidden)awake()});
+    const big=()=>{const r=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(r.requestFullscreen)r.requestFullscreen().catch(()=>{})};$('full').onclick=big;
+    $('begin').onclick=()=>{try{sound=new (window.AudioContext||window.webkitAudioContext)()}catch(e){/* no sound */}awake();$('start').hidden=true;connect()};
+    const head=$('start').querySelector('h2'),text=$('start').querySelector('p');head.textContent=T('Ready board for the guests');text.textContent=T('Leave this page open on a screen that the guests can see. It makes a sound when a table can fetch its food.');draw();
+    if(window.I18N)I18N.onChange(()=>{document.querySelector('h1').textContent=T('Ready to pick up');head.textContent=T('Ready board for the guests');text.textContent=T('Leave this page open on a screen that the guests can see. It makes a sound when a table can fetch its food.');draw()});
+  }
 })();
 </script>
 </body></html>

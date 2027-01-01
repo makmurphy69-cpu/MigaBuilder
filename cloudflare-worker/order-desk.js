@@ -12,9 +12,11 @@
  *   GET  /<id>?order=no,no  → also { ready: [nos] }: which of these orders can be picked up
  *   GET  /<id> (WebSocket)  the kitchen screen; its first message is { key }. Later: { got: no }, { menu: [names] },
  *                           { sold: name, on: true|false }, { fresh: true } (everything is available again),
- *                           { ready: no, on: true|false } (the guest may come and get it)
+ *                           { ready: no, on: true|false, name } (the guest may come and get it), { gone: no } (it was fetched)
+ *                           A "ready now" board for the guests sends { board: code } instead of the key. The code is made from the key and only
+ *                           gives { t: "board", list: [[no, table]] }: no dishes, no wishes, and a board never counts as a kitchen screen.
  *
- * Kept: the names of the dishes on the menu, which are sold out, and for three hours the random numbers of orders that are ready.
+ * Kept: the names of the dishes on the menu, which are sold out, and for three hours the random numbers and table names of orders that are ready.
  *
  * The id is on the restaurant's public page. It is made from the secret key (the first 20 letters of SHA-256 in hex), so whoever
  * has the page can send orders but only whoever has the key can read them.
@@ -26,6 +28,7 @@ const HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store
 const json = (d, status) => new Response(JSON.stringify(d), { status: status || 200, headers: HEADERS });
 const text = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
 
+const hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
 const names = l => [...new Set((Array.isArray(l) ? l : []).slice(0, 400).map(n => text(n, 160)).filter(Boolean))];
 
 // Only the fields the screen shows, at a sensible length.
@@ -61,6 +64,8 @@ export class OrderDesk {
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // keeps the line open without waking this up
   }
   screens() { return this.state.getWebSockets().filter(w => (w.deserializeAttachment() || {}).ok); }
+  boards() { return this.state.getWebSockets().filter(w => (w.deserializeAttachment() || {}).board); }
+  async board() { return JSON.stringify({ t: 'board', list: (await this.kept('ready')).filter(r => r[2] && Date.now() - r[1] < READY_MS).map(r => [r[0], r[2]]) }); }
   async kept(k) { return (await this.state.storage.get(k)) || []; }
   async fetch(request) {
     const answer = (d, status) => new Response(JSON.stringify(d), { status: status || 200 });
@@ -83,17 +88,21 @@ export class OrderDesk {
     let d = null; try { d = String(m).length < 80000 && JSON.parse(m); } catch (e) { return; } if (!d || typeof d !== 'object') return;
     const me = ws.deserializeAttachment() || {};
     if (!me.ok) {
-      const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(d.key || ''))))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
-      if (hash !== me.id || this.screens().length >= MAX_SCREENS) return ws.close(4003, 'key');
+      if (me.board) return;
+      if (d.board) { const code = await this.state.storage.get('board'); if (!code || d.board !== code || this.boards().length >= MAX_SCREENS) return ws.close(4003, 'key'); ws.serializeAttachment({ id: me.id, board: true }); return ws.send(await this.board()); }
+      const key = String(d.key || ''); if (await hex(key) !== me.id || this.screens().length >= MAX_SCREENS) return ws.close(4003, 'key');
+      const code = await hex('board:' + key); if (await this.state.storage.get('board') !== code) await this.state.storage.put('board', code);
       ws.serializeAttachment({ id: me.id, ok: true }); return ws.send(JSON.stringify({ t: 'ready', menu: await this.kept('menu'), sold: await this.kept('sold') }));
     }
     if (d.got && this.waiting.has(d.got)) this.waiting.get(d.got)();
-    if (typeof d.ready === 'string') { if (/^[\w-]{6,40}$/.test(d.ready)) { const l = (await this.kept('ready')).filter(r => r[0] !== d.ready && Date.now() - r[1] < READY_MS); if (d.on) l.push([d.ready, Date.now()]); await this.state.storage.put('ready', l.slice(-300)); } return; }
+    if (typeof d.ready === 'string') { if (/^[\w-]{6,40}$/.test(d.ready)) { const l = (await this.kept('ready')).filter(r => r[0] !== d.ready && Date.now() - r[1] < READY_MS); if (d.on) l.push([d.ready, Date.now(), text(d.name, 12)]); await this.state.storage.put('ready', l.slice(-300)); await this.tell(); } return; }
+    if (typeof d.gone === 'string') { const l = await this.kept('ready'), r = l.find(x => x[0] === d.gone); if (r && r[2]) { r[2] = ''; await this.state.storage.put('ready', l); await this.tell(); } return; } // the guest's own page still says it
     if (Array.isArray(d.menu)) await this.state.storage.put('menu', names(d.menu));
     else if (d.fresh) await this.state.storage.put('sold', []);
     else if (typeof d.sold === 'string') { const n = text(d.sold, 160), l = (await this.kept('sold')).filter(x => x !== n); await this.state.storage.put('sold', names(d.on ? l.concat(n) : l)); }
     else return;
     const now = JSON.stringify({ t: 'menu', menu: await this.kept('menu'), sold: await this.kept('sold') }); this.screens().forEach(w => { try { w.send(now); } catch (e) { /* just closed */ } });
   }
+  async tell() { const now = await this.board(); this.boards().forEach(w => { try { w.send(now); } catch (e) { /* just closed */ } }); }
   webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch (e) { /* closed */ } }
 }

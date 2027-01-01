@@ -886,7 +886,7 @@ function pupilVoices(code) {
     try { localStorage.setItem('gfName', name); } catch (e) { /* private mode */ }
     $('cvName').remove();
     try { await loadScript('/miga-class.js'); await MigaClass.ready(); } catch (e) { say('The class connection could not start. Check the internet connection and try again.'); return; }
-    let rec = null, show = null; const heard = {}; // line → the pupil's last recording, kept if the lines are sent again
+    let rec = null, show = null;
     // The teacher sent the finished class cartoon: watch it here once every voice has arrived.
     function showReady() {
       if (!show || show.shown) return;
@@ -902,6 +902,12 @@ function pupilVoices(code) {
       };
       $('cvPart').prepend(box);
     }
+    // The phone keeps what it recorded, so ▶ is still there when the lines are sent again after a lost connection.
+    const heard = {}, said = {}, listen = i => {
+      const b = document.querySelector('#cvLines button[data-i="' + i + '"]'); if (!b || !heard[i] || b.parentNode.querySelector('.cv-hear')) return;
+      const hear = document.createElement('button'); hear.type = 'button'; hear.className = 'cv-hear'; hear.textContent = '▶'; hear.title = 'Listen to your recording'; hear.setAttribute('aria-label', hear.title);
+      hear.onclick = () => { new Audio(heard[i]).play().catch(() => {}); }; b.parentNode.insertBefore(hear, b);
+    };
     const ctl = MigaClass.join(code, name, {
       onStatus: t => { say(t); },
       onMessage: m => {
@@ -915,7 +921,7 @@ function pupilVoices(code) {
             const b = document.createElement('button'); b.type = 'button'; b.dataset.i = l.i; b.textContent = l.done ? '✓' : '🎤'; if (l.done) b.className = 'sent';
             b.setAttribute('aria-label', 'Record this line');
             b.onclick = () => record(+l.i, b);
-            row.append(t, b); $('cvLines').appendChild(row); if (heard[l.i]) addHear(b, +l.i);
+            row.append(t, b); $('cvLines').appendChild(row); if (said[l.i] !== l.line) delete heard[l.i]; said[l.i] = l.line; listen(+l.i);
           });
         } else if (m.t === 'show' && m.script && Array.isArray(m.script.beats)) {
           show = { script: m.script, want: (Array.isArray(m.voices) ? m.voices : []).filter(x => x && +x.n > 0 && +x.n < 40).slice(0, 30), parts: {}, types: {} }; showReady();
@@ -929,11 +935,6 @@ function pupilVoices(code) {
         }
       }
     });
-    function addHear(b, i) {
-      let hear = b.parentNode.querySelector('.cv-hear');
-      if (!hear) { hear = document.createElement('button'); hear.type = 'button'; hear.className = 'cv-hear'; hear.textContent = '▶'; hear.setAttribute('aria-label', 'Listen to your recording'); hear.title = 'Listen to your recording'; b.parentNode.insertBefore(hear, b); }
-      hear.onclick = () => { const a = new Audio(heard[i]); a.play().catch(() => {}); };
-    }
     async function record(i, b) {
       if (rec) { if (rec.i === i) rec.r.stop(); return; }
       let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { say('The microphone is not available. Allow it in the browser to record a voice.'); return; }
@@ -944,8 +945,7 @@ function pupilVoices(code) {
         b.textContent = '⏳'; b.disabled = true; b.classList.remove('rec');
         const blob = new Blob(chunks, { type: (chunks[0] && chunks[0].type) || 'audio/webm' }), d = await b64.enc(blob), P = 30000, n = Math.ceil(d.length / P);
         // Listen back: a ▶ next to the line plays what was just recorded (recording again replaces it).
-        if (heard[i]) URL.revokeObjectURL(heard[i]);
-        heard[i] = URL.createObjectURL(blob); addHear(b, i);
+        if (heard[i]) URL.revokeObjectURL(heard[i]); heard[i] = URL.createObjectURL(blob); listen(i);
         for (let k = 0; k < n; k++) ctl.send({ t: 'voice', i, k, n, type: blob.type, d: d.slice(k * P, (k + 1) * P) });
       };
       r.start(); rec.limit = setTimeout(() => r.state === 'recording' && r.stop(), 12000);
