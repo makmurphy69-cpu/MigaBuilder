@@ -61,9 +61,18 @@ const linkBox = new Map(); // shared, so two browser contexts (two "devices") ca
 async function fakeLink(ctx) {
   const box = linkBox, h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
   await ctx.addInitScript(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test';
-    // Every connection this page tried, for the message of a test that fails: how far each one came, and the kinds of addresses it knew.
-    const Real = window.RTCPeerConnection, all = window.__pcs = []; if (Real) window.RTCPeerConnection = class extends Real { constructor(c) { super(c); all.push(this); } };
-    window.__pcSays = () => all.map(c => { const kinds = s => [...new Set((((s || {}).sdp || '').match(/typ \w+/g) || []).map(t => t.slice(4)).concat(/\.local /.test((s || {}).sdp || '') ? 'mdns' : []))].join('+') || '-'; return c.iceGatheringState + '/' + c.iceConnectionState + '/' + c.connectionState + ' ' + kinds(c.localDescription) + '>' + kinds(c.remoteDescription); }).join(', '); });
+    // What every connection of this page did and when, printed when a test fails.
+    const Real = window.RTCPeerConnection, all = [], log = window.__pcLog = []; if (!Real) return;
+    const say = (pc, what) => { const t = new Date().toISOString().slice(14, 23), n = all.indexOf(pc); log.push(t + ' #' + n + ' ' + what); if (log.length > 400) log.splice(100, 1); };
+    const kinds = d => [...new Set(((d.sdp || '').match(/a=candidate\S* \d \w+ \d+ \S+ \d+ typ \w+/g) || []).map(c => c.split(' ')).map(c => c[2] + ' ' + c[7] + (/\.local$/.test(c[4]) ? ' (hidden name)' : '')))].join(', ') || 'no address';
+    const watch = (pc, ch) => { ch.addEventListener('open', () => say(pc, 'channel open')); ch.addEventListener('close', () => say(pc, 'channel closed')); ch.addEventListener('message', e => say(pc, 'got ' + String(e.data).slice(0, 40))); const send = ch.send; ch.send = function (d) { say(pc, 'sends ' + String(d).slice(0, 40)); return send.apply(ch, arguments); }; };
+    window.RTCPeerConnection = class extends Real {
+      constructor(c) { super(c); all.push(this); say(this, 'new'); for (const k of ['iceGatheringState', 'iceConnectionState', 'connectionState']) this.addEventListener(k.toLowerCase() + 'change', () => say(this, k + ' ' + this[k])); this.addEventListener('datachannel', e => { say(this, 'channel arrives ' + e.channel.readyState); watch(this, e.channel); }); }
+      createDataChannel(...a) { const ch = super.createDataChannel(...a); watch(this, ch); return ch; }
+      async setRemoteDescription(d) { say(this, 'is given the ' + d.type + ': ' + kinds(d)); return super.setRemoteDescription(d); }
+      close() { say(this, 'is closed by the page'); return super.close(); }
+    };
+  });
   await ctx.route('https://signal.test/**', async r => {
     const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
@@ -73,6 +82,16 @@ async function fakeLink(ctx) {
     if (!box.has(k) && u.searchParams.get('wait')) await new Promise(res => setTimeout(res, 400));
     return box.has(k) ? r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: box.get(k) }) : r.fulfill({ status: 404, headers: h, body: '{}' });
   });
+}
+
+// The connections of every open page that links with another device, side by side by time. Seats that nobody took are left out.
+async function tellConnections() {
+  const all = []; let n = 0;
+  for (const c of browser.contexts()) for (const p of c.pages()) {
+    const l = await p.evaluate(() => window.__pcLog || []).catch(() => []), used = new Set(l.filter(x => /is given/.test(x)).map(x => x.split(' ')[1])); if (!l.length) continue;
+    n++; all.push(...l.filter(x => used.has(x.split(' ')[1])).map(x => x.slice(0, 9) + ' page ' + n + x.slice(9)));
+  }
+  if (all.length) console.log('    connections:\n      ' + all.sort().slice(-120).join('\n      '));
 }
 
 async function fakeAi(ctx, answer) {
@@ -4332,7 +4351,7 @@ test('media-convert: a photo zooms slowly in the film', 'media-convert.html', as
 test('coloring-forge: a class wall is saved, and next lesson the child gets the same piece back', 'coloring-forge.html', async (page, ctx) => {
   const link = page.url().split('?')[0]; await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 800; c.height = 1130; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 800, 1130); g.lineWidth = 8; g.strokeRect(60, 60, 680, 1010); ColoringWall.host({ cv: c, label: 'Frame' }, { done() {} }); }); await page.selectOption('dialog.cw select', '4');
   const start = async () => { await page.click('.cw [data-a=start]'); await page.waitForFunction(() => /^[A-Z2-9]{8}$/.test(document.querySelector('.cw-code').textContent)); return page.textContent('.cw-code'); };
-  const child = async (code, name) => { const errs = [], c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(link + '?wall=' + code); await p.fill('[data-f=name]', name); p.on('pageerror', e => errs.push(e.message)); await p.click('[data-k=join]'); await p.waitForSelector('dialog.cp[open]', { timeout: 40000 }).catch(async () => { throw new Error(name + ' did not get a piece. The phone said: ' + (await p.locator('dialog').last().innerText().catch(() => '')).replace(/\s+/g, ' ') + ' ' + errs.join(' | ') + ' The big screen said: ' + await page.textContent('.cw-say') + ' Connections, phone: ' + await p.evaluate(() => window.__pcSays()) + '; screen: ' + await page.evaluate(() => window.__pcSays())); }); return { c, p }; };
+  const child = async (code, name) => { const errs = [], c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(link + '?wall=' + code); await p.fill('[data-f=name]', name); p.on('pageerror', e => errs.push(e.message)); await p.click('[data-k=join]'); await p.waitForSelector('dialog.cp[open]', { timeout: 40000 }).catch(async () => { throw new Error(name + ' did not get a piece. The phone said: ' + (await p.locator('dialog').last().innerText().catch(() => '')).replace(/\s+/g, ' ') + ' ' + errs.join(' | ') + ' The big screen said: ' + await page.textContent('.cw-say') ); }); return { c, p }; };
   const names = want => page.waitForFunction(w => [...document.querySelectorAll('.cw-grid button')].map(b => b.textContent).join() === w, want, { timeout: 15000 });
   const colour = () => page.evaluate(() => { const c = document.querySelector('.cw-pic canvas'); return [...c.getContext('2d').getImageData(c.width * .75, c.height * .25, 1, 1).data].slice(0, 3).join(); });
   let code = await start(); const a = await child(code, 'Ada'), b = await child(code, 'Bo'); await names('Ada,Bo,,'); await b.p.click('.cp-c[data-c="#e53935"]'); const r = await b.p.locator('.cp-stage').boundingBox(); await b.p.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
@@ -4522,8 +4541,9 @@ for (const t of chosen) {
     // What the tool itself was saying helps tell a network problem from a broken tool.
     const said = await page.evaluate(() => Array.from(document.querySelectorAll('.mp-panel,.status.show,[role=alert]')).map(n => n.innerText.trim()).filter(Boolean).join(' | ')).catch(() => '');
     if (said) console.log('    page said: ' + said.slice(0, 300));
+    await tellConnections();
   }
-  await ctx.close();
+  for (const c of browser.contexts()) await c.close(); // also the phones a failed test left open
 }
 await browser.close();
 srv.close();
