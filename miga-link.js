@@ -39,11 +39,26 @@
     return r.json();
   }
   function del(code, kind) { fetch(SIGNAL_URL() + '/' + code + '/' + kind, { method: 'DELETE' }).catch(() => {}); }
-  async function poll(code, kind, guard, timeoutMs) {
+  // A class keeps eight seats open, each with a request that waits for an answer. Some school and work networks let a
+  // browser hold only six requests at a time; the other seats were then not heard for up to 20 seconds, and a pupil who
+  // took one of them was left waiting. So with many seats the first waits are short, and when one of them had to stand
+  // in line (it took much longer than asked) the seats take turns: at most FEW held at a time, and not for long.
+  const FEW = 5, TRY_MS = 6000;
+  let held = 0, narrow = false; const line = [];
+  async function hold(code, kind, t0, many) {
+    const turn = many && narrow, wait = turn ? 4 : many && Date.now() - t0 < TRY_MS ? 2 : 20;
+    if (turn) { if (held >= FEW) await new Promise(r => line.push(r)); else held++; } // whoever leaves hands over the place
+    const start = Date.now();
+    try { return await get(code, kind, wait); } finally {
+      if (many && !turn && wait === 2 && Date.now() - start > 3700) narrow = true;
+      if (turn) { if (line.length) line.shift()(); else held--; }
+    }
+  }
+  async function poll(code, kind, guard, timeoutMs, many) {
     const t0 = Date.now();
     while (Date.now() - t0 < timeoutMs) {
       if (guard.closed) throw new Error('Cancelled');
-      const v = await get(code, kind, 20); // the Worker holds the request until the other device answers
+      const v = await hold(code, kind, t0, many); // the Worker holds the request until the other device answers
       if (v) return v;
       await new Promise(r => setTimeout(r, 300));
     }
@@ -62,22 +77,26 @@
     h = h || {};
     const status = (txt, kind) => { if (h.onStatus) h.onStatus(txt, kind || ''); };
     const ctl = { code, role, closed: false, open: false, dc: null, pc: null };
+    // The very first message on a new line sometimes gets lost in the browser (a pupil's name never reached the teacher,
+    // while both screens said "Connected"). So both sides greet until they know the other one hears them, and what the
+    // page sends waits until then: a few thousandths of a second. An older copy of this file on the other device
+    // ignores the greeting; then everything is sent after a second and a half. g: 1 = hello, do you hear me? 2 = yes.
+    let waiting = null;
+    const raw = o => { try { if (ctl.dc.readyState === 'open') ctl.dc.send(JSON.stringify(o)); } catch (e) { /* closing */ } };
+    function flush() { const l = waiting; waiting = null; if (l) l.forEach(raw); }
+    function greet() {
+      let n = 0; const t = setInterval(() => { if (!waiting || ctl.closed || ++n > 5) { clearInterval(t); flush(); } else raw({ __ping: 1, g: 1 }); }, 300);
+      raw({ __ping: 1, g: 1 });
+    }
     function wire(dc) {
-      ctl.dc = dc;
-      // The browser can lose what a guest says in the first instant after the channel opens: a pupil's name never
-      // reached the teacher. So the guest first knocks until the host answers, and only then counts as connected.
-      // What the host says meanwhile is kept. A host with an older copy of this file never answers: go on after 3 seconds.
-      let sure = role === 'host', knock = null; const early = [];
-      const opened = () => { ctl.open = true; status('Connected', 'ok'); del(code, 'offer'); del(code, 'answer'); if (h.onOpen) h.onOpen(); };
-      const settled = () => { clearInterval(knock); if (sure || ctl.closed) return; sure = true; opened(); early.splice(0).forEach(e => dc.onmessage(e)); }; // a tool may have put in its own handler
-      dc.onopen = () => {
-        if (role === 'host') return opened();
-        const ask = () => ctl.send({ __ping: 1, ask: 1 }), t0 = Date.now();
-        ask(); knock = setInterval(() => { if (ctl.closed || dc.readyState !== 'open') clearInterval(knock); else if (Date.now() - t0 > 3000) settled(); else ask(); }, 250);
-      };
-      const read = e => { try { return JSON.parse(e.data) || {}; } catch (err) { return {}; } };
-      dc.addEventListener('message', e => { const m = read(e); if (m.__ping && m.ask) ctl.send({ __ping: 1, yes: 1 }); if (m.__ping && m.yes) settled(); });
-      dc.onmessage = e => { const m = read(e); if (m.__ping) return; if (!sure) early.push(e); else if (h.onMessage) h.onMessage(m); };
+      ctl.dc = dc; waiting = [];
+      dc.addEventListener('message', e => { // beside onmessage, because Screen Share Forge puts its own there
+        if (typeof e.data !== 'string' || e.data.length > 60 || !/"g":[12]/.test(e.data)) return;
+        let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (!m || !m.__ping) return;
+        if (m.g === 1) raw({ __ping: 1, g: 2 }); else flush();
+      });
+      dc.onopen = () => { ctl.open = true; greet(); status('Connected', 'ok'); del(code, 'offer'); del(code, 'answer'); if (h.onOpen) h.onOpen(); };
+      dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (m && m.__ping) return; if (h.onMessage) h.onMessage(m); };
       dc.onclose = () => lost();
     }
     let lostOnce = false;
@@ -87,8 +106,8 @@
       status('The connection was lost.', 'bad');
       if (h.onClose) h.onClose();
     }
-    ctl.send = obj => { if (ctl.dc && ctl.dc.readyState === 'open') { ctl.dc.send(JSON.stringify(obj)); return true; } return false; };
-    ctl.close = () => { ctl.closed = true; try { if (ctl.dc) ctl.dc.close(); } catch (e) { /* closed */ } try { if (ctl.pc) ctl.pc.close(); } catch (e) { /* closed */ } };
+    ctl.send = obj => { if (ctl.dc && ctl.dc.readyState === 'open') { if (waiting) waiting.push(obj); else ctl.dc.send(JSON.stringify(obj)); return true; } return false; };
+    ctl.close = () => { flush(); ctl.closed = true; try { if (ctl.dc) ctl.dc.close(); } catch (e) { /* closed */ } try { if (ctl.pc) ctl.pc.close(); } catch (e) { /* closed */ } };
     (async () => {
       if (!('RTCPeerConnection' in window)) throw new Error('This browser cannot connect to another device. Try Chrome, Edge, Firefox or Safari.');
       const pc = ctl.pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
@@ -100,7 +119,7 @@
         await iceDone(pc);
         await put(code, 'offer', pc.localDescription);
         status('Waiting for the other device to open the link…', 'wait');
-        const ans = await poll(code, 'answer', ctl, 600000);
+        const ans = await poll(code, 'answer', ctl, 600000, h.many);
         status('Connecting…'); if (h.onAnswer) h.onAnswer();
         await pc.setRemoteDescription(ans);
       } else {

@@ -39,6 +39,7 @@
       const n = next++; seats.add(n);
       let st = null, opened = false, ready = false, empty = 0;
       const link = MigaLink.host({
+        many: true, // one of several open seats: the waiting requests may have to take turns
         onStatus(t, k) { if (k === 'wait') ready = true; },
         // A phone answered: open the next seat at once. When two phones wanted the same seat this one may never connect,
         // and if it still counted as free, a whole class could wait for a few dead seats.
