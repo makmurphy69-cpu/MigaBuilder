@@ -664,8 +664,9 @@
       <label class="teaser-pick"><span data-i18n="teaserLen">Length</span> <select id="teaserLen"><option value="15" data-i18n="teaserLen15">15 seconds (Stories, Reels)</option><option value="6" data-i18n="teaserLen6">6 seconds (short ad)</option><option value="30" data-i18n="teaserLen30">30 seconds (Shorts, longer ads)</option><option value="all" data-i18n="teaserLenAll">All three: 6, 15 and 30 seconds</option></select></label>
       <label class="teaser-pick"><span data-i18n="teaserFrom">Teaser part</span> <input type="range" id="teaserFrom" min="0" max="0" step="0.5" value="0"> <b id="teaserFromOut">0:00–0:15</b></label>
       <button type="button" class="draft-btn secondary" id="teaserPeek" data-i18n="teaserPeek">▶ Watch this part</button>
+      <label class="teaser-row"><input type="checkbox" id="teaserWords"> <span data-i18n="teaserWords">💬 Big word-by-word captions on the teaser</span></label>
       <label class="teaser-row"><input type="checkbox" id="endCardChk"> <span data-i18n="endCardChk">🛍 End card on the teaser (last 3 seconds)</span></label>
-      <div class="end-card-fields" id="endCardFields" hidden><input type="text" id="endCardText" maxlength="40" value="Shop now"> <input type="text" id="endCardPrice" maxlength="40" data-i18n-placeholder="endCardPricePh" placeholder="Price or offer, e.g. −20% this week"> <input type="text" id="endCardSub" maxlength="60" data-i18n-placeholder="endCardSubPh" placeholder="@yourshop or website"> <span class="end-card-logo"><button type="button" class="draft-btn secondary" id="endCardLogoBtn" data-i18n="endCardLogo">🖼 Add your logo</button><img id="endCardLogoPic" alt="" hidden><button type="button" class="draft-btn secondary" id="endCardLogoOff" data-i18n="endCardLogoOff" hidden>✕ Remove the logo</button><input type="file" id="endCardLogoIn" accept="image/*" hidden></span></div>
+      <div class="end-card-fields" id="endCardFields" hidden><input type="text" id="endCardText" maxlength="40" value="Shop now"> <input type="text" id="endCardPrice" maxlength="40" data-i18n-placeholder="endCardPricePh" placeholder="Price or offer, e.g. −20% this week"> <input type="text" id="endCardSub" maxlength="60" data-i18n-placeholder="endCardSubPh" placeholder="@yourshop or website"> <input type="url" id="endCardQr" maxlength="300" data-i18n-placeholder="endCardQrPh" placeholder="Shop link for a QR code (https://…)"> <span class="end-card-logo"><button type="button" class="draft-btn secondary" id="endCardLogoBtn" data-i18n="endCardLogo">🖼 Add your logo</button><img id="endCardLogoPic" alt="" hidden><button type="button" class="draft-btn secondary" id="endCardLogoOff" data-i18n="endCardLogoOff" hidden>✕ Remove the logo</button><input type="file" id="endCardLogoIn" accept="image/*" hidden></span></div>
     </div>
     <button type="button" class="draft-btn" id="renderBtn" style="margin-top:6px;" data-i18n="renderBtnLabel">🎬 Render video</button>
     <p class="hint" id="renderTimeHint" hidden></p>
@@ -1250,9 +1251,22 @@
     subtitle: { weight: 600, scale: 0.85, family: '"IBM Plex Sans", sans-serif' }
   };
 
+  // Teasers can show captions one big word at a time (the words share the caption's time evenly).
+  function drawWordCaptions(g, cw, ch, t, active) {
+    active.forEach(cap => {
+      const words = String(cap.text || '').split(/\s+/).filter(Boolean); if (!words.length) return;
+      const k = Math.min(words.length - 1, Math.floor((t - cap.start) / cap.duration * words.length)), word = words[k].toUpperCase();
+      let px = Math.round(Math.min(cw * 0.16, ch * 0.09)); g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+      do { g.font = '800 ' + px + 'px "Space Grotesk", system-ui, sans-serif'; px -= 2; } while (g.measureText(word).width > cw * 0.86 && px > 12);
+      const y = cap.position === 'top' ? ch * 0.2 : ch * 0.7, grow = 1 + 0.08 * Math.max(0, 1 - ((t - cap.start) / cap.duration * words.length - k) * 4);
+      g.translate(cw / 2, y); g.scale(grow, grow); g.lineJoin = 'round'; g.lineWidth = Math.max(4, px * 0.16); g.strokeStyle = '#000'; g.strokeText(word, 0, 0);
+      g.fillStyle = k % 2 ? '#ffffff' : '#FFD84A'; g.fillText(word, 0, 0); g.restore();
+    });
+  }
   function drawCaptionsAt(g, cw, ch, t) {
     const active = captions.filter(c => t >= c.start && t < c.start + c.duration);
     if (!active.length) return;
+    if (renderWindow && renderWindow.words) { drawWordCaptions(g, cw, ch, t, active); return; }
     const baseSize = Math.round(ch * 0.045);
     active.forEach(cap => {
       const style = CAPTION_LOOKS[cap.style] ? cap.style : 'box', look = CAPTION_LOOKS[style];
@@ -1411,6 +1425,7 @@
     g.fillStyle = '#E2A63B'; if (g.roundRect) { g.beginPath(); g.roundRect((w - bw) / 2, h * 0.46 - bh / 2, bw, bh, bh / 2); g.fill(); } else g.fillRect((w - bw) / 2, h * 0.46 - bh / 2, bw, bh);
     fit(card.text, big, h * 0.46, '#2b1d05', '700');
     if (card.price) fit(card.price, Math.round(big * 0.8), h * 0.46 - bh * 1.15, '#E2A63B', '800');
+    if (card.qr && card.qr.width) { const q = Math.min(w * 0.3, h * 0.17), y = h * 0.46 + bh * (card.sub ? 1.45 : 0.95); g.fillStyle = '#fff'; g.fillRect((w - q) / 2 - q * 0.06, y - q * 0.06, q * 1.12, q * 1.12); g.imageSmoothingEnabled = false; g.drawImage(card.qr, (w - q) / 2, y, q, q); g.imageSmoothingEnabled = true; }
     if (card.logo && card.logo.naturalWidth) { const lh = Math.min(bh * 1.3, h * 0.16), lw = Math.min(w * 0.5, lh * card.logo.naturalWidth / card.logo.naturalHeight), lh2 = lw * card.logo.naturalHeight / card.logo.naturalWidth, cy = h * 0.46 - bh * (card.price ? 1.75 : 0.95) - lh2 / 2; g.drawImage(card.logo, (w - lw) / 2, cy - lh2 / 2, lw, lh2); }
     if (card.sub) fit(card.sub, Math.round(big * 0.5), h * 0.46 + bh * 0.95, '#ffffff', '600');
     g.restore();
@@ -2113,11 +2128,12 @@
       const d = editDuration(); teaserQueue = teaserLen.value === 'all' ? [6, 15, 30].filter(function (n, k) { return k === 0 || n <= d + 0.5; }) : [TL()]; teaserMany = teaserQueue.length > 1;
     }
     if (!teaserQueue.length) return;
-    const len = teaserQueue.shift();
+    const len = teaserQueue.shift(), qrUrl = endCardChk.checked ? endCardQr.value.trim() : '';
+    endQr = /^https:\/\/[^\s]+\.[^\s]+$/i.test(qrUrl) ? await makeQr(qrUrl) : null;
     const speed = parseFloat(speedSelect.value) || 1, s0 = Math.max(0, parseFloat(trimStartInput.value) || 0);
     teaser = { start: trimStartInput.value, end: trimEndInput.value, aspect: aspectSelect.value, name: window.__clipName || '', len: len };
     const e0 = Math.min(videoDuration, parseFloat(trimEndInput.value) || videoDuration), from = Math.min(Math.max(s0, s0 + (parseFloat(teaserFrom.value) || 0) * speed), Math.max(s0, e0 - TL() * speed));
-    renderWindow = { from: from, to: Math.min(e0, from + TL() * speed), card: endCardChk.checked ? { text: endCardText.value.trim().slice(0, 40) || I18N.t('endCardText'), sub: endCardSub.value.trim().slice(0, 60), price: endCardPrice.value.trim().slice(0, 40), secs: TL() >= 15 ? 3 : 2, logo: endLogo } : null };
+    renderWindow = { from: from, to: Math.min(e0, from + TL() * speed), card: endCardChk.checked ? { text: endCardText.value.trim().slice(0, 40) || I18N.t('endCardText'), sub: endCardSub.value.trim().slice(0, 60), price: endCardPrice.value.trim().slice(0, 40), secs: TL() >= 15 ? 3 : 2, logo: endLogo, qr: endQr } : null, words: document.getElementById('teaserWords').checked };
     aspectSelect.value = '9:16'; aspectSelect.dispatchEvent(new Event('change'));
     keptId = null;
     saveNudge.textContent = tt('teaserMaking'); saveNudge.hidden = false; usageStep('teaser');
@@ -2132,6 +2148,17 @@
   function TL() { if (teaser && teaser.len) return teaser.len; const v = teaserLen.value; return v === 'all' || v === '30' ? 30 : v === '6' ? 6 : 15; }
   function tt(key, n) { return I18N.t(key).replace(/15/g, String(n || TL())); }
   function teaserLabels() { const n = teaserLen.value === 'all' ? '6, 15, 30' : ''; teaserBtn.textContent = tt('teaserBtn', n); const sp = teaserChk.parentNode.querySelector('span'); if (sp) sp.textContent = tt('teaserChk', n); endCardChk.parentNode.querySelector('span').textContent = TL() >= 15 ? I18N.t('endCardChk') : I18N.t('endCardChk').replace(/3/g, '2'); }
+  // A QR code to the shop on the end card, made in the browser (qrcodejs) when the teaser starts.
+  let endQr = null;
+  function makeQr(url) {
+    return new Promise(function (ok) {
+      const draw = function () { try { const box = document.createElement('div'); new window.QRCode(box, { text: url, width: 256, height: 256, correctLevel: window.QRCode.CorrectLevel.M }); ok(box.querySelector('canvas')); } catch (e) { ok(null); } };
+      if (window.QRCode) draw(); else { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; sc.onload = draw; sc.onerror = function () { ok(null); }; document.head.appendChild(sc); }
+    });
+  }
+  const endCardQr = document.getElementById('endCardQr');
+  try { endCardQr.value = localStorage.getItem('cfEndQr') || ''; } catch (e) { /* private mode */ }
+  endCardQr.addEventListener('change', function () { const v = endCardQr.value.trim(); endCardQr.setCustomValidity(v && !/^https:\/\/[^\s]+\.[^\s]+$/i.test(v) ? I18N.t('endCardQrBad') : ''); endCardQr.reportValidity(); try { localStorage.setItem('cfEndQr', v); } catch (e) { /* private mode */ } });
   // The shop's logo on the end card: kept in this browser for the next video.
   let endLogo = null; const logoPic = document.getElementById('endCardLogoPic');
   function setLogo(url) { endLogo = null; logoPic.hidden = !url; document.getElementById('endCardLogoOff').hidden = !url; if (!url) { logoPic.removeAttribute('src'); return; } const im = new Image(); im.onload = function () { endLogo = im; }; im.src = url; logoPic.src = url; }
@@ -3314,6 +3341,9 @@
       teaserAllDone: "📱 Your teasers are ready: each one is under “Your last videos”, next to the full video.",
       endCardLogo: "🖼 Add your logo",
       endCardLogoOff: "✕ Remove the logo",
+      teaserWords: "💬 Big word-by-word captions on the teaser",
+      endCardQrPh: "Shop link for a QR code (https://…)",
+      endCardQrBad: "The QR code needs a web address that starts with https://",
       lastVideoDownload: "⬇ Download it",
       lastVideoShow: "▶ Show it",
       lastVideoForget: "✕ Forget it",
@@ -3502,6 +3532,9 @@
       teaserAllDone: "📱 Tus avances están listos: cada uno está en «Tus últimos videos», junto al video completo.",
       endCardLogo: "🖼 Añadir tu logo",
       endCardLogoOff: "✕ Quitar el logo",
+      teaserWords: "💬 Subtítulos grandes, palabra por palabra, en el avance",
+      endCardQrPh: "Enlace de la tienda para un código QR (https://…)",
+      endCardQrBad: "El código QR necesita una dirección web que empiece por https://",
       lastVideoDownload: "⬇ Descargarlo",
       lastVideoShow: "▶ Verlo",
       lastVideoForget: "✕ Olvidarlo",
@@ -3690,6 +3723,9 @@
       teaserAllDone: "📱 مقاطعك التشويقية جاهزة: كل واحد منها في «آخر مقاطعك» بجانب الفيديو الكامل.",
       endCardLogo: "🖼 أضف شعارك",
       endCardLogoOff: "✕ أزل الشعار",
+      teaserWords: "💬 ترجمة كبيرة كلمة بكلمة في المقطع التشويقي",
+      endCardQrPh: "رابط المتجر لرمز QR (https://…)",
+      endCardQrBad: "يحتاج رمز QR إلى عنوان ويب يبدأ بـ https://",
       lastVideoDownload: "⬇ نزّله",
       lastVideoShow: "▶ اعرضه",
       lastVideoForget: "✕ احذفه",
@@ -3878,6 +3914,9 @@
       teaserAllDone: "📱 你的预告片都做好了：每个都在“你最近的视频”里，和完整视频放在一起。",
       endCardLogo: "🖼 添加你的标志",
       endCardLogoOff: "✕ 移除标志",
+      teaserWords: "💬 预告片用大字逐词字幕",
+      endCardQrPh: "用于二维码的店铺链接（https://…）",
+      endCardQrBad: "二维码需要以 https:// 开头的网址",
       lastVideoDownload: "⬇ 下载",
       lastVideoShow: "▶ 查看",
       lastVideoForget: "✕ 删除",
@@ -4066,6 +4105,9 @@
       teaserAllDone: "📱 Vionjo vyako viko tayari: kila kimoja kiko kwenye “Video zako za mwisho”, karibu na video kamili.",
       endCardLogo: "🖼 Ongeza nembo yako",
       endCardLogoOff: "✕ Ondoa nembo",
+      teaserWords: "💬 Manukuu makubwa neno kwa neno kwenye kionjo",
+      endCardQrPh: "Kiungo cha duka kwa msimbo wa QR (https://…)",
+      endCardQrBad: "Msimbo wa QR unahitaji anwani ya wavuti inayoanza na https://",
       lastVideoDownload: "⬇ Ipakue",
       lastVideoShow: "▶ Ionyeshe",
       lastVideoForget: "✕ Isahau",
@@ -4254,6 +4296,9 @@
       teaserAllDone: "📱 Dina teasers är klara: var och en ligger under ”Dina senaste videor”, bredvid hela videon.",
       endCardLogo: "🖼 Lägg till din logga",
       endCardLogoOff: "✕ Ta bort loggan",
+      teaserWords: "💬 Stora textningar ord för ord i teasern",
+      endCardQrPh: "Butikslänk för en QR-kod (https://…)",
+      endCardQrBad: "QR-koden behöver en webbadress som börjar med https://",
       lastVideoDownload: "⬇ Ladda ner den",
       lastVideoShow: "▶ Visa den",
       lastVideoForget: "✕ Glöm den",
@@ -4442,6 +4487,9 @@
       teaserAllDone: "📱 Deine Teaser sind fertig: jeder liegt unter „Deine letzten Videos“, neben dem ganzen Video.",
       endCardLogo: "🖼 Dein Logo hinzufügen",
       endCardLogoOff: "✕ Logo entfernen",
+      teaserWords: "💬 Große Untertitel Wort für Wort im Teaser",
+      endCardQrPh: "Shop-Link für einen QR-Code (https://…)",
+      endCardQrBad: "Der QR-Code braucht eine Webadresse, die mit https:// beginnt",
       lastVideoDownload: "⬇ Herunterladen",
       lastVideoShow: "▶ Anzeigen",
       lastVideoForget: "✕ Vergessen",
@@ -4630,6 +4678,9 @@
       teaserAllDone: "📱 Suas prévias estão prontas: cada uma está em “Seus últimos vídeos”, ao lado do vídeo completo.",
       endCardLogo: "🖼 Adicionar seu logo",
       endCardLogoOff: "✕ Remover o logo",
+      teaserWords: "💬 Legendas grandes, palavra por palavra, na prévia",
+      endCardQrPh: "Link da loja para um QR code (https://…)",
+      endCardQrBad: "O QR code precisa de um endereço que comece com https://",
       lastVideoDownload: "⬇ Baixar",
       lastVideoShow: "▶ Ver",
       lastVideoForget: "✕ Esquecer",
@@ -4818,6 +4869,9 @@
       teaserAllDone: "📱 Vos teasers sont prêts : chacun est dans « Vos dernières vidéos », à côté de la vidéo complète.",
       endCardLogo: "🖼 Ajouter votre logo",
       endCardLogoOff: "✕ Retirer le logo",
+      teaserWords: "💬 Grands sous-titres mot par mot dans le teaser",
+      endCardQrPh: "Lien de la boutique pour un QR code (https://…)",
+      endCardQrBad: "Le QR code a besoin d’une adresse qui commence par https://",
       lastVideoDownload: "⬇ La télécharger",
       lastVideoShow: "▶ L’afficher",
       lastVideoForget: "✕ L’oublier",
