@@ -11,6 +11,11 @@ const TIPS = {
   'fall-more': 'Let your voice drop further.', 'rise-more': 'Let your voice climb higher at the end.', 'no-rise': 'Keep it level: your voice climbed.', 'no-fall': 'Keep it level: your voice dropped.',
   'dip-more': 'Go lower in the middle, then come back.', 'peak-more': 'Make a clearer peak in the middle.', 'start-higher': 'Start higher.', 'start-lower': 'Start lower.', 'too-high': 'The shape is close, but say it lower.', 'too-low': 'The shape is close, but say it higher.', 'copy-line': 'Listen once more and copy the yellow line.'
 };
+/* How high this visitor says single words, per language and tone: it slowly corrects the first measurement. */
+let heights = store.get('toneHeights', {});
+const spoken = () => ai && ai.words ? ai.lang : lang;
+function myPitch() { return E.settle(voiceHz, heights[spoken()]); }
+function learn(tone, hz) { const h = heights[spoken()] = heights[spoken()] || {}; h[tone] = (h[tone] || []).concat(Math.round(hz * 10) / 10).slice(-3); store.set('toneHeights', heights); }
 let lang = store.get('toneLang', 'th'), setName = '', idx = 0, ai = null, clip = null, last = null, voiceHz = store.get('toneVoice', 0), busy = false, log = [];
 if (!DATA[lang]) lang = 'th';
 
@@ -50,7 +55,7 @@ function draw() {
   const path = (a, color, w, dash) => { g.strokeStyle = color; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.setLineDash(dash || []); g.beginPath(); a.forEach((v, i) => { const Y = Math.max(5, Math.min(H - 5, y(v))); i ? g.lineTo(x(i), Y) : g.moveTo(x(i), Y); }); g.stroke(); g.setLineDash([]); };
   const sys = system(word());
   if (clip) { const m = E.mean(clip.st); path(clip.st.map(v => v - m), '#E2A63B', 9); } else if (sys) path(E.shape(sys.s[sys.want].shape), '#E2A63B', 9);
-  if (live.length) { const ref = voiceHz || E.median(live.map(p => p.f)); g.fillStyle = '#6FD1E0'; live.forEach(p => { g.beginPath(); g.arc(left + 10 + Math.min(1, p.t / live.span) * (W - left - 30), Math.max(5, Math.min(H - 5, y(E.st(p.f, ref)))), 3, 0, 7); g.fill(); }); }
+  if (live.length) { const ref = myPitch() || E.median(live.map(p => p.f)); g.fillStyle = '#6FD1E0'; live.forEach(p => { g.beginPath(); g.arc(left + 10 + Math.min(1, p.t / live.span) * (W - left - 30), Math.max(5, Math.min(H - 5, y(E.st(p.f, ref)))), 3, 0, 7); g.fill(); }); }
   else if (last) path(last.line, '#6FD1E0', 4);
 }
 window.addEventListener('resize', draw);
@@ -68,7 +73,7 @@ $('tnListen').onclick = () => {
 };
 let ac = null; const audio = () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); return ac; };
 $('tnHum').onclick = () => {
-  const sys = system(word()); if (!sys) return; const c = audio(), o = c.createOscillator(), lp = c.createBiquadFilter(), v = c.createGain(), sh = E.shape(sys.s[sys.want].shape), t0 = c.currentTime + 0.05, len = L().kind === 'melody' ? 1.2 : 0.75, base = voiceHz || 160;
+  const sys = system(word()); if (!sys) return; const c = audio(), o = c.createOscillator(), lp = c.createBiquadFilter(), v = c.createGain(), sh = E.shape(sys.s[sys.want].shape), t0 = c.currentTime + 0.05, len = L().kind === 'melody' ? 1.2 : 0.75, base = myPitch() || 160;
   o.type = 'sawtooth'; lp.type = 'lowpass'; lp.frequency.value = 700; o.connect(lp); lp.connect(v); v.connect(c.destination);
   sh.forEach((s, i) => { const f = base * Math.pow(2, s / 12), t = t0 + i / (E.N - 1) * len; i ? o.frequency.linearRampToValueAtTime(f, t) : o.frequency.setValueAtTime(f, t); });
   v.gain.setValueAtTime(0, t0); v.gain.linearRampToValueAtTime(0.25, t0 + 0.05); v.gain.setValueAtTime(0.25, t0 + len - 0.08); v.gain.linearRampToValueAtTime(0, t0 + len); o.start(t0); o.stop(t0 + len + 0.05);
@@ -111,9 +116,9 @@ async function take(btn, label, maxS, quietS) {
 $('tnVoice').onclick = async () => {
   const r = await take($('tnVoice'), '🎙️ Find my voice', 7, 1.1); if (!r) return;
   const f = E.track(r.x, r.sr).filter(q => q.f).map(q => q.f); if (f.length < 40) { $('tnHeard').textContent = 'That was too short or too quiet. Count slowly from one to five.'; return; }
-  voiceHz = E.median(f); store.set('toneVoice', voiceHz); show(idx); $('tnHeard').textContent = 'Ready. Now say the word.';
+  voiceHz = E.median(f); store.set('toneVoice', voiceHz); heights = {}; store.set('toneHeights', heights); show(idx); $('tnHeard').textContent = 'Ready. Now say the word.';
 };
-$('tnVoiceAgain').onclick = () => { voiceHz = 0; store.set('toneVoice', 0); show(idx); };
+$('tnVoiceAgain').onclick = () => { voiceHz = 0; store.set('toneVoice', 0); heights = {}; store.set('toneHeights', heights); show(idx); };
 let mine = null;
 $('tnMe').onclick = () => { if (!mine) return; const c = audio(), b = c.createBuffer(1, mine.x.length, mine.sr), s = c.createBufferSource(); b.copyToChannel(mine.x, 0); s.buffer = b; s.connect(c.destination); s.start(); };
 $('tnSay').onclick = async () => {
@@ -125,17 +130,17 @@ async function check(r, w) {
   if (!con) { last = null; $('tnResult').hidden = true; draw(); $('tnHeard').textContent = 'I could not find a clear pitch. Say it a little louder and longer, in a quiet place.'; return; }
   const sys = system(w), m = E.mean(con.st); let res;
   if (clip) { const s = E.compare(con.st, clip.st); res = { line: con.st.map(v => v - m), score: s, right: s >= 70, free: false, title: s >= 85 ? 'Very close to the recording!' : s >= 70 ? 'Close to the recording.' : 'Not the same melody yet.', tip: s >= 85 ? '' : 'Play the recording again and copy its line.', points: E.five(con.st.map(v => v - m)), target: E.five(clip.st.map(v => v - E.mean(clip.st))) }; }
-  else if (!sys) { const line = con.st.map(v => v - (voiceHz ? E.st(voiceHz, 100) : m)); res = { line, score: null, right: null, title: 'This is how your voice moved.', tip: '', points: E.five(line), target: null }; }
+  else if (!sys) { const line = con.st.map(v => v - (voiceHz ? E.st(myPitch(), 100) : m)); res = { line, score: null, right: null, title: 'This is how your voice moved.', tip: '', points: E.five(line), target: null }; }
   else {
-    const ref = L().kind === 'melody' ? 0 : voiceHz, j = E.judge(con, sys.s, sys.want, ref, { level: L().level }), heard = j.heard && sys.s[j.heard].name;
-    res = { line: j.line, score: j.score, right: j.right, points: j.points, target: j.target, known: j.heightKnown, heard, title: j.right ? (j.score >= 88 ? 'Excellent!' : 'Right!') : j.close ? 'Almost.' : heard && j.heard !== sys.want ? 'It sounded more like “' + heard + '”.' : 'Not clear yet.', tip: j.right ? '' : TIPS[j.tip] };
+    const ref = L().kind === 'melody' ? 0 : myPitch(), j = E.judge(con, sys.s, sys.want, ref, { level: L().level }), heard = j.heard && sys.s[j.heard].name; if (ref && w.tone) learn(w.tone, E.implied(con, sys.s[sys.want]));
+    res = { line: j.line, score: j.score, right: j.right, points: j.points, target: j.target, known: j.heightKnown, heard, title: j.right ? (j.score >= 88 ? 'Excellent!' : 'Right!') : j.close ? 'Almost.' : heard && j.heard !== sys.want ? 'It sounded more like “' + heard + '”.' : 'Not clear yet.', tip: j.twin ? 'Your pitch fits. “' + sys.s[sys.want].name + '” and “' + sys.s[j.twin].name + '” differ mostly by a catch in the throat, which this page cannot hear.' : j.right ? '' : TIPS[j.tip] };
   }
   last = res; $('tnScore').textContent = res.score == null ? '' : res.score; $('tnTitle').textContent = res.title; $('tnTip').textContent = res.tip; $('tnResult').hidden = false;
   $('tnResult').className = 'result ' + (res.right === true ? 'good' : res.right === false ? 'again' : '');
   if (res.score != null && !clip) { const b = store.get('toneBest', {}), k = key(w); if (b[k] == null || res.score > b[k]) { b[k] = res.score; store.set('toneBest', b); const s = $('tnList').children[idx]; if (s) s.lastChild.textContent = (res.score >= 70 ? '✅ ' : '') + res.score; } }
   draw(); if (window.MigaUsage) MigaUsage.action('speak');
   const sysName = sys && w.tone ? sys.s[sys.want].name : '', out = { text: w.text, reading: w.reading || '', language: L().name || lang, expected_tone: sysName, sounded_like: clip ? '' : res.heard || '', correct: res.right, score: res.score, said_line: res.points, expected_line: res.target, height_known: !!res.known, length_ms: con.ms, hint: res.tip };
-  if ($('tnWhisper').checked) { $('tnHeard').textContent = 'Checking the word…'; out.word_heard = await whisper(r); $('tnHeard').textContent = out.word_heard ? 'Speech recognition heard: “' + out.word_heard + '”' : 'Speech recognition did not recognise a word.'; }
+  if ($('tnWhisper').checked) { $('tnHeard').textContent = 'Checking the word…'; const word = await whisper(r); out.word_heard = word || ''; $('tnHeard').textContent = word === null ? 'The speech recognition could not be loaded. Check your connection and tick the box to try again.' : word ? 'Speech recognition heard: “' + out.word_heard + '”' : 'Speech recognition did not recognise a word.'; }
   log.push(out); if (log.length > 50) log.shift(); $('tnCopy').disabled = false; send(out);
 }
 
@@ -148,7 +153,7 @@ async function whisper(r) {
     asr = asr || import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js').then(m => m.pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', { dtype: 'q8' }));
     const p = await asr, k = r.sr / 16000, x = new Float32Array(Math.floor(r.x.length / k)); for (let i = 0; i < x.length; i++) { const a = Math.floor(i * k), b = Math.max(a + 1, Math.floor((i + 1) * k)); let s = 0; for (let j = a; j < b; j++) s += r.x[j]; x[i] = s / (b - a); }
     return String((await p(x, { language: name, task: 'transcribe' })).text || '').trim().slice(0, 80);
-  } catch (e) { asr = null; $('tnWhisper').checked = false; return ''; }
+  } catch (e) { asr = null; $('tnWhisper').checked = false; return null; }
 }
 
 /* ================================================================ a native speaker's recording: any word, any language */

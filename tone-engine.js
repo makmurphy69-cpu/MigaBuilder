@@ -93,16 +93,28 @@ function distance(c, points, levelWeight) {
 const scale = v => Math.round(Math.max(0, Math.min(6, v / STEP + 3)) * 10) / 10;
 function five(c) { return [0, 0.25, 0.5, 0.75, 1].map(p => scale(mean(c.slice(Math.max(0, Math.round(p * (N - 1)) - 1), Math.round(p * (N - 1)) + 2)))); }
 
-/* system: {id: {shape: [1–5 points]}}, want: an id. refHz: the speaker's normal pitch (0 = unknown, so height is not judged). */
+/* system: {id: {shape: [1–5 points], also: [other usual shapes], twin: id}}, want: an id. refHz: the speaker's normal pitch (0 = unknown, so height is not judged). */
 function judge(con, system, want, refHz, opts) {
   const o = opts || {}, known = refHz > 0;
   const ref = known ? st(refHz, 100) : mean(con.st), c = con.st.map(v => v - ref), cc = known ? c : c.map(v => v + mean(shape(system[want].shape)));
   const w = known ? (o.level == null ? 0.45 : o.level) : 0;
-  const all = Object.keys(system).map(id => ({ id, d: distance(c, system[id].shape, w).d })).sort((a, b) => a.d - b.d);
-  const mine = all.find(r => r.id === want), best = all[0], right = mine.d <= best.d + 0.01, close = !right && mine.d <= best.d + 0.35;
+  const all = Object.keys(system).map(id => ({ id, d: Math.min(...[system[id].shape].concat(system[id].also || []).map(s => distance(c, s, w).d)) })).sort((a, b) => a.d - b.d);
+  const mine = all.find(r => r.id === want), best = all[0], LIMIT = all.length > 1 ? 5 : 3.5;   // with nothing to compare with, only the distance can say no
+  // A twin differs by voice quality, not by pitch: the pitch can be right, but this cannot tell the two apart.
+  const twin = system[want].twin, rival = all.find(r => r.id !== want && r.id !== twin), t = twin && all.find(r => r.id === twin), sure = mine.d <= best.d + 0.01;
+  const asTwin = !!t && mine.d < LIMIT && Math.min(mine.d, t.d) <= (rival ? rival.d : Infinity) && mine.d <= t.d + 2, right = mine.d < LIMIT && (sure || asTwin), close = !right && mine.d < LIMIT && mine.d <= best.d + 0.35;
   let score = 100 * Math.exp(-Math.pow(mine.d / 3.4, 2));
   score = right ? Math.max(70, score) : close ? Math.min(69, Math.max(50, score)) : Math.min(45, score);
-  return { want, heard: best.id, right, close, score: Math.round(score), ranking: all.map(r => ({ id: r.id, d: Math.round(r.d * 100) / 100 })), line: cc, points: five(cc), target: five(shape(system[want].shape)), ms: con.ms, heightKnown: known, tip: right ? '' : tip(cc, shape(system[want].shape), known) };
+  return { want, heard: best.d >= LIMIT ? null : right ? want : best.id, twin: asTwin ? twin : null, right, close, score: Math.round(score), ranking: all.map(r => ({ id: r.id, d: Math.round(r.d * 100) / 100 })), line: cc, points: five(cc), target: five(shape(system[want].shape)), ms: con.ms, heightKnown: known, tip: right ? '' : tip(cc, shape(system[want].shape), known) };
+}
+/* People say single words higher or lower than they count. heights: {tone id: [Hz their normal pitch would be if that
+ * word was at the right height, newest last]}. With three different tones said, the middle one corrects the first
+ * measurement; one tone alone never does, or saying it too low again and again would become "right". */
+function implied(con, T) { return 100 * Math.pow(2, (mean(con.st) - mean(shape(T.shape))) / 12); }
+function settle(refHz, heights) {
+  const each = Object.values(heights || {}).filter(a => a.length).map(a => mean(a.slice(-3).map(f => st(f, 100)))); if (!(refHz > 0) || each.length < 3) return refHz;
+  const s = each.sort((a, b) => a - b), m = s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2, off = m - st(refHz, 100);
+  return refHz * Math.pow(2, Math.max(-7, Math.min(7, off)) / 12);
 }
 /* One short hint: the biggest difference between what was said and the shape. Returned as a key, so the page can word it. */
 function tip(c, T, known) {
@@ -124,6 +136,6 @@ function compare(a, b) {
   for (const k of [0.7, 0.85, 1, 1.15, 1.3]) for (const sh of [-2, -1, 0, 1, 2]) { let s = 0, n = 0; for (let i = 0; i < N; i++) { const j = i + sh; if (j < 0 || j >= N) continue; s += Math.pow(x[i] - k * y[j], 2); n++; } best = Math.min(best, Math.sqrt(s / n) + Math.abs(Math.log(k)) * 0.8 + Math.abs(sh) * 0.1); }
   return Math.round(100 * Math.exp(-Math.pow(best / 3.2, 2)));
 }
-const api = { N, STEP, track, instant, contour, shape, judge, compare, five, median, mean, st };
+const api = { N, STEP, track, instant, contour, shape, judge, implied, settle, compare, five, median, mean, st };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ToneEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

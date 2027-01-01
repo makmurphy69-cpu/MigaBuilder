@@ -8,7 +8,7 @@
  * same: true marks words that are spelled alike, so the device's voice cannot show the difference. */
 (function (root) {
 'use strict';
-const T = (name, shape, how) => ({ name, shape, how });
+const T = (name, shape, how, more) => Object.assign({ name, shape, how }, more);
 const ASK = { fall: T('Statement ↘', [3.3, 3.6, 3.2, 2.4, 1.3], 'Let your voice drop at the end.'), rise: T('Question ↗', [3, 3, 2.8, 3.6, 5], 'Let your voice climb at the end.') };
 const ask = (name, speech, pairs) => ({ name, speech, kind: 'melody', level: 0.05, tones: ASK, sets: { 'Statement or question?': pairs.flatMap(([a, b, m]) => [[a, '', m + '.', 'fall'], [b, '', m + '?', 'rise']]) } });
 
@@ -48,11 +48,11 @@ const TONES = {
   } },
   vi: { name: 'Vietnamese (northern)', speech: 'vi-VN', kind: 'tone', note: 'The ngã and nặng tones also have a catch in the throat. This page measures pitch only, so listen for the catch yourself. In the south, hỏi and ngã sound the same.', tones: {
     ngang: T('ngang: level', [3.5, 3.5, 3.4], 'Level, at your normal height or just above.'),
-    huyen: T('huyền: low falling', [2.4, 2, 1.4], 'Start low and sink gently.'),
-    sac: T('sắc: rising', [3.1, 3.1, 3.7, 5], 'Climb to the top of your voice.'),
-    hoi: T('hỏi: dipping', [2.8, 1.9, 1.3, 1.6, 2.5], 'Sink, then come back up.'),
-    nga: T('ngã: broken rise', [3.1, 2.7, 2.3, 4, 5.2], 'Catch your voice in the middle, then jump up.'),
-    nang: T('nặng: heavy', [2.6, 2.3, 1.1], 'Short and low, cut off at the end.')
+    huyen: T('huyền: low falling', [2.4, 2, 1.4], 'Start low and sink gently.', { twin: 'nang' }),
+    sac: T('sắc: rising', [3.1, 3.1, 3.7, 5], 'Climb to the top of your voice.', { twin: 'nga' }),
+    hoi: T('hỏi: dipping', [2.8, 1.9, 1.3, 1.6, 2.5], 'Sink, then come back up. In quick speech it only sinks.', { also: [[3.4, 3.1, 2.4, 1.5, 0.6]] }),
+    nga: T('ngã: broken rise', [3.1, 2.7, 2.3, 4, 5.2], 'Catch your voice in the middle, then jump up.', { twin: 'sac' }),
+    nang: T('nặng: heavy', [2.6, 2.3, 1.1], 'Short and low, cut off at the end.', { twin: 'huyen' })
   }, sets: {
     'The six tones': [['ma', 'ngang', 'ghost', 'ngang'], ['mà', 'huyền', 'but', 'huyen'], ['má', 'sắc', 'cheek; mother (south)', 'sac'], ['mả', 'hỏi', 'grave', 'hoi'], ['mã', 'ngã', 'code', 'nga'], ['mạ', 'nặng', 'rice seedling', 'nang']],
     'Everyday words': [['không', 'ngang', 'no, not', 'ngang'], ['nhà', 'huyền', 'house', 'huyen'], ['cá', 'sắc', 'fish', 'sac'], ['phở', 'hỏi', 'noodle soup', 'hoi'], ['sữa', 'ngã', 'milk', 'nga'], ['mẹ', 'nặng', 'mother', 'nang'], ['ba', 'ngang', 'three', 'ngang'], ['mèo', 'huyền', 'cat', 'huyen'], ['nước', 'sắc', 'water', 'sac'], ['đỏ', 'hỏi', 'red', 'hoi'], ['mũ', 'ngã', 'hat', 'nga'], ['đẹp', 'nặng', 'beautiful', 'nang']]
