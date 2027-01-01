@@ -114,8 +114,21 @@ function implied(con, T) { return 100 * Math.pow(2, (mean(con.st) - mean(shape(T
 function settle(refHz, heights) {
   const each = Object.values(heights || {}).filter(a => a.length).map(a => mean(a.slice(-3).map(f => st(f, 100)))); if (!(refHz > 0) || each.length < 3) return refHz;
   const s = each.sort((a, b) => a - b), m = s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2, off = m - st(refHz, 100);
-  return refHz * Math.pow(2, Math.max(-7, Math.min(7, off)) / 12);
+  return refHz * Math.pow(2, Math.max(-5, Math.min(5, off)) / 12);
 }
+/* Is this one voice saying one word? Another voice in the room, a call or an octave slip gives leaps that no voice makes.
+ * Returns '' (fine), 'mixed' (leaps) or 'far' (the right movement, but so far from the normal pitch that the measurement must be off). */
+function doubt(con, refHz, T, whole) {
+  const c = con.st, s = c.slice().sort((a, b) => a - b); let leap = 0; for (let i = 1; i < N; i++) leap = Math.max(leap, Math.abs(c[i] - c[i - 1]));
+  if (leap > (whole ? 9 : 4.5) || s[N - 2] - s[1] > (whole ? 20 : 13)) return 'mixed';
+  if (!(refHz > 0)) return '';
+  const off = mean(c) - st(refHz, 100); if (Math.abs(off) > 11) return 'far';
+  return T && Math.abs(off - mean(shape(T.shape))) > 6 && distance(c, T.shape, 0).d < 1.3 ? 'far' : '';
+}
+/* May this word correct the normal pitch? Only if the voice moved as the tone should. */
+function teaches(con, refHz, T) { return !doubt(con, refHz, null) && distance(con.st, T.shape, 0).d < 2.2 && Math.abs(st(implied(con, T), refHz)) < 8; }
+/* The middle of the voice from the counting, or 0 when more than one voice was heard. */
+function normal(fs) { const s = fs.slice().sort((a, b) => a - b), q = p => s[Math.floor(p * (s.length - 1))]; return st(q(0.85), q(0.15)) > 11 ? 0 : median(s); }
 /* One short hint: the biggest difference between what was said and the shape. Returned as a key, so the page can word it. */
 function tip(c, T, known) {
   const q = a => [mean(a.slice(0, 5)), mean(a.slice(10, 14)), mean(a.slice(-5))], [s, m, e] = q(c), [S, M, F] = q(T), list = [];
@@ -136,6 +149,6 @@ function compare(a, b) {
   for (const k of [0.7, 0.85, 1, 1.15, 1.3]) for (const sh of [-2, -1, 0, 1, 2]) { let s = 0, n = 0; for (let i = 0; i < N; i++) { const j = i + sh; if (j < 0 || j >= N) continue; s += Math.pow(x[i] - k * y[j], 2); n++; } best = Math.min(best, Math.sqrt(s / n) + Math.abs(Math.log(k)) * 0.8 + Math.abs(sh) * 0.1); }
   return Math.round(100 * Math.exp(-Math.pow(best / 3.2, 2)));
 }
-const api = { N, STEP, track, instant, contour, shape, judge, implied, settle, compare, five, median, mean, st };
+const api = { N, STEP, track, instant, contour, shape, judge, implied, settle, doubt, teaches, normal, compare, five, median, mean, st };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ToneEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
