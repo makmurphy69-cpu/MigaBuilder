@@ -3812,6 +3812,23 @@ test('clip-forge: "all three" makes the teasers one after the other, with the sh
   expect(await page.evaluate(() => !!localStorage.getItem('cfEndLogo')), 'the logo is not kept for the next video');
 }, { timeout: 300000 });
 
+test('clip-forge: a teaser with big word-by-word captions and a QR code to the shop on the end card', 'clip-forge.html', async (page) => {
+  await page.setInputFiles('#videoInput', fixture('clip-long.mp4', 'video/mp4'));
+  await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 });
+  await page.fill('#captionTextInput', 'Fresh cakes every morning'); await page.fill('#captionDurationInput', '4'); await page.selectOption('#captionPositionInput', 'bottom'); await page.click('#addCaptionBtn');
+  await page.check('#teaserChk'); await page.selectOption('#teaserLen', '6'); await page.check('#teaserWords'); await page.check('#endCardChk');
+  await page.fill('#endCardQr', 'https://example.com/shop'); await page.dispatchEvent('#endCardQr', 'change');
+  await page.click('#quickRenderBtn');
+  await page.waitForFunction(() => /6-second teaser is ready/.test(document.getElementById('saveNudge').textContent), null, { timeout: 120000 });
+  const info = await page.evaluate(async () => { const v = document.getElementById('resultVideo'); if (!isFinite(v.duration) || !v.duration) { v.currentTime = 1e6; await new Promise(r => v.onseeked = r); } const d = v.duration;
+    const grab = async (at, y0, y1) => { v.currentTime = at; await new Promise(r => v.onseeked = r); const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const g = c.getContext('2d'); g.drawImage(v, 0, 0); return g.getImageData(0, Math.round(c.height * y0), c.width, Math.round(c.height * (y1 - y0))).data; };
+    let yellow = 0; const a = await grab(0.5, 0.6, 0.8); for (let i = 0; i < a.length; i += 4) if (a[i] > 220 && a[i + 1] > 190 && a[i + 2] < 120) yellow++;
+    let white = 0, black = 0; const b = await grab(d - 0.3, 0.6, 0.95); for (let i = 0; i < b.length; i += 4) { if (b[i] > 235 && b[i + 1] > 235 && b[i + 2] > 235) white++; if (b[i] < 30 && b[i + 1] < 30 && b[i + 2] < 30) black++; }
+    return { d, yellow, white, black, w: v.videoWidth, h: v.videoHeight }; });
+  expect(info.yellow > 300, 'no big yellow word in the teaser: ' + info.yellow);
+  expect(info.white > 600 && info.black > 500, 'no QR code on the end card: ' + JSON.stringify(info));
+}, { timeout: 180000 });
+
 test('clip-forge: "tell me when it is ready" sends a notice when the video finishes in the background', 'clip-forge.html', async (page) => {
   await page.setInputFiles('#videoInput', fixture('clip.webm', 'video/webm'));
   await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 }); await page.click('#quickRenderBtn');
@@ -3904,6 +3921,10 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   const clock = async p => { const fr = await (await p.$('#playFrame')).contentFrame(), a = await fr.evaluate(() => performance.now()), t0 = Date.now(); await p.waitForTimeout(1000); return (await fr.evaluate(() => performance.now()) - a) / (Date.now() - t0); };
   const slowA = await clock(phones[0]), slowB = await clock(phones[1]); expect(slowA > 0.5 && slowA < 0.7 && slowB > 0.9, 'game speed: Ana ' + slowA.toFixed(2) + ', Ben ' + slowB.toFixed(2));
   await page.click('#gameClassBoard li:has-text("Ana") .easy-btn'); await phones[0].waitForSelector('#playEasy', { state: 'detached', timeout: 10000 });
+  // "Harder" for Ben: his game runs faster.
+  await page.click('#gameClassBoard li:has-text("Ben") .hard-btn'); await phones[1].waitForFunction(() => /Harder/.test((document.getElementById('playEasy') || {}).textContent || ''), null, { timeout: 10000 });
+  const fastB = await clock(phones[1]); expect(fastB > 1.35 && fastB < 1.65, 'Ben\'s harder game speed: ' + fastB.toFixed(2));
+  await page.click('#gameClassBoard li:has-text("Ben") .hard-btn'); await phones[1].waitForSelector('#playEasy', { state: 'detached', timeout: 10000 });
   // Time's up: every phone stops and shows its best; the big screen shows the winners.
   await page.click('#gameClassStop');
   for (const p of phones) await p.waitForSelector('#playStop', { timeout: 15000 });
@@ -3940,7 +3961,11 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   await page.evaluate(() => { const sel = document.getElementById('gameClassTime'), o = document.createElement('option'); o.value = '3'; sel.appendChild(o); sel.value = '3'; });
   await page.click('#gameClassTimeGo');
   for (const p of phones) await p.waitForFunction(() => /⏱ 0:0\d/.test(document.getElementById('playName').textContent), null, { timeout: 10000 });
+  for (const [i, p] of phones.entries()) { const fr = await (await p.$('#playFrame')).contentFrame(); await fr.waitForFunction(() => typeof window.mgScore === 'function'); await fr.evaluate(n => window.mgScore(n), [10, 30][i]); }
   for (const p of phones) await p.waitForSelector('#playStop', { timeout: 15000 });
+  // With teams, the winning team's phones cheer and the others hear who won.
+  const cheers = await Promise.all(phones.map(p => p.waitForSelector('#playStop .play-cheer', { timeout: 10000 }).then(e => e.textContent())));
+  expect(cheers.filter(c => /Your team won/.test(c)).length === 1 && cheers.filter(c => /Well played! .+ won this round/.test(c)).length === 1, 'team cheers: ' + cheers);
   for (const p of phones) await p.context().close();
 }, { timeout: 120000, setup: fakeLink });
 
@@ -3961,7 +3986,9 @@ test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil
   // Practice: the phone reads the other characters' lines and waits at the pupil's own.
   await phone.evaluate(() => { window.__said = []; speechSynthesis.speak = u => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 50); }; });
   await phone.click('#cvPracticeBtn');
-  for (let k = 0; k < 40 && !/Well done/.test(await phone.textContent('.cv-pr-line')); k++) { if (await phone.isVisible('.cv-pr-next')) { expect(await phone.textContent('.cv-pr-who') === 'Your turn:', 'the pupil\'s line is not marked'); await phone.click('.cv-pr-next'); } else await phone.waitForTimeout(200); }
+  for (let k = 0; k < 40 && !/Well done/.test(await phone.textContent('.cv-pr-line')); k++) { if (await phone.isVisible('.cv-pr-next')) { expect(await phone.textContent('.cv-pr-who') === 'Your turn:', 'the pupil\'s line is not marked');
+    if (!(await phone.$('#cvLines button.sent'))) { await phone.click('.cv-pr-rec'); await phone.waitForTimeout(1200); await phone.click('.cv-pr-rec'); await phone.waitForSelector('#cvLines button.sent', { timeout: 15000 }); } // recorded straight from practice
+    await phone.click('.cv-pr-next'); } else await phone.waitForTimeout(200); }
   expect(/Well done/.test(await phone.textContent('.cv-pr-line')) && (await phone.evaluate(() => window.__said.length)) > 0, 'the practice did not read the other lines and finish');
   await phone.waitForSelector('#cvLines .cv-hear', { timeout: 20000 }); await phone.evaluate(() => { document.querySelector('#cvLines').dataset.old = 1; }); // a line that was voiced before is green from the start, so the ▶ is what tells that this recording is ready
   await page.waitForFunction(n => document.querySelectorAll('#script button.has').length > n || /Ana/.test(document.getElementById('cvCast').textContent), before);
@@ -4004,6 +4031,11 @@ test('3d-game-forge: a ghost-of-the-week club link keeps this week\'s best runs 
   expect(wall.length === 2 && /Coach/.test(wall.join()) && /Zoe/.test(wall.join()) && /#club=[a-z2-7]{12}$/.test(await pupil.textContent('#clubWall .wall-url')), 'big screen: ' + wall);
   await pupil.click('#clubWall .wall-final'); await pupil.waitForFunction(() => document.querySelector('#clubWall .wall-win').textContent, null, { timeout: 60000 });
   const fin = await pupil.textContent('#clubWall .wall-win'); expect(/(Coach|Zoe) wins the week with \d+ points/.test(fin), 'the final: ' + fin);
+  // The final as a video for the club's group chat.
+  const vid = await downloadOf(pupil, () => pupil.click('#clubWall .wall-save'), 90000);
+  expect(/^ghost-of-the-week-final\.(mp4|webm)$/.test(vid.name) && vid.buf.length > 20000, 'final video: ' + vid.name + ' ' + vid.buf.length);
+  const vlen = await pupil.evaluate(async b64 => { const v = document.createElement('video'); v.muted = true; v.src = 'data:video/' + (b64.startsWith('GkXf') ? 'webm' : 'mp4') + ';base64,' + b64; await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = no; }); if (!isFinite(v.duration)) { v.currentTime = 1e6; await new Promise(r => v.onseeked = r); } return v.duration; }, vid.buf.toString('base64'));
+  expect(vlen > 3, 'the final video is too short: ' + vlen);
   await pupil.click('#clubWall .wall-close'); expect(!(await pupil.$('#clubWall')), 'the big screen did not close');
 }, { timeout: 150000, setup: fakeLink });
 

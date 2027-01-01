@@ -1,5 +1,8 @@
 /* 3d-cartoon.html — translations of this page's text, matched by the English original (see i18n.js). */
 I18N.phrases({
+  "🎤 Record it now": {es: "🎤 Grabarla ahora", ar: "🎤 سجّلها الآن", zh: "🎤 现在录音", sw: "🎤 Irekodi sasa", sv: "🎤 Spela in nu", de: "🎤 Jetzt aufnehmen", pt: "🎤 Gravar agora", fr: "🎤 L’enregistrer maintenant"},
+  "🎤 Record it again": {es: "🎤 Grabarla otra vez", ar: "🎤 سجّلها مرة أخرى", zh: "🎤 再录一次", sw: "🎤 Irekodi tena", sv: "🎤 Spela in igen", de: "🎤 Nochmal aufnehmen", pt: "🎤 Gravar de novo", fr: "🎤 L’enregistrer à nouveau"},
+  "⏹ Stop recording": {es: "⏹ Parar de grabar", ar: "⏹ أوقف التسجيل", zh: "⏹ 停止录音", sw: "⏹ Acha kurekodi", sv: "⏹ Sluta spela in", de: "⏹ Aufnahme beenden", pt: "⏹ Parar de gravar", fr: "⏹ Arrêter l’enregistrement"},
   "🎭 Practise my part": {es: "🎭 Ensayar mi papel", ar: "🎭 تدرّب على دوري", zh: "🎭 练习我的台词", sw: "🎭 Fanya mazoezi ya sehemu yangu", sv: "🎭 Öva på min roll", de: "🎭 Meine Rolle üben", pt: "🎭 Ensaiar meu papel", fr: "🎭 Répéter mon rôle"},
   "✓ Next": {es: "✓ Siguiente", ar: "✓ التالي", zh: "✓ 下一句", sw: "✓ Inayofuata", sv: "✓ Nästa", de: "✓ Weiter", pt: "✓ Próxima", fr: "✓ Suivant"},
   "⏹ Stop practising": {es: "⏹ Dejar de ensayar", ar: "⏹ أوقف التدريب", zh: "⏹ 停止练习", sw: "⏹ Acha mazoezi", sv: "⏹ Sluta öva", de: "⏹ Üben beenden", pt: "⏹ Parar de ensaiar", fr: "⏹ Arrêter la répétition"},

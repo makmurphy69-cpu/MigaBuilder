@@ -1,5 +1,6 @@
 /* 3d-game-forge.html — translations of this page's text, matched by the English original (see i18n.js). */
 I18N.phrases({
+  "🎬 Save the final as a video": {es: "🎬 Guardar la final como vídeo", ar: "🎬 احفظ النهائي كفيديو", zh: "🎬 把决赛保存为视频", sw: "🎬 Hifadhi fainali kama video", sv: "🎬 Spara finalen som video", de: "🎬 Finale als Video speichern", pt: "🎬 Salvar a final como vídeo", fr: "🎬 Enregistrer la finale en vidéo"},
   "🏁 Race the final": {es: "🏁 Correr la final", ar: "🏁 سباق النهائي", zh: "🏁 开始决赛", sw: "🏁 Shindana fainali", sv: "🏁 Kör finalen", de: "🏁 Finale starten", pt: "🏁 Correr a final", fr: "🏁 Lancer la finale"},
   "📺 Big screen": {es: "📺 Pantalla grande", ar: "📺 الشاشة الكبيرة", zh: "📺 大屏幕", sw: "📺 Skrini kubwa", sv: "📺 Storskärm", de: "📺 Großer Bildschirm", pt: "📺 Tela grande", fr: "📺 Grand écran"},
   "📅 Put my run on the club board": {es: "📅 Poner mi partida en la tabla del club", ar: "📅 ضع جولتي على لوحة النادي", zh: "📅 把我的成绩放上俱乐部排行榜", sw: "📅 Weka mchezo wangu kwenye ubao wa klabu", sv: "📅 Lägg in min runda på klubblistan", de: "📅 Meinen Lauf auf die Club-Liste setzen", pt: "📅 Colocar minha partida no placar do clube", fr: "📅 Mettre ma partie au classement du club"},
