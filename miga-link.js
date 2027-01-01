@@ -38,6 +38,7 @@
     if (!r.ok) throw new Error('The connection service answered ' + r.status + '. Try again in a minute.');
     return r.json();
   }
+  const MARK = 'v=0\ntaken by ', free = o => o && !o.sdp.startsWith(MARK) ? o : null; // an offer that a device took
   function del(code, kind) { fetch(SIGNAL_URL() + '/' + code + '/' + kind, { method: 'DELETE' }).catch(() => {}); }
   // A class keeps eight seats open, each with a request that waits for an answer. Some school and work networks let a
   // browser hold only six requests at a time; the other seats were then not heard for up to 20 seconds, and a pupil who
@@ -95,7 +96,7 @@
         let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (!m || !m.__ping) return;
         if (m.g === 1) raw({ __ping: 1, g: 2 }); else flush();
       });
-      dc.onopen = () => { ctl.open = true; greet(); status('Connected', 'ok'); del(code, 'offer'); del(code, 'answer'); if (h.onOpen) h.onOpen(); };
+      dc.onopen = () => { ctl.open = true; greet(); status('Connected', 'ok'); del(code, 'offer'); if (!h.many && !h.take) del(code, 'answer'); if (h.onOpen) h.onOpen(); };
       dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (m && m.__ping) return; if (h.onMessage) h.onMessage(m); };
       dc.onclose = () => lost();
     }
@@ -121,21 +122,28 @@
         status('Waiting for the other device to open the link…', 'wait');
         const ans = await poll(code, 'answer', ctl, 600000, h.many);
         status('Connecting…'); if (h.onAnswer) h.onAnswer();
+        // Write down who got this seat, a few times: a pupil who answered just too late reads it and takes another seat.
+        if (h.many) [0, 1500, 4000].forEach(ms => setTimeout(() => put(code, 'answer', ans).catch(() => {}), ms));
         await pc.setRemoteDescription(ans);
       } else {
         pc.ondatachannel = e => wire(e.channel);
         status('Connecting…');
-        // take: many devices choose among the same links (a class). The first one takes the offer away, so the others look elsewhere.
+        // take: many devices choose among the same links (a class). Each one first writes its own mark over the offer and looks
+        // a moment later whose mark is there; only that device connects. Two that connect to one seat can block each other.
         const gone = () => { throw new Error('Another device took this place.'); };
-        const off = h.take ? (await get(code, 'offer')) || gone() : await poll(code, 'offer', ctl, 30000).catch(() => { throw new Error('This link has expired or is wrong. Ask for a new link.'); });
-        if (h.take) { del(code, 'offer'); if (await get(code, 'answer')) gone(); }
+        const off = h.take ? free(await get(code, 'offer')) || gone() : await poll(code, 'offer', ctl, 30000).catch(() => { throw new Error('This link has expired or is wrong. Ask for a new link.'); });
+        if (h.take) {
+          const mine = MARK + newCode(12); await put(code, 'offer', { type: 'offer', sdp: mine });
+          await new Promise(r => setTimeout(r, 300)); const now = await get(code, 'offer');
+          if (!now || now.sdp !== mine || await get(code, 'answer')) gone();
+        }
         await pc.setRemoteDescription(off);
         await pc.setLocalDescription(await pc.createAnswer());
         await iceDone(pc);
         if (h.take && await get(code, 'answer')) gone();
         await put(code, 'answer', pc.localDescription);
-        // Two devices can still answer in the same instant. The host clears the box when it is connected, so when
-        // our answer is no longer there and we are not connected, the other device got the place.
+        // Two devices can still answer in the same instant. The host puts the answer it took back in the box, so when
+        // ours is not there and we are not connected, the other device got the place.
         for (let i = 0, missing = 0; h.take && i < 8 && !ctl.open && !ctl.closed; i++) {
           await new Promise(r => setTimeout(r, 1000));
           const a = ctl.open || ctl.closed ? null : await get(code, 'answer');
@@ -179,7 +187,7 @@
     host: (h, code) => make(code || newCode(), 'host', h),
     join: (code, h) => make(cleanCode(code), 'guest', h),
     // Is someone waiting at this code (an offer is there)? Used by miga-class.js to find a free seat.
-    peek: async code => { try { return !!(await get(cleanCode(code), 'offer', 0)); } catch (e) { return false; } },
+    peek: async code => { try { return !!free(await get(cleanCode(code), 'offer', 0)); } catch (e) { return false; } },
     invite,
   };
 })();

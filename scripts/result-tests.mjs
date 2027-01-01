@@ -2825,6 +2825,17 @@ test('miga-class: when the first messages on a new line get lost, the teacher st
   }
 }, { setup: fakeLink });
 
+test('miga-class: five pupils who all want the same seat in the same instant get one each, without long waits', 'coloring-forge.html', async (page, ctx) => {
+  const ready = async p => { await p.addScriptTag({ url: 'miga-class.js' }); await p.evaluate(() => { Math.random = () => 0; return MigaClass.ready(); }); }; // everybody chooses the first free seat
+  await ready(page); const code = await page.evaluate(() => { window.room = MigaClass.host({}); return room.code; });
+  const names = ['Ada', 'Bo', 'Cleo', 'Dan', 'Eve'], pupils = await Promise.all(names.map(async () => { const c = await ctx.browser().newContext(); await fakeLink(c); const p = await c.newPage(); await p.goto(page.url().split('?')[0]); await ready(p); return p; }));
+  await page.waitForTimeout(5000); // the seats are open
+  const ms = await Promise.all(pupils.map((p, i) => p.evaluate(([code, name]) => new Promise(ok => { const t = Date.now(); MigaClass.join(code, name, { onMessage: m => { if (m.t === 'welcome') ok(Date.now() - t); } }); }), [code, names[i]])));
+  expect(ms.every(x => x < 11000), 'the pupils got in after ' + ms.join(', ') + ' ms'); // a phone that is blocked gives up only after 12 seconds
+  expect(await page.evaluate(() => [...room.students.values()].map(s => s.name).sort().join()) === names.join(), 'not everybody is on the list');
+  for (const p of pupils) await p.context().close();
+}, { setup: fakeLink });
+
 test('miga-class: on a network that allows six requests at a time, a pupil is still heard at once in every seat', 'coloring-forge.html', async (page, ctx) => {
   // A real waiting service with six places: the seventh request stands in line, as in a browser behind such a network.
   const answers = new Map(), heard = new Set(), line = []; let busy = 0;
