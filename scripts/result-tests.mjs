@@ -2836,6 +2836,22 @@ test('miga-class: ten pupils who join in the same second all get in', 'class.htm
   await page.waitForFunction(() => room.students.size === 10, null, { timeout: 60000 });
   await c.close();
 }, { setup: fakeLink, timeout: 120000 });
+test('miga-class: a pupil gets in when the first thing the phone says is lost', 'class.html', async (page, ctx) => {
+  // On GitHub the browser now and then lost the first message after a connection opened, and the teacher never saw the pupil.
+  await page.evaluate(() => { const make = RTCPeerConnection.prototype.createDataChannel; window.lost = 0; RTCPeerConnection.prototype.createDataChannel = function (...a) { const ch = make.apply(this, a); let first = true; ch.addEventListener('message', e => { if (first) { first = false; window.lost++; e.stopImmediatePropagation(); } }); return ch; }; });
+  const code = await page.evaluate(async () => { await MigaClass.ready(); window.room = MigaClass.host({ onJoin: s => room.send(s, { t: 'hello' }) }); return room.code; });
+  const c = await ctx.browser().newContext(); await fakeLink(c); const phone = await c.newPage(); await phone.goto(page.url());
+  await phone.evaluate(async code => { await MigaClass.ready(); window.got = []; MigaClass.join(code, 'Ana', { onMessage: m => got.push(m.t) }); }, code);
+  await phone.waitForFunction(() => got.includes('hello'), null, { timeout: 20000 }); await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => lost) === 1 && await page.evaluate(() => [...room.students.values()].map(s => s.name).join()) === 'Ana' && await phone.evaluate(() => got.join()) === 'welcome,hello', 'the phone got ' + await phone.evaluate(() => got.join())); await c.close();
+}, { setup: fakeLink, timeout: 60000 });
+test('screen-forge: two devices link for files and write to each other at once', 'screen-forge.html', async (page, ctx) => {
+  await page.click('#startFilesBtn'); await page.waitForSelector('#filesInvite input'); const link = await page.inputValue('#filesInvite input');
+  const c = await ctx.browser().newContext(); await fakeLink(c); const other = await c.newPage(); await other.goto(link);
+  for (const p of [page, other]) await p.waitForFunction(() => /Connected/.test(document.getElementById('filesStatus').textContent), null, { timeout: 20000 });
+  for (const [a, b, t] of [[page, other, 'from the first'], [other, page, 'from the second']]) { await a.evaluate(t => window.__filesLink.send({ type: 'chat', text: t }), t); await b.waitForFunction(t => document.getElementById('filesChatSlot').textContent.includes(t), t, { timeout: 5000 }); }
+  await c.close();
+}, { setup: fakeLink, timeout: 60000 });
 test('pattern-lab: every question has its answer among different choices, with no "undefined" letters', 'pattern-lab.html', async () => {
   const bank = questionBank('pattern-lab.html', 'function shuffle', 'function signature', 'var categories=["Number sequences","Symbol patterns","Matrix rules","Rule transformations"],bank=[];');
   for (const q of bank) {
@@ -4557,9 +4573,7 @@ const srv = await serve();
 const base = 'http://127.0.0.1:' + srv.address().port;
 const { chromium } = await loadPlaywright();
 const exe = process.env.CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined);
-// Chrome hides local addresses behind temporary .local names that are looked up by multicast. On a CI machine that lookup
-// sometimes fails, and then no two pages can connect, however often they try. With plain addresses the tests check our code.
-const browser = await chromium.launch({ executablePath: exe, args: ['--disable-features=WebRtcHideLocalIpsWithMdns', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(process.env.IGNORE_CERTS ? ['--ignore-certificate-errors'] : []), ...(process.env.BROWSER_PROXY ? ['--proxy-server=' + process.env.BROWSER_PROXY] : [])] });
+const browser = await chromium.launch({ executablePath: exe, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(process.env.IGNORE_CERTS ? ['--ignore-certificate-errors'] : []), ...(process.env.BROWSER_PROXY ? ['--proxy-server=' + process.env.BROWSER_PROXY] : [])] });
 
 const failed = [];
 for (const t of chosen) {

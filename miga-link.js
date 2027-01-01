@@ -64,8 +64,20 @@
     const ctl = { code, role, closed: false, open: false, dc: null, pc: null };
     function wire(dc) {
       ctl.dc = dc;
-      dc.onopen = () => { ctl.open = true; status('Connected', 'ok'); del(code, 'offer'); del(code, 'answer'); if (h.onOpen) h.onOpen(); };
-      dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (m && m.__ping) return; if (h.onMessage) h.onMessage(m); };
+      // The browser can lose what a guest says in the first instant after the channel opens: a pupil's name never
+      // reached the teacher. So the guest first knocks until the host answers, and only then counts as connected.
+      // What the host says meanwhile is kept. A host with an older copy of this file never answers: go on after 3 seconds.
+      let sure = role === 'host', knock = null; const early = [];
+      const opened = () => { ctl.open = true; status('Connected', 'ok'); del(code, 'offer'); del(code, 'answer'); if (h.onOpen) h.onOpen(); };
+      const settled = () => { clearInterval(knock); if (sure || ctl.closed) return; sure = true; opened(); early.splice(0).forEach(e => dc.onmessage(e)); }; // a tool may have put in its own handler
+      dc.onopen = () => {
+        if (role === 'host') return opened();
+        const ask = () => ctl.send({ __ping: 1, ask: 1 }), t0 = Date.now();
+        ask(); knock = setInterval(() => { if (ctl.closed || dc.readyState !== 'open') clearInterval(knock); else if (Date.now() - t0 > 3000) settled(); else ask(); }, 250);
+      };
+      const read = e => { try { return JSON.parse(e.data) || {}; } catch (err) { return {}; } };
+      dc.addEventListener('message', e => { const m = read(e); if (m.__ping && m.ask) ctl.send({ __ping: 1, yes: 1 }); if (m.__ping && m.yes) settled(); });
+      dc.onmessage = e => { const m = read(e); if (m.__ping) return; if (!sure) early.push(e); else if (h.onMessage) h.onMessage(m); };
       dc.onclose = () => lost();
     }
     let lostOnce = false;
