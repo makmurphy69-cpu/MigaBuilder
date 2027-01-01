@@ -53,7 +53,7 @@ main{max-width:1280px;display:grid;grid-template-columns:minmax(280px,380px) 1fr
 .script .lb select{border:1px solid rgba(22,32,43,.18);background:#fff;border-radius:4px;padding:1px 2px;font-size:13px;max-width:2.6em;cursor:pointer}.script .lb select.has{background:#fff4d6;border-color:#E2A63B;max-width:8.5em}.script .lb button.has{background:#e7f7ec;border-color:#2f9e6b}.script .lb button.rec{background:#d64545;color:#fff;border-color:#d64545}
 .add-line{margin-top:6px;font-size:13px;padding:4px 10px}.add-line[hidden]{display:none}
 #classVoiceBox{margin-top:8px}#classVoiceBox[hidden]{display:none}.cv-cast{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.cv-cast li{display:flex;flex-wrap:wrap;gap:4px 10px;padding:4px 0;border-bottom:1px dashed rgba(22,32,43,.14)}.cv-cast .who{font-weight:700}.cv-cast .kids{flex:1 1 120px;opacity:.85;overflow-wrap:anywhere}.cv-cast .n{font-family:'IBM Plex Mono',monospace}
-.cv-phone{position:fixed;inset:0;z-index:9000;background:#081826;color:#EDEAE0;overflow:auto;padding:16px;font-family:'IBM Plex Sans',system-ui,sans-serif}.cv-phone h2{margin:4px 0 10px;font:700 22px 'Space Grotesk',sans-serif}.cv-phone input{width:100%;padding:14px;font-size:20px;border-radius:6px;border:0;text-align:center}.cv-phone button{font:700 17px system-ui,sans-serif;padding:12px 18px;border-radius:6px;border:0;background:#E2A63B;color:#4A3410;cursor:pointer}.cv-phone .cv-line{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12)}.cv-phone .cv-line span{flex:1;font-size:18px;overflow-wrap:anywhere}.cv-phone .cv-line button.rec{background:#d64545;color:#fff}.cv-phone .cv-line button.sent{background:#2f9e6b;color:#fff}.cv-phone .cv-line .cv-hear{background:rgba(255,255,255,.16);color:#fff}.cv-phone .cv-char{font:700 28px 'Space Grotesk',sans-serif;color:#E2A63B}.cv-phone p{margin:8px 0}.cv-show{margin:0 0 14px;padding:12px;border-radius:10px;background:rgba(226,166,59,.18);border:1px solid #E2A63B;text-align:center}.cv-show button{font-size:18px;padding:10px 18px;border-radius:8px;border:0;background:#E2A63B;color:#4A3410;font-weight:700;cursor:pointer}.cv-phone .muted{color:rgba(237,234,224,.78)}
+.cv-phone .cv-practice-btn[hidden],.cv-phone .cv-pr-next[hidden]{display:none}.cv-phone .cv-pr-stop{background:transparent;color:#EDEAE0;border:1px solid rgba(237,234,224,.4)}.cv-phone .cv-practice-btn{background:transparent;color:#EDEAE0;border:1px solid #E2A63B}.cv-practice-btn{display:block;width:100%;margin:14px 0 6px;padding:12px;border-radius:8px;border:1px solid #E2A63B;background:transparent;color:#EDEAE0;font:600 16px system-ui,sans-serif}.cv-practice{margin-top:12px;padding:14px;border-radius:10px;background:#0f2a40;border:1px solid rgba(237,234,224,.2)}.cv-practice[hidden]{display:none}.cv-practice.mine{border-color:#E2A63B;background:#2a2410}.cv-pr-who{font-weight:700;color:#8fd3ff;margin-bottom:4px}.cv-practice.mine .cv-pr-who{color:#E2A63B}.cv-pr-line{font-size:20px;line-height:1.35;margin-bottom:12px}.cv-pr-acts{display:flex;gap:8px;flex-wrap:wrap}.cv-pr-acts button{padding:10px 14px;border-radius:8px;border:0;font-weight:700}.cv-pr-next{background:#E2A63B;color:#2b1d05}.cv-pr-next[hidden]{display:none}.cv-phone{position:fixed;inset:0;z-index:9000;background:#081826;color:#EDEAE0;overflow:auto;padding:16px;font-family:'IBM Plex Sans',system-ui,sans-serif}.cv-phone h2{margin:4px 0 10px;font:700 22px 'Space Grotesk',sans-serif}.cv-phone input{width:100%;padding:14px;font-size:20px;border-radius:6px;border:0;text-align:center}.cv-phone button{font:700 17px system-ui,sans-serif;padding:12px 18px;border-radius:6px;border:0;background:#E2A63B;color:#4A3410;cursor:pointer}.cv-phone .cv-line{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12)}.cv-phone .cv-line span{flex:1;font-size:18px;overflow-wrap:anywhere}.cv-phone .cv-line button.rec{background:#d64545;color:#fff}.cv-phone .cv-line button.sent{background:#2f9e6b;color:#fff}.cv-phone .cv-line .cv-hear{background:rgba(255,255,255,.16);color:#fff}.cv-phone .cv-char{font:700 28px 'Space Grotesk',sans-serif;color:#E2A63B}.cv-phone p{margin:8px 0}.cv-show{margin:0 0 14px;padding:12px;border-radius:10px;background:rgba(226,166,59,.18);border:1px solid #E2A63B;text-align:center}.cv-show button{font-size:18px;padding:10px 18px;border-radius:8px;border:0;background:#E2A63B;color:#4A3410;font-weight:700;cursor:pointer}.cv-phone .muted{color:rgba(237,234,224,.78)}
 .nogl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--paper);background:#081826}
 .nogl.show{display:flex}
 @media(max-width:880px){main{grid-template-columns:1fr}.stage-wrap{order:-1}}
@@ -834,7 +834,7 @@ $('classVoiceBtn').onclick = async () => {
     onLeave() { classVoice.draw(); }
   });
   function pick(st) { const count = n => [...room.students.values()].filter(x => x.char === n).length; st.char = script.characters.map(c => c.name).sort((a, b) => count(a) - count(b))[0]; }
-  function sendPart(st) { st.sentFor = JSON.stringify(script.beats); room.send(st, { t: 'part', title: script.title, char: st.char, lines: script.beats.map((b, i) => ({ i, line: b.line, who: b.who })).filter(x => x.who === st.char).map(x => ({ i: x.i, line: x.line, done: !!voiceClips[x.i] })) }); }
+  function sendPart(st) { st.sentFor = JSON.stringify(script.beats); room.send(st, { t: 'part', title: script.title, char: st.char, lines: script.beats.map((b, i) => ({ i, line: b.line, who: b.who })).filter(x => x.who === st.char).map(x => ({ i: x.i, line: x.line, done: !!voiceClips[x.i] })), cues: script.beats.slice(0, 80).map(b => ({ who: String(b.who || '').slice(0, 30), line: String(b.line || '').slice(0, 300) })) }); }
   classVoice = { room, draw() {
     const ul = $('cvCast'); if (!ul) return; ul.innerHTML = '';
     script.characters.forEach(c => {
@@ -909,6 +909,31 @@ function pupilVoices(code) {
       const hear = document.createElement('button'); hear.type = 'button'; hear.className = 'cv-hear'; hear.textContent = '▶'; hear.title = 'Listen to your recording'; hear.setAttribute('aria-label', hear.title);
       hear.onclick = () => { new Audio(heard[i]).play().catch(() => {}); }; b.parentNode.insertBefore(hear, b);
     };
+    // Practice: the phone reads the other characters' lines aloud and stops at each of yours until the pupil taps Next.
+    let practice = null;
+    function practiceStop() { if (!practice) return; practice.stop = true; clearTimeout(practice.timer); try { speechSynthesis.cancel(); } catch (e) {} practice = null; const p = $('cvPractice'); if (p) { p.hidden = true; p.innerHTML = ''; } const b = $('cvPracticeBtn'); if (b) b.hidden = false; }
+    function practiceSetup(char, cues) {
+      practiceStop(); const box = $('cvPart'); if (!cues.some(c => c.who === char) || cues.length < 2) return;
+      const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'cvPracticeBtn'; btn.className = 'cv-practice-btn'; btn.textContent = '🎭 Practise my part';
+      const pane = document.createElement('div'); pane.id = 'cvPractice'; pane.className = 'cv-practice'; pane.hidden = true; box.append(btn, pane);
+      btn.onclick = () => {
+        practiceStop(); btn.hidden = true; pane.hidden = false; const me = practice = { k: 0, stop: false, timer: 0 };
+        pane.innerHTML = '<div class="cv-pr-who"></div><div class="cv-pr-line"></div><div class="cv-pr-acts"><button type="button" class="cv-pr-next">✓ Next</button> <button type="button" class="cv-pr-stop">⏹ Stop practising</button></div>';
+        const who = pane.querySelector('.cv-pr-who'), line = pane.querySelector('.cv-pr-line'), next = pane.querySelector('.cv-pr-next');
+        pane.querySelector('.cv-pr-stop').onclick = practiceStop;
+        const step = () => {
+          if (me.stop) return; clearTimeout(me.timer);
+          if (me.k >= cues.length) { who.textContent = ''; line.textContent = 'Well done! That was your whole part.'; next.hidden = true; pane.classList.remove('mine'); return; }
+          const c = cues[me.k++], mine = c.who === char; pane.classList.toggle('mine', mine); next.hidden = !mine;
+          who.textContent = mine ? 'Your turn:' : c.who + ':'; line.textContent = c.line || '…';
+          if (mine) { next.focus(); return; }
+          const wait = Math.max(1500, String(c.line).split(/\s+/).length * 420);
+          if (window.speechSynthesis && c.line) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(c.line); u.lang = document.documentElement.lang || 'en'; u.onend = () => { if (practice === me) me.timer = setTimeout(step, 350); }; speechSynthesis.speak(u); me.timer = setTimeout(step, wait + 6000); } catch (e) { me.timer = setTimeout(step, wait); } }
+          else me.timer = setTimeout(step, wait);
+        };
+        next.onclick = step; step();
+      };
+    }
     const ctl = MigaClass.join(code, name, {
       onStatus: t => { say(t); },
       onMessage: m => {
@@ -924,7 +949,9 @@ function pupilVoices(code) {
             b.onclick = () => record(+l.i, b);
             row.append(t, b); $('cvLines').appendChild(row); if (said[l.i] !== l.line) delete heard[l.i]; said[l.i] = l.line; listen(+l.i);
           });
+          practiceSetup(m.char, Array.isArray(m.cues) ? m.cues : []);
         } else if (m.t === 'show' && m.script && Array.isArray(m.script.beats)) {
+          practiceStop();
           show = { script: m.script, want: (Array.isArray(m.voices) ? m.voices : []).filter(x => x && +x.n > 0 && +x.n < 40).slice(0, 30), parts: {}, types: {} }; showReady();
         } else if (m.t === 'sv' && show && typeof m.d === 'string') {
           const p = show.parts[+m.i] = show.parts[+m.i] || []; p[+m.k] = m.d; show.types[+m.i] = /^audio\/[\w.+-]+(;.*)?$/.test(m.type) ? m.type : 'audio/webm'; showReady();

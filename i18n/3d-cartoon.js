@@ -1,5 +1,10 @@
 /* 3d-cartoon.html — translations of this page's text, matched by the English original (see i18n.js). */
 I18N.phrases({
+  "🎭 Practise my part": {es: "🎭 Ensayar mi papel", ar: "🎭 تدرّب على دوري", zh: "🎭 练习我的台词", sw: "🎭 Fanya mazoezi ya sehemu yangu", sv: "🎭 Öva på min roll", de: "🎭 Meine Rolle üben", pt: "🎭 Ensaiar meu papel", fr: "🎭 Répéter mon rôle"},
+  "✓ Next": {es: "✓ Siguiente", ar: "✓ التالي", zh: "✓ 下一句", sw: "✓ Inayofuata", sv: "✓ Nästa", de: "✓ Weiter", pt: "✓ Próxima", fr: "✓ Suivant"},
+  "⏹ Stop practising": {es: "⏹ Dejar de ensayar", ar: "⏹ أوقف التدريب", zh: "⏹ 停止练习", sw: "⏹ Acha mazoezi", sv: "⏹ Sluta öva", de: "⏹ Üben beenden", pt: "⏹ Parar de ensaiar", fr: "⏹ Arrêter la répétition"},
+  "Your turn:": {es: "Te toca:", ar: "دورك:", zh: "轮到你了：", sw: "Zamu yako:", sv: "Din tur:", de: "Du bist dran:", pt: "Sua vez:", fr: "À toi :"},
+  "Well done! That was your whole part.": {es: "¡Muy bien! Ese era todo tu papel.", ar: "أحسنت! كان هذا دورك كله.", zh: "太棒了！你的台词都练完了。", sw: "Hongera! Hiyo ndiyo sehemu yako yote.", sv: "Bra jobbat! Det var hela din roll.", de: "Super! Das war deine ganze Rolle.", pt: "Muito bem! Esse foi todo o seu papel.", fr: "Bravo ! C’était tout ton rôle."},
   "🖨 Print the cast list": {es: "🖨 Imprimir el reparto", ar: "🖨 اطبع قائمة الأدوار", zh: "🖨 打印角色表", sw: "🖨 Chapisha orodha ya wahusika", sv: "🖨 Skriv ut rollistan", de: "🖨 Besetzungsliste drucken", pt: "🖨 Imprimir o elenco", fr: "🖨 Imprimer la distribution"},
   "Cast list": {es: "Reparto", ar: "قائمة الأدوار", zh: "角色表", sw: "Orodha ya wahusika", sv: "Rollista", de: "Besetzungsliste", pt: "Elenco", fr: "Distribution"},
   "Played by": {es: "Lo interpreta", ar: "يؤديه", zh: "扮演者", sw: "Anaigizwa na", sv: "Spelas av", de: "Gespielt von", pt: "Interpretado por", fr: "Joué par"},

@@ -660,10 +660,11 @@
 
     <label class="teaser-row"><input type="checkbox" id="teaserChk"> <span data-i18n="teaserChk">📱 Also make a 15-second teaser for Stories (vertical)</span></label>
     <div class="teaser-opts" id="teaserOpts" hidden>
+      <label class="teaser-pick"><span data-i18n="teaserLen">Length</span> <select id="teaserLen"><option value="15" data-i18n="teaserLen15">15 seconds (Stories, Reels)</option><option value="6" data-i18n="teaserLen6">6 seconds (short ad)</option></select></label>
       <label class="teaser-pick"><span data-i18n="teaserFrom">Teaser part</span> <input type="range" id="teaserFrom" min="0" max="0" step="0.5" value="0"> <b id="teaserFromOut">0:00–0:15</b></label>
       <button type="button" class="draft-btn secondary" id="teaserPeek" data-i18n="teaserPeek">▶ Watch this part</button>
       <label class="teaser-row"><input type="checkbox" id="endCardChk"> <span data-i18n="endCardChk">🛍 End card on the teaser (last 3 seconds)</span></label>
-      <div class="end-card-fields" id="endCardFields" hidden><input type="text" id="endCardText" maxlength="40" value="Shop now"> <input type="text" id="endCardSub" maxlength="60" data-i18n-placeholder="endCardSubPh" placeholder="@yourshop or website"></div>
+      <div class="end-card-fields" id="endCardFields" hidden><input type="text" id="endCardText" maxlength="40" value="Shop now"> <input type="text" id="endCardPrice" maxlength="40" data-i18n-placeholder="endCardPricePh" placeholder="Price or offer, e.g. −20% this week"> <input type="text" id="endCardSub" maxlength="60" data-i18n-placeholder="endCardSubPh" placeholder="@yourshop or website"></div>
     </div>
     <button type="button" class="draft-btn" id="renderBtn" style="margin-top:6px;" data-i18n="renderBtnLabel">🎬 Render video</button>
     <p class="hint" id="renderTimeHint" hidden></p>
@@ -1408,6 +1409,7 @@
     const bw = Math.min(w * 0.86, Math.max(w * 0.5, (g.font = '700 ' + big + 'px "Space Grotesk", system-ui, sans-serif', g.measureText(card.text).width + big * 1.2))), bh = big * 1.7;
     g.fillStyle = '#E2A63B'; if (g.roundRect) { g.beginPath(); g.roundRect((w - bw) / 2, h * 0.46 - bh / 2, bw, bh, bh / 2); g.fill(); } else g.fillRect((w - bw) / 2, h * 0.46 - bh / 2, bw, bh);
     fit(card.text, big, h * 0.46, '#2b1d05', '700');
+    if (card.price) fit(card.price, Math.round(big * 0.8), h * 0.46 - bh * 1.15, '#E2A63B', '800');
     if (card.sub) fit(card.sub, Math.round(big * 0.5), h * 0.46 + bh * 0.95, '#ffffff', '600');
     g.restore();
   }
@@ -2025,7 +2027,7 @@
         const outT = (sourceVideo.currentTime - trimStart) / speed, doneT = outT - outOffset;
         CL.syncVideos(layers, outT, true);
         drawEditFrame(ctx, cw, ch, outT, cropRect, false);
-        if (card && outputDuration - doneT < 3) drawEndCard(ctx, cw, ch, card, Math.min(1, (3 - (outputDuration - doneT)) / 0.5));
+        if (card && outputDuration - doneT < (card.secs || 3)) drawEndCard(ctx, cw, ch, card, Math.min(1, ((card.secs || 3) - (outputDuration - doneT)) / 0.5));
         const pct = Math.min(100, Math.round((doneT / outputDuration) * 100));
         showRenderProgress(pct, outputDuration - doneT);
         rafId = requestAnimationFrame(step);
@@ -2105,22 +2107,29 @@
     await keepLastVideo(renderedVideoBlob, chained !== true); if (window.__showKept) window.__showKept();
     const speed = parseFloat(speedSelect.value) || 1, s0 = Math.max(0, parseFloat(trimStartInput.value) || 0);
     teaser = { start: trimStartInput.value, end: trimEndInput.value, aspect: aspectSelect.value, name: window.__clipName || '' };
-    const e0 = Math.min(videoDuration, parseFloat(trimEndInput.value) || videoDuration), from = Math.min(Math.max(s0, s0 + (parseFloat(teaserFrom.value) || 0) * speed), Math.max(s0, e0 - 15 * speed));
-    renderWindow = { from: from, to: Math.min(e0, from + 15 * speed), card: endCardChk.checked ? { text: endCardText.value.trim().slice(0, 40) || I18N.t('endCardText'), sub: endCardSub.value.trim().slice(0, 60) } : null };
+    const e0 = Math.min(videoDuration, parseFloat(trimEndInput.value) || videoDuration), from = Math.min(Math.max(s0, s0 + (parseFloat(teaserFrom.value) || 0) * speed), Math.max(s0, e0 - TL() * speed));
+    renderWindow = { from: from, to: Math.min(e0, from + TL() * speed), card: endCardChk.checked ? { text: endCardText.value.trim().slice(0, 40) || I18N.t('endCardText'), sub: endCardSub.value.trim().slice(0, 60), price: endCardPrice.value.trim().slice(0, 40), secs: TL() >= 15 ? 3 : 2 } : null };
     aspectSelect.value = '9:16'; aspectSelect.dispatchEvent(new Event('change'));
     keptId = null;
-    saveNudge.textContent = I18N.t('teaserMaking'); saveNudge.hidden = false; usageStep('teaser');
+    saveNudge.textContent = tt('teaserMaking'); saveNudge.hidden = false; usageStep('teaser');
     setTimeout(function () { renderBtn.click(); }, 50);
   }
   teaserBtn.addEventListener('click', function () { teaserChk.checked = true; syncTeaserOpts(); startTeaser(false); });
   // Pick which 15 seconds the teaser uses, watch them, and add an end card.
   const teaserChk = document.getElementById('teaserChk'), teaserOpts = document.getElementById('teaserOpts'), teaserFrom = document.getElementById('teaserFrom');
-  const endCardChk = document.getElementById('endCardChk'), endCardText = document.getElementById('endCardText'), endCardSub = document.getElementById('endCardSub');
+  const endCardChk = document.getElementById('endCardChk'), endCardText = document.getElementById('endCardText'), endCardSub = document.getElementById('endCardSub'), endCardPrice = document.getElementById('endCardPrice');
+  // 15 seconds for Stories and Reels, or 6 seconds for a short (bumper) ad; the texts name the length chosen.
+  const teaserLen = document.getElementById('teaserLen');
+  function TL() { return +teaserLen.value === 6 ? 6 : 15; }
+  function tt(key) { return I18N.t(key).replace(/15/g, String(TL())); }
+  function teaserLabels() { teaserBtn.textContent = tt('teaserBtn'); const sp = teaserChk.parentNode.querySelector('span'); if (sp) sp.textContent = tt('teaserChk'); endCardChk.parentNode.querySelector('span').textContent = TL() >= 15 ? I18N.t('endCardChk') : I18N.t('endCardChk').replace(/3/g, '2'); }
+  teaserLen.addEventListener('change', function () { syncTeaserOpts(); teaserLabels(); if (videoDuration) seekTo(+teaserFrom.value); });
+  I18N.onChange(function () { setTimeout(teaserLabels, 0); });
   const mmss = function (t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
   function syncTeaserOpts() {
-    teaserOpts.hidden = !teaserChk.checked; const d = editDuration(), max = Math.max(0, d - 15);
+    teaserOpts.hidden = !teaserChk.checked; const d = editDuration(), max = Math.max(0, d - TL());
     teaserFrom.max = max.toFixed(1); if (+teaserFrom.value > max) teaserFrom.value = max; teaserFrom.disabled = max <= 0;
-    document.getElementById('teaserFromOut').textContent = mmss(+teaserFrom.value) + '–' + mmss(Math.min(d || 15, +teaserFrom.value + 15));
+    document.getElementById('teaserFromOut').textContent = mmss(+teaserFrom.value) + '–' + mmss(Math.min(d || TL(), +teaserFrom.value + TL()));
     document.getElementById('endCardFields').hidden = !endCardChk.checked;
   }
   teaserChk.addEventListener('change', syncTeaserOpts); endCardChk.addEventListener('change', syncTeaserOpts);
@@ -2128,7 +2137,7 @@
   [trimStartInput, trimEndInput, speedSelect].forEach(function (el) { el.addEventListener('change', syncTeaserOpts); });
   sourceVideo.addEventListener('loadedmetadata', function () { setTimeout(syncTeaserOpts, 0); });
   document.getElementById('teaserPeek').addEventListener('click', function () {
-    if (!videoDuration) return; seekTo(+teaserFrom.value); const stopAt = +teaserFrom.value + 15;
+    if (!videoDuration) return; seekTo(+teaserFrom.value); const stopAt = +teaserFrom.value + TL();
     sourceVideo.play().catch(function () {}); const watch = setInterval(function () { if (sourceVideo.paused || playhead() >= stopAt - 0.05) { sourceVideo.pause(); clearInterval(watch); } }, 100);
   });
   endCardText.addEventListener('input', function () { endCardText.dataset.own = '1'; });
@@ -2255,7 +2264,7 @@
     downloadVideoBtn.classList.remove('ready');
     document.title = baseTitle;
   }
-  I18N.onChange(function () { if (!saveNudge.hidden) saveNudge.textContent = I18N.t(teaser ? 'teaserMaking' : lastWasTeaser ? 'teaserDone' : 'saveNudge'); });
+  I18N.onChange(function () { if (!saveNudge.hidden) saveNudge.textContent = teaser ? tt('teaserMaking') : lastWasTeaser ? tt('teaserDone') : I18N.t('saveNudge'); });
   window.addEventListener('beforeunload', function (e) {
     if (!savedThisVideo && renderedVideoBlob && !usingSample) { e.preventDefault(); e.returnValue = ''; }
   });
@@ -2308,7 +2317,7 @@
         savedThisVideo = false;
         if (!usingSample || lastWasTeaser) keepLastVideo(renderedVideoBlob, false, lastWasTeaser ? ((window.__clipName ? window.__clipName + ' ' : '') + 'teaser') : '').then(function () { if (lastWasTeaser && window.__showKept) window.__showKept(); });
         showShareButton();
-        saveNudge.textContent = I18N.t(lastWasTeaser ? 'teaserDone' : 'saveNudge');
+        saveNudge.textContent = lastWasTeaser ? tt('teaserDone') : I18N.t('saveNudge');
         saveNudge.hidden = false; teaserBtn.hidden = lastWasTeaser;
         downloadVideoBtn.classList.add('ready');
         try { downloadVideoBtn.scrollIntoView({ behavior: 'smooth', block: 'center' }); downloadVideoBtn.focus({ preventScroll: true }); } catch (e) { /* old browsers */ }
@@ -3275,6 +3284,10 @@
       endCardChk: "🛍 End card on the teaser (last 3 seconds)",
       endCardText: "Shop now",
       endCardSubPh: "@yourshop or website",
+      teaserLen: "Length",
+      teaserLen15: "15 seconds (Stories, Reels)",
+      teaserLen6: "6 seconds (short ad)",
+      endCardPricePh: "Price or offer, e.g. −20% this week",
       lastVideoDownload: "⬇ Download it",
       lastVideoShow: "▶ Show it",
       lastVideoForget: "✕ Forget it",
@@ -3454,6 +3467,10 @@
       endCardChk: "🛍 Tarjeta final en el avance (últimos 3 segundos)",
       endCardText: "Compra ya",
       endCardSubPh: "@tutienda o web",
+      teaserLen: "Duración",
+      teaserLen15: "15 segundos (historias, Reels)",
+      teaserLen6: "6 segundos (anuncio corto)",
+      endCardPricePh: "Precio u oferta, p. ej. −20 % esta semana",
       lastVideoDownload: "⬇ Descargarlo",
       lastVideoShow: "▶ Verlo",
       lastVideoForget: "✕ Olvidarlo",
@@ -3633,6 +3650,10 @@
       endCardChk: "🛍 بطاقة ختامية في المقطع التشويقي (آخر 3 ثوانٍ)",
       endCardText: "تسوّق الآن",
       endCardSubPh: "@متجرك أو الموقع",
+      teaserLen: "المدة",
+      teaserLen15: "15 ثانية (القصص، Reels)",
+      teaserLen6: "6 ثوانٍ (إعلان قصير)",
+      endCardPricePh: "السعر أو العرض، مثل −20٪ هذا الأسبوع",
       lastVideoDownload: "⬇ نزّله",
       lastVideoShow: "▶ اعرضه",
       lastVideoForget: "✕ احذفه",
@@ -3812,6 +3833,10 @@
       endCardChk: "🛍 预告结尾卡片（最后 3 秒）",
       endCardText: "立即选购",
       endCardSubPh: "@你的店铺或网址",
+      teaserLen: "长度",
+      teaserLen15: "15 秒（快拍、Reels）",
+      teaserLen6: "6 秒（短广告）",
+      endCardPricePh: "价格或优惠，例如 本周 8 折",
       lastVideoDownload: "⬇ 下载",
       lastVideoShow: "▶ 查看",
       lastVideoForget: "✕ 删除",
@@ -3991,6 +4016,10 @@
       endCardChk: "🛍 Kadi ya mwisho kwenye kionjo (sekunde 3 za mwisho)",
       endCardText: "Nunua sasa",
       endCardSubPh: "@dukalako au tovuti",
+      teaserLen: "Urefu",
+      teaserLen15: "Sekunde 15 (Stories, Reels)",
+      teaserLen6: "Sekunde 6 (tangazo fupi)",
+      endCardPricePh: "Bei au ofa, k.m. −20% wiki hii",
       lastVideoDownload: "⬇ Ipakue",
       lastVideoShow: "▶ Ionyeshe",
       lastVideoForget: "✕ Isahau",
@@ -4170,6 +4199,10 @@
       endCardChk: "🛍 Slutskylt i teasern (sista 3 sekunderna)",
       endCardText: "Handla nu",
       endCardSubPh: "@dinbutik eller webbplats",
+      teaserLen: "Längd",
+      teaserLen15: "15 sekunder (Stories, Reels)",
+      teaserLen6: "6 sekunder (kort annons)",
+      endCardPricePh: "Pris eller erbjudande, t.ex. −20 % denna vecka",
       lastVideoDownload: "⬇ Ladda ner den",
       lastVideoShow: "▶ Visa den",
       lastVideoForget: "✕ Glöm den",
@@ -4349,6 +4382,10 @@
       endCardChk: "🛍 Abschlusskarte im Teaser (letzte 3 Sekunden)",
       endCardText: "Jetzt shoppen",
       endCardSubPh: "@deinshop oder Website",
+      teaserLen: "Länge",
+      teaserLen15: "15 Sekunden (Stories, Reels)",
+      teaserLen6: "6 Sekunden (kurze Werbung)",
+      endCardPricePh: "Preis oder Angebot, z. B. −20 % diese Woche",
       lastVideoDownload: "⬇ Herunterladen",
       lastVideoShow: "▶ Anzeigen",
       lastVideoForget: "✕ Vergessen",
@@ -4528,6 +4565,10 @@
       endCardChk: "🛍 Cartão final na prévia (últimos 3 segundos)",
       endCardText: "Compre já",
       endCardSubPh: "@sualoja ou site",
+      teaserLen: "Duração",
+      teaserLen15: "15 segundos (Stories, Reels)",
+      teaserLen6: "6 segundos (anúncio curto)",
+      endCardPricePh: "Preço ou oferta, ex. −20% esta semana",
       lastVideoDownload: "⬇ Baixar",
       lastVideoShow: "▶ Ver",
       lastVideoForget: "✕ Esquecer",
@@ -4707,6 +4748,10 @@
       endCardChk: "🛍 Carton final dans le teaser (3 dernières secondes)",
       endCardText: "Achetez maintenant",
       endCardSubPh: "@votreboutique ou site",
+      teaserLen: "Durée",
+      teaserLen15: "15 secondes (Stories, Reels)",
+      teaserLen6: "6 secondes (pub courte)",
+      endCardPricePh: "Prix ou offre, ex. −20 % cette semaine",
       lastVideoDownload: "⬇ La télécharger",
       lastVideoShow: "▶ L’afficher",
       lastVideoForget: "✕ L’oublier",
