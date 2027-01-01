@@ -36,7 +36,7 @@
     const name = (iso, l) => { try { return new Date(iso + 'T12:00:00').toLocaleDateString(l, { month: 'long' }); } catch (e) { return ''; } };
     let out = text;
     for (const l of [lang(), 'en', 'es', 'sv', 'de', 'pt', 'fr']) {
-      const a = name(from, l), b = name(to, l); if (!a || !b || a === b) continue;
+      const a = name(from, l), b = name(to, l); if (!a || !b || a === b && from.slice(0, 4) === to.slice(0, 4)) continue;
       const re = new RegExp('(^|[^\\p{L}])(' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![\\p{L}])((?:\\s+de)?[\\s,]*' + from.slice(0, 4) + ')?', 'giu');
       const next = out.replace(re, (m, pre, word, yr) => pre + (word === word.toUpperCase() && word !== word.toLowerCase() ? b.toUpperCase() : word[0] === word[0].toUpperCase() ? b[0].toUpperCase() + b.slice(1) : b) + (yr ? yr.replace(from.slice(0, 4), to.slice(0, 4)) : ''));
       if (next !== out) return next;
@@ -163,24 +163,46 @@
   function tripOf() { const a = $('tripA').value.trim(), b = $('tripB').value.trim(), one = number($('tripKm').value), back = $('tripBack').checked, rate = Math.max(0, number($('tripRate').value)), km = Math.round(one * (back ? 2 : 1) * 10) / 10; return { from: $('tripFrom').value.trim(), to: $('tripTo').value.trim(), why: $('tripWhy').value.trim(), km, unit: $('tripUnit').value, rate, a, b, back }; }
   function tripSum() { const t = tripOf(); $('tripSay').textContent = t.km > 0 ? dist(t.km) + ' ' + t.unit + (t.rate ? ' × ' + t.rate + ' = ' + F.money(Math.round(t.km * t.rate * 100) / 100, F.get().currency) : '') : ''; }
   function trips() { return costs.filter(c => c.trip && inYear(c)).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (x.t || 0) - (y.t || 0)); }
+  /* The usual trips, learnt from the trips that are written down: the most used first, each way on its own. Two places that were driven between before also give the distance. */
+  const same = s => s.trim().toLowerCase().replace(/\s+/g, ' ');
+  function usual() {
+    const by = new Map(); costs.filter(c => c.trip && c.trip.from && c.trip.to).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (x.t || 0) - (y.t || 0)).forEach(c => { const t = c.trip, k = same(t.from) + '|' + same(t.to), o = by.get(k); by.set(k, { t, n: (o ? o.n : 0) + 1, last: c.date }); });
+    return [...by.values()].sort((x, y) => y.n - x.n || (x.last < y.last ? 1 : x.last > y.last ? -1 : 0));
+  }
+  const oneWay = t => t.back ? t.km / 2 : t.km;
+  function renderUsual() {
+    const l = usual(), places = new Map(); l.forEach(u => [u.t.from, u.t.to].forEach(p => { if (!places.has(same(p))) places.set(same(p), p); }));
+    $('tripPlaces').replaceChildren(...[...places.values()].slice(0, 200).map(p => { const o = document.createElement('option'); o.value = p; return o; }));
+    $('tripUsual').hidden = !l.length; $('tripPicks').replaceChildren(...l.slice(0, 6).map(u => { const k = document.createElement('button'), s = document.createElement('small'); k.type = 'button'; k.textContent = u.t.from + (u.t.back ? ' ⇄ ' : ' → ') + u.t.to + ' '; s.textContent = dist(u.t.km) + ' ' + u.t.unit; k.append(s); k.onclick = () => fillTrip(u.t); return k; }));
+  }
+  let guessed = '';
+  function guess() { // both places known: the distance comes by itself, unless something else is written there
+    const a = same($('tripFrom').value), z = same($('tripTo').value), km = $('tripKm'); if (km.value && km.value !== guessed) return;
+    const u = a && z && a !== z && usual().find(x => { const f = same(x.t.from), t = same(x.t.to); return f === a && t === z || f === z && t === a; });
+    if (u) { km.value = guessed = dist(oneWay(u.t)); $('tripUnit').value = u.t.unit; } else if (guessed) km.value = guessed = '';
+  }
+  function fillTrip(t) {
+    $('tripBox').open = true; $('tripDate').value = F.todayIso(); $('tripFrom').value = t.from; $('tripTo').value = t.to; $('tripWhy').value = t.why; $('tripKm').value = dist(oneWay(t)); guessed = ''; $('tripBack').checked = t.back; $('tripUnit').value = t.unit; $('tripRate').value = t.rate || ''; $('tripA').value = $('tripB').value = ''; tripSum(); $('tripMsg').textContent = T('Filled in for today. Check it, then add it.'); $('tripAdd').focus({ preventScroll: true }); $('tripAdd').scrollIntoView({ block: 'nearest' });
+  }
   function tripCsv() {
     const cell = v => { let s = String(v == null ? '' : v); if (/^[=+@\t]|^-(?!\d)/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, l = trips(), sum = {}; l.forEach(c => { const k = c.trip.unit + ' ' + c.currency, s = sum[k] = sum[k] || [0, 0, c.trip.unit, c.currency]; s[0] += c.trip.km; s[1] += c.amount; });
     return '\ufeff' + [['Date', 'From', 'To', 'Why the trip?', 'Meter at the start', 'Meter at the end', 'Distance', 'Unit', 'Money per km or mile', 'Amount', 'Currency'].map(h => T(h))].concat(l.map(c => [c.date, c.trip.from, c.trip.to, c.trip.why, c.trip.a, c.trip.b, dist(c.trip.km), c.trip.unit, c.trip.rate || '', c.amount.toFixed(2), c.currency]), Object.values(sum).map(s => [T('Total'), '', '', '', '', '', dist(s[0]), s[2], '', s[1].toFixed(2), s[3]])).map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
   }
   function renderTrips() {
+    renderUsual();
     if (!$('tripDate').value) $('tripDate').value = F.todayIso(); const l = trips(), by = {}; l.forEach(c => { by[c.trip.unit] = (by[c.trip.unit] || 0) + c.trip.km; });
     $('tripYear').hidden = !l.length; $('tripTotal').textContent = (year === 'all' ? T('All years') : year) + ': ' + Object.keys(by).map(u => dist(by[u]) + ' ' + u).join(' + ') + ' · ' + T('Trips: {n}', { n: l.length });
   }
   { let car = {}; try { car = JSON.parse(localStorage.getItem(CAR)) || {}; } catch (e) { /* nothing kept */ } $('tripUnit').value = car.unit || (/USD|GBP/.test(F.get().currency) && lang() === 'en' ? 'mi' : 'km'); $('tripRate').value = car.rate || ''; }
   $('tripForm').addEventListener('input', e => {
-    if (e.target.id === 'tripA' || e.target.id === 'tripB') { const a = number($('tripA').value), b = number($('tripB').value); if ($('tripA').value && b > a) { $('tripKm').value = dist(b - a); $('tripBack').checked = false; } }
-    tripSum();
+    if (e.target.id === 'tripA' || e.target.id === 'tripB') { const a = number($('tripA').value), b = number($('tripB').value); if ($('tripA').value && b > a) { $('tripKm').value = dist(b - a); $('tripBack').checked = false; guessed = ''; } }
+    if (e.target.id === 'tripFrom' || e.target.id === 'tripTo') guess(); tripSum();
   });
   $('tripForm').addEventListener('submit', e => {
     e.preventDefault(); const t = tripOf(), say = (m, id) => { $('tripMsg').textContent = T(m); if (id) $(id).focus(); }; if (!t.from || !t.to) return say('Write where the trip started and where it went.', t.from ? 'tripTo' : 'tripFrom'); if (!(t.km > 0)) return say('Write how far it was.', 'tripKm');
     const c = newCost($('tripDate').value, t.from + ' – ' + t.to + (t.why ? ': ' + t.why : ''), 'Travel', Math.round(t.km * t.rate * 100) / 100, ''); c.trip = t; costs.push(c); year = c.date.slice(0, 4);
     try { localStorage.setItem(CAR, JSON.stringify({ unit: t.unit, rate: $('tripRate').value.trim() })); } catch (x) { /* private window */ } const ok = write(); render();
-    ['tripTo', 'tripWhy', 'tripKm', 'tripA', 'tripB'].forEach(i => { $(i).value = ''; }); if (t.b) $('tripA').value = t.b; $('tripBack').checked = false; tripSum(); if (ok) say(t.rate ? 'Added.' : 'Added without money, because the amount per km or mile is empty.', 'tripFrom');
+    ['tripTo', 'tripWhy', 'tripKm', 'tripA', 'tripB'].forEach(i => { $(i).value = ''; }); if (t.b) $('tripA').value = t.b; $('tripBack').checked = false; guessed = ''; tripSum(); if (ok) say(t.rate ? 'Added.' : 'Added without money, because the amount per km or mile is empty.', 'tripFrom');
   });
   $('tripCsv').onclick = () => saveFile(tripCsv(), 'trips-' + year + '.csv', 'text/csv;charset=utf-8');
   const number = v => { let t = String(v).replace(/[^\d.,-]/g, ''); const c = t.lastIndexOf(','), d = t.lastIndexOf('.'); if (c > d && (d > 0 || t.length - c !== 4)) t = t.replace(/\./g, '').replace(',', '.'); else t = t.replace(/,/g, ''); return parseFloat(t) || 0; };
@@ -251,7 +273,7 @@
   });
   $('costRows').addEventListener('click', async e => {
     const b = e.target.closest('[data-c]'), c = b && costs.find(x => x.id === b.dataset.id); if (!c) return;
-    if (b.dataset.c === 'again') { const t = c.trip; $('tripBox').open = true; $('tripDate').value = F.todayIso(); $('tripFrom').value = t.from; $('tripTo').value = t.to; $('tripWhy').value = t.why; $('tripKm').value = dist(t.back ? t.km / 2 : t.km); $('tripBack').checked = t.back; $('tripUnit').value = t.unit; $('tripRate').value = t.rate || ''; $('tripA').value = $('tripB').value = ''; tripSum(); $('tripMsg').textContent = T('Filled in for today. Check it, then add it.'); $('tripAdd').focus(); $('tripBox').scrollIntoView({ block: 'nearest' }); return; }
+    if (b.dataset.c === 'again') return fillTrip(c.trip);
     if (b.dataset.c === 'photo') { const old = b.closest('.bk-row').querySelector('img'); if (old) { old.remove(); return; } const blob = await MigaStore.get('receipt-' + c.id); if (!blob) { $('costMsg').textContent = T('The photo is only on the device where you added it.'); return; } const i = new Image(); i.className = 'bk-photo'; i.alt = T('Receipt photo'); i.src = URL.createObjectURL(blob); i.onload = () => URL.revokeObjectURL(i.src); b.closest('.bk-row').appendChild(i); }
     else if (confirm(T('Remove this cost?'))) { costs = costs.filter(x => x !== c); gone[c.id] = Date.now(); if (window.MigaStore) MigaStore.del('receipt-' + c.id); write(); render(); }
   });

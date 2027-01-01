@@ -59,12 +59,20 @@ async function downloadOf(page, action, timeout) {
 let gameIds = 0;
 const linkBox = new Map(); // shared, so two browser contexts (two "devices") can meet
 async function fakeLink(ctx) {
-  const box = linkBox, h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
-  await ctx.addInitScript(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test'; });
+  const box = linkBox, h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+  await ctx.addInitScript(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test';
+    // Every connection this page tried, for the message of a test that fails: how far each one came, and the kinds of addresses it knew.
+    const Real = window.RTCPeerConnection, all = window.__pcs = []; if (Real) window.RTCPeerConnection = class extends Real { constructor(c) { super(c); all.push(this); } };
+    window.__pcSays = () => all.map(c => { const kinds = s => [...new Set((((s || {}).sdp || '').match(/typ \w+/g) || []).map(t => t.slice(4)).concat(/\.local /.test((s || {}).sdp || '') ? 'mdns' : []))].join('+') || '-'; return c.iceGatheringState + '/' + c.iceConnectionState + '/' + c.connectionState + ' ' + kinds(c.localDescription) + '>' + kinds(c.remoteDescription); }).join(', '); });
   await ctx.route('https://signal.test/**', async r => {
     const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
     if (m === 'POST' && k === '/game') { const id = 'abcdefgh' + (gameIds++).toString(6).padStart(4, '0').replace(/\d/g, d => +d + 2); /* like the real service: only a–z and 2–7 */ box.set('/game/' + id, r.request().postData()); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ id }) }); }
+    // Club boards ("ghost of the week"), like the real service: best run per name, top 10, tracks for the top 3.
+    if (m === 'POST' && k === '/club') { const id = 'clubclub' + (gameIds++).toString(6).padStart(4, '0').replace(/\d/g, d => +d + 2); box.set('/club/' + id, JSON.stringify({ game: r.request().postData(), week: '2027-W01', runs: [], last: { n: 'Old Champ', s: 99, week: '2026-W52' } })); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ id }) }); }
+    if (m === 'POST' && /^\/club\/\w+\/run$/.test(k)) { const key = k.replace(/\/run$/, ''), c = JSON.parse(box.get(key)), run = JSON.parse(r.request().postData()), old = c.runs.find(x => x.n === run.n);
+      if (!old || run.s > old.s) { c.runs = c.runs.filter(x => x.n !== run.n); c.runs.push(run); } c.runs.sort((a, b) => b.s - a.s); c.runs = c.runs.slice(0, 10); c.runs.forEach((x, i) => { if (i >= 3) x.t = null; }); box.set(key, JSON.stringify(c));
+      return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ rank: c.runs.findIndex(x => x.n === run.n) + 1, runs: c.runs.map(x => ({ n: x.n, s: x.s })) }) }); }
     if (m === 'PUT') { box.set(k, r.request().postData()); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
     if (m === 'DELETE') { box.delete(k); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
     if (!box.has(k) && u.searchParams.get('wait')) await new Promise(res => setTimeout(res, 400));
@@ -748,6 +756,7 @@ test('invoice-forge: saved invoices repeat next month, remind, and add up the ye
   expect(/INV-0001/.test(out.buf.toString()) && await page.evaluate(() => InvoiceBook.list().length) === 1, 'the same invoice was saved twice');
   await page.waitForFunction(() => document.getElementById('docNumber').value === 'INV-0002', null, { timeout: 5000 });
   expect(await page.evaluate(() => InvoiceBook.addMonths('2025-01-31', 1) + InvoiceBook.addMonths('2024-12-31', 2)) === '2025-02-282025-02-28', 'one month after 31 January should be 28 February');
+  expect(await page.evaluate(() => InvoiceBook.moveMonth('Cleaning, January 2025', '2025-01-31', '2027-01-05') + '|' + InvoiceBook.moveMonth('Rent May 2025', '2025-05-01', '2025-05-20')) === 'Cleaning, January 2027|Rent May 2025', 'the same month in another year should move the year');
   await page.click('.bk-row [data-a=remind]');
   const text = await page.inputValue('#remindText'), mail = await page.getAttribute('#remindMail', 'href');
   expect(/Acme AB/.test(text) && /INV-0001/.test(text) && /1,250\.00/.test(text) && /February 14, 2025/.test(text), 'the reminder is missing facts: ' + text);
@@ -1965,7 +1974,7 @@ test('theory-forge: my own song moves up two semitones with the chords kept over
 });
 
 test('noise-forge: wake-up birds start ten minutes before the alarm time and the sound plays', 'noise-forge.html', async (page) => {
-  await page.clock.install(); await page.reload();
+  await page.clock.install({ time: new Date('2027-01-15T05:30:20') }); await page.reload(); // a set time: started in the last second of a minute, the birds would sing at once
   const t = await page.evaluate(() => { const d = new Date(Date.now() + 11 * 60000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
   await page.fill('#wakeAt', t); await page.dispatchEvent('#wakeAt', 'change'); await page.clock.runFor(1500);
   expect(/Birds start in/.test(await page.textContent('#wakeLeft')), 'the alarm should count down');
@@ -2694,6 +2703,46 @@ test('reasoning-test: missed kinds come back as new questions until they are rig
     await page.evaluate(() => localStorage.removeItem('migabuilderReasoningMissed'));
   }
 });
+test('reasoning-test: each child has a profile, a diploma is printed, and the four-week plan moves on one step a day', 'reasoning-test.html', async (page) => {
+  page.on('dialog', d => d.accept('Mia').catch(() => {}));
+  const fake = () => { window.print = () => { window.__printed = document.body.classList.contains('sheet-on') ? document.getElementById('sheet').textContent : 'report'; }; }; await page.addInitScript(fake); await page.evaluate(fake);
+  await page.evaluate(() => { localStorage.setItem('migabuilderReasoningDaily', JSON.stringify({ day: 5, streak: 1, marks: [2, 2, 2] })); });
+  const add = async n => { await page.click('#whoBox [data-add]'); await page.fill('#whoName', n); await page.click('#whoForm .btn'); };
+  const solve = async wrong => { for (let i = 0; await page.isVisible('#test'); i++) { await page.evaluate(wrong => { const b = [...document.querySelectorAll('#answers .answer')]; window.__n = (window.__n || 0) + 1; b[wrong ? 0 : window.__n % b.length].click(); }, wrong); await page.click('#nextBtn'); if (i > 40) throw new Error('the test does not end'); } };
+  await add('Ana <b>'); await page.selectOption('#length', '7'); await page.click('#startBtn'); await solve();
+  await page.click('#diplomaBtn'); await page.waitForFunction(() => window.__printed); const paper = await page.evaluate(() => window.__printed);
+  expect(/Ana <b>/.test(paper) && /Right answers: \d of 7/.test(paper) && /Not an IQ score/.test(paper), 'the diploma is wrong: ' + paper);
+  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent === 'Print report').click()); expect(await page.evaluate(() => window.__printed) === 'report', 'the report prints the diploma');
+  await page.click('#restartBtn'); expect(await page.isVisible('#history'), 'the result is not kept');
+  await add('Ben'); expect(!await page.isVisible('#history'), 'Ben sees the results of Ana'); await page.click('#whoBox [data-id=""]'); expect(!await page.isVisible('#history') && /Days in a row/.test(await page.textContent('#dailyState')), 'the results from before the profiles are gone');
+  await page.click('#whoBox .who:has-text("Ana")'); await page.reload(); expect(await page.isVisible('#history') && await page.getAttribute('#whoBox .who:has-text("Ana")', 'aria-pressed') === 'true', 'the chosen profile is not kept');
+  await page.click('#whoBox [data-del]'); expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes('@')).length) === 0 && await page.evaluate(() => !!localStorage.getItem('migabuilderReasoningDaily')), 'deleting a profile leaves or removes the wrong results');
+  // the plan
+  await page.click('#planCard summary'); await page.click('[data-plan=self]'); await page.click('[data-plan=go]');
+  expect(await page.textContent('#pos') === '1 / 8', 'the plan has the wrong length'); for (let i = 0; i < 4; i++) { await page.click('#answers .answer >> nth=0'); await page.click('#nextBtn'); } expect(await page.isVisible('#breakNote'), 'no break halfway'); await solve(true);
+  expect(/Day 1 of 28 is done/.test(await page.textContent('#resultTitle')) && !await page.isVisible('#diplomaBtn'), 'the day is not counted'); await page.click('#restartBtn'); expect(/Today is done/.test(await page.textContent('#planBox')), 'a second day can be played today');
+  const step = (n, ago, kids) => page.evaluate(([n, ago, kids]) => { const d = new Date(), day = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); localStorage.setItem('migabuilderReasoningPlan', JSON.stringify({ step: n, last: day - ago, kids })); }, [n, ago, kids]).then(() => page.reload()).then(() => page.click('#planCard summary'));
+  await step(6, 1); expect(/Rest day/.test(await page.textContent('#planBox')) && !await page.isVisible('[data-plan=go]'), 'no rest day'); await step(6, 2); expect(/Day 8 of 28/.test(await page.textContent('#planBox')), 'the rest day does not pass');
+  for (const [n, kids] of [[2, false], [4, false], [26, false], [22, true], [24, false]]) { await step(n, 1, kids); await page.click('[data-plan=go]'); const m = await page.textContent('#qmeta'); expect(/^1 \/ [5-8]$/.test(await page.textContent('#pos')) && (n < 20 || /Level [4-7]/.test(m)), 'plan step ' + n + ' is wrong: ' + m); }
+  await step(28, 1); await add('Cid'); expect(await page.isVisible('[data-plan=self]'), 'the plan is shared between profiles'); await page.click('#whoBox [data-id=""]'); await page.click('[data-plan=dip]'); await page.waitForFunction(() => /Mia[^]*four weeks/.test(window.__printed || ''));
+});
+test('reasoning-test: own questions are mixed in, shared by link, sent to the class, and the class gets diplomas', 'reasoning-test.html', async (page, ctx) => {
+  await page.click('#ownCard summary'); await page.fill('#ownText', 'Half of 90?\n* 45\n40\n> 90 : 2\n\nNo star here\na\nb\n\nWhich <b> is a fruit?\nChair\n* Äpple'); expect(/not ready: 1/.test(await page.textContent('#ownSay')) && await page.isChecked('#ownMix'), 'the own questions are read wrong');
+  await page.selectOption('#kind', 'kids'); await page.selectOption('#length', '7'); await page.click('#shareSet'); const url = await page.inputValue('#shareBox input'); expect(/&?#own=/.test(url), 'the own questions are not in the link');
+  const c = await ctx.browser().newContext(), p = await c.newPage(); p.on('dialog', d => d.accept()); await p.addInitScript(() => localStorage.setItem('migabuilderReasoningOwn', JSON.stringify({ on: true, text: 'Mine?\n* a\nb' }))); await p.goto(url); await p.click('#startBtn'); const seen = [];
+  for (let i = 0; i < 9; i++) { seen.push(await p.textContent('#question')); if (/Half of 90/.test(seen[i])) { await p.click('#answers .answer[data-value="45"]'); expect(/90 : 2/.test(await p.textContent('#feedback')), 'the explanation is missing'); } await p.click('#nextBtn'); }
+  expect(seen.includes('Half of 90?') && seen.includes('Which <b> is a fruit?') && !seen.includes('Mine?'), 'the shared set is wrong: ' + seen); expect(/Own questions/.test(await p.textContent('#categoryGrid')) && !/Level 0/.test(await p.textContent('#results')), 'the result of the own questions is wrong');
+  await p.goto(url.split('#')[0]); await p.click('#startBtn'); expect(await p.textContent('#pos') === '1 / 7', 'my own questions sneak into a shared set'); await c.close();
+  // a class
+  await page.click('#classBtn'); await page.waitForSelector('#classInvite input', { timeout: 20000 }); const link = await page.inputValue('#classInvite input'); expect(/&own=1$/.test(link), 'the class link is wrong: ' + link);
+  const c2 = await ctx.browser().newContext(); await fakeLink(c2); const k = await c2.newPage(); k.on('dialog', d => d.accept()); await k.goto(link); await k.fill('#pupilName', 'Ana <i>'); await k.click('#joinBox .btn'); await k.waitForSelector('#test:not(.hidden)', { timeout: 40000 }); expect(await k.textContent('#pos') === '1 / 9', 'the pupil has another set');
+  for (let i = 0; i < 9; i++) { if (/Half of 90/.test(await k.textContent('#question'))) await k.click('#answers .answer[data-value="45"]'); await k.click('#nextBtn'); }
+  await page.waitForFunction(() => /✓ 1 \/ 9/.test(document.getElementById('classTable').textContent)); await page.evaluate(() => { window.print = () => { window.__printed = document.getElementById('sheet').textContent; }; }); await page.click('#classDiplomas'); await page.waitForFunction(() => /Ana <i>[^]*Right answers: 1 of 9/.test(window.__printed || ''));
+  await c2.close(); await page.click('#classEnd');
+  // a team race with picture puzzles
+  await page.click('#teamBtn'); await page.waitForSelector('.mc-teams', { timeout: 20000 }); const qs = await page.evaluate(() => MigaClass.current.questions.map(q => [q.opts.length, q.a, !!q.pic]));
+  expect(qs.length === 12 && qs.every(q => q[1] >= 0 && q[1] < q[0]) && qs.filter(q => q[2]).length === 10, 'the team race is wrong: ' + JSON.stringify(qs));
+}, { setup: fakeLink, timeout: 120000 });
 test('reasoning-test: the calendar shows the solved days and the reminder repeats every day', 'reasoning-test.html', async (page) => {
   await page.goto(page.url() + '?daily=1'); for (let i = 0; i < 3; i++) { await page.click('.answer >> nth=0'); await page.click('#nextBtn'); }
   await page.click('#restartBtn'); await page.click('#calBtn');
@@ -2740,6 +2789,50 @@ test('reasoning-test: a race on two phones gives the point to the fastest right 
   await other.click('#raceBox .btn'); await at(other, 1); expect(await score(other) === '0 – 0', 'the new race keeps the old score');
   await page.click('#raceQuit'); await other.waitForFunction(() => /left the race/.test(document.getElementById('raceStatus').textContent), null, { timeout: 20000 });
 }, { setup: fakeLink, timeout: 180000 });
+test('quiz-forge: pasted text and spreadsheet rows become questions, a quiz is kept, shared as a link and played alone', 'quiz-forge.html', async (page, ctx) => {
+  await page.evaluate(() => QuizForge.ready);
+  const k = t => page.evaluate(t => QuizForge.fromText(t).map(d => [d.k, d.q, d.o.join('|'), d.r.join(), d.t, d.why].join('~')), t);
+  expect(JSON.stringify(await k('1. Biggest planet?\nA) Mars\n* B) Jupiter\n> It is wide.\n\nCapital of Kenya?\n* Nairobi / Nairobi City\n\nTea or coffee?\nTea\nCoffee')) === JSON.stringify(['pick~Biggest planet?~Mars|Jupiter~1~20~It is wide.', 'text~Capital of Kenya?~Nairobi|Nairobi City~~20~', 'poll~Tea or coffee?~Tea|Coffee~~20~']), 'pasted text is read wrong: ' + JSON.stringify(await k('1. Biggest planet?\nA) Mars\n* B) Jupiter\n> It is wide.')));
+  expect(JSON.stringify(await k('\tQuestion - max 120 characters\tAnswer 1\tAnswer 2\tAnswer 3\tAnswer 4\tTime limit (sec)\tCorrect answer(s)\n1\t2 + 2?\t3\t4\t5\t\t30\t2\n2\tEven numbers?\t2\t3\t4\t5\t10\t1,3')) === JSON.stringify(['pick~2 + 2?~3|4|5~1~30~', 'pick~Even numbers?~2|3|4|5~0,2~10~']), 'a quiz spreadsheet is read wrong');
+  expect(JSON.stringify(await k('What is 5 x 2?,8,10,12,14,20,2\nWhat is 3 x 3?,6,9,12,15,20,2')) === JSON.stringify(['pick~What is 5 x 2?~8|10|12|14~1~20~', 'pick~What is 3 x 3?~6|9|12|15~1~20~']), 'rows without a heading are read wrong');
+  await page.click('#live'); expect(/Write at least one question/.test(await page.textContent('#say')), 'an empty quiz starts');
+  await page.fill('#title', 'Space <b>'); await page.click('#pasteBtn'); await page.fill('#pasteText', 'Biggest planet?\nMars\n* Jupiter\n> Very wide.\n\nCapital of Kenya?\n* Nairobi'); await page.click('#pasteAdd');
+  await page.click('[data-add=pick]'); await page.fill('.q:last-child textarea', 'No right one?'); await page.fill('.q:last-child [data-opt="0"]', 'a'); await page.fill('.q:last-child [data-opt="1"]', 'b'); await page.uncheck('.q:last-child [data-right="0"]');
+  await page.click('#alone'); expect(/Question 3 has no right answer/.test(await page.textContent('#say')), 'a question without a right answer is not reported'); await page.check('.q:last-child [data-right="1"]');
+  await page.waitForTimeout(600); await page.reload(); await page.evaluate(() => QuizForge.ready);
+  expect(await page.inputValue('#title') === 'Space <b>' && await page.locator('.q').count() === 3 && await page.isChecked('.q:last-child [data-right="1"]'), 'the quiz is not kept');
+  await page.click('#share'); await page.waitForFunction(() => document.getElementById('shareUrl').value); const url = await page.inputValue('#shareUrl');
+  const c = await ctx.browser().newContext(), p = await c.newPage(); p.on('dialog', d => d.accept()); await p.goto(url); await p.waitForSelector('#sharedPlay');
+  await p.click('#sharedPlay'); await p.click('#solo .pick >> nth=0'); expect(/The answer was Jupiter[^]*Very wide/.test(await p.textContent('#solo .say')), 'the explanation is missing');
+  await p.click('#solo [data-x=next]'); await p.fill('#solo input', 'nairobbi'); await p.click('#solo form button'); expect(/Right/.test(await p.textContent('#solo .say')), 'one slip of the finger is counted as wrong');
+  await p.click('#solo [data-x=next]'); await p.click('#solo .pick >> nth=1'); await p.click('#solo [data-x=next]'); expect(/2 of 3 right/.test(await p.textContent('#solo')), 'the result is wrong');
+  await p.click('#solo [data-x=stop]'); await p.click('#sharedKeep'); expect(await p.inputValue('#title') === 'Space <b>', 'the shared quiz is not saved');
+  const f = await downloadOf(p, () => p.click('#saveFile')); expect(f.name === 'Space-b.quiz.json' && JSON.parse(f.buf).qs.length === 3, 'the quiz file is wrong: ' + f.name);
+  await c.close();
+  for (const s of ['tables', 'capitals', 'science', 'poll']) { await page.click('[data-start=' + s + ']'); expect(await page.evaluate(() => QuizForge.playable(QuizForge.cur) && QuizForge.cur.qs.every(d => new Set(d.o).size === d.o.length)), 'the ready-made quiz ' + s + ' is broken'); }
+  expect(await page.evaluate(() => { const q = (a, v) => MigaClass.check({ type: 'text', accept: [a] }, v); return [q('12', '12.0'), q('12', '1.2'), q('-3', '3'), q('1.5', '1,5'), q('The Nile', 'nile'), q('São Paulo', 'sao paulo'), q('cat', 'car'), q('东京', '东京')].join(); }) === 'true,false,false,true,true,true,false,true', 'typed answers are judged wrong');
+});
+test('quiz-forge: a live quiz in teams with a typed answer, double points, a streak, a removed player and results', 'quiz-forge.html', async (page, ctx) => {
+  await page.evaluate(() => QuizForge.ready); await page.click('#pasteBtn'); await page.fill('#pasteText', 'One?\nno\n* yes\n\nCapital of Kenya?\n* Nairobi\n\nTea or coffee?\nTea\nCoffee'); await page.click('#pasteAdd');
+  await page.selectOption('.q[data-q="1"] [data-f=x]', '2'); await page.selectOption('#teams', '2'); await page.uncheck('#sound'); await page.click('#live'); await page.waitForSelector('.mc-code', { timeout: 20000 });
+  const url = await page.evaluate(() => MigaClass.current.joinUrl), phones = [];
+  for (const name of ['Ana', '=Ben <i>', 'Rude']) { const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(url); await p.fill('#mcName', name); await p.click('#mcGo'); phones.push(p); await p.waitForSelector('text=You’re in!', { timeout: 40000 }); }
+  const [ana, ben, rude] = phones;
+  expect(/Red team/.test(await ana.textContent('.mteam')) && /Blue team/.test(await ben.textContent('.mteam')), 'the teams are not even');
+  await page.click('.mc-names span:has(em:text-is("Rude")) [data-x=kick]'); await rude.waitForSelector('text=The game has ended.'); expect(await page.evaluate(() => MigaClass.current.room.students.size) === 2, 'the player was not removed');
+  const phase = x => page.waitForFunction(x => MigaClass.current.phase === x, x, { timeout: 15000 });
+  const shown = async () => { await phase('reveal'); for (const p of [ana, ben]) await p.waitForSelector('.res'); };
+  await page.click('[data-x=start]'); await phase('q'); await ana.click('.mc-opt[data-c="1"]'); await ben.click('.mc-opt[data-c="0"]'); await shown();
+  expect(/Right!/.test(await ana.textContent('.res')) && /The answer was yes/.test(await ben.textContent('.mstu')), 'the phones show a wrong result');
+  await page.click('[data-x=next]'); await phase('q'); for (const [p, v] of [[ana, 'nairobi'], [ben, 'Mombasa']]) { await p.fill('.mstu form input', v); await p.click('.mstu form button'); } await shown();
+  const a = await page.evaluate(() => [...MigaClass.current.room.students.values()].find(s => s.name === 'Ana').answers[1]); expect(a.ok && a.bonus === 100 && a.pts > 1500 && a.pts <= 2100, 'double points or the streak are wrong: ' + JSON.stringify(a));
+  expect(/2 in a row/.test(await ana.textContent('.mstu')), 'the streak is not shown');
+  await page.click('[data-x=next]'); await phase('q'); await ana.click('.mc-opt[data-c="0"]'); await ben.click('.mc-opt[data-c="0"]'); await shown(); await page.click('[data-x=end]'); await ana.waitForSelector('text=2 of 2 right');
+  expect(/Red team/.test(await page.textContent('.mclass h1')) && /Ana/.test(await page.textContent('.mc-pod .p0')) && /Your team won/.test(await ana.textContent('.mstu')) && /2 of 2 right/.test(await ana.textContent('.mstu')), 'the winners are wrong');
+  const csv = (await downloadOf(page, () => page.click('[data-x=csv]'))).buf.toString('utf8');
+  expect(/^\ufeffplayer,points,right,team,Q1,Q2,Q3\nAna,\d+,2,Red team,yes ✓,nairobi ✓,Tea\n'=Ben <i>,0,0,Blue team,no ✗,Mombasa ✗,Tea/.test(csv), 'wrong CSV: ' + csv);
+  await page.click('[data-x=again]'); await ana.waitForSelector('text=New game!'); await page.click('.mclass [data-x=start]'); await ana.waitForSelector('.mc-opt[data-c="1"]', { timeout: 10000 });
+}, { setup: fakeLink, timeout: 150000 });
 test('miga-class: ten pupils who join in the same second all get in', 'class.html', async (page, ctx) => {
   const code = await page.evaluate(async () => { await MigaClass.ready(); window.room = MigaClass.host({}); return room.code; });
   const c = await ctx.browser().newContext(); await fakeLink(c); const phones = await c.newPage(); await phones.goto(page.url());
@@ -2748,6 +2841,22 @@ test('miga-class: ten pupils who join in the same second all get in', 'class.htm
   await page.waitForFunction(() => room.students.size === 10, null, { timeout: 60000 });
   await c.close();
 }, { setup: fakeLink, timeout: 120000 });
+test('miga-class: a pupil gets in when the first thing the phone says is lost', 'class.html', async (page, ctx) => {
+  // On GitHub the browser now and then lost the first message after a connection opened, and the teacher never saw the pupil.
+  await page.evaluate(() => { const make = RTCPeerConnection.prototype.createDataChannel; window.lost = 0; RTCPeerConnection.prototype.createDataChannel = function (...a) { const ch = make.apply(this, a); let first = true; ch.addEventListener('message', e => { if (first) { first = false; window.lost++; e.stopImmediatePropagation(); } }); return ch; }; });
+  const code = await page.evaluate(async () => { await MigaClass.ready(); window.room = MigaClass.host({ onJoin: s => room.send(s, { t: 'hello' }) }); return room.code; });
+  const c = await ctx.browser().newContext(); await fakeLink(c); const phone = await c.newPage(); await phone.goto(page.url());
+  await phone.evaluate(async code => { await MigaClass.ready(); window.got = []; MigaClass.join(code, 'Ana', { onMessage: m => got.push(m.t) }); }, code);
+  await phone.waitForFunction(() => got.includes('hello'), null, { timeout: 20000 }); await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => lost) === 1 && await page.evaluate(() => [...room.students.values()].map(s => s.name).join()) === 'Ana' && await phone.evaluate(() => got.join()) === 'welcome,hello', 'the phone got ' + await phone.evaluate(() => got.join())); await c.close();
+}, { setup: fakeLink, timeout: 60000 });
+test('screen-forge: two devices link for files and write to each other at once', 'screen-forge.html', async (page, ctx) => {
+  await page.click('#startFilesBtn'); await page.waitForSelector('#filesInvite input'); const link = await page.inputValue('#filesInvite input');
+  const c = await ctx.browser().newContext(); await fakeLink(c); const other = await c.newPage(); await other.goto(link);
+  for (const p of [page, other]) await p.waitForFunction(() => /Connected/.test(document.getElementById('filesStatus').textContent), null, { timeout: 20000 });
+  for (const [a, b, t] of [[page, other, 'from the first'], [other, page, 'from the second']]) { await a.evaluate(t => window.__filesLink.send({ type: 'chat', text: t }), t); await b.waitForFunction(t => document.getElementById('filesChatSlot').textContent.includes(t), t, { timeout: 5000 }); }
+  await c.close();
+}, { setup: fakeLink, timeout: 60000 });
 test('pattern-lab: every question has its answer among different choices, with no "undefined" letters', 'pattern-lab.html', async () => {
   const bank = questionBank('pattern-lab.html', 'function shuffle', 'function signature', 'var categories=["Number sequences","Symbol patterns","Matrix rules","Rule transformations"],bank=[];');
   for (const q of bank) {
@@ -3565,6 +3674,25 @@ test('clip-forge: one render also makes a 15-second vertical teaser, and the ful
   expect(wh[1] > wh[0], 'the teaser is not vertical: ' + wh);
 }, { timeout: 150000 });
 
+test('clip-forge: the teaser uses the part you pick and ends with a "Shop now" card', 'clip-forge.html', async (page) => {
+  await page.setInputFiles('#videoInput', fixture('clip-long.mp4', 'video/mp4'));
+  await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 });
+  await page.fill('#trimEndInput', '20'); await page.dispatchEvent('#trimEndInput', 'change');
+  await page.check('#teaserChk'); await page.waitForSelector('#teaserOpts:not([hidden])');
+  expect(await page.getAttribute('#teaserFrom', 'max') === '5.0', 'the teaser part can start up to 5 s in: ' + await page.getAttribute('#teaserFrom', 'max'));
+  await page.$eval('#teaserFrom', e => { e.value = '4'; e.dispatchEvent(new Event('input')); });
+  expect(await page.textContent('#teaserFromOut') === '0:04–0:19', 'part: ' + await page.textContent('#teaserFromOut'));
+  await page.check('#endCardChk'); await page.fill('#endCardSub', '@mia.cakes');
+  await page.click('#quickRenderBtn');
+  await page.waitForFunction(() => /teaser is ready/.test(document.getElementById('saveNudge').textContent), null, { timeout: 120000 });
+  const info = await page.evaluate(async () => { const v = document.getElementById('resultVideo'); if (!isFinite(v.duration) || !v.duration) { v.currentTime = 1e6; await new Promise(r => v.onseeked = r); } const d = v.duration; v.currentTime = Math.max(0, d - 0.6); await new Promise(r => v.onseeked = r);
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const g = c.getContext('2d'); g.drawImage(v, 0, 0); const p = g.getImageData(Math.round(c.width / 2), Math.round(c.height * 0.46 - Math.round(Math.min(c.width, c.height) * 0.13) * 0.72), 1, 1).data; return { d, w: c.width, h: c.height, p: [...p].slice(0, 3) }; });
+  expect(info.d > 13 && info.d < 17, 'teaser length ' + info.d);
+  expect(info.h > info.w, 'not vertical');
+  expect(info.p[0] > 180 && info.p[1] > 120 && info.p[2] < 120, 'no end card button at the end: ' + info.p);
+  expect(await page.inputValue('#trimEndInput') === '20', 'the trim was changed');
+}, { timeout: 180000 });
+
 test('clip-forge: "tell me when it is ready" sends a notice when the video finishes in the background', 'clip-forge.html', async (page) => {
   await page.setInputFiles('#videoInput', fixture('clip.webm', 'video/webm'));
   await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 }); await page.click('#quickRenderBtn');
@@ -3656,6 +3784,11 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   for (const p of phones) await p.waitForSelector('#playStop', { timeout: 15000 });
   expect(/75/.test(await phones[1].textContent('#playStop')), 'phone does not show its best');
   await page.waitForFunction(() => /🥇 Ben/.test(document.getElementById('gameClassBoard').textContent));
+  // The class league adds the round: 10 points for Ben, 8 for Ana, and each phone hears its place.
+  expect((await page.$$eval('#gameLeague li', l => l.map(x => x.textContent.replace(/\s|🥇/g, '')))).join() === 'Ben10,Ana8', 'league: ' + await page.textContent('#gameLeague'));
+  await phones[1].waitForFunction(() => /League: 10 points, number 1/.test(document.getElementById('playStop').textContent), null, { timeout: 10000 });
+  const lcsv = (await downloadOf(page, () => page.click('#gameLeague [data-l=csv]'))).buf.toString();
+  expect(/"1","Ben","10","1","1"/.test(lcsv), 'league CSV: ' + lcsv);
   // Teams: every phone gets a team, the big screen adds up each team, and a winner's certificate reaches their phone.
   await page.check('#gameClassTeams');
   for (const p of phones) await p.waitForFunction(() => /team/i.test(document.getElementById('playTeam').textContent), null, { timeout: 10000 });
@@ -3689,17 +3822,42 @@ test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil
   const before = await page.$$eval('#script button.has', l => l.length);
   const b = phone.locator('#cvLines button').first(); await b.click(); await phone.waitForTimeout(1500); await b.click();
   await phone.waitForSelector('#cvLines button.sent', { timeout: 20000 });
-  expect(await phone.isVisible('#cvLines .cv-hear'), 'no way to listen back on the phone');
+  await phone.waitForSelector('#cvLines .cv-hear', { timeout: 20000 }); await phone.evaluate(() => { document.querySelector('#cvLines').dataset.old = 1; }); // a line that was voiced before is green from the start, so the ▶ is what tells that this recording is ready
   await page.waitForFunction(n => document.querySelectorAll('#script button.has').length > n || /Ana/.test(document.getElementById('cvCast').textContent), before);
   expect(/Ana/.test(await page.textContent('#cvCast')), 'the pupil is not on the big screen');
   // A sound effect on a line, then the finished cartoon goes back to the phone, which plays it with the voice.
   await page.selectOption('#script select[data-act=sfx] >> nth=0', 'boing');
   expect(await page.$eval('#script select[data-act=sfx]', e => e.value) === 'boing', 'the sound effect was not kept');
+  await phone.waitForSelector('#cvLines:not([data-old]) .cv-line'); expect(await phone.isVisible('#cvLines .cv-hear'), 'the phone cannot listen back after the lines were sent again');
+  const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('#cvPrintBtn')]); await pop.waitForLoadState();
+  const castText = await pop.textContent('body'); await pop.close();
+  expect(/Cast list/.test(castText) && /Played by: ?Ana/.test(castText) && /Look at the stars!/.test(castText), 'cast list: ' + castText.slice(0, 200));
+  await page.selectOption('#script select[data-act=sfx] >> nth=1', '__rec');
+  await page.waitForFunction(() => /Your sound is on this line/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
+  expect(await page.$eval('#script div[data-i="1"] select', e => e.value) === 'own', 'the recorded sound is not on the line');
   await page.click('#cvSendBtn'); await phone.waitForSelector('.cv-show button', { timeout: 30000 }); await phone.click('.cv-show button');
   await phone.waitForSelector('.cv-phone', { state: 'detached' });
   expect(await phone.textContent('#titleText') === 'Space Frogs' && await phone.$$eval('#script button.has', l => l.length) >= 1, 'the phone did not get the cartoon with the voice');
   await c.close();
+  // The sound effects are kept for next time, the recorded one too.
+  await page.reload(); await page.waitForFunction(() => { const s = document.querySelector('#script div[data-i="1"] select'); return s && s.value === 'own'; }, null, { timeout: 15000 });
+  expect(await page.$eval('#script select[data-act=sfx]', e => e.value) === 'boing', 'the chosen sound effect was not kept');
 }, { timeout: 150000, setup: async ctx => { await fakeLink(ctx); await fakeAi(ctx, () => JSON.stringify({ title: 'Space Frogs', characters: [{ name: 'Fred', species: 'frog' }, { name: 'Rob', species: 'robot' }], beats: [{ setting: 'space', who: 'Fred', action: 'talk', line: 'Look at the stars!' }, { who: 'Rob', action: 'talk', line: 'Beep. Pretty.' }] })); } });
+
+test('3d-game-forge: a ghost-of-the-week club link keeps this week\'s best runs for the whole class', '3d-game-forge.html', async (page, ctx, base) => {
+  const play = async p => { await p.evaluate(() => G3Forge.setSpec(Object.assign({}, G3Forge.spec, { distance: 60, lives: 9, timeLimit: 0 }))); await p.locator('#stage button:visible').first().click(); await p.waitForSelector('#challengeBox:not([hidden])', { timeout: 45000 }); };
+  await play(page); await page.fill('#challengeName', 'Coach'); await page.click('#clubBtn'); await page.waitForSelector('#clubLink:not([hidden])', { timeout: 15000 });
+  const link = await page.inputValue('#clubLink'); expect(/#club=[a-z2-7]{12}$/.test(link), 'club link: ' + link);
+  const pupil = await ctx.newPage(); await pupil.goto(link.replace(/^https?:\/\/[^/]+/, base)); await pupil.waitForSelector('#challengeBanner:not([hidden])');
+  const seen = await pupil.textContent('#challengeText');
+  expect(/Coach leads/.test(seen) && /Last week’s winner: Old Champ/.test(seen), 'club banner: ' + seen);
+  expect(/Coach/.test(await pupil.textContent('#challengeGhost')), 'the coach\'s ghost should race');
+  await play(pupil); expect(await pupil.isHidden('#clubBtn'), 'a club page should not offer a new club link');
+  await pupil.fill('#challengeName', 'Zoe'); await pupil.click('#clubSend');
+  await pupil.waitForFunction(() => /number \d this week/.test(document.getElementById('challengeOut').textContent));
+  const names = await pupil.$$eval('#challengeList li', l => l.map(x => x.textContent.split(' · ')[0]).sort());
+  expect(names.join() === 'Coach,Zoe', 'club board: ' + names);
+}, { timeout: 150000, setup: fakeLink });
 
 test('3d-game-forge: a "beat my score" link shows the score to the friend, and a tall clip is 9:16', '3d-game-forge.html', async (page, ctx, base) => {
   await page.evaluate(() => G3Forge.setSpec(Object.assign({}, G3Forge.spec, { distance: 60, lives: 9, timeLimit: 0 })));
@@ -4289,7 +4447,7 @@ test('invoice-forge: a pile of receipt photos is read, checked and added togethe
   const rows = () => page.evaluate(() => [...document.querySelectorAll('.pile-row')].map(r => ['amount', 'tax', 'date', 'what'].map(k => r.querySelector('[data-p=' + k + ']').value).join('|'))), r = await rows();
   expect(r[0] === '245.00|49.00|2026-12-03|CITY HARDWARE' && r[1] === '31.50|3.38|2026-12-05|GREEN CAFE' && /^\|\|/.test(r[2]), 'read as ' + r.join(' / ')); expect(/Without an amount: 1/.test(await page.textContent('#pileSay')), 'the empty one is not pointed out');
   await page.click('#pileAdd'); await page.waitForFunction(() => /added: 2/.test(document.querySelector('#costMsg').textContent)); expect((await rows()).length === 1, 'the one without an amount should stay');
-  await page.fill('.pile-row [data-p=amount]', '12,50'); await page.click('#pileAdd'); await page.waitForFunction(() => /added: 1/.test(document.querySelector('#costMsg').textContent)); expect(await page.isHidden('#pile') && await page.locator('#costRows .bk-row').count() === 3, 'three costs should be in the list');
+  await page.fill('.pile-row [data-p=amount]', '12,50'); await page.fill('.pile-row [data-p=date]', '2026-12-07'); /* the same year: the list shows one year at a time */ await page.click('#pileAdd'); await page.waitForFunction(() => /added: 1/.test(document.querySelector('#costMsg').textContent)); expect(await page.isHidden('#pile') && await page.locator('#costRows .bk-row').count() === 3, 'three costs should be in the list');
   await page.setInputFiles('#costPhoto', files.slice(0, 2)); await ready(); expect(/already in your costs/.test(await page.textContent('.pile-row >> nth=0')), 'the same receipt twice is not pointed out');
 }, { timeout: 200000 });
 
@@ -4305,7 +4463,7 @@ test('media-convert: a photo zooms slowly in the film', 'media-convert.html', as
 test('coloring-forge: a class wall is saved, and next lesson the child gets the same piece back', 'coloring-forge.html', async (page, ctx) => {
   const link = page.url().split('?')[0]; await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 800; c.height = 1130; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 800, 1130); g.lineWidth = 8; g.strokeRect(60, 60, 680, 1010); ColoringWall.host({ cv: c, label: 'Frame' }, { done() {} }); }); await page.selectOption('dialog.cw select', '4');
   const start = async () => { await page.click('.cw [data-a=start]'); await page.waitForFunction(() => /^[A-Z2-9]{8}$/.test(document.querySelector('.cw-code').textContent)); return page.textContent('.cw-code'); };
-  const child = async (code, name) => { const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(link + '?wall=' + code); await p.fill('[data-f=name]', name); await p.click('[data-k=join]'); await p.waitForSelector('dialog.cp[open]', { timeout: 40000 }); return { c, p }; };
+  const child = async (code, name) => { const errs = [], c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(link + '?wall=' + code); await p.fill('[data-f=name]', name); p.on('pageerror', e => errs.push(e.message)); await p.click('[data-k=join]'); await p.waitForSelector('dialog.cp[open]', { timeout: 40000 }).catch(async () => { throw new Error(name + ' did not get a piece. The phone said: ' + (await p.locator('dialog').last().innerText().catch(() => '')).replace(/\s+/g, ' ') + ' ' + errs.join(' | ') + ' The big screen said: ' + await page.textContent('.cw-say') + ' Connections, phone: ' + await p.evaluate(() => window.__pcSays()) + '; screen: ' + await page.evaluate(() => window.__pcSays())); }); return { c, p }; };
   const names = want => page.waitForFunction(w => [...document.querySelectorAll('.cw-grid button')].map(b => b.textContent).join() === w, want, { timeout: 15000 });
   const colour = () => page.evaluate(() => { const c = document.querySelector('.cw-pic canvas'); return [...c.getContext('2d').getImageData(c.width * .75, c.height * .25, 1, 1).data].slice(0, 3).join(); });
   let code = await start(); const a = await child(code, 'Ada'), b = await child(code, 'Bo'); await names('Ada,Bo,,'); await b.p.click('.cp-c[data-c="#e53935"]'); const r = await b.p.locator('.cp-stage').boundingBox(); await b.p.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
@@ -4331,7 +4489,9 @@ test('website-builder: an order goes from the guest’s phone to the kitchen scr
   const k = await ctx.newPage(), wrong = await ctx.newPage(); await wrong.goto(page.url().replace('website-builder', 'kitchen').split('?')[0] + '#' + 'a'.repeat(24)); await k.goto(wrong.url().split('#')[0] + '#' + key); expect(!k.url().includes(key), 'the key stays in the address'); await k.click('#begin'); await k.waitForSelector('#line.on');
   await g.click('.mb-send'); await say('The kitchen has your order'); await k.waitForSelector('.card'); const card = await k.innerText('.card'); expect(/Table 7/.test(card) && /1 ×\s*Margherita/.test(card) && /2 ×\s*Funghi/.test(card) && card.includes('no <b>onions</b>') && /305/.test(card), 'the kitchen sees ' + card); expect(!await g.isVisible('.mb-send'), 'the same order could be sent twice');
   await k.click('.card .tell'); await k.waitForSelector('.card .tell[aria-pressed=true]'); await g.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await g.waitForFunction(() => /ready/.test(document.querySelector('.mb-ready').textContent), null, { timeout: 12000 }); await say('You can pick it up'); await g.click('.mb-shut'); await g.click('.mb-heard'); expect(!await g.isVisible('.mb-ready') && await g.evaluate(() => Object.keys(localStorage).filter(x => /^mb-wait/.test(x)).every(x => localStorage[x] === '[]')), 'the message should go and not come back');
-  await k.click('.card button:not(.tell)'); expect(await k.locator('.card').count() === 0, 'done should take it away'); await k.click('#undo'); await k.reload(); expect(await k.isDisabled('.card .tell'), 'without a connection the guest cannot be told'); expect(await k.locator('.card').count() === 1, 'orders should survive a reload');
+  const b = await ctx.newPage(); await k.click('#boardBtn'); const at = await k.getAttribute('#boardOpen', 'href'); await k.click('#boardShut'); expect(!at.includes(key), 'the board must not have the key'); await b.goto(at); await b.click('#begin'); await b.waitForFunction(() => document.querySelector('#ready').textContent === 'Table 7'); expect(desk.screens().length === 1 && desk.boards().length === 1, 'the board must not count as a kitchen');
+  await k.click('.card .tell'); await b.waitForSelector('#boardEmpty:not([hidden])'); await k.click('.card .tell'); await b.waitForSelector('#ready .new'); const bad = await ctx.newPage(); await bad.goto('about:blank'); await bad.goto(at.slice(0, -4) + '0000'); await bad.click('#begin'); await bad.waitForSelector('#boardBad:not([hidden])'); await bad.close();
+  await k.click('.card button:not(.tell)'); await b.waitForSelector('#boardEmpty:not([hidden])'); expect(kept.get('ready').length === 1 && !kept.get('ready')[0][2], 'the guest should still be able to see that it is ready'); await b.close(); expect(await k.locator('.card').count() === 0, 'done should take it away'); await k.click('#undo'); await k.reload(); expect(await k.isDisabled('.card .tell'), 'without a connection the guest cannot be told'); expect(await k.locator('.card').count() === 1, 'orders should survive a reload');
   const post = b => page.evaluate(async ([u, x]) => (await fetch(u, { method: 'POST', body: x })).status, [/https:\/\/desk\.test\/[0-9a-f]{20}/.exec(html)[0], b]); expect(await post('{"items":[]}') === 400 && await post('x'.repeat(13000)) === 413, 'bad orders are let through');
   // a dish runs out while a guest already has it on the list
   await g.reload(); await plus(0); await plus(1); await g.click('.mb-bar'); await g.fill('.mb-table', '9'); await k.click('#begin'); await k.waitForSelector('#line.on'); await k.click('#soldBtn'); const dishes = await k.locator('#soldList button').allTextContents(); expect(dishes.join() === 'Margherita,Funghi', 'the kitchen should know the menu: ' + dishes);
@@ -4401,7 +4561,7 @@ test('invoice-forge: trips with your own car become costs and a driving log', 'i
 });
 
 test('media-convert: each clip in the list is made shorter before they are joined', 'media-convert.html', async (page) => {
-  await page.click('.tab[data-mode="convert"]'); await page.setInputFiles('#ffFile', [path.join(FIX, 'clip-long.mp4'), path.join(FIX, 'clip.webm'), path.join(FIX, 'small-photo.png')]); await page.selectOption('#ffWidth', '640'); await page.selectOption('#ffFade', ''); expect(await page.locator('.ff-cut').count() === 2, 'a photo cannot be cut');
+  await page.click('.tab[data-mode="convert"]'); await page.setInputFiles('#ffFile', [path.join(FIX, 'clip-long.mp4'), path.join(FIX, 'clip.webm'), path.join(FIX, 'small-photo.png')]); await page.selectOption('#ffWidth', '640'); await page.selectOption('#ffFade', ''); expect(await page.locator('.ff-cut').count() === 3 && await page.textContent('.ff-cut >> nth=2') === 'T', 'a photo cannot be cut, only written on');
   await page.click('.ff-cut >> nth=0'); const long = await page.waitForFunction(() => { const v = document.querySelector('.ff-part video'); return v.duration > 0 && v.duration; }).then(h => h.jsonValue()); await page.fill('[data-part=from]', '2'); await page.fill('[data-part=to]', '1'); expect(/end must come after/.test(await page.textContent('.ff-part')), 'a wrong part is let through');
   await page.click('#ffConvert'); expect(await page.isEnabled('#ffConvert'), 'it should not start with a wrong part'); await page.fill('[data-part=from]', '0.5'); await page.fill('[data-part=to]', '1.5'); expect(/Only this part/.test(await page.textContent('.ff-part')), 'the part is not taken'); await page.click('.ff-cut >> nth=0'); expect(await page.locator('.ff-part').count() === 0 && /0:00\.5 – 0:01\.5|0:01/.test(await page.textContent('.ff-row >> nth=0')), 'the row says ' + await page.textContent('.ff-row >> nth=0'));
   const other = await page.evaluate(async () => { const v = document.createElement('video'); v.src = URL.createObjectURL(document.querySelectorAll('.ff-row')[1].item.file); await new Promise(ok => { v.onloadedmetadata = ok; }); if (!isFinite(v.duration)) { v.currentTime = 1e6; await new Promise(ok => { v.ondurationchange = ok; }); } return v.duration; });
@@ -4416,8 +4576,45 @@ test('coloring-forge: the class wall becomes a short film of how it grew', 'colo
   await page.click('.cw [data-a=later]'); await page.waitForFunction(() => !document.querySelector('dialog.cw[open]')); await c.close(); const kept = await page.evaluate(async () => (await ColoringWall.saved())[0].film.length); expect(kept >= 3, 'pictures kept: ' + kept);
   const file = await downloadOf(page, () => page.click('.wall-get')); expect(JSON.parse(file.buf).film.length === kept, 'the film is not in the file'); await page.evaluate(async () => ColoringWall.forget((await ColoringWall.saved())[0].id)); await page.click('#wallFileBox summary'); await page.setInputFiles('#wallFile', { name: 'w.json', mimeType: 'application/json', buffer: file.buf }); await page.waitForFunction(() => /in the list above/.test(document.querySelector('#wallFileSay').textContent)); await page.click('#wallList .saved-pic button');
   await page.click('.cw [data-a=start]'); await page.waitForSelector('.cw-grid button'); page.on('dialog', d => d.accept()); await page.click('.cw [data-a=done]'); const film = await downloadOf(page, () => page.click('#filmBtn'), 60000); expect(/^class-wall-.*\.(mp4|webm)$/.test(film.name), film.name);
+  const loud = f => page.evaluate(async b => { const a = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(Uint8Array.from(atob(b), x => x.charCodeAt(0)).buffer).catch(() => null); return a ? Math.max(...a.getChannelData(0).slice(0, 96000).map(Math.abs)) : 0; }, f.buf.toString('base64')), vol = await loud(film); expect(vol > .05 && vol < 1, 'the music is ' + vol); await page.uncheck('#filmMusic'); expect(await loud(await downloadOf(page, () => page.click('#filmBtn'), 60000)) === 0, 'without music it should be silent');
   const len = await page.evaluate(async b => { const v = document.createElement('video'); v.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(b), x => x.charCodeAt(0))])); await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = no; }); return v.duration; }, film.buf.toString('base64')); expect(len > 4 && len < 16, 'the film is ' + len + ' s');
 }, { setup: fakeLink, timeout: 180000 });
+
+test('cad-forge: floor above the first steps, with enough head room', 'cad-forge.html', async (page) => {
+  const box = k => [[0, 0, 8000, 0], [8000, 0, 8000, 7000], [8000, 7000, 0, 7000], [0, 7000, 0, 0]].map((a, i) => ({ id: k + i, x1: a[0], y1: a[1], x2: a[2], y2: a[3], kind: 'ext' }));
+  const area = l => Math.abs(l.reduce((t, p, i) => { const q = l[(i + 1) % l.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2e6;
+  for (const f of [{ type: 'stairs', w: 900, d: 4000 }, { type: 'stairsL', w: 2600, d: 3000 }, { type: 'stairsU', w: 2000, d: 3000 }]) {
+    await page.setInputFiles('#openJsonInput', { name: 'h.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'cad-forge', version: 1, name: 'S', walls: box('a'), openings: [], rooms: [], furniture: [Object.assign({ id: 's1', x: 4000, y: 3500, rot: 90, h: 2700, flip: 1 }, f)], other: { walls: box('b'), openings: [], rooms: [], furniture: [] }, level: 0 })) }); await page.waitForTimeout(250);
+    await page.click('[data-tool=select]'); await page.evaluate(() => document.querySelector('#plan').scrollIntoView({ block: 'center' }));
+    const at = await page.evaluate(f => { const s = document.querySelector('#plan'), k = s.getScreenCTM(), p = CadFurniture.stairs(Object.assign({ x: 4000, y: 3500, rot: 90, h: 2700, flip: 1 }, f), true).steps[1], m = p.reduce((a, c) => [a[0] + c[0] / p.length, a[1] + c[1] / p.length], [0, 0]); return { x: m[0] * k.a + k.e, y: m[1] * k.d + k.f }; }, f); await page.mouse.click(at.x, at.y);
+    const line = () => page.evaluate(() => [...document.querySelectorAll('.stair-check li')].pop().textContent), floor = async () => { await page.click('[data-tab=materials]'); const t = await page.textContent('#bomTable'); await page.click('[data-tab=model]'); return +/Floor boards 22 mm[\d.]+m²([\d.]+) m²/.exec(t)?.[1] || t; }; expect(/✓ Head room over the steps: 2700 mm/.test(await line()), f.type + ': ' + await line()); const before = await floor();
+    await page.click('#pMost'); const cover = +await page.inputValue('#pCover'), mm = +/: (\d+) mm/.exec(await line())[1]; expect(cover >= 500 && cover % 50 === 0 && mm >= 2000 && mm < 2060 && /✓/.test(await line()), f.type + ': ' + cover + ' mm of floor leaves ' + mm);
+    const now = await floor(), step = await page.evaluate(f => { const e = CadFurniture.stairs(f).enter; return Math.hypot(e[0][0] - e[1][0], e[0][1] - e[1][1]); }, f); expect(typeof now === 'number' && Math.abs(now - before - cover * step / 1e6) < .06, f.type + ': the floor went from ' + before + ' to ' + now);
+    await page.click('#floor1'); const rail = await page.evaluate(([f, c]) => { const o = CadFurniture.stairs(Object.assign({}, f, { cover: c })); return o.open.length >= 3 && o.rails.length === CadFurniture.stairs(f).rails.length && o.holes.length; }, [f, cover]); expect(rail && await page.locator('#plan .railing').count() >= 3, f.type + ': no railing where the floor ends'); await page.click('#floor0');
+    await page.mouse.click(at.x, at.y); await page.fill('#pCover', String(cover + 300)); await page.locator('#pCover').blur(); expect(/⚠/.test(await line()) && /too little head room/.test(await page.textContent('#props')), f.type + ': too low, but no warning'); await page.click('#undoBtn');
+  }
+  const again = JSON.parse((await downloadOf(page, () => page.click('#saveJsonBtn'))).buf); expect(again.furniture[0].cover >= 500, 'it is not in the project file');
+});
+
+test('invoice-forge: your usual trips take two taps', 'invoice-forge.html', async (page) => {
+  await page.click('#tripBox summary'); const add = async o => { for (const k in o) await page.fill('#trip' + k, o[k]); await page.click('#tripAdd'); }; await page.selectOption('#tripUnit', 'km'); expect(await page.isHidden('#tripUsual'), 'nothing is usual yet');
+  await add({ From: 'Home', To: '<b>Office</b>', Why: 'Work', Km: '12.5', Rate: '2' }); await add({ From: 'Office', To: 'Client A', Km: '40' }); await add({ From: 'home', To: '<b>office</b> ', Km: '12.5' });
+  expect(await page.locator('#tripPicks button').count() === 2 && /^home → <b>office<\/b> 12\.5 km$/.test(await page.textContent('#tripPicks button')), 'the first is ' + await page.textContent('#tripPicks')); expect(await page.locator('#tripPlaces option').count() === 4, 'places: ' + await page.locator('#tripPlaces option').count());
+  await page.click('#tripPicks button'); await page.click('#tripAdd'); expect(/Trips: 4/.test(await page.textContent('#tripTotal')) && /77\.5 km/.test(await page.textContent('#tripTotal')), 'two taps give ' + await page.textContent('#tripTotal'));
+  await page.fill('#tripFrom', 'client a'); await page.fill('#tripTo', 'Office'); expect(await page.inputValue('#tripKm') === '40', 'the way back should know the distance'); await page.fill('#tripTo', 'Offic'); expect(await page.inputValue('#tripKm') === '', 'an unknown place has no distance'); await page.fill('#tripKm', '99'); await page.fill('#tripTo', 'Office'); expect(await page.inputValue('#tripKm') === '99', 'your own number must stay');
+  await page.reload(); await page.click('#tripBox summary'); expect(await page.locator('#tripPicks button').count() === 2, 'they are gone after a reload');
+});
+
+test('media-convert: text over a clip and a photo, and over a single video', 'media-convert.html', async (page) => {
+  // how many white letters are in the lower and the upper third of the film, at a time
+  const white = (b, t) => page.evaluate(async ([b, t]) => { const v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'video/mp4' })); await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; }); v.currentTime = t; await new Promise(ok => { v.onseeked = ok; }); const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const g = c.getContext('2d'); g.drawImage(v, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, r = [0, 0, c.width, c.height]; for (let i = 0; i < d.length; i += 4) if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235) { const y = i / 4 / c.width / c.height; if (y > .66) r[0]++; else if (y < .34) r[1]++; } return r; }, [b.toString('base64'), t]);
+  await page.click('.tab[data-mode="convert"]'); await page.selectOption('#ffWidth', '640'); await page.setInputFiles('#ffFile', path.join(FIX, 'clip.mp4')); const plain = await white((await downloadOf(page, () => page.click('#ffConvert'), 240000)).buf, .5);
+  await page.fill('#ffTextRow [data-text=text]', 'GOAL for the blue team'); const one = await white((await downloadOf(page, () => page.click('#ffConvert'), 240000)).buf, .5); expect(one[0] > plain[0] + 400 && Math.abs(one[1] - plain[1]) < 300 && one[2] === plain[2] && one[3] === plain[3], 'one video: ' + plain + ' → ' + one);
+  await page.setInputFiles('#ffFile', [path.join(FIX, 'clip.mp4'), path.join(FIX, 'small-photo.png')]); await page.selectOption('#ffFade', ''); await page.click('.ff-cut >> nth=0'); await page.fill('.ff-part [data-text=text]', 'FIRST HALF HERE'); await page.fill('[data-part=to]', '2'); await page.selectOption('.ff-part [data-text=where]', 'top'); await page.waitForSelector('.ff-see canvas:visible'); await page.click('.ff-cut >> nth=0');
+  await page.click('.ff-cut >> nth=1'); await page.fill('.ff-part [data-text=text]', 'The team with the cup'); await page.selectOption('.ff-part [data-text=secs]', '3'); await page.click('.ff-cut >> nth=1'); expect(/“The team with the cup”/.test(await page.textContent('.ff-row >> nth=1')), 'the row does not show the text');
+  const film = (await downloadOf(page, () => page.click('#ffConvert'), 240000)).buf, a = await white(film, 1), p = await white(film, 3), late = await white(film, 5.6); expect(a[1] > plain[1] + 400 && p[0] > late[0] + 400, 'clip ' + a + ', photo ' + p + ', later ' + late);
+  await page.selectOption('#ffMode', 'mp3'); await page.waitForTimeout(100); expect(await page.locator('.ff-cut').count() === 1, 'a photo has no text in a sound file');
+}, { timeout: 300000 });
 
 // ---------- Speak Forge: tones, and the connector for a visitor's own AI ----------
 /* cloudflare-worker/ai-practice.js in Node, with its storage in memory. */
