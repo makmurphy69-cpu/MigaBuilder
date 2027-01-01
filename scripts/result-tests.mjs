@@ -3990,6 +3990,7 @@ test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil
     if (!(await phone.$('#cvLines button.sent'))) { await phone.click('.cv-pr-rec'); await phone.waitForTimeout(1200); await phone.click('.cv-pr-rec'); await phone.waitForSelector('#cvLines button.sent', { timeout: 15000 }); } // recorded straight from practice
     await phone.click('.cv-pr-next'); } else await phone.waitForTimeout(200); }
   expect(/Well done/.test(await phone.textContent('.cv-pr-line')) && (await phone.evaluate(() => window.__said.length)) > 0, 'the practice did not read the other lines and finish');
+  expect(await phone.isVisible('#cvPracticeBtn'), 'the pupil cannot practise again after the end');
   await phone.waitForSelector('#cvLines .cv-hear', { timeout: 20000 }); await phone.evaluate(() => { document.querySelector('#cvLines').dataset.old = 1; }); // a line that was voiced before is green from the start, so the ▶ is what tells that this recording is ready
   await page.waitForFunction(n => document.querySelectorAll('#script button.has').length > n || /Ana/.test(document.getElementById('cvCast').textContent), before);
   expect(/Ana/.test(await page.textContent('#cvCast')), 'the pupil is not on the big screen');

@@ -938,7 +938,7 @@ function pupilVoices(code) {
         pane.querySelector('.cv-pr-stop').onclick = practiceStop;
         const step = () => {
           if (me.stop) return; clearTimeout(me.timer);
-          if (me.k >= cues.length) { if (rec && me.mineAt != null && rec.i === me.mineAt) rec.r.stop(); me.mineAt = null; recB.hidden = true; who.textContent = ''; line.textContent = 'Well done! That was your whole part.'; next.hidden = true; pane.classList.remove('mine'); return; }
+          if (me.k >= cues.length) { if (rec && me.mineAt != null && rec.i === me.mineAt) rec.r.stop(); me.mineAt = null; recB.hidden = true; who.textContent = ''; line.textContent = 'Well done! That was your whole part.'; next.hidden = true; btn.hidden = false; /* practise again */ pane.classList.remove('mine'); return; }
           if (rec && me.mineAt != null && rec.i === me.mineAt) rec.r.stop(); // moving on stops a recording
           const c = cues[me.k++], mine = c.who === char; pane.classList.toggle('mine', mine); next.hidden = !mine;
           me.mineAt = mine ? me.k - 1 : null; recB.hidden = !(mine && document.querySelector('#cvLines button[data-i="' + (me.k - 1) + '"]')); recB.classList.remove('rec');
