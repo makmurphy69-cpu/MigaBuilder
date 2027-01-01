@@ -816,6 +816,16 @@ $('classVoiceBtn').onclick = async () => {
       sendPart(st); classVoice.draw();
     },
     async onMessage(st, m) {
+      // Practice on a phone: send the lines the other pupils have recorded, so the pupil hears their classmates.
+      if (m && m.t === 'pv') {
+        const P = 30000;
+        for (let i = 0; i < script.beats.length && i < 80; i++) {
+          const v = voiceClips[i]; if (!v || !v.blob || script.beats[i].who === st.char) continue;
+          const d = await b64.enc(v.blob), n = Math.ceil(d.length / P);
+          for (let k = 0; k < n; k++) { while (st.link && st.link.dc && st.link.dc.bufferedAmount > 1e6) await new Promise(r => setTimeout(r, 40)); room.send(st, { t: 'pvc', i, k, n, type: v.blob.type, d: d.slice(k * P, (k + 1) * P) }); }
+        }
+        return;
+      }
       if (!m || m.t !== 'voice') return;
       const i = +m.i; if (!script.beats[i] || script.beats[i].who !== st.char || typeof m.d !== 'string' || +m.n > 40) return;
       const key = st.id + ':' + i; const p = parts[key] = parts[key] || []; p[+m.k] = m.d;
@@ -909,14 +919,14 @@ function pupilVoices(code) {
       hear.onclick = () => { new Audio(heard[i]).play().catch(() => {}); }; b.parentNode.insertBefore(hear, b);
     };
     // Practice: the phone reads the other characters' lines aloud and stops at each of yours until the pupil taps Next.
-    let practice = null;
-    function practiceStop() { if (!practice) return; practice.stop = true; clearTimeout(practice.timer); try { speechSynthesis.cancel(); } catch (e) {} practice = null; const p = $('cvPractice'); if (p) { p.hidden = true; p.innerHTML = ''; } const b = $('cvPracticeBtn'); if (b) b.hidden = false; }
+    let practice = null; const pvParts = {}, pvUrl = {};
+    function practiceStop() { if (!practice) return; practice.stop = true; clearTimeout(practice.timer); if (practice.audio) practice.audio.pause(); try { speechSynthesis.cancel(); } catch (e) {} practice = null; const p = $('cvPractice'); if (p) { p.hidden = true; p.innerHTML = ''; } const b = $('cvPracticeBtn'); if (b) b.hidden = false; }
     function practiceSetup(char, cues) {
       practiceStop(); const box = $('cvPart'); if (!cues.some(c => c.who === char) || cues.length < 2) return;
       const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'cvPracticeBtn'; btn.className = 'cv-practice-btn'; btn.textContent = '🎭 Practise my part';
       const pane = document.createElement('div'); pane.id = 'cvPractice'; pane.className = 'cv-practice'; pane.hidden = true; box.append(btn, pane);
       btn.onclick = () => {
-        practiceStop(); btn.hidden = true; pane.hidden = false; const me = practice = { k: 0, stop: false, timer: 0 };
+        practiceStop(); btn.hidden = true; pane.hidden = false; const me = practice = { k: 0, stop: false, timer: 0 }; try { ctl.send({ t: 'pv' }); } catch (e) { /* the computer voice reads then */ }
         pane.innerHTML = '<div class="cv-pr-who"></div><div class="cv-pr-line"></div><div class="cv-pr-acts"><button type="button" class="cv-pr-next">✓ Next</button> <button type="button" class="cv-pr-stop">⏹ Stop practising</button></div>';
         const who = pane.querySelector('.cv-pr-who'), line = pane.querySelector('.cv-pr-line'), next = pane.querySelector('.cv-pr-next');
         pane.querySelector('.cv-pr-stop').onclick = practiceStop;
@@ -926,7 +936,9 @@ function pupilVoices(code) {
           const c = cues[me.k++], mine = c.who === char; pane.classList.toggle('mine', mine); next.hidden = !mine;
           who.textContent = mine ? 'Your turn:' : c.who + ':'; line.textContent = c.line || '…';
           if (mine) { next.focus(); return; }
-          const wait = Math.max(1500, String(c.line).split(/\s+/).length * 420);
+          const wait = Math.max(1500, String(c.line).split(/\s+/).length * 420), idx = me.k - 1;
+          // A classmate's recording if the big screen has one, else the computer voice.
+          if (pvUrl[idx]) { const a = me.audio = new Audio(pvUrl[idx]); a.onended = () => { if (practice === me) me.timer = setTimeout(step, 350); }; a.play().catch(() => { me.timer = setTimeout(step, wait); }); me.timer = setTimeout(step, 20000); who.textContent = '🎙 ' + c.who + ':'; return; }
           if (window.speechSynthesis && c.line) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(c.line); u.lang = document.documentElement.lang || 'en'; u.onend = () => { if (practice === me) me.timer = setTimeout(step, 350); }; speechSynthesis.speak(u); me.timer = setTimeout(step, wait + 6000); } catch (e) { me.timer = setTimeout(step, wait); } }
           else me.timer = setTimeout(step, wait);
         };
@@ -952,6 +964,9 @@ function pupilVoices(code) {
         } else if (m.t === 'show' && m.script && Array.isArray(m.script.beats)) {
           practiceStop();
           show = { script: m.script, want: (Array.isArray(m.voices) ? m.voices : []).filter(x => x && +x.n > 0 && +x.n < 40).slice(0, 30), parts: {}, types: {} }; showReady();
+        } else if (m.t === 'pvc' && typeof m.d === 'string' && +m.n > 0 && +m.n < 60 && +m.i >= 0 && +m.i < 80) {
+          const p = pvParts[+m.i] = pvParts[+m.i] || []; p[+m.k] = m.d;
+          if (p.filter(x => x != null).length >= +m.n) { if (pvUrl[+m.i]) URL.revokeObjectURL(pvUrl[+m.i]); const type = /^audio\/[\w.+-]+(;.*)?$/.test(m.type) ? m.type : 'audio/webm'; try { pvUrl[+m.i] = URL.createObjectURL(b64.dec(p.join(''), type)); } catch (e) { /* the computer voice reads it */ } delete pvParts[+m.i]; }
         } else if (m.t === 'sv' && show && typeof m.d === 'string') {
           const p = show.parts[+m.i] = show.parts[+m.i] || []; p[+m.k] = m.d; show.types[+m.i] = /^audio\/[\w.+-]+(;.*)?$/.test(m.type) ? m.type : 'audio/webm'; showReady();
         } else if (m.t === 'got' || m.t === 'bad') {

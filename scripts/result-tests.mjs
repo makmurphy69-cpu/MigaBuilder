@@ -3738,7 +3738,7 @@ test('clip-forge: one render also makes a 15-second vertical teaser, and the ful
   expect(await page.$$eval('#lastVideoList .lv-row', l => l.length) >= 2, 'the full video and the teaser should both be kept: ' + await page.$$eval('#lastVideoList .lv-row', l => l.map(x => x.querySelector('input').value)));
   expect(await page.inputValue('#aspectSelect') === 'original', 'the settings were not put back after the teaser');
   const names = await page.$$eval('#lastVideoList .lv-row input', l => l.map(x => x.value));
-  expect(names.join() === 'clip teaser,clip', 'kept names: ' + names);
+  expect(names.join() === 'clip teaser 15s,clip', 'kept names: ' + names);
   const d = await downloadOf(page, () => page.click('#downloadVideoBtn'));
   expect(/^clip-forge-teaser\./.test(d.name), 'download: ' + d.name);
   const wh = await page.evaluate(() => [document.getElementById('resultVideo').videoWidth, document.getElementById('resultVideo').videoHeight]);
@@ -3778,6 +3778,28 @@ test('clip-forge: a 6-second teaser for a short ad, with a price on the end card
   expect(info.d > 5 && info.d < 7.5, 'teaser length ' + info.d);
   expect(info.gold > 30, 'no price line on the end card: ' + info.gold);
 }, { timeout: 180000 });
+
+test('clip-forge: "all three" makes the teasers one after the other, with the shop\'s logo on the end card', 'clip-forge.html', async (page) => {
+  await page.setInputFiles('#videoInput', fixture('clip-long.mp4', 'video/mp4'));
+  await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 });
+  await page.fill('#trimEndInput', '20'); await page.dispatchEvent('#trimEndInput', 'change'); // 20 seconds: the 30-second teaser is left out
+  await page.check('#teaserChk'); await page.selectOption('#teaserLen', 'all'); await page.check('#endCardChk');
+  const logo = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 200; c.height = 100; const g = c.getContext('2d'); g.fillStyle = '#ff00ff'; g.fillRect(0, 0, 200, 100); return c.toDataURL().split(',')[1]; }), 'base64');
+  await page.setInputFiles('#endCardLogoIn', { name: 'logo.png', mimeType: 'image/png', buffer: logo });
+  await page.waitForSelector('#endCardLogoPic:not([hidden])');
+  await page.click('#quickRenderBtn');
+  await page.waitForFunction(() => /teasers are ready/.test(document.getElementById('saveNudge').textContent), null, { timeout: 200000 });
+  await page.waitForFunction(() => document.querySelectorAll('#lastVideoList input').length === 3, null, { timeout: 10000 }).catch(() => {});
+  const names = await page.$$eval('#lastVideoList input', l => l.map(x => x.value));
+  expect(names.length === 3 && /teaser 15s/.test(names[0]) && /teaser 6s/.test(names[1]), 'kept videos: ' + JSON.stringify(names));
+  const info = await page.evaluate(async () => { const v = document.getElementById('resultVideo'); if (!isFinite(v.duration) || !v.duration) { v.currentTime = 1e6; await new Promise(r => v.onseeked = r); } const d = v.duration; v.currentTime = Math.max(0, d - 0.5); await new Promise(r => v.onseeked = r);
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const g = c.getContext('2d'); g.drawImage(v, 0, 0); const px = g.getImageData(0, 0, c.width, Math.round(c.height * 0.4)).data;
+    let pink = 0; for (let i = 0; i < px.length; i += 4) if (px[i] > 200 && px[i + 1] < 90 && px[i + 2] > 200) pink++; return { d, pink }; });
+  expect(info.d > 13 && info.d < 17, 'the last teaser should be the 15-second one: ' + info.d);
+  expect(info.pink > 500, 'no logo on the end card: ' + info.pink);
+  await page.reload(); await page.waitForSelector('#endCardLogoPic[src]', { state: 'attached' });
+  expect(await page.evaluate(() => !!localStorage.getItem('cfEndLogo')), 'the logo is not kept for the next video');
+}, { timeout: 300000 });
 
 test('clip-forge: "tell me when it is ready" sends a notice when the video finishes in the background', 'clip-forge.html', async (page) => {
   await page.setInputFiles('#videoInput', fixture('clip.webm', 'video/webm'));
@@ -3864,7 +3886,13 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   await page.waitForFunction(() => /2/.test(document.getElementById('gameClassCount').textContent));
   // Each pupil's best score shows on the teacher's screen, best first.
   for (const [i, p] of phones.entries()) { const fr = await (await p.$('#playFrame')).contentFrame(); await fr.waitForFunction(() => typeof window.mgScore === 'function'); await fr.evaluate(n => window.mgScore(n), [40, 75][i]); }
-  await page.waitForFunction(() => { const l = [...document.querySelectorAll('#gameClassBoard li')].map(x => x.textContent); return l[0] === 'Ben75' && l[1] === 'Ana40'; }, null, { timeout: 15000 });
+  await page.waitForFunction(() => { const l = [...document.querySelectorAll('#gameClassBoard li')].map(x => x.querySelector('span').textContent + x.querySelector('b').textContent); return l[0] === 'Ben75' && l[1] === 'Ana40'; }, null, { timeout: 15000 });
+  // "Easier" for one pupil: only Ana's game runs slower (its clock goes at 0.6×), and her phone says so.
+  await page.click('#gameClassBoard li:has-text("Ana") .easy-btn');
+  await phones[0].waitForSelector('#playEasy', { timeout: 10000 }); expect(!(await phones[1].$('#playEasy')), 'Ben\'s game was made easier too');
+  const clock = async p => { const fr = await (await p.$('#playFrame')).contentFrame(), a = await fr.evaluate(() => performance.now()), t0 = Date.now(); await p.waitForTimeout(1000); return (await fr.evaluate(() => performance.now()) - a) / (Date.now() - t0); };
+  const slowA = await clock(phones[0]), slowB = await clock(phones[1]); expect(slowA > 0.5 && slowA < 0.7 && slowB > 0.9, 'game speed: Ana ' + slowA.toFixed(2) + ', Ben ' + slowB.toFixed(2));
+  await page.click('#gameClassBoard li:has-text("Ana") .easy-btn'); await phones[0].waitForSelector('#playEasy', { state: 'detached', timeout: 10000 });
   // Time's up: every phone stops and shows its best; the big screen shows the winners.
   await page.click('#gameClassStop');
   for (const p of phones) await p.waitForSelector('#playStop', { timeout: 15000 });
@@ -3963,6 +3991,8 @@ test('3d-game-forge: a ghost-of-the-week club link keeps this week\'s best runs 
   await pupil.click('#clubBig'); await pupil.waitForSelector('#clubWall li');
   const wall = await pupil.$$eval('#clubWall li', l => l.map(x => x.textContent));
   expect(wall.length === 2 && /Coach/.test(wall.join()) && /Zoe/.test(wall.join()) && /#club=[a-z2-7]{12}$/.test(await pupil.textContent('#clubWall .wall-url')), 'big screen: ' + wall);
+  await pupil.click('#clubWall .wall-final'); await pupil.waitForFunction(() => document.querySelector('#clubWall .wall-win').textContent, null, { timeout: 60000 });
+  const fin = await pupil.textContent('#clubWall .wall-win'); expect(/(Coach|Zoe) wins the week with \d+ points/.test(fin), 'the final: ' + fin);
   await pupil.click('#clubWall .wall-close'); expect(!(await pupil.$('#clubWall')), 'the big screen did not close');
 }, { timeout: 150000, setup: fakeLink });
 
