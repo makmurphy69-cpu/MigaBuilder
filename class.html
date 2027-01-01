@@ -18,9 +18,15 @@
   <section class="panel" id="classRoot" aria-live="polite"><p>Loading…</p></section>
   <p class="privacy" style="color:var(--paper);background:rgba(78,158,115,.18)">🔒 No account. Your name and answers go straight to the teacher’s screen; MigaBuilder’s connection service only helps the two devices find each other.</p>
 </main>
-<footer>Part of <a href="index.html">MigaBuilder</a>. Teachers start a class game from the quiz in Idea Atlas, the history atlases, Geo Forge, Flashcard Forge, the science maps and more.</footer>
+<footer>Part of <a href="index.html">MigaBuilder</a>. Teachers start a class game from the quiz in Idea Atlas, the history atlases, Geo Forge, Flashcard Forge, the science maps and more, or with their own questions in <a href="quiz-forge.html">Quiz Forge</a>.</footer>
+<script src="i18n.js"></script>
+<script src="i18n/miga-class.js"></script>
+<script src="i18n/miga-link.js"></script>
 <script src="miga-link.js"></script>
 <script src="miga-class.js"></script>
-<script>MigaClass.student(document.getElementById('classRoot'), new URLSearchParams(location.search).get('c') || '');</script>
+<script>
+// The join link carries the language of the big screen (&l=es).
+(function(){var l=new URLSearchParams(location.search).get('l');if(l&&I18N.languages.some(function(x){return x.code===l})){window.MIGA_PAGE_LANG=l}})();
+MigaClass.student(document.getElementById('classRoot'), new URLSearchParams(location.search).get('c') || '');</script>
 </body>
 </html>

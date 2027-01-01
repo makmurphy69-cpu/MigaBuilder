@@ -867,6 +867,8 @@ S('reasoning-test.html', {
     await h.step('You can practise just one skill, or set a time limit.', () => h.point('#focus'));
     await h.step("Teachers can print a worksheet with answers, or start a class and see every pupil's score arrive.", () => h.point('#classBtn'));
     await h.step('Little ones can have everything read aloud, and two phones can race for the fastest right answer.', () => h.point('#raceBtn'));
+    await h.step('Each child can have a profile, and a plan gives ten minutes a day for four weeks before a school test.', () => h.click('#planCard summary'));
+    await h.step('Teachers can also add their own questions, run a team race on the big screen, and print diplomas.', () => h.point('#teamBtn'));
     await h.step('Choose the test length, then press Start.', async () => { await h.select('#length', '21'); await h.click('#startBtn'); });
     await h.step('Stuck? Press the hint button for a small push in the right direction.', () => h.click('#hintBtn'));
     await h.step('Or think it through one step at a time. Only the last step shows the answer.', () => h.click('#thinkBtn'));
@@ -2219,6 +2221,51 @@ S('shop.html', {
     await h.go('__pack/START-HERE.html');
     await h.step('Add your own photos to the images folder: one for the top of the home page, and one for the about page. Until you do, a colour gradient shows instead.', () => h.scroll('h2:has-text("Add your photos")', 'start'));
     await h.step('Finally, publish it for free. On Netlify Drop you drag the folder onto the page and get a live address in seconds. You can connect your own domain later.', () => h.scroll('h2:has-text("Publish it free")', 'start'));
+  }
+});
+
+S('quiz-forge.html', {
+  title: 'Quiz Forge', subtitle: 'The big screen asks, everyone answers on a phone',
+  intro: 'Welcome to Quiz Forge. Make your own quiz, and play it live with a class, a team or the whole family. No app, and no account.',
+  async run(h, page) {
+    // The two phones are real: they join from this computer through a small stand-in for the connection service.
+    const box = new Map(), H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+    const link = ctx => ctx.route('https://signal.test/**', async r => {
+      const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
+      if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
+      if (m === 'PUT') box.set(k, r.request().postData()); if (m === 'DELETE') box.delete(k);
+      if (m !== 'GET') return r.fulfill({ status: 200, headers: H, body: '{}' });
+      if (!box.has(k) && u.searchParams.get('wait')) await new Promise(ok => setTimeout(ok, 400));
+      return box.has(k) ? r.fulfill({ status: 200, headers: H, contentType: 'application/json', body: box.get(k) }) : r.fulfill({ status: 404, headers: H, body: '{}' });
+    });
+    await link(h.ctx); await page.evaluate(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test'; });
+    const phones = {}, phase = x => page.waitForFunction(x => MigaClass.current.phase === x, x, { timeout: 20000 });
+    const show = async n => { const src = n ? 'data:image/jpeg;base64,' + (await phones[n].screenshot({ type: 'jpeg', quality: 80 })).toString('base64') : ''; await page.evaluate(([src, n]) => { let e = document.getElementById('tvPhone'); if (!e) { e = document.createElement('div'); e.id = 'tvPhone'; e.style.cssText = 'position:fixed;right:18px;top:70px;z-index:2147483600;width:190px;border:8px solid #0b1016;border-radius:26px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.6);background:#0b1016;color:#fff;font:700 14px Arial;text-align:center'; document.body.appendChild(e); } e.style.display = src ? 'block' : 'none'; e.innerHTML = '<div style="padding:3px 0 7px"></div><img alt="" style="width:100%;display:block">'; if (src) { e.children[0].textContent = n + '’s phone'; e.children[1].src = src; } }, [src, n]); };
+    const realAddress = () => page.evaluate(() => { const w = document.createTreeWalker(document.querySelector('.mclass'), 4); let n; while ((n = w.nextNode())) n.data = n.data.replace(/127\.0\.0\.1:\d+/, 'migabuilder.com'); });
+    await h.step('Write a question, type the answers, and tick the right one.', async () => { await h.type('.q textarea', 'Which planet is the biggest?'); await page.fill('[data-opt="0"]', 'Mars'); await page.fill('[data-opt="1"]', 'Jupiter'); await page.fill('[data-opt="2"]', 'Venus'); await page.fill('[data-opt="3"]', 'Earth'); await page.uncheck('.q [data-right="0"]'); await h.click('.q [data-right="1"]'); });
+    await h.step('Choose the time and the points, add a picture, or write an explanation that appears after the answer.', () => h.point('.q .row3'));
+    await h.step('There are also true or false questions, typed answers and polls.', () => h.point('[data-add=tf]'));
+    await h.step('Do you already have questions? Paste them, with a star in front of the right answer. Rows from a spreadsheet work too.', async () => { await h.click('#pasteBtn'); await page.fill('#pasteText', 'What is the capital of Kenya?\nMombasa\n* Nairobi\nKisumu\nNakuru\n\nWhich animal is a mammal?\nShark\n* Dolphin\nPenguin\nCrocodile'); await h.point('#pasteText'); });
+    await h.click('#pasteAdd'); await page.fill('#title', 'Friday quiz');
+    await h.step('Now choose if everybody plays alone or in teams, and press Play live.', async () => { await h.select('#teams', '2'); await h.click('#live'); });
+    await page.waitForSelector('.mc-code', { timeout: 30000 }); await realAddress();
+    await h.skip('Two players scan the code', async () => {
+      const url = await page.evaluate(() => MigaClass.current.joinUrl);
+      for (const n of ['Anna', 'Ben']) { const c = await h.ctx.browser().newContext({ viewport: { width: 390, height: 720 }, hasTouch: true, isMobile: true }); await c.addInitScript(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test'; }); await link(c); const p = phones[n] = await c.newPage(); await p.goto(url); await p.fill('#mcName', n); await p.click('#mcGo'); await p.waitForSelector('text=You’re in!', { timeout: 60000 }); }
+    });
+    await realAddress();
+    await h.step('Everyone scans the code with a phone and types a name. The teams fill up by themselves. Then press Start.', async () => { await h.point('.mc-teams'); await h.wait(1200); });
+    await h.click('.mclass [data-x=start]'); await h.unring(); await phase('q'); await phones.Anna.waitForSelector('.mc-opt[data-c]');
+    await h.step('The question is on the big screen, and the answers are on every phone. The faster the right answer, the more points.', async () => { await show('Anna'); await h.wait(600); });
+    await phones.Anna.click('.mc-opt[data-c="1"]'); await phones.Ben.click('.mc-opt[data-c="0"]'); await phase('reveal'); await phones.Anna.waitForSelector('.res');
+    await h.step('When everybody has answered, the right answer appears, with the points of each team.', async () => { await show('Anna'); await h.wait(800); });
+    await h.skip('The next questions', async () => { for (let i = 1; i < 3; i++) { await page.click('.mclass [data-x=next]'); await phase('q'); for (const n in phones) { await phones[n].waitForSelector('.mc-opt[data-c="1"]:not(:disabled)'); await phones[n].click('.mc-opt[data-c="1"]'); } await phase('reveal'); } await show(''); });
+    await h.click('.mclass [data-x=end]');
+    await h.step('At the end there is a podium for the winners, and a list of the questions worth going through again. You can download the results too.', () => h.wait(1800));
+    await h.sampleShot('.mclass', 'Winners from this video');
+    await page.click('.mclass [data-x=close]');
+    await h.step('You can also share the quiz as a link for practice at home, or print it with the answers.', () => h.point('#share'));
+    for (const n in phones) await phones[n].context().close();
   }
 });
 
