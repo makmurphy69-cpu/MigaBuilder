@@ -121,7 +121,7 @@
   .hud { position: absolute; left: 8px; bottom: 8px; font: 500 11.5px 'IBM Plex Mono', monospace; background: rgba(8, 24, 38, 0.86); color: var(--paper); padding: 5px 8px; border-radius: 2px; pointer-events: none; max-width: calc(100% - 16px); }
   .view-label { position: absolute; top: 6px; left: 8px; font: 500 10.5px 'IBM Plex Mono', monospace; color: rgba(22, 32, 43, 0.72); pointer-events: none; }
   .view3d-wrap .view-label { color: rgba(237, 234, 224, 0.55); }
-  #loftBox li i { display: inline-block; width: 16px; height: 16px; margin-inline-end: 8px; vertical-align: -3px; border: 1px solid var(--ink); } .lo-g { background: #b9dcc5; } .lo-y { background: #f0cf8f; } .lo-r { background: repeating-linear-gradient(45deg, #eba593 0 3px, #b2341e 3px 5px); } #loftBox input { width: 90px; min-height: 40px; }
+  #loftBox li i { display: inline-block; width: 16px; height: 16px; margin-inline-end: 8px; vertical-align: -3px; border: 1px solid var(--ink); } .lo-g { background: #b9dcc5; } .lo-y { background: #f0cf8f; } .lo-r { background: repeating-linear-gradient(45deg, #eba593 0 3px, #b2341e 3px 5px); } #loftBox input { width: 90px; min-height: 40px; } .roof-it { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; border-top: 1px solid #c9ced4; padding: 10px 0; } .roof-it.on { box-shadow: inset 3px 0 #b2341e; padding-inline-start: 10px; } .roof-it > b { flex: 1 1 100%; } .roof-it p { flex: 1 1 100%; margin: 0; } .roof-it label { display: flex; flex-direction: column; gap: 3px; } .roof-it button, #roofAdd button { min-height: 44px; min-width: 44px; } #roofAdd[hidden] { display: none; }
   .own-piece { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; padding: 0 2px 10px; } .own-piece[hidden], .extra-box[hidden], .walk-pad[hidden], .extra-row[hidden] { display: none; } .own-piece label { font-size: 12.5px; color: var(--paper); } .own-piece input { display: block; width: 110px; min-height: 40px; } .own-piece #ownName { width: 160px; } .own-piece button, .extra-btn, .extra-row button { min-height: 40px; padding: 6px 12px; border: 1px solid var(--line-cyan-dim); border-radius: 3px; background: var(--paper); color: var(--ink); font: 600 13px 'IBM Plex Sans', sans-serif; cursor: pointer; }
   .extra-box { background: var(--paper); color: var(--ink); border-radius: 3px; padding: 10px 14px; margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; } .extra-box p { margin: 4px 0; } .extra-box ul { margin: 4px 0; padding-inline-start: 4px; list-style: none; } .extra-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; } .extra-btn { position: relative; display: inline-flex; align-items: center; background: var(--amber); } .extra-btn input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } .extra-row button.active { background: var(--amber); } .extra-row label { display: inline-flex; gap: 6px; align-items: center; min-height: 40px; }
   .walk-pad { position: absolute; left: 0; right: 0; bottom: 8px; margin: auto; width: 176px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; justify-items: stretch; text-align: center; } .walk-pad b { grid-column: 1 / 4; justify-self: center; background: rgba(8, 24, 38, .8); color: #fff; font-size: 13px; padding: 3px 10px; border-radius: 10px; } .walk-pad button { height: 48px; border: 1px solid var(--line-cyan); border-radius: 8px; background: rgba(8, 24, 38, .72); color: #fff; font-size: 18px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; } .walk-pad [data-go=up] { grid-area: 2 / 2; } .walk-pad [data-go=left] { grid-area: 3 / 1; } .walk-pad [data-go=down] { grid-area: 3 / 2; } .walk-pad [data-go=right] { grid-area: 3 / 3; } [dir=rtl] .walk-pad { direction: ltr; } .walk-pad small { grid-column: 1 / 4; margin: 0 -60px; font-size: 11.5px; color: #16202b; background: rgba(237, 234, 224, .85); border-radius: 6px; padding: 3px 6px; }
@@ -278,7 +278,7 @@
       <div class="furniture-pick" id="furniturePick" hidden></div>
       <form class="own-piece" id="ownPiece" hidden><label><span>Name</span><input id="ownName" maxlength="40" required></label><label><span>Width (mm)</span><input id="ownW" type="number" min="100" max="10000" value="1000" required></label><label><span>Depth (mm)</span><input id="ownD" type="number" min="100" max="10000" value="500" required></label><label><span>Height (mm)</span><input id="ownH" type="number" min="5" max="5000" value="800" required></label><button type="submit">Add it to the list</button></form>
       <div class="extra-box" id="chairBox" role="status" hidden></div>
-      <div class="extra-box" id="loftBox" hidden><div id="loftSay" role="status"></div><div class="extra-row"><label><span>Thickness of the roof (mm)</span> <input type="number" id="loftThick" min="0" max="600" step="10"></label></div><p>“Low walls under the roof” in the roof settings lifts the roof and gives more room at the sides. The numbers are for planning: what counts as living space differs from country to country.</p></div>
+      <div class="extra-box" id="loftBox" hidden><div id="loftSay" role="status"></div><div class="extra-row"><label><span>Thickness of the roof (mm)</span> <input type="number" id="loftThick" min="0" max="600" step="10"></label></div><div id="roofAdd"><p><button type="button" id="addDormer">＋ Dormer</button> <button type="button" id="addRoofWin">＋ Roof window</button></p><p>A dormer is a small house on the roof with a wall and a window, and it gives you more height. Drag it on the plan to move it.</p></div><div id="roofItems"></div><p>“Low walls under the roof” in the roof settings lifts the roof and gives more room at the sides. The numbers are for planning: what counts as living space differs from country to country.</p></div>
       <div class="extra-box" id="photoPanel" hidden><p>Choose a photo or a picture of a floor plan, for example from your landlord. It stays on this device, and is not part of the project file.</p>
         <div class="extra-row"><label class="extra-btn"><span>Choose the picture</span><input type="file" id="photoFile" accept="image/*"></label>
         <span class="extra-row" id="photoTools" hidden><button type="button" data-photo="scale">📏 Set the scale</button><button type="button" data-photo="move">✋ Move</button><label><input type="checkbox" id="photoShow" checked> <span>Show it</span></label><label><span>Strength</span> <input type="range" id="photoOp" min="10" max="100"></label><button type="button" id="photoDel">✕ Take it away</button></span></div><p id="photoSay" role="status"></p></div>
@@ -457,7 +457,8 @@
     s.roof = {
       type: ['gable', 'hip', 'shed', 'flat', 'none'].indexOf(r.type) >= 0 ? r.type : 'gable',
       pitch: clamp(num(r.pitch, 30), 3, 60), overhang: clamp(num(r.overhang, 500), 0, 1500),
-      ridge: ['auto', 'x', 'y'].indexOf(r.ridge) >= 0 ? r.ridge : 'auto', raise: clamp(num(r.raise, 0), 0, 3000)
+      ridge: ['auto', 'x', 'y'].indexOf(r.ridge) >= 0 ? r.ridge : 'auto', raise: clamp(num(r.raise, 0), 0, 3000),
+      items: (Array.isArray(r.items) ? r.items : []).filter(function (i) { return i && isFinite(num(i.x, NaN) + num(i.y, NaN)); }).slice(0, 30).map(function (i, n) { var d = i.k === 'dormer'; return { id: n + 1, k: d ? 'dormer' : 'window', x: num(i.x, 0), y: num(i.y, 0), w: clamp(num(i.w, d ? 2400 : 780), 400, d ? 12000 : 2500), h: clamp(num(i.h, d ? 2600 : 1180), d ? 900 : 400, 4000) }; })
     };
     (Array.isArray(raw.walls) ? raw.walls : []).forEach(function (w) {
       if (!w) return;
@@ -644,9 +645,52 @@
   // Roof as a list of 3D polygons in plan coordinates: [x, y, height].
   function roofFaces() {
     var n = wallsUp() ? 1 : 0, up = baseOf(n);
-    return onFloor(n, roofOf).map(function (f) { return { k: f.k, p: f.p.map(function (p) { return [p[0], p[1], p[2] + up]; }) }; });
+    return onFloor(n, roofOf).map(function (f) { return { k: f.k, on: f.on, p: f.p.map(function (p) { return [p[0], p[1], p[2] + up]; }) }; });
+  }
+  /* Dormers and roof windows. x, y is the middle of the lower edge on the plan; for a dormer that is its front wall, h high. Its flat roof runs back until it
+   * meets the slope. What does not fit where it stands (the roof was changed) is shown at the nearest place where it does; the drawing keeps the old place. */
+  var DORMER_ROOF = 120, NEAR = []; (function () { for (var i = -40; i <= 40; i++) for (var j = -20; j <= 20; j++) NEAR.push([i * 200, j * 200]); NEAR.sort(function (a, b) { return Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]); }); })();
+  function slopes() {
+    return state.roof.type === 'flat' ? [] : roofBase().map(function (f, i) {
+      if (f.k !== 'roof') return null; var p = f.p[0], q = f.p[1], r = f.p[2], ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = r[0] - p[0], vy = r[1] - p[1], vz = r[2] - p[2], nz = ux * vy - uy * vx; if (Math.abs(nz) < 1) return null;
+      var b = -(uy * vz - uz * vy) / nz, c = -(uz * vx - ux * vz) / nz, t = Math.hypot(b, c); if (t < .01) return null; return { i: i, poly: f.p, a: p[2] - b * p[0] - c * p[1], b: b, c: c, t: t, up: [b / t, c / t], mid: polyCentroid(f.p) };
+    }).filter(Boolean);
+  }
+  function from(x, y, S, U) { return function (q, r) { return [x + S[0] * q + U[0] * r, y + S[1] * q + U[1] * r]; }; }
+  function roofItems() {
+    var sl = slopes(), bb = buildingBox(), done = []; if (!bb) return [];
+    (state.roof.items || []).forEach(function (it) {
+      var s = sl.filter(function (q) { return pointInPoly(it.x, it.y, q.poly); })[0] || sl.slice().sort(function (a, b) { return Math.hypot(a.mid[0] - it.x, a.mid[1] - it.y) - Math.hypot(b.mid[0] - it.x, b.mid[1] - it.y); })[0]; if (!s) return;
+      var U = s.up, S = [-U[1], U[0]], dormer = it.k === 'dormer', edge = dormer ? 0 : 150, best = null, cost = Infinity;
+      function uphill(x, y) { var best = Infinity; s.poly.forEach(function (a, i) { var b = s.poly[(i + 1) % s.poly.length], ex = b[0] - a[0], ey = b[1] - a[1], d = U[0] * ey - U[1] * ex; if (Math.abs(d) < 1e-6) return; var k = ((a[0] - x) * ey - (a[1] - y) * ex) / d, m = ((a[0] - x) * U[1] - (a[1] - y) * U[0]) / d; if (k > 1 && m >= -1e-6 && m <= 1 + 1e-6) best = Math.min(best, k); }); return best; }
+      for (var n = 0; n < NEAR.length && Math.hypot(NEAR[n][0], NEAR[n][1]) < cost; n++) {
+        var x = it.x + S[0] * NEAR[n][0] + U[0] * NEAR[n][1], y = it.y + S[1] * NEAR[n][0] + U[1] * NEAR[n][1], at = from(x, y, S, U), W = it.w / 2, f1 = at(-W - edge, 0), f2 = at(W + edge, 0);
+        if (![f1, f2].every(function (q) { return q[0] > bb.x0 - 1 && q[0] < bb.x1 + 1 && q[1] > bb.y0 - 1 && q[1] < bb.y1 + 1 && pointInPoly(q[0], q[1], s.poly); })) continue;
+        var D = Math.min(uphill(f1[0], f1[1]), uphill(f2[0], f2[1])), h = dormer ? Math.min(it.h, D * s.t - 60) : it.h, deep = dormer ? h / s.t : h / Math.sqrt(1 + s.t * s.t); if (!isFinite(D) || dormer && h < 900 || !dormer && deep > D - 100) continue;
+        var u = (x * U[0] + y * U[1]), v = (x * S[0] + y * S[1]); if (done.some(function (o) { return o.s.i === s.i && Math.abs(o.v - v) < (o.it.w + it.w) / 2 + 100 && u < o.u + o.deep + 100 && o.u < u + deep + 100; })) continue;
+        // on a hip roof a dormer near the corner would be cut short: rather a step to the side than much lower
+        var c = Math.abs(NEAR[n][0]) + 6 * Math.abs(NEAR[n][1]) + 3 * (it.h - h); if (c < cost) { cost = c; best = { it: it, s: s, x: x, y: y, u: u, v: v, h: h, deep: deep, at: at, z: s.a + s.b * x + s.c * y, rect: [at(-W, 0), at(W, 0), at(W, deep), at(-W, deep)] }; }
+      }
+      if (best) done.push(best);
+    });
+    return done;
   }
   function roofOf() {
+    var f = roofBase(), floor = state.height + JOISTS;
+    roofItems().forEach(function (o) {
+      var W = o.it.w / 2, add = function (k, l) { f.push({ k: k, on: o.s.i + 1, p: l }); }, slope = function (q, r, up) { var c = o.at(q, r); return [c[0] - o.s.b * up, c[1] - o.s.c * up, o.s.a + o.s.b * c[0] + o.s.c * c[1] + up]; }, P = function (q, r, z) { var c = o.at(q, r); return [c[0], c[1], z]; };
+      var sheet = function (k, q0, q1, r0, r1, up) { add(k, [slope(q0, r0, up), slope(q1, r0, up), slope(q1, r1, up), slope(q0, r1, up)]); };
+      if (o.it.k === 'window') { sheet('frame', -W - 60, W + 60, -60, o.deep + 60, 40); sheet('glass', -W, W, 0, o.deep, 55); return; }
+      var top = o.z + o.h, under = top - DORMER_ROOF, e = 120, back = under - o.z; // the slope meets the lower side of its roof here
+      add('gable', [P(-W, 0, o.z), P(-W, back / o.s.t, under), P(-W, 0, under)]); add('gable', [P(W, 0, o.z), P(W, back / o.s.t, under), P(W, 0, under)]);
+      add('gable', [P(-W, 0, o.z), P(W, 0, o.z), P(W, 0, under), P(-W, 0, under)]);
+      var lo = Math.max(o.z + 120, floor + 850), hi = under - 160, side = Math.min(250, o.it.w * .15); if (hi - lo > 250) { add('frame', [P(-W + side - 50, -8, lo - 50), P(W - side + 50, -8, lo - 50), P(W - side + 50, -8, hi + 50), P(-W + side - 50, -8, hi + 50)]); add('glass', [P(-W + side, -16, lo), P(W - side, -16, lo), P(W - side, -16, hi), P(-W + side, -16, hi)]); }
+      add('roof', [P(-W - e, -e, top), P(W + e, -e, top), P(W + e, o.deep, top), P(-W - e, o.deep, top)]); add('roof', [P(-W - e, -e, under), P(W + e, -e, under), P(W + e, back / o.s.t, under), P(-W - e, back / o.s.t, under)]);
+      add('roof', [P(-W - e, -e, under), P(W + e, -e, under), P(W + e, -e, top), P(-W - e, -e, top)]); [-W - e, W + e].forEach(function (q) { add('roof', [P(q, -e, under), P(q, back / o.s.t, under), P(q, o.deep, top), P(q, -e, top)]); });
+    });
+    return f;
+  }
+  function roofBase() {
     var r = state.roof, bb = buildingBox();
     if (r.type === 'none' || !bb) return [];
     var H = state.height + r.raise, o = r.overhang, t = Math.tan(r.pitch * Math.PI / 180);
@@ -692,46 +736,81 @@
   }
   /* The loft: where can you stand under the slopes? Its floor lies on the walls, as thick as the floor between two storeys. The roof is as low as the lowest
    * of its slopes, so every limit cuts the plan along straight lines. */
-  var loftOn = false, loftThick = 250; try { var lt = parseFloat(localStorage.getItem('cad-forge-roof-thick')); if (lt >= 0 && lt <= 600) loftThick = lt; } catch (e) { /* private window */ }
-  function loft(pitch) {
+  var loftOn = false, roofSel = 0, loftThick = 250; try { var lt = parseFloat(localStorage.getItem('cad-forge-roof-thick')); if (lt >= 0 && lt <= 600) loftThick = lt; } catch (e) { /* private window */ }
+  function loft(pitch, bare) {
     var n = wallsUp() ? 1 : 0, was = state.roof.pitch; if (pitch) state.roof.pitch = pitch;
     try { return onFloor(n, function () {
       var flat = state.roof.type === 'flat', floor = state.height + JOISTS, thick = loftThick / (flat ? 1 : Math.cos(state.roof.pitch * Math.PI / 180)), planes = [];
-      roofOf().forEach(function (f) { // height = a + b x + c y for each slope
+      var base = roofBase(), dorm = bare ? [] : roofItems().filter(function (o) { return o.it.k === 'dormer'; }).map(function (o) { var W = o.it.w / 2 - 150; return W < 100 ? null : { o: o, c: o.z + o.h - floor - loftThick, r: [o.at(-W, 150), o.at(W, 150), o.at(W, o.deep), o.at(-W, o.deep)] }; }).filter(Boolean); // the room inside: without its walls
+      base.forEach(function (f) { // height = a + b x + c y for each slope
         if (f.k !== 'roof') return; var p = f.p[0], q = f.p[1], r = f.p[2], ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = r[0] - p[0], vy = r[1] - p[1], vz = r[2] - p[2], nz = ux * vy - uy * vx; if (Math.abs(nz) < 1) return;
         var b = -(uy * vz - uz * vy) / nz, c = -(uz * vx - ux * vz) / nz; planes.push([p[2] - b * p[0] - c * p[1] - floor - thick, b, c]);
       });
       var inner = topo.outlines.map(function (p) { return offsetPoly(p, -state.extThk); }), sum = function (l) { return l.reduce(function (t, p) { return t + Math.abs(polyArea(p)); }, 0) / 1e6; };
-      function high(x, y) { return planes.reduce(function (m, p) { return Math.min(m, p[0] + p[1] * x + p[2] * y); }, Infinity); }
+      function low(x, y) { return planes.reduce(function (m, p) { return Math.min(m, p[0] + p[1] * x + p[2] * y); }, Infinity); }
+      function high(x, y) { return dorm.reduce(function (m, d) { return d.c > m && pointInPoly(x, y, d.r) ? d.c : m; }, low(x, y)); }
+      function cut(poly, v) { var out = []; poly.forEach(function (a, i) { var b = poly[(i + 1) % poly.length], A = v(a), B = v(b), k = A / (A - B); if (A >= 0) out.push(a); if (A >= 0 !== B >= 0) out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); }); return out; }
+      function gained(h) { // the floor under a dormer where the slope alone is too low
+        var l = []; dorm.forEach(function (d) { if (d.c < h) return; var s = d.o.s; inner.forEach(function (poly) {
+          var q = cut(poly, function (e) { return h - (s.a - floor - thick + s.b * e[0] + s.c * e[1]); }); d.r.forEach(function (a, i) { var b = d.r[(i + 1) % 4], m = d.r[(i + 2) % 4], side = function (e) { return (b[0] - a[0]) * (e[1] - a[1]) - (b[1] - a[1]) * (e[0] - a[0]); }, g = side(m) < 0 ? -1 : 1; q = cut(q, function (e) { return side(e) * g; }); }); if (q.length > 2 && Math.abs(polyArea(q)) > 1e3) l.push(q);
+        }); }); return l;
+      }
       function above(h) { return inner.map(function (poly) { return planes.reduce(function (o, p) { // what is left of the floor when every slope must be at least h high
-        var out = [], v = function (q) { return p[0] + p[1] * q[0] + p[2] * q[1] - h; };
-        o.forEach(function (a, i) { var b = o[(i + 1) % o.length], A = v(a), B = v(b), k = A / (A - B); if (A >= 0) out.push(a); if (A >= 0 !== B >= 0) out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); }); return out;
-      }, poly); }).filter(function (p) { return p.length > 2; }); }
+        return cut(o, function (q) { return p[0] + p[1] * q[0] + p[2] * q[1] - h; });
+      }, poly); }).filter(function (p) { return p.length > 2; }).concat(gained(h)); }
       var s = above(2000), m = above(1500), all = sum(inner), top = 0; if (!planes.length || !inner.length) return null;
-      inner.concat(roofOf().filter(function (f) { return f.k === 'roof'; }).map(function (f) { return f.p.filter(function (p) { return inner.some(function (o) { return pointInPoly(p[0], p[1], o); }); }); })).forEach(function (l) { l.forEach(function (p) { top = Math.max(top, high(p[0], p[1])); }); });
+      inner.concat(base.filter(function (f) { return f.k === 'roof'; }).map(function (f) { return f.p.filter(function (p) { return inner.some(function (o) { return pointInPoly(p[0], p[1], o); }); }); })).forEach(function (l) { l.forEach(function (p) { top = Math.max(top, high(p[0], p[1])); }); });
       // the ridge may end outside the walls: then its highest place inside is on the way
       if (state.roof.type !== 'flat') inner.forEach(function (o) { o.forEach(function (a, i) { var b = o[(i + 1) % o.length]; for (var k = 0; k <= 100; k++) top = Math.max(top, high(a[0] + (b[0] - a[0]) * k / 100, a[1] + (b[1] - a[1]) * k / 100)); }); });
-      return { stand: s, mid: m, floor: inner, high: high, all: all, a2: sum(s), a15: sum(m), top: top };
+      return { stand: s, mid: m, floor: inner, high: high, low: low, dorm: dorm, all: all, a2: sum(s), a15: sum(m), top: top };
     }); } finally { state.roof.pitch = was; }
   }
   function loftLayer(u) {
     if (!loftOn || state.level !== (wallsUp() ? 1 : 0)) return ''; var l = loft(); if (!l) return '';
     var path = function (ps) { return ps.map(function (p) { return 'M' + p.map(function (q) { return r1(q[0]) + ' ' + r1(q[1]); }).join('L') + 'Z'; }).join(''); }, s = '<defs><pattern id="loLow" patternUnits="userSpaceOnUse" width="' + 9 * u + '" height="' + 9 * u + '" patternTransform="rotate(45)"><rect width="' + 9 * u + '" height="' + 9 * u + '" fill="rgba(216,96,74,.28)"/><rect width="' + 3 * u + '" height="' + 9 * u + '" fill="rgba(178,52,30,.5)"/></pattern></defs>';
-    s += '<g id="loft"><path d="' + path(l.floor) + path(l.mid) + '" fill-rule="evenodd" fill="url(#loLow)"/><path d="' + path(l.mid) + path(l.stand) + '" fill-rule="evenodd" fill="rgba(226,166,59,.38)"/><path d="' + path(l.stand) + '" fill="rgba(69,165,103,.2)"/>';
+    s += '<g id="loft" direction="ltr"><path d="' + path(l.floor) + path(l.mid) + '" fill-rule="evenodd" fill="url(#loLow)"/><path d="' + path(l.mid) + path(l.stand) + '" fill-rule="evenodd" fill="rgba(226,166,59,.38)"/><path d="' + path(l.stand) + '" fill="rgba(69,165,103,.2)"/>';
     [[l.mid, 1500, '1.5 m'], [l.stand, 2000, '2 m']].forEach(function (x) { x[0].forEach(function (p) { p.forEach(function (a, i) {
-      var b = p[(i + 1) % p.length]; if (Math.abs(l.high(a[0], a[1]) - x[1]) > 2 || Math.abs(l.high(b[0], b[1]) - x[1]) > 2 || Math.abs(l.high((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) - x[1]) > 2) return; var L = Math.hypot(b[0] - a[0], b[1] - a[1]), up = Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]), mx = a[0] + (b[0] - a[0]) * .12, my = a[1] + (b[1] - a[1]) * .12;
-      s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="#16202B" stroke-width="' + 1.6 * u + '" stroke-dasharray="' + 8 * u + ' ' + 4 * u + '"/>'; if (L > 60 * u) s += '<text x="' + mx + '" y="' + my + '" font-size="' + 11 * u + '" font-weight="600" text-anchor="middle" dominant-baseline="middle" font-family="IBM Plex Mono, monospace" fill="#16202B" stroke="#fff" stroke-width="' + 4 * u + '" paint-order="stroke"' + (up ? ' transform="rotate(-90 ' + mx + ' ' + my + ')"' : '') + '>' + x[2] + '</text>';
+      var b = p[(i + 1) % p.length], on = function (k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }, near = function (f, q) { return Math.abs(f(q[0], q[1]) - x[1]) < 2; }; if (!near(l.low, a) || !near(l.low, b) || !near(l.low, on(.5))) return;
+      var ts = [0, 1], up = Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]); l.dorm.forEach(function (d) { d.r.forEach(function (c, j) { var e = d.r[(j + 1) % 4], ex = e[0] - c[0], ey = e[1] - c[1], dx = b[0] - a[0], dy = b[1] - a[1], n = dx * ey - dy * ex; if (Math.abs(n) < 1) return; var k = ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / n; if (k > 0 && k < 1) ts.push(k); }); }); ts.sort(function (q, r) { return q - r; });
+      var first = true; ts.slice(1).forEach(function (t1, j) { // not through a dormer: there it is higher
+        var q = on(ts[j]), r = on(t1), L = Math.hypot(r[0] - q[0], r[1] - q[1]), m = on((ts[j] + t1) / 2); if (L < 1 || !near(l.high, m)) return;
+        s += '<line x1="' + r1(q[0]) + '" y1="' + r1(q[1]) + '" x2="' + r1(r[0]) + '" y2="' + r1(r[1]) + '" stroke="#16202B" stroke-width="' + 1.6 * u + '" stroke-dasharray="' + 8 * u + ' ' + 4 * u + '"/>'; if (!first || L < 60 * u) return; first = false; var c = Math.max(.12, Math.min(.5, 30 * u / L)), mx = q[0] + (r[0] - q[0]) * c, my = q[1] + (r[1] - q[1]) * c;
+        s += '<text x="' + mx + '" y="' + my + '" font-size="' + 11 * u + '" font-weight="600" text-anchor="middle" dominant-baseline="middle" font-family="IBM Plex Mono, monospace" fill="#16202B" stroke="#fff" stroke-width="' + 4 * u + '" paint-order="stroke"' + (up ? ' transform="rotate(-90 ' + mx + ' ' + my + ')"' : '') + '>' + x[2] + '</text>';
+      });
     }); }); });
+    onFloor(state.level, roofItems).forEach(function (o) {
+      var on = roofSel === o.it.id, c = o.at(0, o.deep / 2); s += '<polygon data-roof="' + o.it.id + '" points="' + o.rect.map(function (q) { return r1(q[0]) + ',' + r1(q[1]); }).join(' ') + '" fill="' + (o.it.k === 'window' ? 'rgba(134,184,212,.75)' : 'rgba(255,255,255,.25)') + '" stroke="' + (on ? '#b2341e' : '#1f5a7a') + '" stroke-width="' + (on ? 3.5 : 2) * u + '"/>';
+      s += '<text x="' + c[0] + '" y="' + c[1] + '" font-size="' + 11 * u + '" font-weight="700" text-anchor="middle" dominant-baseline="middle" font-family="IBM Plex Mono, monospace" fill="#12394f" stroke="#fff" stroke-width="' + 3.5 * u + '" paint-order="stroke">' + (o.it.k === 'window' ? 'W' : 'D') + o.it.id + '</text>';
+    });
     return s + '</g>';
   }
   function loftBox() {
-    var box = $('loftSay'); $('loftBox').hidden = !loftOn; $('loftBtn').classList.toggle('active', loftOn); if (!loftOn) return;
+    roofList(); var box = $('loftSay'); $('loftBox').hidden = !loftOn; $('loftBtn').classList.toggle('active', loftOn); if (!loftOn) return;
     if (state.roof.type === 'none') { box.innerHTML = '<p>' + esc(T('The house has no roof. Choose a roof type first.')) + '</p>'; return; }
     var l = loft(), pc = function (n) { return r1(n) + ' m²'; }; if (!l) { box.innerHTML = '<p>' + esc(T('Draw outer walls that close all the way round first.')) + '</p>'; return; }
     var best = null, sloped = state.roof.type !== 'flat'; if (sloped && l.a2 < l.all / 3) for (var d = Math.ceil(state.roof.pitch + .01); d <= 60; d++) { var t = loft(d); if (t.a2 >= l.all / 3) { best = { d: d, a: t.a2 }; break; } }
     box.innerHTML = '<p>' + esc(T(l.a2 ? 'A floor on top of the walls, under the roof:' : 'You cannot stand upright anywhere under this roof.')) + '</p><ul><li><i class="lo-g"></i>' + esc(T('High enough to stand, 2 m or more')) + ': <b>' + pc(l.a2) + '</b></li><li><i class="lo-y"></i>' + esc(T('Between 1.5 and 2 m')) + ': <b>' + pc(l.a15 - l.a2) + '</b></li><li><i class="lo-r"></i>' + esc(T('Lower than 1.5 m')) + ': <b>' + pc(l.all - l.a15) + '</b></li><li>' + esc(T('Highest place')) + ': <b>' + r2(Math.max(0, l.top) / 1000) + ' m</b></li></ul>' +
       (best ? '<p><button type="button" class="draft-btn secondary" id="loftPitch">' + esc(T('Make the roof {n}° steep: then you can stand on {a} m²').replace('{n}', best.d).replace('{a}', r1(best.a))) + '</button></p>' : '');
     if (best) $('loftPitch').onclick = function () { mutate(function () { state.roof.pitch = best.d; }); syncInputs(); $('loftBox').querySelector('input').focus({ preventScroll: true }); };
+  }
+  function roofList() {
+    var box = $('roofItems'), sloped = ['none', 'flat'].indexOf(state.roof.type) < 0, had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.getAttribute('data-f') : ''; $('roofAdd').hidden = !sloped || !topo.outlines.length; if (!loftOn || $('roofAdd').hidden) { box.innerHTML = ''; return; }
+    var placed = onFloor(wallsUp() ? 1 : 0, roofItems), g = state.roof.items.some(function (i) { return i.k === 'dormer'; }) ? loft() : null, bare = g && loft(0, true);
+    box.innerHTML = state.roof.items.map(function (it) {
+      var o = placed.filter(function (q) { return q.it.id === it.id; })[0], d = it.k === 'dormer', name = T(d ? 'Dormer' : 'Roof window') + ' ' + (d ? 'D' : 'W') + it.id, b = function (k, t, l) { return '<button type="button" data-f="' + k + it.id + '" aria-label="' + esc(name + ': ' + l) + '" title="' + esc(l) + '">' + t + '</button>'; }, f = function (k, t, v) { return '<label><span>' + esc(T(t)) + '</span><input type="number" step="10" data-f="' + k + it.id + '" value="' + v + '"></label>'; };
+      return '<div class="roof-it' + (roofSel === it.id ? ' on' : '') + '"><b>' + esc(name) + '</b>' + f('w', 'Width (mm)', it.w) + f('h', d ? 'Height of the front (mm)' : 'Length along the slope (mm)', it.h) + '<span class="roof-go" dir="ltr">' + b('l', '←', T('Move left')) + b('u', '↑', T('Move up on the plan')) + b('d', '↓', T('Move down on the plan')) + b('r', '→', T('Move right')) + '</span>' + (state.roof.type === 'shed' ? '' : '<button type="button" data-f="o' + it.id + '">' + esc(T('Other side of the roof')) + '</button>') + '<button type="button" data-f="x' + it.id + '" aria-label="' + esc(name + ': ' + T('Delete')) + '">🗑</button>' +
+        (!o ? '<p class="warn">' + esc(T('There is no room for this on the roof. Make it smaller or the roof steeper.')) + '</p>' : d && o.h < it.h - 10 ? '<p>' + esc(T('The front is only {n} mm high here, or it would stick out of the roof.').replace('{n}', Math.round(o.h / 10) * 10)) + '</p>' : '') + '</div>';
+    }).join('') + (g ? '<p role="status"><b>' + esc(T('The dormers give {a} m² more to stand on.').replace('{a}', r1(Math.max(0, g.a2 - bare.a2)))) + '</b></p>' : '');
+    if (had) { var el = box.querySelector('[data-f="' + had + '"]'); if (el) el.focus({ preventScroll: true }); }
+  }
+  function settle(it) { var o = onFloor(wallsUp() ? 1 : 0, roofItems).filter(function (q) { return q.it === it; })[0]; if (o) { it.x = Math.round(o.x); it.y = Math.round(o.y); } return !!o; }
+  function addOnRoof(k) {
+    var n = wallsUp() ? 1 : 0; onFloor(n, function () {
+      var bb = buildingBox(), sl = slopes()[0], d = k === 'dormer', l = state.roof.items, it = { id: l.reduce(function (m, i) { return Math.max(m, i.id); }, 0) + 1, k: k, x: 0, y: 0, w: d ? 2400 : 780, h: d ? 2600 : 1180 }, snap = snapshot(); if (!bb || !sl) return; if (l.length >= 30) return;
+      // the front stands a little inside the outer wall, a window half-way up
+      var far = -1e9; [[bb.x0, bb.y0], [bb.x1, bb.y0], [bb.x1, bb.y1], [bb.x0, bb.y1]].forEach(function (q) { far = Math.max(far, (sl.mid[0] - q[0]) * sl.up[0] + (sl.mid[1] - q[1]) * sl.up[1]); }); var back = far - (d ? 400 : far * .9);
+      it.x = sl.mid[0] - sl.up[0] * back; it.y = sl.mid[1] - sl.up[1] * back; l.push(it); if (!settle(it)) { l.pop(); toast(T('There is no room for this on the roof. Make it smaller or the roof steeper.')); return; } roofSel = it.id; pushHistory(snap);
+    }); changed();
   }
   function roofInfo() {
     var n = wallsUp() ? 1 : 0, r = state.roof, bb = onFloor(n, buildingBox), wallTop = baseOf(n) + state.height;
@@ -831,6 +910,7 @@
     if (state.roof.type !== 'none') {
       row('Roof', 'Roof covering area', r2(roof.area), 'm²', state.roof.type === 'flat' ? 'Flat roof' : state.roof.pitch + '° ' + state.roof.type + ' roof');
       if (state.roof.raise) onFloor(wallsUp() ? 1 : 0, function () { var b = buildingBox(); if (b) row('Roof', 'Low walls under the roof', r2(2 * (b.x1 - b.x0 + b.y1 - b.y0) * state.roof.raise / 1e6), 'm²', state.roof.raise + ' mm high'); });
+      onFloor(wallsUp() ? 1 : 0, roofItems).reduce(function (l, o) { var n = o.it.k + o.it.w + 'x' + Math.round(o.h / 10) * 10, q = l.filter(function (x) { return x.n === n; })[0]; if (q) q.c++; else l.push({ n: n, c: 1, o: o }); return l; }, []).forEach(function (x) { var d = x.o.it.k === 'dormer'; row('Roof', d ? 'Dormer' : 'Roof window', x.c, 'pcs', x.o.it.w + '×' + Math.round(x.o.h / 10) * 10 + ' mm' + (d ? ', ' + r1((x.o.deep + 120) / 1000) + ' m deep' : '')); });
       row('Roof', 'Fascia / edge trim', r1(roof.eavesLen), 'm', 'Full roof perimeter');
     }
     // Paint and flooring per room: the floor, the ceiling, and the walls around it less its doors and windows.
@@ -1124,10 +1204,11 @@
       f.p.forEach(function (p) { var uu = V.U(p[0], p[1]); box.u0 = Math.min(box.u0, uu); box.u1 = Math.max(box.u1, uu); box.z1 = Math.max(box.z1, p[2]); });
       return { d: ds.reduce(function (a, b) { return a + b; }, 0) / ds.length, f: f };
     });
+    faces.forEach(function (x) { if (x.f.on) x.d = faces[x.f.on - 1].d - 1 + x.d * 1e-7; }); // what stands on a slope is drawn right after it
     faces.sort(function (a, b) { return b.d - a.d; });
     faces.forEach(function (it) {
       var roof = it.f.k === 'roof';
-      out += '<polygon points="' + it.f.p.map(function (p) { return V.U(p[0], p[1]) + ',' + (-p[2]); }).join(' ') + '" fill="' + (roof ? '#8f4e3a' : '#ece6d8') + '" stroke="' + (roof ? '#4a261b' : ink) + '" stroke-width="' + (roof ? Math.max(120, 2 * u) : 1.3 * u) + '" stroke-linejoin="round"/>';
+      out += '<polygon points="' + it.f.p.map(function (p) { return V.U(p[0], p[1]) + ',' + (-p[2]); }).join(' ') + '" fill="' + ({ roof: '#8f4e3a', glass: '#cfe3ee', frame: '#16202B' }[it.f.k] || '#ece6d8') + '" stroke="' + (roof ? '#4a261b' : ink) + '" stroke-width="' + (roof && !it.f.on ? Math.max(120, 2 * u) : 1.3 * u) + '" stroke-linejoin="round"/>';
     });
     if (!isFinite(box.u0)) return { s: '', box: null };
     out += '<line x1="' + (box.u0 - 1200) + '" y1="0" x2="' + (box.u1 + 1200) + '" y2="0" stroke="' + ink + '" stroke-width="' + 2.5 * u + '"/>';
@@ -1398,6 +1479,11 @@
         }
       }
     }
+    if (loftOn && state.level === (wallsUp() ? 1 : 0)) {
+      var ri = roofItems().filter(function (o) { return pointInPoly(p.x, p.y, o.rect); })[0];
+      if (ri) { roofSel = ri.it.id; sel = {}; drag = { mode: 'roof', o: ri.it, dx: ri.x - p.x, dy: ri.y - p.y, sx: p.x, sy: p.y, snap: snapshot(), moved: false }; roofList(); renderPlan(); renderProps(); return; }
+      if (roofSel) { roofSel = 0; roofList(); }
+    }
     var op = hitOpening(p);
     if (op) { sel = { type: 'opening', id: op.id }; drag = { mode: 'opening', o: op, snap: snapshot(), moved: false }; renderPlan(); renderProps(); return; }
     var fu = hitFurniture(p);
@@ -1424,9 +1510,10 @@
         view.cx = drag.cx - (e.clientX - drag.sx) / view.scale; view.cy = drag.cy - (e.clientY - drag.sy) / view.scale; renderPlan(); return;
       }
       if (drag.mode === 'photo') { CadExtras.moveBy(p.x - drag.sx, p.y - drag.sy); drag.sx = p.x; drag.sy = p.y; return; }
-      if (drag.mode === 'furniture' && !drag.moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) < 5 / view.scale) return; // a tap with a shaky finger is no move
+      if ((drag.mode === 'furniture' || drag.mode === 'roof') && !drag.moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) < 5 / view.scale) return; // a tap with a shaky finger is no move
       if (!drag.moved) { drag.moved = true; pushHistory(drag.snap); }
       if (drag.mode === 'furniture') { drag.f.x = p.x + drag.dx; drag.f.y = p.y + drag.dy; snapToWall(drag.f); renderPlan(); schedule3D(); return; }
+      if (drag.mode === 'roof') { drag.o.x = p.x + drag.dx; drag.o.y = p.y + drag.dy; renderPlan(); schedule3D(); return; }
       if (drag.mode === 'vertex') {
         var q = snap(p, null, drag.refs);
         drag.refs.forEach(function (r) { setEnd(r, Math.round(q.x), Math.round(q.y)); });
@@ -1449,6 +1536,7 @@
 
   svg.addEventListener('pointerup', function () {
     if (drag && drag.moved) {
+      if (drag.mode === 'roof') settle(drag.o);
       // remove walls collapsed to nothing by a drag
       state.walls = state.walls.filter(function (w) { return wlen(w) >= 10; });
       state.openings = state.openings.filter(function (o) { return wallById(o.wallId); });
@@ -1686,6 +1774,16 @@
   bindInput('roofRidge', function (v) { state.roof.ridge = v; });
   bindInput('roofRaise', function (v) { state.roof.raise = clamp(num(v, 0), 0, 3000); });
   $('loftThick').value = loftThick; $('loftThick').addEventListener('change', function () { loftThick = clamp(num(this.value, 250), 0, 600); this.value = loftThick; try { localStorage.setItem('cad-forge-roof-thick', loftThick); } catch (e) { /* private window */ } loftBox(); renderPlan(); });
+  $('addDormer').addEventListener('click', function () { addOnRoof('dormer'); }); $('addRoofWin').addEventListener('click', function () { addOnRoof('window'); });
+  function roofEdit(e) {
+    var k = (e.target.getAttribute && e.target.getAttribute('data-f')) || '', it = state.roof.items.filter(function (i) { return i.id === +k.slice(1); })[0], d = it && it.k === 'dormer', step = { l: [-100, 0], r: [100, 0], u: [0, -100], d: [0, 100] }[k[0]]; if (!it || (e.type === 'change') !== /[wh]/.test(k[0])) return; roofSel = it.id;
+    mutate(function () {
+      if (k[0] === 'x') state.roof.items = state.roof.items.filter(function (i) { return i !== it; });
+      else if (k[0] === 'w') it.w = clamp(num(e.target.value, it.w), 400, d ? 12000 : 2500); else if (k[0] === 'h') it.h = clamp(num(e.target.value, it.h), d ? 900 : 400, 4000);
+      else if (k[0] === 'o') { var bb = onFloor(wallsUp() ? 1 : 0, buildingBox); var s = onFloor(wallsUp() ? 1 : 0, roofItems).filter(function (q) { return q.it === it; })[0], up = s ? s.s.up : [0, 1]; if (Math.abs(up[0]) > .5) it.x = bb.x0 + bb.x1 - it.x; else it.y = bb.y0 + bb.y1 - it.y; settle(it); }
+      else { it.x += step[0]; it.y += step[1]; settle(it); } });
+  }
+  $('roofItems').addEventListener('click', roofEdit); $('roofItems').addEventListener('change', roofEdit);
   $('loftBtn').addEventListener('click', function () { loftOn = !loftOn; if (loftOn && wallsUp()) goFloor(1); loftBox(); renderPlan(); });
   $('newWallKind').addEventListener('change', function () { state.newKind = this.value === 'int' ? 'int' : 'ext'; changed(); });
 
@@ -1774,6 +1872,7 @@
       slab: new THREE.MeshStandardMaterial({ color: 0xa7a9ab, roughness: 1 }), deck: new THREE.MeshStandardMaterial({ color: 0xc9b48f, roughness: 0.9 }),
       roof: new THREE.MeshStandardMaterial({ color: 0x8f4e3a, roughness: 0.8, side: THREE.DoubleSide }),
       gable: new THREE.MeshStandardMaterial({ color: 0xf1ece0, roughness: 0.9, side: THREE.DoubleSide }),
+      pane: new THREE.MeshStandardMaterial({ color: 0x86b8d4, roughness: 0.15, metalness: 0.2, side: THREE.DoubleSide }), frame: new THREE.MeshStandardMaterial({ color: 0x39434d, roughness: 0.7, side: THREE.DoubleSide }),
       glass: new THREE.MeshStandardMaterial({ color: 0x86b8d4, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.55 }),
       door: new THREE.MeshStandardMaterial({ color: 0x9a6a3c, roughness: 0.7 }),
       timber: new THREE.MeshStandardMaterial({ color: 0xd9b27a, roughness: 0.85 }),
@@ -1889,7 +1988,7 @@
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.computeVertexNormals();
-        var mesh = new THREE.Mesh(geo, f.k === 'roof' ? mats.roof : mats.gable);
+        var mesh = new THREE.Mesh(geo, { roof: mats.roof, glass: mats.pane, frame: mats.frame }[f.k] || mats.gable); mesh.name = f.on ? 'on-roof' : 'roof';
         mesh.castShadow = true;
         root.add(mesh);
       });
