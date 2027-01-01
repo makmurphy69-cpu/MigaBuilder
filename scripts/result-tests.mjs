@@ -2144,7 +2144,9 @@ test('go-forge: every lesson can be solved, the coach reviews a move and the gam
   await page.click('#newGame');
   const idle = n => page.waitForFunction(k => !window.__goForge.busy && window.__goForge.game.moves.length === k, n, { timeout: 60000 });
   await page.evaluate(() => window.__goForge.playUser('E5')); await idle(2);
-  await page.evaluate(() => window.__goForge.playUser('C3')); await idle(4);
+  // Now and then the computer's own first move is C3; then that square is taken.
+  const [square, inSgf] = await page.evaluate(() => /;W\[cg\]/.test(window.__goForge.toSgf())) ? ['G7', 'gc'] : ['C3', 'cg'];
+  await page.evaluate(q => window.__goForge.playUser(q), square); await idle(4);
   await page.click('#adviceBtn'); await page.waitForFunction(() => !window.__goForge.busy && /Best idea|pass/.test(document.getElementById('coach').textContent), null, { timeout: 60000 });
   const adv = await page.$eval('#coach', e => e.textContent);
   expect(/pass/.test(adv) || (/Why it comes up/.test(adv) && /What it exposes/.test(adv)), 'the advice does not explain its options: ' + adv.slice(0, 200));
@@ -2153,7 +2155,7 @@ test('go-forge: every lesson can be solved, the coach reviews a move and the gam
   const sgf = out.buf.toString('utf8');
   expect(/^go-forge-9x9-\d{4}-\d{2}-\d{2}\.sgf$/.test(out.name), 'unexpected file name ' + out.name);
   expect(sgf.startsWith('(;GM[1]FF[4]') && /SZ\[9\]/.test(sgf) && /KM\[7\.5\]/.test(sgf), 'the SGF header is wrong: ' + sgf.slice(0, 120));
-  expect(/;B\[ee\]/.test(sgf) && /;B\[cg\]/.test(sgf), 'the SGF does not contain the moves E5 and C3');
+  expect(/;B\[ee\]/.test(sgf) && sgf.includes(';B[' + inSgf + ']'), 'the SGF does not contain the moves E5 and ' + square);
   expect((sgf.match(/;[BW]\[/g) || []).length === 4, 'the SGF should have 4 moves');
   expect(/C\[(Best move|Good move|Inaccuracy|Mistake|Blunder)/.test(sgf), 'the coach review is missing from the SGF');
   const back = await page.evaluate(s => window.__goForge.parseSgf(s), sgf);
