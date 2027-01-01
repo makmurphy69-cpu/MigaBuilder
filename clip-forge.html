@@ -177,6 +177,13 @@
   .notify-on { display: block; margin-top: 8px; font-size: 13px; opacity: .9; }
   .last-video > span { flex: 1 1 100%; }
   #lastVideoList { flex: 1 1 100%; display: grid; gap: 6px; }
+  .teaser-opts { margin: 6px 0 0 26px; display: flex; flex-direction: column; gap: 6px; }
+  .teaser-opts[hidden], .end-card-fields[hidden] { display: none; }
+  .teaser-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+  .teaser-pick input[type=range] { flex: 1 1 160px; }
+  .end-card-fields { display: flex; flex-wrap: wrap; gap: 6px; }
+  .end-card-fields input { flex: 1 1 150px; padding: 6px 8px; border: 1px solid rgba(22,32,43,0.28); border-radius: var(--radius); }
+  #teaserPeek { align-self: flex-start; margin: 0; }
   .teaser-row { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: 14px; cursor: pointer; }
   #teaserBtn[hidden] { display: none; }
   .lv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -651,6 +658,12 @@
     <p class="hint" id="chapNote"></p>
 
     <label class="teaser-row"><input type="checkbox" id="teaserChk"> <span data-i18n="teaserChk">📱 Also make a 15-second teaser for Stories (vertical)</span></label>
+    <div class="teaser-opts" id="teaserOpts" hidden>
+      <label class="teaser-pick"><span data-i18n="teaserFrom">Teaser part</span> <input type="range" id="teaserFrom" min="0" max="0" step="0.5" value="0"> <b id="teaserFromOut">0:00–0:15</b></label>
+      <button type="button" class="draft-btn secondary" id="teaserPeek" data-i18n="teaserPeek">▶ Watch this part</button>
+      <label class="teaser-row"><input type="checkbox" id="endCardChk"> <span data-i18n="endCardChk">🛍 End card on the teaser (last 3 seconds)</span></label>
+      <div class="end-card-fields" id="endCardFields" hidden><input type="text" id="endCardText" maxlength="40" value="Shop now"> <input type="text" id="endCardSub" maxlength="60" data-i18n-placeholder="endCardSubPh" placeholder="@yourshop or website"></div>
+    </div>
     <button type="button" class="draft-btn" id="renderBtn" style="margin-top:6px;" data-i18n="renderBtnLabel">🎬 Render video</button>
     <p class="hint" id="renderTimeHint" hidden></p>
     <div class="error-box" id="errorBox"></div>
@@ -1384,6 +1397,19 @@
       stageCanvas.style.display = 'none'; sourceVideo.style.display = 'block';
     }
   }
+  let renderWindow = null;
+  // The teaser's end card: a dark panel with a call to action ("Shop now") and the shop's handle or website.
+  function drawEndCard(g, w, h, card, a) {
+    g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(10,16,24,0.78)'; g.fillRect(0, 0, w, h);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const fit = function (text, size, y, color, weight) { let px = size; do { g.font = weight + ' ' + px + 'px "Space Grotesk", system-ui, sans-serif'; px -= 2; } while (g.measureText(text).width > w * 0.86 && px > 10); g.fillStyle = color; g.fillText(text, w / 2, y); };
+    const big = Math.round(Math.min(w, h) * 0.13);
+    const bw = Math.min(w * 0.86, Math.max(w * 0.5, (g.font = '700 ' + big + 'px "Space Grotesk", system-ui, sans-serif', g.measureText(card.text).width + big * 1.2))), bh = big * 1.7;
+    g.fillStyle = '#E2A63B'; if (g.roundRect) { g.beginPath(); g.roundRect((w - bw) / 2, h * 0.46 - bh / 2, bw, bh, bh / 2); g.fill(); } else g.fillRect((w - bw) / 2, h * 0.46 - bh / 2, bw, bh);
+    fit(card.text, big, h * 0.46, '#2b1d05', '700');
+    if (card.sub) fit(card.sub, Math.round(big * 0.5), h * 0.46 + bh * 0.95, '#ffffff', '600');
+    g.restore();
+  }
   function drawEditFrame(g, cw, ch, t, crop, bypass) {
     CL.drawBase(g, sourceVideo, crop, cw, ch, base, t, editDuration());
     if (!bypass && grTarget.value === 'base') CL.applyGrade(g, cw, ch, grade);
@@ -1936,7 +1962,11 @@
     sourceVideo.muted = true; // audio now routes through the Web Audio graph above (or is silent if muted), not the element itself
     sourceVideo.playbackRate = speed;
 
-    const outputDuration = (trimEnd - trimStart) / speed;
+    // A teaser renders only a part of the edit (renderWindow, in source seconds); layers keep their places.
+    const win = renderWindow && renderWindow.to > renderWindow.from ? renderWindow : null;
+    const fromT = win ? Math.max(trimStart, win.from) : trimStart, toT = win ? Math.min(trimEnd, win.to) : trimEnd;
+    const card = win && win.card ? win.card : null;
+    const outputDuration = (toT - fromT) / speed, outOffset = (fromT - trimStart) / speed;
     const canvasStream = stageCanvas.captureStream(30);
     const combined = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
     const recorder = new MediaRecorder(combined, { mimeType, videoBitsPerSecond: 8000000 });
@@ -1990,12 +2020,13 @@
     function startLoop() {
       function step() {
         if (cancelled) { recorder.stop(); return; }
-        if (sourceVideo.currentTime >= trimEnd || sourceVideo.ended) { recorder.stop(); return; }
-        const outT = (sourceVideo.currentTime - trimStart) / speed;
+        if (sourceVideo.currentTime >= toT || sourceVideo.ended) { recorder.stop(); return; }
+        const outT = (sourceVideo.currentTime - trimStart) / speed, doneT = outT - outOffset;
         CL.syncVideos(layers, outT, true);
         drawEditFrame(ctx, cw, ch, outT, cropRect, false);
-        const pct = Math.min(100, Math.round((outT / outputDuration) * 100));
-        showRenderProgress(pct, outputDuration - outT);
+        if (card && outputDuration - doneT < 3) drawEndCard(ctx, cw, ch, card, Math.min(1, (3 - (outputDuration - doneT)) / 0.5));
+        const pct = Math.min(100, Math.round((doneT / outputDuration) * 100));
+        showRenderProgress(pct, outputDuration - doneT);
         rafId = requestAnimationFrame(step);
       }
       recorder.start();
@@ -2003,7 +2034,7 @@
     }
 
     try {
-      sourceVideo.currentTime = trimStart;
+      sourceVideo.currentTime = fromT;
       await new Promise(resolve => { sourceVideo.onseeked = resolve; });
       await sourceVideo.play();
       if (hasMusic) { try { await musicAudioEl.play(); } catch (e) {} }
@@ -2073,13 +2104,34 @@
     await keepLastVideo(renderedVideoBlob, chained !== true); if (window.__showKept) window.__showKept();
     const speed = parseFloat(speedSelect.value) || 1, s0 = Math.max(0, parseFloat(trimStartInput.value) || 0);
     teaser = { start: trimStartInput.value, end: trimEndInput.value, aspect: aspectSelect.value, name: window.__clipName || '' };
-    const e0 = Math.min(videoDuration, parseFloat(trimEndInput.value) || videoDuration);
-    trimEndInput.value = Math.min(e0, s0 + 15 * speed).toFixed(2); aspectSelect.value = '9:16'; aspectSelect.dispatchEvent(new Event('change'));
+    const e0 = Math.min(videoDuration, parseFloat(trimEndInput.value) || videoDuration), from = Math.min(Math.max(s0, s0 + (parseFloat(teaserFrom.value) || 0) * speed), Math.max(s0, e0 - 15 * speed));
+    renderWindow = { from: from, to: Math.min(e0, from + 15 * speed), card: endCardChk.checked ? { text: endCardText.value.trim().slice(0, 40) || I18N.t('endCardText'), sub: endCardSub.value.trim().slice(0, 60) } : null };
+    aspectSelect.value = '9:16'; aspectSelect.dispatchEvent(new Event('change'));
     keptId = null;
     saveNudge.textContent = I18N.t('teaserMaking'); saveNudge.hidden = false; usageStep('teaser');
     setTimeout(function () { renderBtn.click(); }, 50);
   }
-  teaserBtn.addEventListener('click', function () { startTeaser(false); });
+  teaserBtn.addEventListener('click', function () { teaserChk.checked = true; syncTeaserOpts(); startTeaser(false); });
+  // Pick which 15 seconds the teaser uses, watch them, and add an end card.
+  const teaserChk = document.getElementById('teaserChk'), teaserOpts = document.getElementById('teaserOpts'), teaserFrom = document.getElementById('teaserFrom');
+  const endCardChk = document.getElementById('endCardChk'), endCardText = document.getElementById('endCardText'), endCardSub = document.getElementById('endCardSub');
+  const mmss = function (t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  function syncTeaserOpts() {
+    teaserOpts.hidden = !teaserChk.checked; const d = editDuration(), max = Math.max(0, d - 15);
+    teaserFrom.max = max.toFixed(1); if (+teaserFrom.value > max) teaserFrom.value = max; teaserFrom.disabled = max <= 0;
+    document.getElementById('teaserFromOut').textContent = mmss(+teaserFrom.value) + '–' + mmss(Math.min(d || 15, +teaserFrom.value + 15));
+    document.getElementById('endCardFields').hidden = !endCardChk.checked;
+  }
+  teaserChk.addEventListener('change', syncTeaserOpts); endCardChk.addEventListener('change', syncTeaserOpts);
+  teaserFrom.addEventListener('input', function () { syncTeaserOpts(); if (videoDuration) seekTo(+teaserFrom.value); });
+  [trimStartInput, trimEndInput, speedSelect].forEach(function (el) { el.addEventListener('change', syncTeaserOpts); });
+  sourceVideo.addEventListener('loadedmetadata', function () { setTimeout(syncTeaserOpts, 0); });
+  document.getElementById('teaserPeek').addEventListener('click', function () {
+    if (!videoDuration) return; seekTo(+teaserFrom.value); const stopAt = +teaserFrom.value + 15;
+    sourceVideo.play().catch(function () {}); const watch = setInterval(function () { if (sourceVideo.paused || playhead() >= stopAt - 0.05) { sourceVideo.pause(); clearInterval(watch); } }, 100);
+  });
+  endCardText.addEventListener('input', function () { endCardText.dataset.own = '1'; });
+  endCardText.value = I18N.t('endCardText'); I18N.onChange(function () { if (!endCardText.dataset.own) endCardText.value = I18N.t('endCardText'); });
   async function lockScreen() {
     try { if (navigator.wakeLock && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { wakeLock = null; }
   }
@@ -2246,7 +2298,7 @@
       }
       const teaserEnded = !!teaser;
       if (teaser) {
-        trimStartInput.value = teaser.start; trimEndInput.value = teaser.end; aspectSelect.value = teaser.aspect; aspectSelect.dispatchEvent(new Event('change'));
+        renderWindow = null; trimStartInput.value = teaser.start; trimEndInput.value = teaser.end; aspectSelect.value = teaser.aspect; aspectSelect.dispatchEvent(new Event('change'));
         window.__clipName = teaser.name; teaser = null;
       }
       lastWasTeaser = done && teaserEnded;
@@ -3217,6 +3269,11 @@
       teaserBtn: "📱 Make a 15-second teaser for Stories",
       teaserMaking: "📱 Now making the 15-second teaser. Your full video is kept under “Your last videos”.",
       teaserDone: "📱 Your 15-second teaser is ready. Download it below; the full video is under “Your last videos”.",
+      teaserFrom: "Teaser part",
+      teaserPeek: "▶ Watch this part",
+      endCardChk: "🛍 End card on the teaser (last 3 seconds)",
+      endCardText: "Shop now",
+      endCardSubPh: "@yourshop or website",
       lastVideoDownload: "⬇ Download it",
       lastVideoShow: "▶ Show it",
       lastVideoForget: "✕ Forget it",
@@ -3391,6 +3448,11 @@
       teaserBtn: "📱 Crear un avance de 15 segundos para Historias",
       teaserMaking: "📱 Ahora se crea el avance de 15 segundos. Tu video completo se guarda en «Tus últimos videos».",
       teaserDone: "📱 Tu avance de 15 segundos está listo. Descárgalo abajo; el video completo está en «Tus últimos videos».",
+      teaserFrom: "Parte del avance",
+      teaserPeek: "▶ Ver esta parte",
+      endCardChk: "🛍 Tarjeta final en el avance (últimos 3 segundos)",
+      endCardText: "Compra ya",
+      endCardSubPh: "@tutienda o web",
       lastVideoDownload: "⬇ Descargarlo",
       lastVideoShow: "▶ Verlo",
       lastVideoForget: "✕ Olvidarlo",
@@ -3565,6 +3627,11 @@
       teaserBtn: "📱 أنشئ مقطعًا تشويقيًا مدته 15 ثانية للقصص",
       teaserMaking: "📱 يجري الآن إنشاء المقطع التشويقي (15 ثانية). الفيديو الكامل محفوظ في «آخر مقاطعك».",
       teaserDone: "📱 المقطع التشويقي (15 ثانية) جاهز. نزّله أدناه؛ الفيديو الكامل في «آخر مقاطعك».",
+      teaserFrom: "جزء المقطع التشويقي",
+      teaserPeek: "▶ شاهد هذا الجزء",
+      endCardChk: "🛍 بطاقة ختامية في المقطع التشويقي (آخر 3 ثوانٍ)",
+      endCardText: "تسوّق الآن",
+      endCardSubPh: "@متجرك أو الموقع",
       lastVideoDownload: "⬇ نزّله",
       lastVideoShow: "▶ اعرضه",
       lastVideoForget: "✕ احذفه",
@@ -3739,6 +3806,11 @@
       teaserBtn: "📱 做一个 15 秒的快拍预告",
       teaserMaking: "📱 正在制作 15 秒预告。完整视频保存在“你最近的视频”里。",
       teaserDone: "📱 15 秒预告做好了。在下面下载；完整视频在“你最近的视频”里。",
+      teaserFrom: "预告片段",
+      teaserPeek: "▶ 看这一段",
+      endCardChk: "🛍 预告结尾卡片（最后 3 秒）",
+      endCardText: "立即选购",
+      endCardSubPh: "@你的店铺或网址",
       lastVideoDownload: "⬇ 下载",
       lastVideoShow: "▶ 查看",
       lastVideoForget: "✕ 删除",
@@ -3913,6 +3985,11 @@
       teaserBtn: "📱 Tengeneza kionjo cha sekunde 15 kwa Stories",
       teaserMaking: "📱 Sasa inatengeneza kionjo cha sekunde 15. Video yako kamili imehifadhiwa chini ya “Video zako za mwisho”.",
       teaserDone: "📱 Kionjo chako cha sekunde 15 kiko tayari. Kipakue hapa chini; video kamili iko chini ya “Video zako za mwisho”.",
+      teaserFrom: "Sehemu ya kionjo",
+      teaserPeek: "▶ Tazama sehemu hii",
+      endCardChk: "🛍 Kadi ya mwisho kwenye kionjo (sekunde 3 za mwisho)",
+      endCardText: "Nunua sasa",
+      endCardSubPh: "@dukalako au tovuti",
       lastVideoDownload: "⬇ Ipakue",
       lastVideoShow: "▶ Ionyeshe",
       lastVideoForget: "✕ Isahau",
@@ -4087,6 +4164,11 @@
       teaserBtn: "📱 Gör en 15 sekunders teaser för Stories",
       teaserMaking: "📱 Nu görs teasern på 15 sekunder. Hela videon finns under ”Dina senaste videor”.",
       teaserDone: "📱 Din teaser på 15 sekunder är klar. Ladda ner den nedan; hela videon finns under ”Dina senaste videor”.",
+      teaserFrom: "Teaserns del",
+      teaserPeek: "▶ Titta på delen",
+      endCardChk: "🛍 Slutskylt i teasern (sista 3 sekunderna)",
+      endCardText: "Handla nu",
+      endCardSubPh: "@dinbutik eller webbplats",
       lastVideoDownload: "⬇ Ladda ner den",
       lastVideoShow: "▶ Visa den",
       lastVideoForget: "✕ Glöm den",
@@ -4261,6 +4343,11 @@
       teaserBtn: "📱 15-Sekunden-Teaser für Storys machen",
       teaserMaking: "📱 Jetzt entsteht der 15-Sekunden-Teaser. Dein ganzes Video ist unter „Deine letzten Videos“ gespeichert.",
       teaserDone: "📱 Dein 15-Sekunden-Teaser ist fertig. Lade ihn unten herunter; das ganze Video ist unter „Deine letzten Videos“.",
+      teaserFrom: "Teaser-Ausschnitt",
+      teaserPeek: "▶ Ausschnitt ansehen",
+      endCardChk: "🛍 Abschlusskarte im Teaser (letzte 3 Sekunden)",
+      endCardText: "Jetzt shoppen",
+      endCardSubPh: "@deinshop oder Website",
       lastVideoDownload: "⬇ Herunterladen",
       lastVideoShow: "▶ Anzeigen",
       lastVideoForget: "✕ Vergessen",
@@ -4435,6 +4522,11 @@
       teaserBtn: "📱 Fazer uma prévia de 15 segundos para Stories",
       teaserMaking: "📱 Agora a prévia de 15 segundos está sendo feita. Seu vídeo completo fica em “Seus últimos vídeos”.",
       teaserDone: "📱 Sua prévia de 15 segundos está pronta. Baixe abaixo; o vídeo completo está em “Seus últimos vídeos”.",
+      teaserFrom: "Trecho da prévia",
+      teaserPeek: "▶ Ver este trecho",
+      endCardChk: "🛍 Cartão final na prévia (últimos 3 segundos)",
+      endCardText: "Compre já",
+      endCardSubPh: "@sualoja ou site",
       lastVideoDownload: "⬇ Baixar",
       lastVideoShow: "▶ Ver",
       lastVideoForget: "✕ Esquecer",
@@ -4609,6 +4701,11 @@
       teaserBtn: "📱 Faire un teaser de 15 secondes pour les Stories",
       teaserMaking: "📱 Le teaser de 15 secondes est en cours. Votre vidéo complète est gardée dans « Vos dernières vidéos ».",
       teaserDone: "📱 Votre teaser de 15 secondes est prêt. Téléchargez-le ci-dessous ; la vidéo complète est dans « Vos dernières vidéos ».",
+      teaserFrom: "Partie du teaser",
+      teaserPeek: "▶ Voir cette partie",
+      endCardChk: "🛍 Carton final dans le teaser (3 dernières secondes)",
+      endCardText: "Achetez maintenant",
+      endCardSubPh: "@votreboutique ou site",
       lastVideoDownload: "⬇ La télécharger",
       lastVideoShow: "▶ L’afficher",
       lastVideoForget: "✕ L’oublier",

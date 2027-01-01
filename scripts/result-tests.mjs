@@ -59,12 +59,17 @@ async function downloadOf(page, action, timeout) {
 let gameIds = 0;
 const linkBox = new Map(); // shared, so two browser contexts (two "devices") can meet
 async function fakeLink(ctx) {
-  const box = linkBox, h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+  const box = linkBox, h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
   await ctx.addInitScript(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test'; });
   await ctx.route('https://signal.test/**', async r => {
     const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
     if (m === 'POST' && k === '/game') { const id = 'abcdefgh' + (gameIds++).toString(6).padStart(4, '0').replace(/\d/g, d => +d + 2); /* like the real service: only a–z and 2–7 */ box.set('/game/' + id, r.request().postData()); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ id }) }); }
+    // Club boards ("ghost of the week"), like the real service: best run per name, top 10, tracks for the top 3.
+    if (m === 'POST' && k === '/club') { const id = 'clubclub' + (gameIds++).toString(6).padStart(4, '0').replace(/\d/g, d => +d + 2); box.set('/club/' + id, JSON.stringify({ game: r.request().postData(), week: '2027-W01', runs: [], last: { n: 'Old Champ', s: 99, week: '2026-W52' } })); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ id }) }); }
+    if (m === 'POST' && /^\/club\/\w+\/run$/.test(k)) { const key = k.replace(/\/run$/, ''), c = JSON.parse(box.get(key)), run = JSON.parse(r.request().postData()), old = c.runs.find(x => x.n === run.n);
+      if (!old || run.s > old.s) { c.runs = c.runs.filter(x => x.n !== run.n); c.runs.push(run); } c.runs.sort((a, b) => b.s - a.s); c.runs = c.runs.slice(0, 10); c.runs.forEach((x, i) => { if (i >= 3) x.t = null; }); box.set(key, JSON.stringify(c));
+      return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ rank: c.runs.findIndex(x => x.n === run.n) + 1, runs: c.runs.map(x => ({ n: x.n, s: x.s })) }) }); }
     if (m === 'PUT') { box.set(k, r.request().postData()); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
     if (m === 'DELETE') { box.delete(k); return r.fulfill({ status: 200, headers: h, body: '{}' }); }
     if (!box.has(k) && u.searchParams.get('wait')) await new Promise(res => setTimeout(res, 400));
@@ -3565,6 +3570,25 @@ test('clip-forge: one render also makes a 15-second vertical teaser, and the ful
   expect(wh[1] > wh[0], 'the teaser is not vertical: ' + wh);
 }, { timeout: 150000 });
 
+test('clip-forge: the teaser uses the part you pick and ends with a "Shop now" card', 'clip-forge.html', async (page) => {
+  await page.setInputFiles('#videoInput', fixture('clip-long.mp4', 'video/mp4'));
+  await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 });
+  await page.fill('#trimEndInput', '20'); await page.dispatchEvent('#trimEndInput', 'change');
+  await page.check('#teaserChk'); await page.waitForSelector('#teaserOpts:not([hidden])');
+  expect(await page.getAttribute('#teaserFrom', 'max') === '5.0', 'the teaser part can start up to 5 s in: ' + await page.getAttribute('#teaserFrom', 'max'));
+  await page.$eval('#teaserFrom', e => { e.value = '4'; e.dispatchEvent(new Event('input')); });
+  expect(await page.textContent('#teaserFromOut') === '0:04–0:19', 'part: ' + await page.textContent('#teaserFromOut'));
+  await page.check('#endCardChk'); await page.fill('#endCardSub', '@mia.cakes');
+  await page.click('#quickRenderBtn');
+  await page.waitForFunction(() => /teaser is ready/.test(document.getElementById('saveNudge').textContent), null, { timeout: 120000 });
+  const info = await page.evaluate(async () => { const v = document.getElementById('resultVideo'); if (!isFinite(v.duration) || !v.duration) { v.currentTime = 1e6; await new Promise(r => v.onseeked = r); } const d = v.duration; v.currentTime = Math.max(0, d - 0.6); await new Promise(r => v.onseeked = r);
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const g = c.getContext('2d'); g.drawImage(v, 0, 0); const p = g.getImageData(Math.round(c.width / 2), Math.round(c.height * 0.46 - Math.round(Math.min(c.width, c.height) * 0.13) * 0.72), 1, 1).data; return { d, w: c.width, h: c.height, p: [...p].slice(0, 3) }; });
+  expect(info.d > 13 && info.d < 17, 'teaser length ' + info.d);
+  expect(info.h > info.w, 'not vertical');
+  expect(info.p[0] > 180 && info.p[1] > 120 && info.p[2] < 120, 'no end card button at the end: ' + info.p);
+  expect(await page.inputValue('#trimEndInput') === '20', 'the trim was changed');
+}, { timeout: 180000 });
+
 test('clip-forge: "tell me when it is ready" sends a notice when the video finishes in the background', 'clip-forge.html', async (page) => {
   await page.setInputFiles('#videoInput', fixture('clip.webm', 'video/webm'));
   await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 }); await page.click('#quickRenderBtn');
@@ -3656,6 +3680,11 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   for (const p of phones) await p.waitForSelector('#playStop', { timeout: 15000 });
   expect(/75/.test(await phones[1].textContent('#playStop')), 'phone does not show its best');
   await page.waitForFunction(() => /🥇 Ben/.test(document.getElementById('gameClassBoard').textContent));
+  // The class league adds the round: 10 points for Ben, 8 for Ana, and each phone hears its place.
+  expect((await page.$$eval('#gameLeague li', l => l.map(x => x.textContent.replace(/\s|🥇/g, '')))).join() === 'Ben10,Ana8', 'league: ' + await page.textContent('#gameLeague'));
+  await phones[1].waitForFunction(() => /League: 10 points, number 1/.test(document.getElementById('playStop').textContent), null, { timeout: 10000 });
+  const lcsv = (await downloadOf(page, () => page.click('#gameLeague [data-l=csv]'))).buf.toString();
+  expect(/"1","Ben","10","1","1"/.test(lcsv), 'league CSV: ' + lcsv);
   // Teams: every phone gets a team, the big screen adds up each team, and a winner's certificate reaches their phone.
   await page.check('#gameClassTeams');
   for (const p of phones) await p.waitForFunction(() => /team/i.test(document.getElementById('playTeam').textContent), null, { timeout: 10000 });
@@ -3689,17 +3718,41 @@ test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil
   const before = await page.$$eval('#script button.has', l => l.length);
   const b = phone.locator('#cvLines button').first(); await b.click(); await phone.waitForTimeout(1500); await b.click();
   await phone.waitForSelector('#cvLines button.sent', { timeout: 20000 });
-  expect(await phone.isVisible('#cvLines .cv-hear'), 'no way to listen back on the phone');
+  expect(await phone.waitForSelector('#cvLines .cv-hear', { timeout: 20000 }).then(() => true, () => false), 'no way to listen back on the phone');
   await page.waitForFunction(n => document.querySelectorAll('#script button.has').length > n || /Ana/.test(document.getElementById('cvCast').textContent), before);
   expect(/Ana/.test(await page.textContent('#cvCast')), 'the pupil is not on the big screen');
   // A sound effect on a line, then the finished cartoon goes back to the phone, which plays it with the voice.
   await page.selectOption('#script select[data-act=sfx] >> nth=0', 'boing');
   expect(await page.$eval('#script select[data-act=sfx]', e => e.value) === 'boing', 'the sound effect was not kept');
+  const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('#cvPrintBtn')]); await pop.waitForLoadState();
+  const castText = await pop.textContent('body'); await pop.close();
+  expect(/Cast list/.test(castText) && /Played by: ?Ana/.test(castText) && /Look at the stars!/.test(castText), 'cast list: ' + castText.slice(0, 200));
+  await page.selectOption('#script select[data-act=sfx] >> nth=1', '__rec');
+  await page.waitForFunction(() => /Your sound is on this line/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
+  expect(await page.$eval('#script div[data-i="1"] select', e => e.value) === 'own', 'the recorded sound is not on the line');
   await page.click('#cvSendBtn'); await phone.waitForSelector('.cv-show button', { timeout: 30000 }); await phone.click('.cv-show button');
   await phone.waitForSelector('.cv-phone', { state: 'detached' });
   expect(await phone.textContent('#titleText') === 'Space Frogs' && await phone.$$eval('#script button.has', l => l.length) >= 1, 'the phone did not get the cartoon with the voice');
   await c.close();
+  // The sound effects are kept for next time, the recorded one too.
+  await page.reload(); await page.waitForFunction(() => { const s = document.querySelector('#script div[data-i="1"] select'); return s && s.value === 'own'; }, null, { timeout: 15000 });
+  expect(await page.$eval('#script select[data-act=sfx]', e => e.value) === 'boing', 'the chosen sound effect was not kept');
 }, { timeout: 150000, setup: async ctx => { await fakeLink(ctx); await fakeAi(ctx, () => JSON.stringify({ title: 'Space Frogs', characters: [{ name: 'Fred', species: 'frog' }, { name: 'Rob', species: 'robot' }], beats: [{ setting: 'space', who: 'Fred', action: 'talk', line: 'Look at the stars!' }, { who: 'Rob', action: 'talk', line: 'Beep. Pretty.' }] })); } });
+
+test('3d-game-forge: a ghost-of-the-week club link keeps this week\'s best runs for the whole class', '3d-game-forge.html', async (page, ctx, base) => {
+  const play = async p => { await p.evaluate(() => G3Forge.setSpec(Object.assign({}, G3Forge.spec, { distance: 60, lives: 9, timeLimit: 0 }))); await p.locator('#stage button:visible').first().click(); await p.waitForSelector('#challengeBox:not([hidden])', { timeout: 45000 }); };
+  await play(page); await page.fill('#challengeName', 'Coach'); await page.click('#clubBtn'); await page.waitForSelector('#clubLink:not([hidden])', { timeout: 15000 });
+  const link = await page.inputValue('#clubLink'); expect(/#club=[a-z2-7]{12}$/.test(link), 'club link: ' + link);
+  const pupil = await ctx.newPage(); await pupil.goto(link.replace(/^https?:\/\/[^/]+/, base)); await pupil.waitForSelector('#challengeBanner:not([hidden])');
+  const seen = await pupil.textContent('#challengeText');
+  expect(/Coach leads/.test(seen) && /Last week’s winner: Old Champ/.test(seen), 'club banner: ' + seen);
+  expect(/Coach/.test(await pupil.textContent('#challengeGhost')), 'the coach\'s ghost should race');
+  await play(pupil); expect(await pupil.isHidden('#clubBtn'), 'a club page should not offer a new club link');
+  await pupil.fill('#challengeName', 'Zoe'); await pupil.click('#clubSend');
+  await pupil.waitForFunction(() => /number \d this week/.test(document.getElementById('challengeOut').textContent));
+  const names = await pupil.$$eval('#challengeList li', l => l.map(x => x.textContent.split(' · ')[0]).sort());
+  expect(names.join() === 'Coach,Zoe', 'club board: ' + names);
+}, { timeout: 150000, setup: fakeLink });
 
 test('3d-game-forge: a "beat my score" link shows the score to the friend, and a tall clip is 9:16', '3d-game-forge.html', async (page, ctx, base) => {
   await page.evaluate(() => G3Forge.setSpec(Object.assign({}, G3Forge.spec, { distance: 60, lives: 9, timeLimit: 0 })));

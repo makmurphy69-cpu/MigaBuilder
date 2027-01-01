@@ -83,6 +83,14 @@ is too big for a QR code, so its packed text is stored in the same Durable Objec
 under a 12-letter id and removed a year after it was last opened. Only migabuilder.com
 may store games, at most 256 KB each and 30 an hour per internet address.
 
+And 3D Game Forge's **club boards** ("ghost of the week"): `POST /club` stores a game under a
+random 12-letter id and returns it; `GET /club/<id>` gives the game, this week's best runs (ISO
+week, UTC, a new board each Monday) and last week's winner; `POST /club/<id>/run` adds
+`{n, s, t}` — a name (20 characters), a score and the run's track. Each name keeps its best run;
+the board keeps the top 10 and only the top 3 keep their tracks (they race as ghosts). Runs are
+checked for size and numbers; only migabuilder.com may write; 300 runs an hour per internet
+address (a whole school behind one address still fits). A board is removed a year after it was last used.
+
 # Kitchen orders (`order-desk.js`) — deploy steps
 
 Price pages made with the Website Builder can send an order straight to `kitchen.html`. This
