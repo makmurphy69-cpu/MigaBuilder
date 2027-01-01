@@ -1,6 +1,6 @@
 # MigaBuilder
 
-**112 free, open-source browser tools for pictures, websites, games, cartoons, video, meetings, audio, documents, private OCR, grammar, design, coding and business.**
+**113 free, open-source browser tools for pictures, websites, games, cartoons, video, meetings, audio, documents, private OCR, grammar, design, coding and business.**
 
 [Try MigaBuilder](https://migabuilder.com/)
 
@@ -99,6 +99,7 @@ MigaBuilder is a practical creation suite that runs directly in the browser. The
 - **Tune Forge** — a tuner for guitar (standard, drop D, DADGAD, open and 7-string tunings), bass, ukulele, violin, viola, cello, double bass, mandolin, banjo, balalaika and any instrument or voice (with B♭, E♭ and F note names), a metronome with tap tempo, accents, odd time signatures, a speed trainer and a gap trainer, a sound level meter in dB(A) that warns when it gets too loud and shows the safe time and daily noise dose, a recording-level meter with a clip warning, reference tones and a drone
 - **Noise Forge** — a noise machine and mixer: white, pink, brown, blue, violet, grey and green noise, rain, thunder, ocean waves, wind, a stream, a campfire, birds, crickets, a fan, a heartbeat and binaural beats, all generated on your device; ready-made mixes (deep sleep, focus, baby sleep…), a sleep timer with fade-out, a live spectrum, saved and shareable mixes, WAV download, and plain explanations of what each noise does and how well it is studied
 - **Calendar Forge** — a free online calendar: month, week, agenda and year views, quick add in plain words (“Football every Saturday 10am”), repeating events, birthdays with ages, reminders with sound and pop-ups, countdowns, public holidays for nine countries and week numbers; import and export .ics (Google, Outlook, Apple), CSV, print a month, a week or a whole year as a wall calendar, share a calendar as a link and sync with your phone straight from device to device.
+- **Quiz Forge** — Live quizzes from your own questions: show a code on the big screen and everyone answers on a phone. Multiple choice, true or false, typed answers and polls, pictures, teams, double points, streaks, music and a podium. Paste questions or spreadsheet rows, share a quiz as a link, play alone, or print it with an answer key. No app, no account, no paywall.
 - **Party Forge** — Draw it and guess, finish the sentence, “who wrote that?” and Bluff on a TV or laptop, with everyone’s phone as the controller. Join by QR code, use your own words and questions, no app and no account.
 - **Air Band** — Wave at the webcam to play drums, a harp, chimes, chords and a space siren in the air, always in the right key, with a backing band, a song game with points and video recording. The camera picture never leaves the device.
 - **Stop Motion Forge** — Take pictures with the phone or webcam, line them up with onion skin, copy, hold and reorder them, take them automatically for time-lapse, record voices on the pictures, add titles and music, and save an MP4. The film is kept in the browser.

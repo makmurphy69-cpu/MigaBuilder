@@ -496,11 +496,18 @@ All of these were built in December 2026:
 | --- | --- |
 | Reasoning Test | ✅ Child: a star or a sound right after each answer, so small children do not wait until the end. Teacher: a class table where pupils' scores on a shared set appear by themselves. Learner: a "show me a hint" button that points at the rule. Family: a daily puzzle that is the same for everybody. Speaker of another language: the number and logic questions translated too. |
 
+### Gaps found while building Quiz Forge, class diplomas, profiles, own questions, the team race and the four-week plan
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Quiz Forge | ⭐ Teacher: homework — pupils play the shared quiz at home during the week and the scores are waiting in one table. Teacher without phones in class: pupils hold up printed cards (A, B, C, D) and the teacher's camera reads them. Language teacher: a sound or a spoken word as the question. Pub quiz host: a wager round where teams choose how many points to risk. Busy teacher: paste a text and let AI suggest ten questions to check and change. |
+| Reasoning Test | ⭐ Teacher: one page per pupil with the kinds of puzzle to practise next, from the class scores. Parent: a monthly page with each child's days, stars and levels side by side. Grandparent: bigger text and a slower pace as one choice. |
+
 ### Gaps found while building practise my mistakes, reading aloud, the big screen, the race and the daily calendar
 
 | Feature | Who it is for → what to add |
 | --- | --- |
-| Reasoning Test | ⭐ Teacher: a printed certificate or class diploma with each pupil's level. Family with several children: a profile per child, so stars, mistakes and days stay apart. Teacher: write own questions and mix them into a class set. Whole class: a team race on the big screen, left half against right half. Child: rest breaks and a "come back tomorrow" plan of ten minutes a day for four weeks before a school test. |
+| Reasoning Test | ✅ Built. Teacher: a printed certificate or class diploma with each pupil's level. Family with several children: a profile per child, so stars, mistakes and days stay apart. Teacher: write own questions and mix them into a class set. Whole class: a team race on the big screen, left half against right half. Child: rest breaks and a "come back tomorrow" plan of ten minutes a day for four weeks before a school test. |
 
 ### Gaps found while building hints, step-by-step reasoning, daily puzzles and class scores
 

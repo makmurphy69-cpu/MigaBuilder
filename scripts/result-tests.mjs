@@ -2703,6 +2703,46 @@ test('reasoning-test: missed kinds come back as new questions until they are rig
     await page.evaluate(() => localStorage.removeItem('migabuilderReasoningMissed'));
   }
 });
+test('reasoning-test: each child has a profile, a diploma is printed, and the four-week plan moves on one step a day', 'reasoning-test.html', async (page) => {
+  page.on('dialog', d => d.accept('Mia').catch(() => {}));
+  const fake = () => { window.print = () => { window.__printed = document.body.classList.contains('sheet-on') ? document.getElementById('sheet').textContent : 'report'; }; }; await page.addInitScript(fake); await page.evaluate(fake);
+  await page.evaluate(() => { localStorage.setItem('migabuilderReasoningDaily', JSON.stringify({ day: 5, streak: 1, marks: [2, 2, 2] })); });
+  const add = async n => { await page.click('#whoBox [data-add]'); await page.fill('#whoName', n); await page.click('#whoForm .btn'); };
+  const solve = async wrong => { for (let i = 0; await page.isVisible('#test'); i++) { await page.evaluate(wrong => { const b = [...document.querySelectorAll('#answers .answer')]; window.__n = (window.__n || 0) + 1; b[wrong ? 0 : window.__n % b.length].click(); }, wrong); await page.click('#nextBtn'); if (i > 40) throw new Error('the test does not end'); } };
+  await add('Ana <b>'); await page.selectOption('#length', '7'); await page.click('#startBtn'); await solve();
+  await page.click('#diplomaBtn'); await page.waitForFunction(() => window.__printed); const paper = await page.evaluate(() => window.__printed);
+  expect(/Ana <b>/.test(paper) && /Right answers: \d of 7/.test(paper) && /Not an IQ score/.test(paper), 'the diploma is wrong: ' + paper);
+  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent === 'Print report').click()); expect(await page.evaluate(() => window.__printed) === 'report', 'the report prints the diploma');
+  await page.click('#restartBtn'); expect(await page.isVisible('#history'), 'the result is not kept');
+  await add('Ben'); expect(!await page.isVisible('#history'), 'Ben sees the results of Ana'); await page.click('#whoBox [data-id=""]'); expect(!await page.isVisible('#history') && /Days in a row/.test(await page.textContent('#dailyState')), 'the results from before the profiles are gone');
+  await page.click('#whoBox .who:has-text("Ana")'); await page.reload(); expect(await page.isVisible('#history') && await page.getAttribute('#whoBox .who:has-text("Ana")', 'aria-pressed') === 'true', 'the chosen profile is not kept');
+  await page.click('#whoBox [data-del]'); expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes('@')).length) === 0 && await page.evaluate(() => !!localStorage.getItem('migabuilderReasoningDaily')), 'deleting a profile leaves or removes the wrong results');
+  // the plan
+  await page.click('#planCard summary'); await page.click('[data-plan=self]'); await page.click('[data-plan=go]');
+  expect(await page.textContent('#pos') === '1 / 8', 'the plan has the wrong length'); for (let i = 0; i < 4; i++) { await page.click('#answers .answer >> nth=0'); await page.click('#nextBtn'); } expect(await page.isVisible('#breakNote'), 'no break halfway'); await solve(true);
+  expect(/Day 1 of 28 is done/.test(await page.textContent('#resultTitle')) && !await page.isVisible('#diplomaBtn'), 'the day is not counted'); await page.click('#restartBtn'); expect(/Today is done/.test(await page.textContent('#planBox')), 'a second day can be played today');
+  const step = (n, ago, kids) => page.evaluate(([n, ago, kids]) => { const d = new Date(), day = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); localStorage.setItem('migabuilderReasoningPlan', JSON.stringify({ step: n, last: day - ago, kids })); }, [n, ago, kids]).then(() => page.reload()).then(() => page.click('#planCard summary'));
+  await step(6, 1); expect(/Rest day/.test(await page.textContent('#planBox')) && !await page.isVisible('[data-plan=go]'), 'no rest day'); await step(6, 2); expect(/Day 8 of 28/.test(await page.textContent('#planBox')), 'the rest day does not pass');
+  for (const [n, kids] of [[2, false], [4, false], [26, false], [22, true], [24, false]]) { await step(n, 1, kids); await page.click('[data-plan=go]'); const m = await page.textContent('#qmeta'); expect(/^1 \/ [5-8]$/.test(await page.textContent('#pos')) && (n < 20 || /Level [4-7]/.test(m)), 'plan step ' + n + ' is wrong: ' + m); }
+  await step(28, 1); await add('Cid'); expect(await page.isVisible('[data-plan=self]'), 'the plan is shared between profiles'); await page.click('#whoBox [data-id=""]'); await page.click('[data-plan=dip]'); await page.waitForFunction(() => /Mia[^]*four weeks/.test(window.__printed || ''));
+});
+test('reasoning-test: own questions are mixed in, shared by link, sent to the class, and the class gets diplomas', 'reasoning-test.html', async (page, ctx) => {
+  await page.click('#ownCard summary'); await page.fill('#ownText', 'Half of 90?\n* 45\n40\n> 90 : 2\n\nNo star here\na\nb\n\nWhich <b> is a fruit?\nChair\n* Äpple'); expect(/not ready: 1/.test(await page.textContent('#ownSay')) && await page.isChecked('#ownMix'), 'the own questions are read wrong');
+  await page.selectOption('#kind', 'kids'); await page.selectOption('#length', '7'); await page.click('#shareSet'); const url = await page.inputValue('#shareBox input'); expect(/&?#own=/.test(url), 'the own questions are not in the link');
+  const c = await ctx.browser().newContext(), p = await c.newPage(); p.on('dialog', d => d.accept()); await p.addInitScript(() => localStorage.setItem('migabuilderReasoningOwn', JSON.stringify({ on: true, text: 'Mine?\n* a\nb' }))); await p.goto(url); await p.click('#startBtn'); const seen = [];
+  for (let i = 0; i < 9; i++) { seen.push(await p.textContent('#question')); if (/Half of 90/.test(seen[i])) { await p.click('#answers .answer[data-value="45"]'); expect(/90 : 2/.test(await p.textContent('#feedback')), 'the explanation is missing'); } await p.click('#nextBtn'); }
+  expect(seen.includes('Half of 90?') && seen.includes('Which <b> is a fruit?') && !seen.includes('Mine?'), 'the shared set is wrong: ' + seen); expect(/Own questions/.test(await p.textContent('#categoryGrid')) && !/Level 0/.test(await p.textContent('#results')), 'the result of the own questions is wrong');
+  await p.goto(url.split('#')[0]); await p.click('#startBtn'); expect(await p.textContent('#pos') === '1 / 7', 'my own questions sneak into a shared set'); await c.close();
+  // a class
+  await page.click('#classBtn'); await page.waitForSelector('#classInvite input', { timeout: 20000 }); const link = await page.inputValue('#classInvite input'); expect(/&own=1$/.test(link), 'the class link is wrong: ' + link);
+  const c2 = await ctx.browser().newContext(); await fakeLink(c2); const k = await c2.newPage(); k.on('dialog', d => d.accept()); await k.goto(link); await k.fill('#pupilName', 'Ana <i>'); await k.click('#joinBox .btn'); await k.waitForSelector('#test:not(.hidden)', { timeout: 40000 }); expect(await k.textContent('#pos') === '1 / 9', 'the pupil has another set');
+  for (let i = 0; i < 9; i++) { if (/Half of 90/.test(await k.textContent('#question'))) await k.click('#answers .answer[data-value="45"]'); await k.click('#nextBtn'); }
+  await page.waitForFunction(() => /✓ 1 \/ 9/.test(document.getElementById('classTable').textContent)); await page.evaluate(() => { window.print = () => { window.__printed = document.getElementById('sheet').textContent; }; }); await page.click('#classDiplomas'); await page.waitForFunction(() => /Ana <i>[^]*Right answers: 1 of 9/.test(window.__printed || ''));
+  await c2.close(); await page.click('#classEnd');
+  // a team race with picture puzzles
+  await page.click('#teamBtn'); await page.waitForSelector('.mc-teams', { timeout: 20000 }); const qs = await page.evaluate(() => MigaClass.current.questions.map(q => [q.opts.length, q.a, !!q.pic]));
+  expect(qs.length === 12 && qs.every(q => q[1] >= 0 && q[1] < q[0]) && qs.filter(q => q[2]).length === 10, 'the team race is wrong: ' + JSON.stringify(qs));
+}, { setup: fakeLink, timeout: 120000 });
 test('reasoning-test: the calendar shows the solved days and the reminder repeats every day', 'reasoning-test.html', async (page) => {
   await page.goto(page.url() + '?daily=1'); for (let i = 0; i < 3; i++) { await page.click('.answer >> nth=0'); await page.click('#nextBtn'); }
   await page.click('#restartBtn'); await page.click('#calBtn');
@@ -2749,6 +2789,50 @@ test('reasoning-test: a race on two phones gives the point to the fastest right 
   await other.click('#raceBox .btn'); await at(other, 1); expect(await score(other) === '0 – 0', 'the new race keeps the old score');
   await page.click('#raceQuit'); await other.waitForFunction(() => /left the race/.test(document.getElementById('raceStatus').textContent), null, { timeout: 20000 });
 }, { setup: fakeLink, timeout: 180000 });
+test('quiz-forge: pasted text and spreadsheet rows become questions, a quiz is kept, shared as a link and played alone', 'quiz-forge.html', async (page, ctx) => {
+  await page.evaluate(() => QuizForge.ready);
+  const k = t => page.evaluate(t => QuizForge.fromText(t).map(d => [d.k, d.q, d.o.join('|'), d.r.join(), d.t, d.why].join('~')), t);
+  expect(JSON.stringify(await k('1. Biggest planet?\nA) Mars\n* B) Jupiter\n> It is wide.\n\nCapital of Kenya?\n* Nairobi / Nairobi City\n\nTea or coffee?\nTea\nCoffee')) === JSON.stringify(['pick~Biggest planet?~Mars|Jupiter~1~20~It is wide.', 'text~Capital of Kenya?~Nairobi|Nairobi City~~20~', 'poll~Tea or coffee?~Tea|Coffee~~20~']), 'pasted text is read wrong: ' + JSON.stringify(await k('1. Biggest planet?\nA) Mars\n* B) Jupiter\n> It is wide.')));
+  expect(JSON.stringify(await k('\tQuestion - max 120 characters\tAnswer 1\tAnswer 2\tAnswer 3\tAnswer 4\tTime limit (sec)\tCorrect answer(s)\n1\t2 + 2?\t3\t4\t5\t\t30\t2\n2\tEven numbers?\t2\t3\t4\t5\t10\t1,3')) === JSON.stringify(['pick~2 + 2?~3|4|5~1~30~', 'pick~Even numbers?~2|3|4|5~0,2~10~']), 'a quiz spreadsheet is read wrong');
+  expect(JSON.stringify(await k('What is 5 x 2?,8,10,12,14,20,2\nWhat is 3 x 3?,6,9,12,15,20,2')) === JSON.stringify(['pick~What is 5 x 2?~8|10|12|14~1~20~', 'pick~What is 3 x 3?~6|9|12|15~1~20~']), 'rows without a heading are read wrong');
+  await page.click('#live'); expect(/Write at least one question/.test(await page.textContent('#say')), 'an empty quiz starts');
+  await page.fill('#title', 'Space <b>'); await page.click('#pasteBtn'); await page.fill('#pasteText', 'Biggest planet?\nMars\n* Jupiter\n> Very wide.\n\nCapital of Kenya?\n* Nairobi'); await page.click('#pasteAdd');
+  await page.click('[data-add=pick]'); await page.fill('.q:last-child textarea', 'No right one?'); await page.fill('.q:last-child [data-opt="0"]', 'a'); await page.fill('.q:last-child [data-opt="1"]', 'b'); await page.uncheck('.q:last-child [data-right="0"]');
+  await page.click('#alone'); expect(/Question 3 has no right answer/.test(await page.textContent('#say')), 'a question without a right answer is not reported'); await page.check('.q:last-child [data-right="1"]');
+  await page.waitForTimeout(600); await page.reload(); await page.evaluate(() => QuizForge.ready);
+  expect(await page.inputValue('#title') === 'Space <b>' && await page.locator('.q').count() === 3 && await page.isChecked('.q:last-child [data-right="1"]'), 'the quiz is not kept');
+  await page.click('#share'); await page.waitForFunction(() => document.getElementById('shareUrl').value); const url = await page.inputValue('#shareUrl');
+  const c = await ctx.browser().newContext(), p = await c.newPage(); p.on('dialog', d => d.accept()); await p.goto(url); await p.waitForSelector('#sharedPlay');
+  await p.click('#sharedPlay'); await p.click('#solo .pick >> nth=0'); expect(/The answer was Jupiter[^]*Very wide/.test(await p.textContent('#solo .say')), 'the explanation is missing');
+  await p.click('#solo [data-x=next]'); await p.fill('#solo input', 'nairobbi'); await p.click('#solo form button'); expect(/Right/.test(await p.textContent('#solo .say')), 'one slip of the finger is counted as wrong');
+  await p.click('#solo [data-x=next]'); await p.click('#solo .pick >> nth=1'); await p.click('#solo [data-x=next]'); expect(/2 of 3 right/.test(await p.textContent('#solo')), 'the result is wrong');
+  await p.click('#solo [data-x=stop]'); await p.click('#sharedKeep'); expect(await p.inputValue('#title') === 'Space <b>', 'the shared quiz is not saved');
+  const f = await downloadOf(p, () => p.click('#saveFile')); expect(f.name === 'Space-b.quiz.json' && JSON.parse(f.buf).qs.length === 3, 'the quiz file is wrong: ' + f.name);
+  await c.close();
+  for (const s of ['tables', 'capitals', 'science', 'poll']) { await page.click('[data-start=' + s + ']'); expect(await page.evaluate(() => QuizForge.playable(QuizForge.cur) && QuizForge.cur.qs.every(d => new Set(d.o).size === d.o.length)), 'the ready-made quiz ' + s + ' is broken'); }
+  expect(await page.evaluate(() => { const q = (a, v) => MigaClass.check({ type: 'text', accept: [a] }, v); return [q('12', '12.0'), q('12', '1.2'), q('-3', '3'), q('1.5', '1,5'), q('The Nile', 'nile'), q('São Paulo', 'sao paulo'), q('cat', 'car'), q('东京', '东京')].join(); }) === 'true,false,false,true,true,true,false,true', 'typed answers are judged wrong');
+});
+test('quiz-forge: a live quiz in teams with a typed answer, double points, a streak, a removed player and results', 'quiz-forge.html', async (page, ctx) => {
+  await page.evaluate(() => QuizForge.ready); await page.click('#pasteBtn'); await page.fill('#pasteText', 'One?\nno\n* yes\n\nCapital of Kenya?\n* Nairobi\n\nTea or coffee?\nTea\nCoffee'); await page.click('#pasteAdd');
+  await page.selectOption('.q[data-q="1"] [data-f=x]', '2'); await page.selectOption('#teams', '2'); await page.uncheck('#sound'); await page.click('#live'); await page.waitForSelector('.mc-code', { timeout: 20000 });
+  const url = await page.evaluate(() => MigaClass.current.joinUrl), phones = [];
+  for (const name of ['Ana', '=Ben <i>', 'Rude']) { const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(url); await p.fill('#mcName', name); await p.click('#mcGo'); phones.push(p); await p.waitForSelector('text=You’re in!', { timeout: 40000 }); }
+  const [ana, ben, rude] = phones;
+  expect(/Red team/.test(await ana.textContent('.mteam')) && /Blue team/.test(await ben.textContent('.mteam')), 'the teams are not even');
+  await page.click('.mc-names span:has(em:text-is("Rude")) [data-x=kick]'); await rude.waitForSelector('text=The game has ended.'); expect(await page.evaluate(() => MigaClass.current.room.students.size) === 2, 'the player was not removed');
+  const phase = x => page.waitForFunction(x => MigaClass.current.phase === x, x, { timeout: 15000 });
+  const shown = async () => { await phase('reveal'); for (const p of [ana, ben]) await p.waitForSelector('.res'); };
+  await page.click('[data-x=start]'); await phase('q'); await ana.click('.mc-opt[data-c="1"]'); await ben.click('.mc-opt[data-c="0"]'); await shown();
+  expect(/Right!/.test(await ana.textContent('.res')) && /The answer was yes/.test(await ben.textContent('.mstu')), 'the phones show a wrong result');
+  await page.click('[data-x=next]'); await phase('q'); for (const [p, v] of [[ana, 'nairobi'], [ben, 'Mombasa']]) { await p.fill('.mstu form input', v); await p.click('.mstu form button'); } await shown();
+  const a = await page.evaluate(() => [...MigaClass.current.room.students.values()].find(s => s.name === 'Ana').answers[1]); expect(a.ok && a.bonus === 100 && a.pts > 1500 && a.pts <= 2100, 'double points or the streak are wrong: ' + JSON.stringify(a));
+  expect(/2 in a row/.test(await ana.textContent('.mstu')), 'the streak is not shown');
+  await page.click('[data-x=next]'); await phase('q'); await ana.click('.mc-opt[data-c="0"]'); await ben.click('.mc-opt[data-c="0"]'); await shown(); await page.click('[data-x=end]'); await ana.waitForSelector('text=2 of 2 right');
+  expect(/Red team/.test(await page.textContent('.mclass h1')) && /Ana/.test(await page.textContent('.mc-pod .p0')) && /Your team won/.test(await ana.textContent('.mstu')) && /2 of 2 right/.test(await ana.textContent('.mstu')), 'the winners are wrong');
+  const csv = (await downloadOf(page, () => page.click('[data-x=csv]'))).buf.toString('utf8');
+  expect(/^\ufeffplayer,points,right,team,Q1,Q2,Q3\nAna,\d+,2,Red team,yes ✓,nairobi ✓,Tea\n'=Ben <i>,0,0,Blue team,no ✗,Mombasa ✗,Tea/.test(csv), 'wrong CSV: ' + csv);
+  await page.click('[data-x=again]'); await ana.waitForSelector('text=New game!'); await page.click('.mclass [data-x=start]'); await ana.waitForSelector('.mc-opt[data-c="1"]', { timeout: 10000 });
+}, { setup: fakeLink, timeout: 150000 });
 test('miga-class: ten pupils who join in the same second all get in', 'class.html', async (page, ctx) => {
   const code = await page.evaluate(async () => { await MigaClass.ready(); window.room = MigaClass.host({}); return room.code; });
   const c = await ctx.browser().newContext(); await fakeLink(c); const phones = await c.newPage(); await phones.goto(page.url());
@@ -2757,6 +2841,22 @@ test('miga-class: ten pupils who join in the same second all get in', 'class.htm
   await page.waitForFunction(() => room.students.size === 10, null, { timeout: 60000 });
   await c.close();
 }, { setup: fakeLink, timeout: 120000 });
+test('miga-class: a pupil gets in when the first thing the phone says is lost', 'class.html', async (page, ctx) => {
+  // On GitHub the browser now and then lost the first message after a connection opened, and the teacher never saw the pupil.
+  await page.evaluate(() => { const make = RTCPeerConnection.prototype.createDataChannel; window.lost = 0; RTCPeerConnection.prototype.createDataChannel = function (...a) { const ch = make.apply(this, a); let first = true; ch.addEventListener('message', e => { if (first) { first = false; window.lost++; e.stopImmediatePropagation(); } }); return ch; }; });
+  const code = await page.evaluate(async () => { await MigaClass.ready(); window.room = MigaClass.host({ onJoin: s => room.send(s, { t: 'hello' }) }); return room.code; });
+  const c = await ctx.browser().newContext(); await fakeLink(c); const phone = await c.newPage(); await phone.goto(page.url());
+  await phone.evaluate(async code => { await MigaClass.ready(); window.got = []; MigaClass.join(code, 'Ana', { onMessage: m => got.push(m.t) }); }, code);
+  await phone.waitForFunction(() => got.includes('hello'), null, { timeout: 20000 }); await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => lost) === 1 && await page.evaluate(() => [...room.students.values()].map(s => s.name).join()) === 'Ana' && await phone.evaluate(() => got.join()) === 'welcome,hello', 'the phone got ' + await phone.evaluate(() => got.join())); await c.close();
+}, { setup: fakeLink, timeout: 60000 });
+test('screen-forge: two devices link for files and write to each other at once', 'screen-forge.html', async (page, ctx) => {
+  await page.click('#startFilesBtn'); await page.waitForSelector('#filesInvite input'); const link = await page.inputValue('#filesInvite input');
+  const c = await ctx.browser().newContext(); await fakeLink(c); const other = await c.newPage(); await other.goto(link);
+  for (const p of [page, other]) await p.waitForFunction(() => /Connected/.test(document.getElementById('filesStatus').textContent), null, { timeout: 20000 });
+  for (const [a, b, t] of [[page, other, 'from the first'], [other, page, 'from the second']]) { await a.evaluate(t => window.__filesLink.send({ type: 'chat', text: t }), t); await b.waitForFunction(t => document.getElementById('filesChatSlot').textContent.includes(t), t, { timeout: 5000 }); }
+  await c.close();
+}, { setup: fakeLink, timeout: 60000 });
 test('pattern-lab: every question has its answer among different choices, with no "undefined" letters', 'pattern-lab.html', async () => {
   const bank = questionBank('pattern-lab.html', 'function shuffle', 'function signature', 'var categories=["Number sequences","Symbol patterns","Matrix rules","Rule transformations"],bank=[];');
   for (const q of bank) {
