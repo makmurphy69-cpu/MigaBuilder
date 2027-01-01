@@ -12,10 +12,10 @@ const TIPS = {
   'dip-more': 'Go lower in the middle, then come back.', 'peak-more': 'Make a clearer peak in the middle.', 'start-higher': 'Start higher.', 'start-lower': 'Start lower.', 'too-high': 'The shape is close, but say it lower.', 'too-low': 'The shape is close, but say it higher.', 'copy-line': 'Listen once more and copy the yellow line.'
 };
 /* How high this visitor says single words, per language and tone: it slowly corrects the first measurement. */
-let heights = store.get('toneHeights', {});
+let heights = store.get('toneHeights2', {});   // 2: the first version also learned from garbled recordings
 const spoken = () => ai && ai.words ? ai.lang : lang;
 function myPitch() { return E.settle(voiceHz, heights[spoken()]); }
-function learn(tone, hz) { const h = heights[spoken()] = heights[spoken()] || {}; h[tone] = (h[tone] || []).concat(Math.round(hz * 10) / 10).slice(-3); store.set('toneHeights', heights); }
+function learn(tone, hz) { const h = heights[spoken()] = heights[spoken()] || {}; h[tone] = (h[tone] || []).concat(Math.round(hz * 10) / 10).slice(-3); store.set('toneHeights2', heights); }
 let lang = store.get('toneLang', 'th'), setName = '', idx = 0, ai = null, clip = null, last = null, voiceHz = store.get('toneVoice', 0), busy = false, log = [];
 if (!DATA[lang]) lang = 'th';
 
@@ -116,9 +116,10 @@ async function take(btn, label, maxS, quietS) {
 $('tnVoice').onclick = async () => {
   const r = await take($('tnVoice'), '🎙️ Find my voice', 7, 1.1); if (!r) return;
   const f = E.track(r.x, r.sr).filter(q => q.f).map(q => q.f); if (f.length < 40) { $('tnHeard').textContent = 'That was too short or too quiet. Count slowly from one to five.'; return; }
-  voiceHz = E.median(f); store.set('toneVoice', voiceHz); heights = {}; store.set('toneHeights', heights); show(idx); $('tnHeard').textContent = 'Ready. Now say the word.';
+  const hz = E.normal(f); if (!hz) { $('tnHeard').textContent = 'I heard more than one voice. End any call, turn off other sound and count again.'; return; }
+  voiceHz = hz; store.set('toneVoice', voiceHz); heights = {}; store.set('toneHeights2', heights); show(idx); $('tnHeard').textContent = 'Ready. Now say the word.';
 };
-$('tnVoiceAgain').onclick = () => { voiceHz = 0; store.set('toneVoice', 0); heights = {}; store.set('toneHeights', heights); show(idx); };
+$('tnVoiceAgain').onclick = () => { voiceHz = 0; store.set('toneVoice', 0); heights = {}; store.set('toneHeights2', heights); show(idx); };
 let mine = null;
 $('tnMe').onclick = () => { if (!mine) return; const c = audio(), b = c.createBuffer(1, mine.x.length, mine.sr), s = c.createBufferSource(); b.copyToChannel(mine.x, 0); s.buffer = b; s.connect(c.destination); s.start(); };
 $('tnSay').onclick = async () => {
@@ -132,8 +133,9 @@ async function check(r, w) {
   if (clip) { const s = E.compare(con.st, clip.st); res = { line: con.st.map(v => v - m), score: s, right: s >= 70, free: false, title: s >= 85 ? 'Very close to the recording!' : s >= 70 ? 'Close to the recording.' : 'Not the same melody yet.', tip: s >= 85 ? '' : 'Play the recording again and copy its line.', points: E.five(con.st.map(v => v - m)), target: E.five(clip.st.map(v => v - E.mean(clip.st))) }; }
   else if (!sys) { const line = con.st.map(v => v - (voiceHz ? E.st(myPitch(), 100) : m)); res = { line, score: null, right: null, title: 'This is how your voice moved.', tip: '', points: E.five(line), target: null }; }
   else {
-    const ref = L().kind === 'melody' ? 0 : myPitch(), j = E.judge(con, sys.s, sys.want, ref, { level: L().level }), heard = j.heard && sys.s[j.heard].name; if (ref && w.tone) learn(w.tone, E.implied(con, sys.s[sys.want]));
-    res = { line: j.line, score: j.score, right: j.right, points: j.points, target: j.target, known: j.heightKnown, heard, title: j.right ? (j.score >= 88 ? 'Excellent!' : 'Right!') : j.close ? 'Almost.' : heard && j.heard !== sys.want ? 'It sounded more like “' + heard + '”.' : 'Not clear yet.', tip: j.twin ? 'Your pitch fits. “' + sys.s[sys.want].name + '” and “' + sys.s[j.twin].name + '” differ mostly by a catch in the throat, which this page cannot hear.' : j.right ? '' : TIPS[j.tip] };
+    const ref = L().kind === 'melody' ? 0 : myPitch(), odd = E.doubt(con, ref, w.tone && sys.s[sys.want], L().kind !== 'tone' || !!w.line), j = E.judge(con, sys.s, sys.want, ref, { level: L().level }), heard = j.heard && sys.s[j.heard].name; if (ref && w.tone && E.teaches(con, ref, sys.s[sys.want])) learn(w.tone, E.implied(con, sys.s[sys.want]));
+    if (odd) res = { line: j.line, score: null, right: null, points: j.points, target: j.target, known: j.heightKnown, title: 'I could not hear that clearly.', tip: odd === 'mixed' ? 'Your pitch jumped as if two voices spoke. End any call, go somewhere quiet and say it again.' : 'The movement was fine, but far from your normal pitch. Press “Measure my voice again”, then try once more.' };
+    else res = { line: j.line, score: j.score, right: j.right, points: j.points, target: j.target, known: j.heightKnown, heard, title: j.right ? (j.score >= 88 ? 'Excellent!' : 'Right!') : j.close ? 'Almost.' : heard && j.heard !== sys.want ? 'It sounded more like “' + heard + '”.' : 'Not clear yet.', tip: j.twin ? 'Your pitch fits. “' + sys.s[sys.want].name + '” and “' + sys.s[j.twin].name + '” differ mostly by a catch in the throat, which this page cannot hear.' : j.right ? '' : TIPS[j.tip] };
   }
   last = res; $('tnScore').textContent = res.score == null ? '' : res.score; $('tnTitle').textContent = res.title; $('tnTip').textContent = res.tip; $('tnResult').hidden = false;
   $('tnResult').className = 'result ' + (res.right === true ? 'good' : res.right === false ? 'again' : '');
