@@ -177,7 +177,7 @@
   .asset-drop .clear-asset { margin-left: auto; background: transparent; border: 0; color: var(--error); font-size: 16px; cursor: pointer; }
   .tune-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .clip-row .remove-clip { background: transparent; border: none; color: var(--error); cursor: pointer; font-size: 16px; line-height: 1; padding: 4px; }
-.class-board{margin-top:10px;border:1px solid var(--line-cyan-dim);border-radius:10px;padding:10px 12px}.class-board ol{margin:6px 0 0;padding-left:22px;max-height:320px;overflow:auto}.class-board li{padding:3px 0}.team-totals{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0;font:700 17px 'Space Grotesk',sans-serif}.team-totals[hidden]{display:none}.cert-btn{margin-left:8px;padding:2px 8px;font-size:12px}#playTeam{font-weight:700}#playTeam[hidden]{display:none}.class-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}.class-timer{display:inline-flex;gap:6px;align-items:center;font-size:13px}.class-timer select{padding:4px 6px}.class-clock{font:700 20px 'IBM Plex Mono',monospace;color:#E2A63B;min-width:0}.class-acts [hidden]{display:none}.class-board.final{border-color:#E2A63B;background:rgba(226,166,59,.08)}.class-board.final li:nth-child(-n+3){font-size:1.15em;font-weight:700}.class-board li span{display:inline-block;min-width:0;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;margin-right:8px}
+.class-board{margin-top:10px;border:1px solid var(--line-cyan-dim);border-radius:10px;padding:10px 12px}.class-board ol{margin:6px 0 0;padding-left:22px;max-height:320px;overflow:auto}.class-board li{padding:3px 0}.class-league summary{cursor:pointer;font:700 16px 'Space Grotesk',sans-serif}.class-league[hidden]{display:none}.team-totals{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0;font:700 17px 'Space Grotesk',sans-serif}.team-totals[hidden]{display:none}.cert-btn{margin-left:8px;padding:2px 8px;font-size:12px}#playTeam{font-weight:700}#playTeam[hidden]{display:none}.class-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}.class-timer{display:inline-flex;gap:6px;align-items:center;font-size:13px}.class-timer select{padding:4px 6px}.class-clock{font:700 20px 'IBM Plex Mono',monospace;color:#E2A63B;min-width:0}.class-acts [hidden]{display:none}.class-board.final{border-color:#E2A63B;background:rgba(226,166,59,.08)}.class-board.final li:nth-child(-n+3){font-size:1.15em;font-weight:700}.class-board li span{display:inline-block;min-width:0;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;margin-right:8px}
 </style>
 <link rel="stylesheet" href="tutorials.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"هل يمكنني تنزيل اللعبة التي أصنعها؟","acceptedAnswer":{"@type":"Answer","text":"نعم. عندما ترضى عنها، نزّل اللعبة النهائية كملف HTML يعمل في أي متصفح حديث، حتى دون اتصال."}},{"@type":"Question","name":"هل Game Forge مجاني؟","acceptedAnswer":{"@type":"Answer","text":"نعم. إنه مجاني، بلا حساب ولا علامة مائية ولا اشتراك مدفوع. يستخدم الذكاء الاصطناعي حصة مجانية مشتركة؛ إذا كان مشغولًا أو بلغ حدّه اليومي فحاول لاحقًا أو أضف مفتاح Gemini الخاص بك."}},{"@type":"Question","name":"هل تُرفع ملفاتي؟","acceptedAnswer":{"@type":"Answer","text":"لا يغادر جهازك سوى النص الذي تعطيه للذكاء الاصطناعي: يُرسل إلى نموذج Gemini من Google عبر خدمة الذكاء الاصطناعي المجانية في MigaBuilder، أو عبر مفتاح Gemini الخاص بك إن أضفته. أما التحرير والمعاينة والتنزيل فتتم كلها في متصفحك."}}],"inLanguage":"ar"}</script>
@@ -1495,6 +1495,9 @@
     [1, 2, 3, 5].forEach(function (n) { const o = document.createElement('option'); o.value = n * 60; o.textContent = I18N.t('gameClassMin').replace('{n}', n); gameBox.querySelector('#gameClassTime').appendChild(o); });
     gameBox.querySelector('#gameClassTime').value = '120'; gameBox.querySelector('#gameClassGo').textContent = I18N.t('gameClassGo');
     gameBox.querySelector('#gameClassBoard b').textContent = I18N.t('gameClassScores'); gameBox.querySelector('#gameClassTeamsLbl').textContent = I18N.t('gameTeams');
+    const leagueBox = document.createElement('details'); leagueBox.id = 'gameLeague'; leagueBox.className = 'class-board class-league'; leagueBox.open = true;
+    leagueBox.innerHTML = '<summary></summary><ol></ol><p class="hint"></p><div class="class-acts"><button type="button" class="chip-btn" data-l="csv"></button><button type="button" class="chip-btn" data-l="reset"></button></div>';
+    gameBox.querySelector('#gameClassBoard').after(leagueBox);
     gameBox.querySelector('#gameClassBoard p').textContent = I18N.t('gameClassNoScores');
     try { if (!window.MigaClass) await new Promise(function (ok, no) { const sc = document.createElement('script'); sc.src = '/miga-class.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); await MigaClass.ready(); }
     catch (e) { showError(I18N.t('gameClassFailed')); return; }
@@ -1563,7 +1566,35 @@
       tick = setInterval(function () { const left = endAt - Date.now(); clock.textContent = '⏱ ' + fmt(left); if (left <= 0) { stopTimer(); if (!stopped) gameBox.querySelector('#gameClassStop').click(); } }, 250);
       clock.textContent = '⏱ ' + fmt(endAt - Date.now());
     };
-    gameBox.querySelector('#gameClassStop').onclick = function () { stopTimer(); stopped = true; gameRoom.broadcast({ t: 'stop' }); this.hidden = true; gameBox.querySelector('#gameClassGo').hidden = false; drawBoard(); };
+    gameBox.querySelector('#gameClassStop').onclick = function () { stopTimer(); stopped = true; gameRoom.broadcast({ t: 'stop' }); this.hidden = true; gameBox.querySelector('#gameClassGo').hidden = false; addRoundToLeague(); drawBoard(); };
+    // The class league: points for each round's places, added up over rounds and lessons (kept on this computer).
+    const LEAGUE_PTS = [10, 8, 6, 5, 4, 3, 2];
+    function readLeague() { try { const l = JSON.parse(localStorage.getItem('gfLeague') || 'null'); if (l && l.players && typeof l.players === 'object') return l; } catch (e) { /* broken or private mode */ } return { rounds: 0, players: {} }; }
+    function leagueRank(l) { return Object.keys(l.players).map(function (n) { return { n: n, p: +l.players[n].p || 0, r: +l.players[n].r || 0, w: +l.players[n].w || 0 }; }).sort(function (a, b) { return b.p - a.p || b.w - a.w || a.n.localeCompare(b.n); }); }
+    function addRoundToLeague() {
+      const list = [...gameRoom.students.values()].filter(function (x) { return x.best != null; }).sort(function (a, b) { return b.best - a.best; });
+      if (!list.length) return;
+      const l = readLeague(); l.rounds++;
+      list.forEach(function (x, k) { const e = l.players[x.name] = l.players[x.name] || { p: 0, r: 0, w: 0 }; e.p += LEAGUE_PTS[k] || 1; e.r++; if (!k) e.w++; });
+      try { localStorage.setItem('gfLeague', JSON.stringify(l)); } catch (e) { /* private mode */ }
+      const rk = leagueRank(l);
+      gameRoom.students.forEach(function (st) { const i = rk.findIndex(function (e) { return e.n === st.name; }); if (i >= 0) gameRoom.send(st, { t: 'league', p: rk[i].p, r: i + 1 }); });
+      drawLeague();
+    }
+    function drawLeague() {
+      const l = readLeague(), rk = leagueRank(l), ol = leagueBox.querySelector('ol');
+      leagueBox.hidden = !rk.length; leagueBox.querySelector('summary').textContent = I18N.t('gameLeague') + ' · ' + I18N.t('gameLeagueRounds').replace('{n}', l.rounds);
+      ol.innerHTML = ''; rk.slice(0, 40).forEach(function (e) { const li = document.createElement('li'), n = document.createElement('span'), v = document.createElement('b'); n.textContent = e.n + (e.w ? ' ' + '🥇'.repeat(Math.min(e.w, 5)) : ''); v.textContent = e.p; li.append(n, v); ol.appendChild(li); });
+      leagueBox.querySelector('.hint').textContent = I18N.t('gameLeagueHint');
+      leagueBox.querySelector('[data-l=csv]').textContent = I18N.t('gameLeagueCsv'); leagueBox.querySelector('[data-l=reset]').textContent = I18N.t('gameLeagueReset');
+    }
+    leagueBox.querySelector('[data-l=csv]').onclick = function () {
+      const q = function (v) { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+      const rows = [['Place', 'Name', 'Points', 'Rounds', 'Wins']].concat(leagueRank(readLeague()).map(function (e, i) { return [i + 1, e.n, e.p, e.r, e.w]; }));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv' })); a.download = 'class-league.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); usageStep('saved');
+    };
+    leagueBox.querySelector('[data-l=reset]').onclick = function () { if (!confirm(I18N.t('gameLeagueSure'))) return; try { localStorage.removeItem('gfLeague'); } catch (e) { /* private mode */ } drawLeague(); };
+    drawLeague(); I18N.onChange(drawLeague);
     gameBox.querySelector('#gameClassGo').onclick = function () { stopped = false; gameRoom.students.forEach(function (x) { x.best = null; }); gameRoom.broadcast({ t: 'go' }); this.hidden = true; gameBox.querySelector('#gameClassStop').hidden = false; drawBoard(); };
     gameRoom = MigaClass.host({
       onJoin: function (st) { sendGame(st.link, html); if (teams) { if (!(st.team >= 0)) giveTeam(st); else gameRoom.send(st, { t: 'team', team: st.team }); } if (stopped) st.link.send({ t: 'stop' }); else if (endAt) st.link.send({ t: 'timer', left: endAt - Date.now() }); joined++; count.textContent = I18N.t('gameClassCount').replace('{n}', joined); },
@@ -1647,6 +1678,7 @@
       const go = function (name) { MigaClass.ready().then(function () { let best = null; const take = collector(player), certParts = [];
           const ctl = MigaClass.join(klass, name, { onStatus: player.status, onMessage: function (m) { if (m && m.t === 'stop') { player.untimer(); player.freeze(true, best); } else if (m && m.t === 'go') { best = null; const pc = document.getElementById('playCert'); if (pc) pc.remove(); player.freeze(false); } else if (m && m.t === 'timer' && Number.isFinite(m.left) && m.left > 0 && m.left < 3600e3) player.timer(m.left);
             else if (m && m.t === 'team') player.team(m.team);
+            else if (m && m.t === 'league' && Number.isFinite(+m.p) && Number.isFinite(+m.r)) { const cv = document.getElementById('playStop'); if (cv) { let el = cv.querySelector('.play-league'); if (!el) { el = document.createElement('div'); el.className = 'play-league'; el.style.cssText = 'font-size:16px;font-weight:600'; cv.appendChild(el); } el.textContent = I18N.t('gameLeagueMine').replace('{p}', Math.round(+m.p)).replace('{r}', Math.round(+m.r)); } }
             else if (m && m.t === 'cert' && typeof m.s === 'string' && +m.n < 40) { certParts[+m.i] = m.s; if (certParts.filter(function (x) { return x != null; }).length >= +m.n) { const u = certParts.join(''); certParts.length = 0; if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u)) player.cert(u); } }
             else take(m); } });
           player.scores(function (n) { best = Math.max(best || 0, n); ctl.send({ t: 'score', s: n }); }); }); };
@@ -1860,6 +1892,13 @@
       gameCertFor: "in “{game}” with {n} points",
       gameCertGot: "🏅 You got a certificate!",
       gameCertSave: "⬇ Save it",
+      gameLeague: "🏆 Class league",
+      gameLeagueHint: "Each round adds points: 10 for 1st, 8 for 2nd, 6 for 3rd, then 5, 4, 3, 2, and 1 for everyone who played. Kept on this computer for the next lesson.",
+      gameLeagueRounds: "Rounds: {n}",
+      gameLeagueCsv: "⬇ League (CSV)",
+      gameLeagueReset: "Start a new league",
+      gameLeagueSure: "Clear the league points of every pupil?",
+      gameLeagueMine: "🏆 League: {p} points, number {r}",
       briefHint: 'Be specific about controls and the win condition if you have one in mind — the AI follows what you give it. Expect simple, playable mechanics with shapes and emoji for characters, not illustrated art.',
       generateBtnLabel: 'Generate game',
       statusNotGenerated: 'GAME FORGE — NOTHING GENERATED YET',
@@ -2001,6 +2040,13 @@
       gameCertFor: "en «{game}» con {n} puntos",
       gameCertGot: "🏅 ¡Tienes un diploma!",
       gameCertSave: "⬇ Guardarlo",
+      gameLeague: "🏆 Liga de la clase",
+      gameLeagueHint: "Cada ronda suma puntos: 10 al 1.º, 8 al 2.º, 6 al 3.º, luego 5, 4, 3, 2 y 1 para todos los que jugaron. Se guarda en este ordenador para la próxima clase.",
+      gameLeagueRounds: "Rondas: {n}",
+      gameLeagueCsv: "⬇ Liga (CSV)",
+      gameLeagueReset: "Empezar una liga nueva",
+      gameLeagueSure: "¿Borrar los puntos de liga de todos los alumnos?",
+      gameLeagueMine: "🏆 Liga: {p} puntos, número {r}",
       briefHint: 'Sé específico sobre los controles y la condición de victoria si tienes una en mente — la IA sigue lo que le indiques. Espera mecánicas simples y jugables con formas y emojis para los personajes, no arte ilustrado.',
       generateBtnLabel: 'Generar juego',
       statusNotGenerated: 'GAME FORGE — NADA GENERADO AÚN',
@@ -2142,6 +2188,13 @@
       gameCertFor: "في «{game}» بـ {n} نقطة",
       gameCertGot: "🏅 حصلت على شهادة!",
       gameCertSave: "⬇ احفظها",
+      gameLeague: "🏆 دوري الصف",
+      gameLeagueHint: "كل جولة تضيف نقاطًا: 10 للأول، 8 للثاني، 6 للثالث، ثم 5 و4 و3 و2، و1 لكل من لعب. تُحفظ على هذا الحاسوب للدرس القادم.",
+      gameLeagueRounds: "الجولات: {n}",
+      gameLeagueCsv: "⬇ الدوري (CSV)",
+      gameLeagueReset: "ابدأ دوريًا جديدًا",
+      gameLeagueSure: "هل تريد مسح نقاط الدوري لكل التلاميذ؟",
+      gameLeagueMine: "🏆 الدوري: {p} نقطة، المركز {r}",
       briefHint: 'كن محددًا بشأن أدوات التحكم وشرط الفوز إن كان لديك واحد في ذهنك — يتبع الذكاء الاصطناعي ما تقدمه له. توقع آليات بسيطة وقابلة للعب بأشكال ورموز تعبيرية للشخصيات، وليس فنًا مرسومًا.',
       generateBtnLabel: 'إنشاء اللعبة',
       statusNotGenerated: 'GAME FORGE — لم يُنشأ شيء بعد',
@@ -2283,6 +2336,13 @@
       gameCertFor: "在《{game}》中获得 {n} 分",
       gameCertGot: "🏅 你获得了一张奖状！",
       gameCertSave: "⬇ 保存",
+      gameLeague: "🏆 班级联赛",
+      gameLeagueHint: "每轮加分：第一名 10 分，第二名 8 分，第三名 6 分，然后 5、4、3、2 分，参加的人都至少 1 分。保存在这台电脑上，下节课接着用。",
+      gameLeagueRounds: "轮数：{n}",
+      gameLeagueCsv: "⬇ 联赛（CSV）",
+      gameLeagueReset: "开始新联赛",
+      gameLeagueSure: "清除所有学生的联赛积分？",
+      gameLeagueMine: "🏆 联赛：{p} 分，第 {r} 名",
       briefHint: '如果你心中有具体的控制方式和获胜条件，请具体说明——AI 会遵循你给出的内容。预期是使用形状和表情符号表现角色的简单可玩机制，而非插画艺术。',
       generateBtnLabel: '生成游戏',
       statusNotGenerated: 'GAME FORGE — 尚未生成任何内容',
@@ -2424,6 +2484,13 @@
       gameCertFor: "katika “{game}” kwa alama {n}",
       gameCertGot: "🏅 Umepata cheti!",
       gameCertSave: "⬇ Ihifadhi",
+      gameLeague: "🏆 Ligi ya darasa",
+      gameLeagueHint: "Kila raundi inaongeza alama: 10 kwa wa 1, 8 kwa wa 2, 6 kwa wa 3, kisha 5, 4, 3, 2, na 1 kwa kila aliyecheza. Zinahifadhiwa kwenye kompyuta hii kwa somo lijalo.",
+      gameLeagueRounds: "Raundi: {n}",
+      gameLeagueCsv: "⬇ Ligi (CSV)",
+      gameLeagueReset: "Anza ligi mpya",
+      gameLeagueSure: "Futa alama za ligi za kila mwanafunzi?",
+      gameLeagueMine: "🏆 Ligi: alama {p}, namba {r}",
       briefHint: 'Kuwa maalum kuhusu vidhibiti na sharti la kushinda ikiwa una moja akilini — AI hufuata unachompa. Tarajia mifumo rahisi, inayochezeka yenye maumbo na emoji kwa wahusika, si sanaa iliyochorwa.',
       generateBtnLabel: 'Tengeneza mchezo',
       statusNotGenerated: 'GAME FORGE — HAKUNA KILICHOTENGENEZWA BADO',
@@ -2565,6 +2632,13 @@
       gameCertFor: "i ”{game}” med {n} poäng",
       gameCertGot: "🏅 Du fick ett diplom!",
       gameCertSave: "⬇ Spara det",
+      gameLeague: "🏆 Klassens liga",
+      gameLeagueHint: "Varje omgång ger poäng: 10 till 1:a, 8 till 2:a, 6 till 3:e, sedan 5, 4, 3, 2 och 1 till alla som spelade. Sparas på den här datorn till nästa lektion.",
+      gameLeagueRounds: "Omgångar: {n}",
+      gameLeagueCsv: "⬇ Liga (CSV)",
+      gameLeagueReset: "Starta en ny liga",
+      gameLeagueSure: "Rensa ligapoängen för alla elever?",
+      gameLeagueMine: "🏆 Liga: {p} poäng, nummer {r}",
       briefHint: "Var tydlig med kontroller och hur man vinner om du har något i tankarna — AI:n följer det du ger den. Räkna med enkel, spelbar mekanik med former och emoji som figurer, inte illustrerad grafik.",
       generateBtnLabel: "Skapa spel",
       statusNotGenerated: "GAME FORGE — INGET SKAPAT ÄNNU",
@@ -2706,6 +2780,13 @@
       gameCertFor: "in „{game}“ mit {n} Punkten",
       gameCertGot: "🏅 Du hast eine Urkunde bekommen!",
       gameCertSave: "⬇ Speichern",
+      gameLeague: "🏆 Klassenliga",
+      gameLeagueHint: "Jede Runde bringt Punkte: 10 für Platz 1, 8 für Platz 2, 6 für Platz 3, dann 5, 4, 3, 2 und 1 für alle, die mitgespielt haben. Bleibt auf diesem Computer für die nächste Stunde.",
+      gameLeagueRounds: "Runden: {n}",
+      gameLeagueCsv: "⬇ Liga (CSV)",
+      gameLeagueReset: "Neue Liga beginnen",
+      gameLeagueSure: "Die Ligapunkte aller Kinder löschen?",
+      gameLeagueMine: "🏆 Liga: {p} Punkte, Platz {r}",
       briefHint: "Sei genau bei Steuerung und Siegbedingung, falls du eine im Kopf hast — die KI folgt deinen Vorgaben. Erwarte einfache, spielbare Mechaniken mit Formen und Emojis als Figuren, keine gezeichneten Illustrationen.",
       generateBtnLabel: "Spiel erstellen",
       statusNotGenerated: "GAME FORGE — NOCH NICHTS ERSTELLT",
@@ -2847,6 +2928,13 @@
       gameCertFor: "em “{game}” com {n} pontos",
       gameCertGot: "🏅 Você ganhou um certificado!",
       gameCertSave: "⬇ Salvar",
+      gameLeague: "🏆 Liga da turma",
+      gameLeagueHint: "Cada rodada soma pontos: 10 para o 1º, 8 para o 2º, 6 para o 3º, depois 5, 4, 3, 2 e 1 para todos que jogaram. Fica salvo neste computador para a próxima aula.",
+      gameLeagueRounds: "Rodadas: {n}",
+      gameLeagueCsv: "⬇ Liga (CSV)",
+      gameLeagueReset: "Começar uma nova liga",
+      gameLeagueSure: "Apagar os pontos da liga de todos os alunos?",
+      gameLeagueMine: "🏆 Liga: {p} pontos, número {r}",
       briefHint: "Seja específico sobre os controles e a condição de vitória, se tiver uma em mente — a IA segue o que você der. Espere mecânicas simples e jogáveis, com formas e emojis como personagens, não arte ilustrada.",
       generateBtnLabel: "Gerar jogo",
       statusNotGenerated: "GAME FORGE — NADA GERADO AINDA",
@@ -2988,6 +3076,13 @@
       gameCertFor: "dans « {game} » avec {n} points",
       gameCertGot: "🏅 Vous avez reçu un diplôme !",
       gameCertSave: "⬇ L’enregistrer",
+      gameLeague: "🏆 Ligue de la classe",
+      gameLeagueHint: "Chaque manche ajoute des points : 10 au 1er, 8 au 2e, 6 au 3e, puis 5, 4, 3, 2, et 1 pour chaque joueur. Gardé sur cet ordinateur pour le prochain cours.",
+      gameLeagueRounds: "Manches : {n}",
+      gameLeagueCsv: "⬇ Ligue (CSV)",
+      gameLeagueReset: "Commencer une nouvelle ligue",
+      gameLeagueSure: "Effacer les points de ligue de tous les élèves ?",
+      gameLeagueMine: "🏆 Ligue : {p} points, numéro {r}",
       briefHint: "Précisez les commandes et la condition de victoire si vous en avez une en tête — l'IA suit ce que vous lui donnez. Attendez-vous à des mécaniques simples et jouables, avec des formes et des emojis comme personnages, pas à des illustrations.",
       generateBtnLabel: "Générer le jeu",
       statusNotGenerated: "GAME FORGE — RIEN DE GÉNÉRÉ",
