@@ -2763,6 +2763,23 @@ test('reasoning-test: a race on two phones gives the point to the fastest right 
   await other.click('#raceBox .btn'); await at(other, 1); expect(await score(other) === '0 – 0', 'the new race keeps the old score');
   await page.click('#raceQuit'); await other.waitForFunction(() => /left the race/.test(document.getElementById('raceStatus').textContent), null, { timeout: 20000 });
 }, { setup: fakeLink, timeout: 180000 });
+test('miga-class: when the first messages on a new line get lost, the teacher still hears the name and the pupil the answer', 'coloring-forge.html', async (page, ctx) => {
+  // Chrome sometimes loses what is sent in the instant a line opens. Here that always happens: to one side, to the other, or to both.
+  const lose = ms => { const send = RTCDataChannel.prototype.send; RTCDataChannel.prototype.send = function (d) { this.first = this.first || performance.now(); if (performance.now() - this.first >= ms) return send.call(this, d); }; };
+  const ready = async p => { await p.addScriptTag({ url: 'miga-class.js' }); await p.evaluate(() => MigaClass.ready()); };
+  await ready(page); const link = page.url().split('?')[0];
+  for (const [teacher, pupil] of [[0, 100], [100, 0], [100, 100]]) {
+    await page.reload(); await ready(page); await page.evaluate(lose, teacher);
+    const code = await page.evaluate(() => { window.got = []; window.room = MigaClass.host({ onJoin: st => { got.push('joined ' + st.name); st.link.send({ t: 'task', n: 1 }); }, onMessage: (st, m) => got.push(m.t) }); return room.code; });
+    const c = await ctx.browser().newContext(); await fakeLink(c); const p = await c.newPage(); await p.goto(link); await ready(p); await p.evaluate(lose, pupil);
+    await p.evaluate(code => { window.got = []; const l = MigaClass.join(code, 'Cleo', { onMessage: m => { got.push(m.t); if (m.t === 'task') { l.send({ t: 'one' }); l.send({ t: 'two' }); } } }); }, code);
+    const where = ' (lost at the start: teacher ' + teacher + ' ms, pupil ' + pupil + ' ms)';
+    await page.waitForFunction(() => got.length >= 3, null, { timeout: 9000 }).catch(async () => { throw new Error('the teacher got: ' + await page.evaluate(() => got.join()) + where); });
+    const t = await page.evaluate(() => got.join()), q = await p.evaluate(() => got.join());
+    expect(t === 'joined Cleo,one,two' && q === 'welcome,task', 'teacher: ' + t + ', pupil: ' + q + where); await c.close();
+  }
+}, { setup: fakeLink });
+
 test('miga-class: on a network that allows six requests at a time, a pupil is still heard at once in every seat', 'coloring-forge.html', async (page, ctx) => {
   // A real waiting service with six places: the seventh request stands in line, as in a browser behind such a network.
   const answers = new Map(), heard = new Set(), line = []; let busy = 0;

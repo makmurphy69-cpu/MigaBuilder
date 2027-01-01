@@ -77,9 +77,25 @@
     h = h || {};
     const status = (txt, kind) => { if (h.onStatus) h.onStatus(txt, kind || ''); };
     const ctl = { code, role, closed: false, open: false, dc: null, pc: null };
+    // The very first message on a new line sometimes gets lost in the browser (a pupil's name never reached the teacher,
+    // while both screens said "Connected"). So both sides greet until they know the other one hears them, and what the
+    // page sends waits until then: a few thousandths of a second. An older copy of this file on the other device
+    // ignores the greeting; then everything is sent after a second and a half. g: 1 = hello, do you hear me? 2 = yes.
+    let waiting = null;
+    const raw = o => { try { if (ctl.dc.readyState === 'open') ctl.dc.send(JSON.stringify(o)); } catch (e) { /* closing */ } };
+    function flush() { const l = waiting; waiting = null; if (l) l.forEach(raw); }
+    function greet() {
+      let n = 0; const t = setInterval(() => { if (!waiting || ctl.closed || ++n > 5) { clearInterval(t); flush(); } else raw({ __ping: 1, g: 1 }); }, 300);
+      raw({ __ping: 1, g: 1 });
+    }
     function wire(dc) {
-      ctl.dc = dc;
-      dc.onopen = () => { ctl.open = true; status('Connected', 'ok'); del(code, 'offer'); del(code, 'answer'); if (h.onOpen) h.onOpen(); };
+      ctl.dc = dc; waiting = [];
+      dc.addEventListener('message', e => { // beside onmessage, because Screen Share Forge puts its own there
+        if (typeof e.data !== 'string' || e.data.length > 60 || !/"g":[12]/.test(e.data)) return;
+        let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (!m || !m.__ping) return;
+        if (m.g === 1) raw({ __ping: 1, g: 2 }); else flush();
+      });
+      dc.onopen = () => { ctl.open = true; greet(); status('Connected', 'ok'); del(code, 'offer'); del(code, 'answer'); if (h.onOpen) h.onOpen(); };
       dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (m && m.__ping) return; if (h.onMessage) h.onMessage(m); };
       dc.onclose = () => lost();
     }
@@ -90,8 +106,8 @@
       status('The connection was lost.', 'bad');
       if (h.onClose) h.onClose();
     }
-    ctl.send = obj => { if (ctl.dc && ctl.dc.readyState === 'open') { ctl.dc.send(JSON.stringify(obj)); return true; } return false; };
-    ctl.close = () => { ctl.closed = true; try { if (ctl.dc) ctl.dc.close(); } catch (e) { /* closed */ } try { if (ctl.pc) ctl.pc.close(); } catch (e) { /* closed */ } };
+    ctl.send = obj => { if (ctl.dc && ctl.dc.readyState === 'open') { if (waiting) waiting.push(obj); else ctl.dc.send(JSON.stringify(obj)); return true; } return false; };
+    ctl.close = () => { flush(); ctl.closed = true; try { if (ctl.dc) ctl.dc.close(); } catch (e) { /* closed */ } try { if (ctl.pc) ctl.pc.close(); } catch (e) { /* closed */ } };
     (async () => {
       if (!('RTCPeerConnection' in window)) throw new Error('This browser cannot connect to another device. Try Chrome, Edge, Firefox or Safari.');
       const pc = ctl.pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
