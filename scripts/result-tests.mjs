@@ -60,7 +60,10 @@ let gameIds = 0;
 const linkBox = new Map(); // shared, so two browser contexts (two "devices") can meet
 async function fakeLink(ctx) {
   const box = linkBox, h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
-  await ctx.addInitScript(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test'; });
+  await ctx.addInitScript(() => { window.__SIGNAL_URL_OVERRIDE = 'https://signal.test';
+    // Every connection this page tried, for the message of a test that fails: how far each one came, and the kinds of addresses it knew.
+    const Real = window.RTCPeerConnection, all = window.__pcs = []; if (Real) window.RTCPeerConnection = class extends Real { constructor(c) { super(c); all.push(this); } };
+    window.__pcSays = () => all.map(c => { const kinds = s => [...new Set((((s || {}).sdp || '').match(/typ \w+/g) || []).map(t => t.slice(4)).concat(/\.local /.test((s || {}).sdp || '') ? 'mdns' : []))].join('+') || '-'; return c.iceGatheringState + '/' + c.iceConnectionState + '/' + c.connectionState + ' ' + kinds(c.localDescription) + '>' + kinds(c.remoteDescription); }).join(', '); });
   await ctx.route('https://signal.test/**', async r => {
     const u = new URL(r.request().url()), k = u.pathname, m = r.request().method();
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
@@ -1966,7 +1969,7 @@ test('theory-forge: my own song moves up two semitones with the chords kept over
 });
 
 test('noise-forge: wake-up birds start ten minutes before the alarm time and the sound plays', 'noise-forge.html', async (page) => {
-  await page.clock.install(); await page.reload();
+  await page.clock.install({ time: new Date('2027-01-15T05:30:20') }); await page.reload(); // a set time: started in the last second of a minute, the birds would sing at once
   const t = await page.evaluate(() => { const d = new Date(Date.now() + 11 * 60000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
   await page.fill('#wakeAt', t); await page.dispatchEvent('#wakeAt', 'change'); await page.clock.runFor(1500);
   expect(/Birds start in/.test(await page.textContent('#wakeLeft')), 'the alarm should count down');
@@ -4307,7 +4310,7 @@ test('media-convert: a photo zooms slowly in the film', 'media-convert.html', as
 test('coloring-forge: a class wall is saved, and next lesson the child gets the same piece back', 'coloring-forge.html', async (page, ctx) => {
   const link = page.url().split('?')[0]; await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 800; c.height = 1130; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 800, 1130); g.lineWidth = 8; g.strokeRect(60, 60, 680, 1010); ColoringWall.host({ cv: c, label: 'Frame' }, { done() {} }); }); await page.selectOption('dialog.cw select', '4');
   const start = async () => { await page.click('.cw [data-a=start]'); await page.waitForFunction(() => /^[A-Z2-9]{8}$/.test(document.querySelector('.cw-code').textContent)); return page.textContent('.cw-code'); };
-  const child = async (code, name) => { const c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(link + '?wall=' + code); await p.fill('[data-f=name]', name); await p.click('[data-k=join]'); await p.waitForSelector('dialog.cp[open]', { timeout: 40000 }); return { c, p }; };
+  const child = async (code, name) => { const errs = [], c = await ctx.browser().newContext({ viewport: { width: 400, height: 800 } }); await fakeLink(c); const p = await c.newPage(); await p.goto(link + '?wall=' + code); await p.fill('[data-f=name]', name); p.on('pageerror', e => errs.push(e.message)); await p.click('[data-k=join]'); await p.waitForSelector('dialog.cp[open]', { timeout: 40000 }).catch(async () => { throw new Error(name + ' did not get a piece. The phone said: ' + (await p.locator('dialog').last().innerText().catch(() => '')).replace(/\s+/g, ' ') + ' ' + errs.join(' | ') + ' The big screen said: ' + await page.textContent('.cw-say') + ' Connections, phone: ' + await p.evaluate(() => window.__pcSays()) + '; screen: ' + await page.evaluate(() => window.__pcSays())); }); return { c, p }; };
   const names = want => page.waitForFunction(w => [...document.querySelectorAll('.cw-grid button')].map(b => b.textContent).join() === w, want, { timeout: 15000 });
   const colour = () => page.evaluate(() => { const c = document.querySelector('.cw-pic canvas'); return [...c.getContext('2d').getImageData(c.width * .75, c.height * .25, 1, 1).data].slice(0, 3).join(); });
   let code = await start(); const a = await child(code, 'Ada'), b = await child(code, 'Bo'); await names('Ada,Bo,,'); await b.p.click('.cp-c[data-c="#e53935"]'); const r = await b.p.locator('.cp-stage').boundingBox(); await b.p.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
