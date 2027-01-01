@@ -748,6 +748,7 @@ test('invoice-forge: saved invoices repeat next month, remind, and add up the ye
   expect(/INV-0001/.test(out.buf.toString()) && await page.evaluate(() => InvoiceBook.list().length) === 1, 'the same invoice was saved twice');
   await page.waitForFunction(() => document.getElementById('docNumber').value === 'INV-0002', null, { timeout: 5000 });
   expect(await page.evaluate(() => InvoiceBook.addMonths('2025-01-31', 1) + InvoiceBook.addMonths('2024-12-31', 2)) === '2025-02-282025-02-28', 'one month after 31 January should be 28 February');
+  expect(await page.evaluate(() => InvoiceBook.moveMonth('Cleaning, January 2025', '2025-01-31', '2027-01-05') + '|' + InvoiceBook.moveMonth('Rent May 2025', '2025-05-01', '2025-05-20')) === 'Cleaning, January 2027|Rent May 2025', 'the same month in another year should move the year');
   await page.click('.bk-row [data-a=remind]');
   const text = await page.inputValue('#remindText'), mail = await page.getAttribute('#remindMail', 'href');
   expect(/Acme AB/.test(text) && /INV-0001/.test(text) && /1,250\.00/.test(text) && /February 14, 2025/.test(text), 'the reminder is missing facts: ' + text);
@@ -3689,12 +3690,13 @@ test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil
   const before = await page.$$eval('#script button.has', l => l.length);
   const b = phone.locator('#cvLines button').first(); await b.click(); await phone.waitForTimeout(1500); await b.click();
   await phone.waitForSelector('#cvLines button.sent', { timeout: 20000 });
-  expect(await phone.isVisible('#cvLines .cv-hear'), 'no way to listen back on the phone');
+  await phone.waitForSelector('#cvLines .cv-hear', { timeout: 20000 }); await phone.evaluate(() => { document.querySelector('#cvLines').dataset.old = 1; }); // a line that was voiced before is green from the start, so the ▶ is what tells that this recording is ready
   await page.waitForFunction(n => document.querySelectorAll('#script button.has').length > n || /Ana/.test(document.getElementById('cvCast').textContent), before);
   expect(/Ana/.test(await page.textContent('#cvCast')), 'the pupil is not on the big screen');
   // A sound effect on a line, then the finished cartoon goes back to the phone, which plays it with the voice.
   await page.selectOption('#script select[data-act=sfx] >> nth=0', 'boing');
   expect(await page.$eval('#script select[data-act=sfx]', e => e.value) === 'boing', 'the sound effect was not kept');
+  await phone.waitForSelector('#cvLines:not([data-old]) .cv-line'); expect(await phone.isVisible('#cvLines .cv-hear'), 'the phone cannot listen back after the lines were sent again');
   await page.click('#cvSendBtn'); await phone.waitForSelector('.cv-show button', { timeout: 30000 }); await phone.click('.cv-show button');
   await phone.waitForSelector('.cv-phone', { state: 'detached' });
   expect(await phone.textContent('#titleText') === 'Space Frogs' && await phone.$$eval('#script button.has', l => l.length) >= 1, 'the phone did not get the cartoon with the voice');
@@ -4289,7 +4291,7 @@ test('invoice-forge: a pile of receipt photos is read, checked and added togethe
   const rows = () => page.evaluate(() => [...document.querySelectorAll('.pile-row')].map(r => ['amount', 'tax', 'date', 'what'].map(k => r.querySelector('[data-p=' + k + ']').value).join('|'))), r = await rows();
   expect(r[0] === '245.00|49.00|2026-12-03|CITY HARDWARE' && r[1] === '31.50|3.38|2026-12-05|GREEN CAFE' && /^\|\|/.test(r[2]), 'read as ' + r.join(' / ')); expect(/Without an amount: 1/.test(await page.textContent('#pileSay')), 'the empty one is not pointed out');
   await page.click('#pileAdd'); await page.waitForFunction(() => /added: 2/.test(document.querySelector('#costMsg').textContent)); expect((await rows()).length === 1, 'the one without an amount should stay');
-  await page.fill('.pile-row [data-p=amount]', '12,50'); await page.click('#pileAdd'); await page.waitForFunction(() => /added: 1/.test(document.querySelector('#costMsg').textContent)); expect(await page.isHidden('#pile') && await page.locator('#costRows .bk-row').count() === 3, 'three costs should be in the list');
+  await page.fill('.pile-row [data-p=amount]', '12,50'); await page.fill('.pile-row [data-p=date]', '2026-12-07'); /* the same year: the list shows one year at a time */ await page.click('#pileAdd'); await page.waitForFunction(() => /added: 1/.test(document.querySelector('#costMsg').textContent)); expect(await page.isHidden('#pile') && await page.locator('#costRows .bk-row').count() === 3, 'three costs should be in the list');
   await page.setInputFiles('#costPhoto', files.slice(0, 2)); await ready(); expect(/already in your costs/.test(await page.textContent('.pile-row >> nth=0')), 'the same receipt twice is not pointed out');
 }, { timeout: 200000 });
 

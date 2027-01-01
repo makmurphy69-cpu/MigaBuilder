@@ -36,7 +36,7 @@
     const name = (iso, l) => { try { return new Date(iso + 'T12:00:00').toLocaleDateString(l, { month: 'long' }); } catch (e) { return ''; } };
     let out = text;
     for (const l of [lang(), 'en', 'es', 'sv', 'de', 'pt', 'fr']) {
-      const a = name(from, l), b = name(to, l); if (!a || !b || a === b) continue;
+      const a = name(from, l), b = name(to, l); if (!a || !b || a === b && from.slice(0, 4) === to.slice(0, 4)) continue;
       const re = new RegExp('(^|[^\\p{L}])(' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![\\p{L}])((?:\\s+de)?[\\s,]*' + from.slice(0, 4) + ')?', 'giu');
       const next = out.replace(re, (m, pre, word, yr) => pre + (word === word.toUpperCase() && word !== word.toLowerCase() ? b.toUpperCase() : word[0] === word[0].toUpperCase() ? b[0].toUpperCase() + b.slice(1) : b) + (yr ? yr.replace(from.slice(0, 4), to.slice(0, 4)) : ''));
       if (next !== out) return next;
