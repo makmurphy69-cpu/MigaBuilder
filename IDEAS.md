@@ -522,8 +522,18 @@ All of these were built in December 2026:
 
 | Feature | Who it is for → what to add |
 | --- | --- |
-| Website Builder ready message | ⭐ Café: a big "ready now" board with the table names on a second screen. Guest: see how long the kitchen usually needs. Owner: how many of each dish were sold today. |
-| CAD Forge child gate | ⭐ Self-builder: enough head room above the stairs. Family: a list of sharp corners and low windows in a child's room. Grandparents: a hand rail on both sides. |
-| Invoice Forge driving log | ⭐ Driver: the usual places (home, office, clients) to pick from, with their distance. Two cars: which car was used. Bookkeeper: a share of private trips. |
-| Media Convert shorter clips | ⭐ Sports club: a line of text over a clip. Family: louder and quieter clips brought to the same sound. Traveller: photos sorted by the day they were taken. |
-| Coloring Forge film of the wall | ⭐ Teacher: soft music under the film. Parent: a certificate for the child with their own piece. Substitute teacher: a printed list of who has which piece. |
+| Website Builder ready message | ✅ Café: a big "ready now" board with the table names on a second screen. Guest: see how long the kitchen usually needs. Owner: how many of each dish were sold today. |
+| CAD Forge child gate | ✅ Self-builder: enough head room above the stairs. Family: a list of sharp corners and low windows in a child's room. Grandparents: a hand rail on both sides. |
+| Invoice Forge driving log | ✅ Driver: the usual places (home, office, clients) to pick from, with their distance. Two cars: which car was used. Bookkeeper: a share of private trips. |
+| Media Convert shorter clips | ✅ Sports club: a line of text over a clip. Family: louder and quieter clips brought to the same sound. Traveller: photos sorted by the day they were taken. |
+| Coloring Forge film of the wall | ✅ Teacher: soft music under the film. Parent: a certificate for the child with their own piece. Substitute teacher: a printed list of who has which piece. |
+
+### Gaps found while building the ready board, head room, usual trips, text over clips and music under the wall film
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Website Builder ready board | ⭐ Owner: how many of each dish were sold today. Café without tables: a number for each order by itself. Guest: the board says the number aloud. |
+| CAD Forge head room | ⭐ Parent: see where a sloping roof makes an upper room too low to stand in. Builder: a cut through the stairs with the head room drawn in. Grandparents: a hand rail on both sides. |
+| Invoice Forge usual trips | ⭐ Driver with two cars: which car was used, with a log for each. Employee: a month of trips as a page to sign. Bookkeeper: private trips kept apart. |
+| Media Convert text over clips | ⭐ Family: loud and quiet clips brought to the same sound. Shop: text colour and a logo in the corner. Traveller: photos sorted by the day they were taken. |
+| Coloring Forge music under the film | ⭐ Parent: a certificate for the child with their own piece. Teacher: an own song under the film. Substitute teacher: a printed list of who has which piece. |

@@ -153,7 +153,7 @@
   .hidden { display: none !important; }
   footer { padding: 16px clamp(16px, 3vw, 40px) 40px; font-size: 12.5px; color: rgba(237, 234, 224, 0.5); }
   footer a { color: rgba(237, 234, 224, 0.75); }
-  .stair-check { border: 1px solid rgba(22,32,43,.2); border-radius: 6px; padding: 10px; margin: 10px 0; font-size: 13px; } .stair-check label { display: block; margin: 8px 0 4px; } .stair-check select { width: 100%; min-height: 40px; margin-top: 3px; } .stair-check ul { list-style: none; margin: 8px 0; padding: 0; } .stair-check li { padding: 3px 0; } .stair-check li.bad { color: #8a2a1a; } .stair-check small { opacity: .8; }
+  .stair-check { border: 1px solid rgba(22,32,43,.2); border-radius: 6px; padding: 10px; margin: 10px 0; font-size: 13px; } .stair-check label { display: block; margin: 8px 0 4px; } .stair-check select, .stair-check input { width: 100%; min-height: 40px; margin-top: 3px; box-sizing: border-box; } .stair-check ul { list-style: none; margin: 8px 0; padding: 0; } .stair-check li { padding: 3px 0; } .stair-check li.bad { color: #8a2a1a; } .stair-check small { opacity: .8; }
 </style>
 <script src="i18n.js"></script>
 <script src="i18n/cad-forge.js"></script>
@@ -478,7 +478,7 @@
     });
     (Array.isArray(raw.furniture) ? raw.furniture : []).slice(0, 500).forEach(function (f) {
       var t = f && CadFurniture.get(f.type); if (!t || !isFinite(num(f.x, NaN) + num(f.y, NaN))) return;
-      s.furniture.push({ id: String(f.id || uid('f')).replace(/[^\w-]/g, ''), type: t.id, name: t.id === 'own' ? String(f.name || '').slice(0, 40) : undefined, x: num(f.x, 0), y: num(f.y, 0), rot: ((num(f.rot, 0) % 360) + 360) % 360, w: clamp(num(f.w, t.w), 100, 10000), d: clamp(num(f.d, t.d), 100, 10000), h: clamp(num(f.h, t.h), 5, 5000), free: f.free ? 1 : 0, flip: f.flip && CadFurniture.isStairs(t.id) ? 1 : 0, norail: f.norail && CadFurniture.isStairs(t.id) ? 1 : 0, gate: CadFurniture.isStairs(t.id) ? clamp(Math.round(num(f.gate, 0)), 0, 2) : 0 });
+      s.furniture.push({ id: String(f.id || uid('f')).replace(/[^\w-]/g, ''), type: t.id, name: t.id === 'own' ? String(f.name || '').slice(0, 40) : undefined, x: num(f.x, 0), y: num(f.y, 0), rot: ((num(f.rot, 0) % 360) + 360) % 360, w: clamp(num(f.w, t.w), 100, 10000), d: clamp(num(f.d, t.d), 100, 10000), h: clamp(num(f.h, t.h), 5, 5000), free: f.free ? 1 : 0, flip: f.flip && CadFurniture.isStairs(t.id) ? 1 : 0, norail: f.norail && CadFurniture.isStairs(t.id) ? 1 : 0, gate: CadFurniture.isStairs(t.id) ? clamp(Math.round(num(f.gate, 0)), 0, 2) : 0, cover: CadFurniture.isStairs(t.id) && t.id !== 'spiral' ? clamp(Math.round(num(f.cover, 0)), 0, 9000) : 0 });
     });
     return s;
   }
@@ -873,7 +873,7 @@
 
   /* The measures of stairs, held against common limits for stairs inside a home. Spiral stairs have rules of their own everywhere.
    * England: Approved Document K, private stairs. USA: International Residential Code. The first is the usual advice for easy steps. */
-  var STAIR_RULES = { easy: { up: 200, deep: 240, sum: [590, 660], wide: 800 }, england: { up: 220, low: 150, deep: 220, sum: [550, 700] }, usa: { up: 196, deep: 254, wide: 914 } };
+  var STAIR_RULES = { easy: { up: 200, deep: 240, sum: [590, 660], wide: 800, head: 2000 }, england: { up: 220, low: 150, deep: 220, sum: [550, 700], head: 2000 }, usa: { up: 196, deep: 254, wide: 914, head: 2032 } };
   function stairRule() { var r = ''; try { r = localStorage.getItem('cad-forge-stair-rule'); } catch (e) { /* private window */ } return STAIR_RULES[r] ? r : 'easy'; }
   function stairFacts(f) { // straight stairs get as many steps as the height needs; the others are drawn step by step
     var rise = state.other ? baseOf(1) : f.h, o = CadFurniture.stairs(f), plain = f.type === 'stairs', len = 0, rule = STAIR_RULES[stairRule()], e = o.enter, wide = Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]);
@@ -886,12 +886,20 @@
   function stairFit(f) { // the smallest size, a bit at a time, that keeps the limits
     for (var g = 0; g <= 4000; g += 50) for (var k = 0; k <= (f.type === 'stairs' ? 0 : g); k += 100) { var t = Object.assign({}, f, { d: f.d + g, w: Math.max(f.w + k, f.type === 'stairs' ? STAIR_RULES[stairRule()].wide || 0 : 0) }); if (stairFacts(t).ok) return t; } return null;
   }
+  /* Head room: straight up from the front edges of the steps to the ceiling. Steps under the opening have the ceiling upstairs above them;
+   * the lowest place is where the floor above ends, at the last step it covers. most: how much floor fits with the head room that is wanted. */
+  function headRoom(f) {
+    var k = stairFacts(f), o = CadFurniture.stairs(f), want = STAIR_RULES[stairRule()].head, deep = f.type === 'stairs' ? k.deep : o.tread, most = Math.floor(Math.min(o.run - 300, deep * ((state.height - want) / k.up - 1)) / 50) * 50;
+    return { mm: o.cover ? state.height - k.up * (o.cover / deep + 1) : state.height, want: want, most: Math.max(0, most), cover: o.cover };
+  }
   function stairBox(f) {
     var k = stairFacts(f), id = stairRule(), r = STAIR_RULES[id], fit = k.ok || f.type === 'spiral' ? null : stairFit(f), line = function (bad, name, v, want) { return '<li' + (bad ? ' class="bad"' : '') + '>' + (f.type === 'spiral' ? '' : bad ? '⚠ ' : '✓ ') + esc(T(name)) + ': <b>' + Math.round(v) + ' mm</b>' + (want ? ' <small>(' + want + ')</small>' : '') + '</li>'; }, spiral = f.type === 'spiral';
+    var head = state.other && !spiral && !state.level ? headRoom(f) : null;
     var min = function (v) { return esc(T('at least {n}').replace('{n}', v)); }, max = function (v) { return esc(T('at most {n}').replace('{n}', v)); };
     return '<div class="stair-check"><b>' + esc(T('Are the stairs easy to walk?')) + '</b>' + (spiral ? '' : '<label><span>' + esc(T('Check against')) + '</span><select id="pRule">' + [['easy', 'Common advice for homes'], ['england', 'England: stairs in a home'], ['usa', 'USA: stairs in a home (IRC)']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === id ? ' selected' : '') + '>' + esc(T(o[1])) + '</option>'; }).join('') + '</select></label>') +
-      '<ul>' + line(k.bad.up, 'Height of a step', k.up, spiral ? '' : r.low ? r.low + '–' + r.up : max(r.up)) + line(k.bad.deep, 'Depth of a step', k.deep, spiral ? '' : min(r.deep)) + (spiral || !r.sum ? '' : line(k.bad.sum, 'Two heights and one depth', k.sum, r.sum.join('–'))) + line(k.bad.wide, 'Width of the stairs', k.wide, spiral || !r.wide ? '' : min(r.wide)) + '</ul>' +
+      '<ul>' + line(k.bad.up, 'Height of a step', k.up, spiral ? '' : r.low ? r.low + '–' + r.up : max(r.up)) + line(k.bad.deep, 'Depth of a step', k.deep, spiral ? '' : min(r.deep)) + (spiral || !r.sum ? '' : line(k.bad.sum, 'Two heights and one depth', k.sum, r.sum.join('–'))) + line(k.bad.wide, 'Width of the stairs', k.wide, spiral || !r.wide ? '' : min(r.wide)) + (head ? line(Math.round(head.mm) < head.want, 'Head room over the steps', head.mm, min(head.want)) : '') + '</ul>' +
       (fit ? '<button type="button" class="draft-btn secondary" id="pFit">' + esc(T('Make them {w} × {d} mm').replace('{w}', Math.round(fit.w)).replace('{d}', Math.round(fit.d))) + '</button>' : '') +
+      (head ? '<label><span>' + esc(T('Floor above the first steps (mm)')) + '</span><input type="number" id="pCover" min="0" step="50" value="' + Math.round(head.cover) + '"></label>' + (head.cover !== head.most ? '<button type="button" class="draft-btn secondary" id="pMost">' + esc(T(head.most ? 'As much floor as the head room allows: {n} mm' : 'Leave the whole stairs open').replace('{n}', head.most)) + '</button>' : '') + '<p class="hint">' + esc(T('More floor above the steps gives more room upstairs, but less room for your head.')) + '</p>' : '') +
       '<p class="hint">' + esc(T(spiral ? 'Spiral stairs have rules of their own. Ask the maker and your building office.' : 'A help while you draw, not an approval. Rules change and differ: ask your building office before you build.')) + '</p></div>';
   }
   // The edges of the opening upstairs where nothing stops you from falling: those without a wall beside them. [[[x, y], [x, y]], …]
@@ -925,7 +933,7 @@
   // What is wrong with each piece: it stands in a wall, in the way of a door, or on another piece.
   function furnitureTrouble() {
     var out = {}, F = state.furniture.map(function (f) { return { f: f, c: CadFurniture.shapes(f) }; }); if (!F.length) return out;
-    var walls = state.walls.map(wallRect), doors = [], holes = state.level ? stairsBelow().map(CadFurniture.shapes) : [];
+    var walls = state.walls.map(wallRect), doors = [], holes = state.level ? stairsBelow().map(CadFurniture.opening) : [];
     state.openings.forEach(function (o) {
       var w = o.type === 'door' && wallById(o.wallId), sp = w && openingSpan(o, w); if (!sp) return;
       var side = (o.flip & 2) ? -1 : 1, h = wallFrame(w).h; doors.push([wallPoint(w, sp.a, side * h), wallPoint(w, sp.b, side * h), wallPoint(w, sp.b, side * (h + (sp.b - sp.a))), wallPoint(w, sp.a, side * (h + (sp.b - sp.a)))]);
@@ -937,6 +945,7 @@
         var o = CadFurniture.stairs(a.f, true), e = o.land, land = [e[0], e[1], [e[1][0] + o.out[0] * 750, e[1][1] + o.out[1] * 750], [e[0][0] + o.out[0] * 750, e[0][1] + o.out[1] * 750]];
         if (state.other.walls.some(function (w) { return CadFurniture.meets([land], [wallRect(w)]); })) out[a.f.id] = out[a.f.id] || 'There is no room to step off at the top. Leave 800 mm free there.';
         if (a.f.norail && openEdges(a.f).length) out[a.f.id] = out[a.f.id] || 'The opening upstairs has no railing. Someone can fall down.';
+        var hr = a.f.type !== 'spiral' && headRoom(a.f); if (hr && Math.round(hr.mm) < hr.want) out[a.f.id] = out[a.f.id] || 'There is too little head room on the stairs.';
       }
       if (a.f.type === 'rug') return;
       if (a.f.type !== 'turn' && doors.some(function (d) { return CadFurniture.meets(a.c, [d]); })) out[a.f.id] = out[a.f.id] || 'It is in the way of a door.';
@@ -1580,6 +1589,7 @@
       click('pTurn', function () { turnFurniture(90); });
       on('pRule', function () { try { localStorage.setItem('cad-forge-stair-rule', this.value); } catch (e) { /* private window */ } renderProps(); });
       if ($('pFit')) click('pFit', function () { var t = stairFit(fu); if (t) mutate(function () { fu.w = t.w; fu.d = t.d; }); });
+      on('pCover', function () { var v = clamp(Math.round(num(this.value, 0)), 0, 9000); mutate(function () { fu.cover = v; }); }); if ($('pMost')) click('pMost', function () { var v = headRoom(fu).most; mutate(function () { fu.cover = v; }); });
       on('pGate', function () { var v = +this.value; mutate(function () { fu.gate = v; }); });
       on('pRail', function () { var v = this.checked; mutate(function () { fu.norail = v ? 0 : 1; }); });
       if ($('pFlip')) click('pFlip', function () { mutate(function () { fu.flip = fu.flip ? 0 : 1; }); });
@@ -1885,7 +1895,7 @@
       });
       if (state.other) stairsBelow().forEach(function (f) {
         var o = CadFurniture.stairs(f, true), side = function (e) { var p = e[0], q = e[1]; solid.push([p, q, [q[0] + 1, q[1] + 1], [p[0] + 1, p[1] + 1]]); };
-        if (!foot) { if (state.level) CadFurniture.shapes(f).forEach(function (c) { solid.push(c); }); return; }
+        if (!foot) { if (state.level) CadFurniture.opening(f).forEach(function (c) { solid.push(c); }); return; }
         stairs.push({ steps: o.steps }); o.rails.forEach(side); side(state.level ? o.enter : o.leave);
       });
       state.furniture.forEach(function (f) { if (f.type !== 'rug' && f.type !== 'turn' && !(foot && state.other && CadFurniture.isStairs(f.type))) CadFurniture.shapes(f).forEach(function (c) { solid.push(c); }); });
