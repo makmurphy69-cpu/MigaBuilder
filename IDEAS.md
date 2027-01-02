@@ -545,6 +545,7 @@ All of these were built in December 2026:
 | Media Convert text over clips | ✅ Family: loud and quiet clips brought to the same sound. Shop: text colour and a logo in the corner. Traveller: photos sorted by the day they were taken. |
 | Coloring Forge music under the film | ✅ Parent: a certificate for the child with their own piece. Teacher: an own song under the film. Substitute teacher: a printed list of who has which piece. |
 | Speak Forge tones and AI coach | ⭐ Learner on a walk: a hands-free round that hums a tone, listens and goes on by itself. ⭐ Beginner: an ear game first — hear two tones, tap which is which. Thai, Chinese or Vietnamese learner: two-syllable words, where tones change each other. Teacher: a shared word list by link, with the class results. Anyone: their most difficult tones come back more often. |
+| Speak Forge Japanese | ⭐ Beginner who cannot read kanji yet: a switch that shows hiragana over every word. ⭐ Traveller to Japan: role-play at a ramen shop, a hotel and a station. Anime fan: copy a short line and see its melody. Learner who mixes up long and short sounds: measure the length of each beat (obasan or obāsan). Class with a teacher from Osaka: the melody of Osaka next to Tokyo. |
 
 ### Gaps found while building the dishes sold, the room under the roof, two cars, equal sound and the certificates
 

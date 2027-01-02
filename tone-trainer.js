@@ -20,7 +20,7 @@ let lang = store.get('toneLang', 'th'), setName = '', idx = 0, ai = null, clip =
 if (!DATA[lang]) lang = 'th';
 
 /* ================================================================ what is being practised */
-const L = () => ai && ai.words ? ai.def : DATA[lang];
+const L = () => ai && ai.words ? ai.def : Object.assign({}, DATA[lang], (DATA[lang].per || {})[setName]);
 const words = () => ai && ai.words ? ai.words : Object.values(DATA[lang].sets)[Object.keys(DATA[lang].sets).indexOf(setName)].map(w => ({ text: w[0], reading: w[1], meaning: w[2], tone: w[3], same: w.same }));
 const word = () => words()[idx];
 /* The shapes a word can be mistaken for: the language's tones, or the other lines the AI gave. */
@@ -133,8 +133,9 @@ async function check(r, w) {
   if (clip) { const s = E.compare(con.st, clip.st); res = { line: con.st.map(v => v - m), score: s, right: s >= 70, free: false, title: s >= 85 ? 'Very close to the recording!' : s >= 70 ? 'Close to the recording.' : 'Not the same melody yet.', tip: s >= 85 ? '' : 'Play the recording again and copy its line.', points: E.five(con.st.map(v => v - m)), target: E.five(clip.st.map(v => v - E.mean(clip.st))) }; }
   else if (!sys) { const line = con.st.map(v => v - (voiceHz ? E.st(myPitch(), 100) : m)); res = { line, score: null, right: null, title: 'This is how your voice moved.', tip: '', points: E.five(line), target: null }; }
   else {
-    const ref = L().kind === 'melody' ? 0 : myPitch(), odd = E.doubt(con, ref, w.tone && sys.s[sys.want], L().kind !== 'tone' || !!w.line), j = E.judge(con, sys.s, sys.want, ref, { level: L().level }), heard = j.heard && sys.s[j.heard].name; if (ref && w.tone && E.teaches(con, ref, sys.s[sys.want])) learn(w.tone, E.implied(con, sys.s[sys.want]));
+    const ref = L().kind === 'melody' ? 0 : myPitch(), odd = E.doubt(con, ref, w.tone && sys.s[sys.want], L().kind !== 'tone' || !!w.line), j = E.judge(con, sys.s, sys.want, ref, { level: L().level }), heard = j.heard && sys.s[j.heard].name; if (ref && w.tone && !sys.s[sys.want].guide && E.teaches(con, ref, sys.s[sys.want])) learn(w.tone, E.implied(con, sys.s[sys.want]));
     if (odd) res = { line: j.line, score: null, right: null, points: j.points, target: j.target, known: j.heightKnown, title: 'I could not hear that clearly.', tip: odd === 'mixed' ? 'Your pitch jumped as if two voices spoke. End any call, go somewhere quiet and say it again.' : 'The movement was fine, but far from your normal pitch. Press “Measure my voice again”, then try once more.' };
+    else if (sys.s[sys.want].guide) res = { line: j.line, score: null, right: null, points: j.points, target: j.target, known: j.heightKnown, title: 'Compare the two lines.', tip: sys.s[sys.want].how };
     else res = { line: j.line, score: j.score, right: j.right, points: j.points, target: j.target, known: j.heightKnown, heard, title: j.right ? (j.score >= 88 ? 'Excellent!' : 'Right!') : j.close ? 'Almost.' : heard && j.heard !== sys.want ? 'It sounded more like “' + heard + '”.' : 'Not clear yet.', tip: j.twin ? 'Your pitch fits. “' + sys.s[sys.want].name + '” and “' + sys.s[j.twin].name + '” differ mostly by a catch in the throat, which this page cannot hear.' : j.right ? '' : TIPS[j.tip] };
   }
   last = res; $('tnScore').textContent = res.score == null ? '' : res.score; $('tnTitle').textContent = res.title; $('tnTip').textContent = res.tip; $('tnResult').hidden = false;
