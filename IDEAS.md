@@ -571,8 +571,18 @@ All of these were built in December 2026:
 
 | Feature | Who it is for → what to add |
 | --- | --- |
-| Kitchen screen, how many are left | ⭐ Owner: the busiest hours of the day, to plan the staff. Cook: the same numbers filled in every morning. Waiter: take a cancelled order out of the count. |
-| CAD Forge furniture in the loft | ⭐ Builder: a cut through the house with the heights drawn in. Parent: one press finds the nearest place where a piece fits. Self-builder: walking inside the loft. |
-| Invoice Forge signatures | ⭐ Tradesperson: the customer signs a quote or a finished job on the phone. Bookkeeper: private trips kept apart. Owner: what each car costs in a year. |
-| Media Convert listening first | ⭐ Podcaster: long pauses cut out by themselves. Anyone: a slider for how much noise to take away. Traveller: photos sorted by the day they were taken. |
-| Coloring Forge list of pieces | ⭐ Teacher: other borders and colours for the certificate. Substitute teacher: open a saved wall from the list. Parent: the certificate sent to the child's own device. |
+| Kitchen screen, how many are left | ✅ Owner: the busiest hours of the day, to plan the staff. Cook: the same numbers filled in every morning. Waiter: take a cancelled order out of the count. |
+| CAD Forge furniture in the loft | ✅ Builder: a cut through the house with the heights drawn in. Parent: one press finds the nearest place where a piece fits. Self-builder: walking inside the loft. |
+| Invoice Forge signatures | ✅ Tradesperson: the customer signs a quote or a finished job on the phone. Bookkeeper: private trips kept apart. Owner: what each car costs in a year. |
+| Media Convert listening first | ✅ Podcaster: long pauses cut out by themselves. Anyone: a slider for how much noise to take away. Traveller: photos sorted by the day they were taken. |
+| Coloring Forge list of pieces | ✅ Teacher: other borders and colours for the certificate. Substitute teacher: open a saved wall from the list. Parent: the certificate sent to the child's own device. |
+
+### Gaps found while building the busiest hours, the cut through the house, the customer's signature, the cut pauses and the certificate borders
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Kitchen screen, busiest hours | ⭐ Cook: how long guests wait from order to ready, hour by hour. Owner: this month next to the month before. |
+| CAD Forge cut through the house | ⭐ Self-builder: the cut in the DXF file too. Parent: walk inside the loft. Builder: measure between two points in the cut. |
+| Invoice Forge customer signature | ⭐ Tradesperson: photos of the finished job on the page that the customer signs. Cleaner: start and end time of the visit on the same page. |
+| Media Convert cut pauses | ⭐ Podcaster: see the pauses on a picture of the sound and keep the ones that matter. Teacher: a slider for how much noise to take away. |
+| Coloring Forge certificate borders | ⭐ Teacher: the same borders for a certificate without a class wall (sports day, reading). Parent: a border of the child's own drawing. |
