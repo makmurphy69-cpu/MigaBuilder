@@ -5,12 +5,15 @@
  *   'tone'    one syllable, one tone              (Thai, Mandarin, Cantonese, Vietnamese, Yoruba)
  *   'word'    the melody of a whole word          (Igbo, Swedish, Norwegian, Japanese)
  *   'melody'  statement or question, same words   (every other language here)
+ * per: what differs in one word set (its own tones, kind, level or note). guide: true marks a tone whose line is shown without a score.
  * same: true marks words that are spelled alike, so the device's voice cannot show the difference. */
 (function (root) {
 'use strict';
 const T = (name, shape, how, more) => Object.assign({ name, shape, how }, more);
 const ASK = { fall: T('Statement ↘', [3.3, 3.6, 3.2, 2.4, 1.3], 'Let your voice drop at the end.'), rise: T('Question ↗', [3, 3, 2.8, 3.6, 5], 'Let your voice climb at the end.') };
 const ask = (name, speech, pairs) => ({ name, speech, kind: 'melody', level: 0.05, tones: ASK, sets: { 'Statement or question?': pairs.flatMap(([a, b, m]) => [[a, '', m + '.', 'fall'], [b, '', m + '?', 'rise']]) } });
+
+const JA_NOTE = 'The lines follow standard (Tokyo) Japanese. Some words change melody in other regions, for example in Osaka.';
 
 const TONES = {
   th: { name: 'Thai', speech: 'th-TH', kind: 'tone', tones: {
@@ -75,10 +78,22 @@ const TONES = {
   no: { name: 'Norwegian word melody', speech: 'nb-NO', kind: 'word', level: 0.1, note: 'The lines follow eastern Norwegian (Oslo). Western dialects sound quite different.', tones: {
     n1: T('Tone 1: low, then up', [2.2, 1.5, 2.3, 4.4], 'Start low and climb.'), n2: T('Tone 2: down, then up', [4, 3.3, 1.5, 2.3, 4.4], 'Start high, dip, then climb.')
   }, sets: { 'Pairs': [['bønder', '', 'farmers', 'n1'], ['bønner', '', 'beans; prayers', 'n2'], ['været', '', 'the weather', 'n1'], ['være', '', 'to be', 'n2'], ['loven', '', 'the law', 'n1'], ['låven', '', 'the barn', 'n2']] } },
-  ja: { name: 'Japanese word melody', speech: 'ja-JP', kind: 'word', level: 0.1, note: 'The lines follow standard (Tokyo) Japanese. Some words change melody in other regions, for example in Osaka.', tones: {
-    hl: T('High, then low', [4, 4.2, 2.4, 1.5], 'Start high, then drop.'), lh: T('Low, then high', [2.3, 2.6, 3.9, 4], 'Start low, then step up.')
+  /* The Japanese lines were fitted to 107 phrases by a native speaker with labelled accents (JSUT corpus, 3–5 beats): the
+   * voice climbs into the first high beat and drops after it. The place of a drop INSIDE a word could not be told apart
+   * reliably from pitch alone, so those words (guide: true) show both lines without a verdict. */
+  ja: { name: 'Japanese word melody', speech: 'ja-JP', kind: 'word', level: 0.25, note: JA_NOTE, tones: {
+    hl: T('High, then low', [4, 4.9, 3.6, 2, 1.2], 'Start high, then drop.', { also: [[3.4, 4.4, 4.8, 3.2, 1.6], [4, 4.2, 2.4, 1.5]] }), lh: T('Low, then high', [2, 2.4, 3.6, 3.8, 3.7], 'Start low, step up and stay up.', { also: [[2, 3.4, 3.7, 3.6, 3.4], [2.3, 2.6, 3.9, 4]] })
   }, sets: {
-    'Sound-alikes': [['箸', 'háshi', 'chopsticks', 'hl'], ['橋', 'hashí', 'bridge', 'lh'], ['雨', 'áme', 'rain', 'hl'], ['飴', 'amé', 'sweets', 'lh'], ['牡蠣', 'káki', 'oyster', 'hl'], ['柿', 'kakí', 'persimmon', 'lh'], ['神', 'kámi', 'god', 'hl'], ['紙', 'kamí', 'paper', 'lh']]
+    'Sound-alikes': [['箸', 'háshi', 'chopsticks', 'hl'], ['橋', 'hashí', 'bridge', 'lh'], ['雨', 'áme', 'rain', 'hl'], ['飴', 'amé', 'sweets', 'lh'], ['牡蠣', 'káki', 'oyster', 'hl'], ['柿', 'kakí', 'persimmon', 'lh'], ['神', 'kámi', 'god', 'hl'], ['紙', 'kamí', 'paper', 'lh']],
+    'Everyday words': [['天気', 'TE-n-ki', 'weather', 'hl'], ['魚', 'sa-KA-NA', 'fish', 'lh'], ['家族', 'KA-zo-ku', 'family', 'hl'], ['車', 'ku-RU-MA', 'car', 'lh'], ['眼鏡', 'ME-ga-ne', 'glasses', 'hl'], ['友達', 'to-MO-DA-CHI', 'friend', 'lh'], ['緑', 'MI-do-ri', 'green', 'hl'], ['名前', 'na-MA-E', 'name', 'lh'], ['音楽', 'O-n-ga-ku', 'music', 'hl'], ['仕事', 'shi-GO-TO', 'work', 'lh'], ['世界', 'SE-ka-i', 'world', 'hl'], ['桜', 'sa-KU-RA', 'cherry blossom', 'lh']],
+    'Up, then down': [['卵', 'ta-MA-go', 'egg', 'mid'], ['あなた', 'a-NA-ta', 'you', 'mid'], ['日本', 'ni-HO-n', 'Japan', 'mid'], ['お菓子', 'o-KA-shi', 'sweets, snacks', 'mid'], ['先生', 'se-N-SE-i', 'teacher', 'mid'], ['湖', 'mi-ZU-U-mi', 'lake', 'mid'], ['飲み物', 'no-MI-mo-no', 'drink', 'mid'], ['味噌汁', 'mi-SO-SHI-ru', 'miso soup', 'mid']],
+    'Statement or question?': [['行く。', 'iku', 'I am going.', 'fall'], ['行く？', 'iku', 'Are you going?', 'rise'], ['食べる。', 'taberu', 'I will eat.', 'fall'], ['食べる？', 'taberu', 'Will you eat?', 'rise'], ['わかった。', 'wakatta', 'I understand.', 'fall'], ['わかった？', 'wakatta', 'Do you understand?', 'rise'], ['寒い。', 'samui', 'I am cold.', 'fall'], ['寒い？', 'samui', 'Are you cold?', 'rise'], ['飲んだ。', 'nonda', 'I drank it.', 'fall'], ['飲んだ？', 'nonda', 'Did you drink it?', 'rise']]
+  }, per: {
+    'Everyday words': { note: 'CAPITALS mark the high beats. ' + JA_NOTE },
+    'Up, then down': { note: 'CAPITALS mark the high beats. These words get no score, because the place of the drop is hard to measure. ' + JA_NOTE, tones: { mid: T('Up, then down', [2, 3.2, 4.3, 3, 1.3], 'Start low, go up, and drop before the end.', { guide: true }) } },
+    'Statement or question?': { kind: 'melody', level: 0.05, note: 'In everyday speech the climb at the end makes the question. Polite questions that end in か often stay level or fall.', tones: {
+      fall: T('Statement ↘', [3.2, 3.9, 3.4, 2.6, 1.4], 'Let your voice drop at the end.', { also: [[4.2, 4.4, 3, 2, 1.2], [2.2, 3.6, 3.9, 3.2, 1.8]] }), rise: T('Question ↗', [3.1, 3.5, 3, 2.9, 5], 'Say it like the statement, then climb on the last beat.', { also: [[4.2, 4, 2.6, 2.2, 4.8], [2.3, 3.3, 3.6, 3.7, 5.4]] })
+    } }
   } },
   en: ask('English', 'en-US', [['You live here.', 'You live here?', 'You live here'], ['She is ready.', 'She is ready?', 'She is ready'], ['It is raining now.', 'It is raining now?', 'It is raining now']]),
   es: ask('Spanish', 'es-ES', [['Vives aquí.', '¿Vives aquí?', 'You live here'], ['Está lloviendo.', '¿Está lloviendo?', 'It is raining'], ['Tienes hambre.', '¿Tienes hambre?', 'You are hungry']]),
