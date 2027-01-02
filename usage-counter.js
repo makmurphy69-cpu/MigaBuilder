@@ -8,6 +8,8 @@
   // Not counted, so the Site Visits numbers reflect real visitors:
   // - the owner's own browsers (any browser that has loaded the stats on
   //   visits.html, or set the "don't count me" switch there),
+  // - automated browsers (navigator.webdriver: our own live checks, test scripts
+  //   and other bots that say they are automated),
   // - refreshes and back/forward navigations (page views only),
   // - opening the same page again in the same tab session (page views only).
   //
@@ -27,6 +29,8 @@
   var excluded = false;
   try {
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) excluded = true;
+    // A test that points the counter at its own address still gets its events.
+    if (navigator.webdriver && !window.__VISITS_URL_OVERRIDE) excluded = true;
     try {
       if (localStorage.getItem("migabuilderVisitsStatsKey") || localStorage.getItem("migabuilderNoCount")) excluded = true;
     } catch (e) { /* storage blocked: keep counting */ }
