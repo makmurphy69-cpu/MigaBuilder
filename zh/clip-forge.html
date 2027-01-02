@@ -180,7 +180,7 @@
   #lastVideoList { flex: 1 1 100%; display: grid; gap: 6px; }
   .teaser-opts { margin: 6px 0 0 26px; display: flex; flex-direction: column; gap: 6px; }
   .teaser-opts[hidden], .end-card-fields[hidden] { display: none; }
-  .teaser-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+  .teaser-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; } .teaser-pick[hidden] { display: none; }
   .teaser-pick input[type=range] { flex: 1 1 160px; }
   .end-card-fields { display: flex; flex-wrap: wrap; gap: 6px; }
   .end-card-logo { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; } .end-card-logo img { height: 36px; max-width: 120px; object-fit: contain; background: #fff; border-radius: 4px; } .end-card-logo [hidden] { display: none; }
@@ -665,8 +665,9 @@
       <label class="teaser-pick"><span data-i18n="teaserFrom">Teaser part</span> <input type="range" id="teaserFrom" min="0" max="0" step="0.5" value="0"> <b id="teaserFromOut">0:00–0:15</b></label>
       <button type="button" class="draft-btn secondary" id="teaserPeek" data-i18n="teaserPeek">▶ Watch this part</button>
       <label class="teaser-row"><input type="checkbox" id="teaserWords"> <span data-i18n="teaserWords">💬 Big word-by-word captions on the teaser</span></label>
+      <label class="teaser-pick" id="teaserWordColorRow" hidden><span data-i18n="teaserWordColor">Colour of the big words</span> <input type="color" id="teaserWordColor" value="#FFD84A"></label>
       <label class="teaser-row"><input type="checkbox" id="endCardChk"> <span data-i18n="endCardChk">🛍 End card on the teaser (last 3 seconds)</span></label>
-      <div class="end-card-fields" id="endCardFields" hidden><input type="text" id="endCardText" maxlength="40" value="Shop now"> <input type="text" id="endCardPrice" maxlength="40" data-i18n-placeholder="endCardPricePh" placeholder="Price or offer, e.g. −20% this week"> <input type="text" id="endCardSub" maxlength="60" data-i18n-placeholder="endCardSubPh" placeholder="@yourshop or website"> <input type="url" id="endCardQr" maxlength="300" data-i18n-placeholder="endCardQrPh" placeholder="Shop link for a QR code (https://…)"> <span class="end-card-logo"><button type="button" class="draft-btn secondary" id="endCardLogoBtn" data-i18n="endCardLogo">🖼 Add your logo</button><img id="endCardLogoPic" alt="" hidden><button type="button" class="draft-btn secondary" id="endCardLogoOff" data-i18n="endCardLogoOff" hidden>✕ Remove the logo</button><input type="file" id="endCardLogoIn" accept="image/*" hidden></span></div>
+      <div class="end-card-fields" id="endCardFields" hidden><label class="teaser-row"><input type="checkbox" id="endCardJingle"> <span data-i18n="endCardJingle">🎵 A short jingle under the end card</span></label><input type="text" id="endCardText" maxlength="40" value="Shop now"> <input type="text" id="endCardPrice" maxlength="40" data-i18n-placeholder="endCardPricePh" placeholder="Price or offer, e.g. −20% this week"> <input type="text" id="endCardSub" maxlength="60" data-i18n-placeholder="endCardSubPh" placeholder="@yourshop or website"> <input type="url" id="endCardQr" maxlength="300" data-i18n-placeholder="endCardQrPh" placeholder="Shop link for a QR code (https://…)"> <span class="end-card-logo"><button type="button" class="draft-btn secondary" id="endCardLogoBtn" data-i18n="endCardLogo">🖼 Add your logo</button><img id="endCardLogoPic" alt="" hidden><button type="button" class="draft-btn secondary" id="endCardLogoOff" data-i18n="endCardLogoOff" hidden>✕ Remove the logo</button><input type="file" id="endCardLogoIn" accept="image/*" hidden></span></div>
     </div>
     <button type="button" class="draft-btn" id="renderBtn" style="margin-top:6px;" data-i18n="renderBtnLabel">🎬 Render video</button>
     <p class="hint" id="renderTimeHint" hidden></p>
@@ -1260,7 +1261,7 @@
       do { g.font = '800 ' + px + 'px "Space Grotesk", system-ui, sans-serif'; px -= 2; } while (g.measureText(word).width > cw * 0.86 && px > 12);
       const y = cap.position === 'top' ? ch * 0.2 : ch * 0.7, grow = 1 + 0.08 * Math.max(0, 1 - ((t - cap.start) / cap.duration * words.length - k) * 4);
       g.translate(cw / 2, y); g.scale(grow, grow); g.lineJoin = 'round'; g.lineWidth = Math.max(4, px * 0.16); g.strokeStyle = '#000'; g.strokeText(word, 0, 0);
-      g.fillStyle = k % 2 ? '#ffffff' : '#FFD84A'; g.fillText(word, 0, 0); g.restore();
+      g.fillStyle = k % 2 ? '#ffffff' : (renderWindow && /^#[0-9a-f]{6}$/i.test(renderWindow.wordColor || '') ? renderWindow.wordColor : '#FFD84A'); g.fillText(word, 0, 0); g.restore();
     });
   }
   function drawCaptionsAt(g, cw, ch, t) {
@@ -1416,6 +1417,17 @@
   }
   let renderWindow = null;
   // The teaser's end card: a dark panel with a call to action ("Shop now") and the shop's handle or website.
+  // A short bright jingle (made in the browser) under the end card, mixed into the teaser's sound.
+  function playJingle(ac, dest, secs) {
+    const t0 = ac.currentTime + 0.05, notes = [[784, 0], [988, 0.14], [1175, 0.28], [1568, 0.44]];
+    const out = ac.createGain(); out.gain.value = 0.5; out.connect(dest); window.__jingles = (window.__jingles || 0) + 1;
+    notes.forEach(function (n, k) {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = k === notes.length - 1 ? 'sine' : 'triangle'; o.frequency.value = n[0];
+      const len = k === notes.length - 1 ? Math.min(1.4, secs - 0.6) : 0.22; g.gain.setValueAtTime(0, t0 + n[1]); g.gain.linearRampToValueAtTime(0.35, t0 + n[1] + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t0 + n[1] + len);
+      o.connect(g); g.connect(out); o.start(t0 + n[1]); o.stop(t0 + n[1] + len + 0.05);
+    });
+    setTimeout(function () { out.disconnect(); }, (secs + 1) * 1000);
+  }
   function drawEndCard(g, w, h, card, a) {
     g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(10,16,24,0.78)'; g.fillRect(0, 0, w, h);
     g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1977,7 +1989,11 @@
       L.gain.connect(dest);
     });
 
-    if (hasOriginalAudio || hasMusic || soundLayers.length) audioTracks = dest.stream.getAudioTracks();
+    const wantJingle = !!(renderWindow && renderWindow.card && renderWindow.card.jingle);
+    if (hasOriginalAudio || hasMusic || soundLayers.length || wantJingle) audioTracks = dest.stream.getAudioTracks();
+    let jinglePlayed = false;
+    // With no other sound, the recording's sound track needs steady (silent) samples from the start, or it would begin with the jingle.
+    if (wantJingle && !(hasOriginalAudio || hasMusic || soundLayers.length)) { const quiet = audioCtx.createOscillator(), q = audioCtx.createGain(); q.gain.value = 0.00001; quiet.connect(q).connect(dest); quiet.start(); window.__quiet = quiet; }
 
     sourceVideo.muted = true; // audio now routes through the Web Audio graph above (or is silent if muted), not the element itself
     sourceVideo.playbackRate = speed;
@@ -2021,7 +2037,7 @@
       renderState = null;
     }
 
-    recorder.onstop = function () {
+    recorder.onstop = function () { if (window.__quiet) { try { window.__quiet.stop(); } catch (e) { /* already stopped */ } window.__quiet = null; }
       if (rafId) cancelAnimationFrame(rafId);
       sourceVideo.pause();
       if (cancelled) { finish(); titleBlockRight.textContent = I18N.t('statusCancelled'); return; }
@@ -2044,6 +2060,7 @@
         const outT = (sourceVideo.currentTime - trimStart) / speed, doneT = outT - outOffset;
         CL.syncVideos(layers, outT, true);
         drawEditFrame(ctx, cw, ch, outT, cropRect, false);
+        if (card && card.jingle && !jinglePlayed && outputDuration - doneT < (card.secs || 3)) { jinglePlayed = true; playJingle(audioCtx, dest, card.secs || 3); }
         if (card && outputDuration - doneT < (card.secs || 3)) drawEndCard(ctx, cw, ch, card, Math.min(1, ((card.secs || 3) - (outputDuration - doneT)) / 0.5));
         const pct = Math.min(100, Math.round((doneT / outputDuration) * 100));
         showRenderProgress(pct, outputDuration - doneT);
@@ -2133,7 +2150,8 @@
     const speed = parseFloat(speedSelect.value) || 1, s0 = Math.max(0, parseFloat(trimStartInput.value) || 0);
     teaser = { start: trimStartInput.value, end: trimEndInput.value, aspect: aspectSelect.value, name: window.__clipName || '', len: len };
     const e0 = Math.min(videoDuration, parseFloat(trimEndInput.value) || videoDuration), from = Math.min(Math.max(s0, s0 + (parseFloat(teaserFrom.value) || 0) * speed), Math.max(s0, e0 - TL() * speed));
-    renderWindow = { from: from, to: Math.min(e0, from + TL() * speed), card: endCardChk.checked ? { text: endCardText.value.trim().slice(0, 40) || I18N.t('endCardText'), sub: endCardSub.value.trim().slice(0, 60), price: endCardPrice.value.trim().slice(0, 40), secs: TL() >= 15 ? 3 : 2, logo: endLogo, qr: endQr } : null, words: document.getElementById('teaserWords').checked };
+    renderWindow = { from: from, to: Math.min(e0, from + TL() * speed), card: endCardChk.checked ? { text: endCardText.value.trim().slice(0, 40) || I18N.t('endCardText'), sub: endCardSub.value.trim().slice(0, 60), price: endCardPrice.value.trim().slice(0, 40), secs: TL() >= 15 ? 3 : 2, logo: endLogo, qr: endQr } : null, words: document.getElementById('teaserWords').checked, wordColor: document.getElementById('teaserWordColor').value };
+    if (renderWindow.card) renderWindow.card.jingle = document.getElementById('endCardJingle').checked;
     aspectSelect.value = '9:16'; aspectSelect.dispatchEvent(new Event('change'));
     keptId = null;
     saveNudge.textContent = tt('teaserMaking'); saveNudge.hidden = false; usageStep('teaser');
@@ -2180,7 +2198,8 @@
     document.getElementById('teaserFromOut').textContent = mmss(+teaserFrom.value) + '–' + mmss(Math.min(d || TL(), +teaserFrom.value + TL()));
     document.getElementById('endCardFields').hidden = !endCardChk.checked;
   }
-  teaserChk.addEventListener('change', syncTeaserOpts); endCardChk.addEventListener('change', syncTeaserOpts);
+  teaserChk.addEventListener('change', syncTeaserOpts);
+  document.getElementById('teaserWords').addEventListener('change', function () { document.getElementById('teaserWordColorRow').hidden = !this.checked; }); endCardChk.addEventListener('change', syncTeaserOpts);
   teaserFrom.addEventListener('input', function () { syncTeaserOpts(); if (videoDuration) seekTo(+teaserFrom.value); });
   [trimStartInput, trimEndInput, speedSelect].forEach(function (el) { el.addEventListener('change', syncTeaserOpts); });
   sourceVideo.addEventListener('loadedmetadata', function () { setTimeout(syncTeaserOpts, 0); });
@@ -3344,6 +3363,8 @@
       teaserWords: "💬 Big word-by-word captions on the teaser",
       endCardQrPh: "Shop link for a QR code (https://…)",
       endCardQrBad: "The QR code needs a web address that starts with https://",
+      teaserWordColor: "Colour of the big words",
+      endCardJingle: "🎵 A short jingle under the end card",
       lastVideoDownload: "⬇ Download it",
       lastVideoShow: "▶ Show it",
       lastVideoForget: "✕ Forget it",
@@ -3535,6 +3556,8 @@
       teaserWords: "💬 Subtítulos grandes, palabra por palabra, en el avance",
       endCardQrPh: "Enlace de la tienda para un código QR (https://…)",
       endCardQrBad: "El código QR necesita una dirección web que empiece por https://",
+      teaserWordColor: "Color de las palabras grandes",
+      endCardJingle: "🎵 Una melodía corta bajo la tarjeta final",
       lastVideoDownload: "⬇ Descargarlo",
       lastVideoShow: "▶ Verlo",
       lastVideoForget: "✕ Olvidarlo",
@@ -3726,6 +3749,8 @@
       teaserWords: "💬 ترجمة كبيرة كلمة بكلمة في المقطع التشويقي",
       endCardQrPh: "رابط المتجر لرمز QR (https://…)",
       endCardQrBad: "يحتاج رمز QR إلى عنوان ويب يبدأ بـ https://",
+      teaserWordColor: "لون الكلمات الكبيرة",
+      endCardJingle: "🎵 لحن قصير مع البطاقة الختامية",
       lastVideoDownload: "⬇ نزّله",
       lastVideoShow: "▶ اعرضه",
       lastVideoForget: "✕ احذفه",
@@ -3917,6 +3942,8 @@
       teaserWords: "💬 预告片用大字逐词字幕",
       endCardQrPh: "用于二维码的店铺链接（https://…）",
       endCardQrBad: "二维码需要以 https:// 开头的网址",
+      teaserWordColor: "大字的颜色",
+      endCardJingle: "🎵 结尾卡配一段短旋律",
       lastVideoDownload: "⬇ 下载",
       lastVideoShow: "▶ 查看",
       lastVideoForget: "✕ 删除",
@@ -4108,6 +4135,8 @@
       teaserWords: "💬 Manukuu makubwa neno kwa neno kwenye kionjo",
       endCardQrPh: "Kiungo cha duka kwa msimbo wa QR (https://…)",
       endCardQrBad: "Msimbo wa QR unahitaji anwani ya wavuti inayoanza na https://",
+      teaserWordColor: "Rangi ya maneno makubwa",
+      endCardJingle: "🎵 Mlio mfupi chini ya kadi ya mwisho",
       lastVideoDownload: "⬇ Ipakue",
       lastVideoShow: "▶ Ionyeshe",
       lastVideoForget: "✕ Isahau",
@@ -4299,6 +4328,8 @@
       teaserWords: "💬 Stora textningar ord för ord i teasern",
       endCardQrPh: "Butikslänk för en QR-kod (https://…)",
       endCardQrBad: "QR-koden behöver en webbadress som börjar med https://",
+      teaserWordColor: "Färg på de stora orden",
+      endCardJingle: "🎵 En kort jingel under slutkortet",
       lastVideoDownload: "⬇ Ladda ner den",
       lastVideoShow: "▶ Visa den",
       lastVideoForget: "✕ Glöm den",
@@ -4490,6 +4521,8 @@
       teaserWords: "💬 Große Untertitel Wort für Wort im Teaser",
       endCardQrPh: "Shop-Link für einen QR-Code (https://…)",
       endCardQrBad: "Der QR-Code braucht eine Webadresse, die mit https:// beginnt",
+      teaserWordColor: "Farbe der großen Wörter",
+      endCardJingle: "🎵 Ein kurzer Jingle unter der Endkarte",
       lastVideoDownload: "⬇ Herunterladen",
       lastVideoShow: "▶ Anzeigen",
       lastVideoForget: "✕ Vergessen",
@@ -4681,6 +4714,8 @@
       teaserWords: "💬 Legendas grandes, palavra por palavra, na prévia",
       endCardQrPh: "Link da loja para um QR code (https://…)",
       endCardQrBad: "O QR code precisa de um endereço que comece com https://",
+      teaserWordColor: "Cor das palavras grandes",
+      endCardJingle: "🎵 Uma vinheta curta no cartão final",
       lastVideoDownload: "⬇ Baixar",
       lastVideoShow: "▶ Ver",
       lastVideoForget: "✕ Esquecer",
@@ -4872,6 +4907,8 @@
       teaserWords: "💬 Grands sous-titres mot par mot dans le teaser",
       endCardQrPh: "Lien de la boutique pour un QR code (https://…)",
       endCardQrBad: "Le QR code a besoin d’une adresse qui commence par https://",
+      teaserWordColor: "Couleur des grands mots",
+      endCardJingle: "🎵 Un petit jingle sous la carte de fin",
       lastVideoDownload: "⬇ La télécharger",
       lastVideoShow: "▶ L’afficher",
       lastVideoForget: "✕ L’oublier",

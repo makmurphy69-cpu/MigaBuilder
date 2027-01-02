@@ -78,7 +78,7 @@ async function fakeLink(ctx) {
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
     if (m === 'POST' && k === '/game') { const id = 'abcdefgh' + (gameIds++).toString(6).padStart(4, '0').replace(/\d/g, d => +d + 2); /* like the real service: only a–z and 2–7 */ box.set('/game/' + id, r.request().postData()); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ id }) }); }
     // Club boards ("ghost of the week"), like the real service: best run per name, top 10, tracks for the top 3.
-    if (m === 'POST' && k === '/club') { const id = 'clubclub' + (gameIds++).toString(6).padStart(4, '0').replace(/\d/g, d => +d + 2); box.set('/club/' + id, JSON.stringify({ game: r.request().postData(), week: '2027-W01', runs: [], last: { n: 'Old Champ', s: 99, week: '2026-W52' } })); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ id }) }); }
+    if (m === 'POST' && k === '/club') { const id = 'clubclub' + (gameIds++).toString(6).padStart(4, '0').replace(/\d/g, d => +d + 2); box.set('/club/' + id, JSON.stringify({ game: r.request().postData(), week: '2027-W01', runs: [], last: { n: 'Old Champ', s: 99, week: '2026-W52' }, past: [{ n: 'Old Champ', s: 99, week: '2026-W52' }, { n: 'Mia', s: 140, week: '2026-W51' }, { n: 'Leo', s: 80, week: '2026-W50' }] })); return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ id }) }); }
     if (m === 'POST' && /^\/club\/\w+\/run$/.test(k)) { const key = k.replace(/\/run$/, ''), c = JSON.parse(box.get(key)), run = JSON.parse(r.request().postData()), old = c.runs.find(x => x.n === run.n);
       if (!old || run.s > old.s) { c.runs = c.runs.filter(x => x.n !== run.n); c.runs.push(run); } c.runs.sort((a, b) => b.s - a.s); c.runs = c.runs.slice(0, 10); c.runs.forEach((x, i) => { if (i >= 3) x.t = null; }); box.set(key, JSON.stringify(c));
       return r.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify({ rank: c.runs.findIndex(x => x.n === run.n) + 1, runs: c.runs.map(x => ({ n: x.n, s: x.s })) }) }); }
@@ -3817,15 +3817,19 @@ test('clip-forge: a teaser with big word-by-word captions and a QR code to the s
   await page.waitForSelector('#quickRender:not([hidden])', { timeout: 30000 });
   await page.fill('#captionTextInput', 'Fresh cakes every morning'); await page.fill('#captionDurationInput', '4'); await page.selectOption('#captionPositionInput', 'bottom'); await page.click('#addCaptionBtn');
   await page.check('#teaserChk'); await page.selectOption('#teaserLen', '6'); await page.check('#teaserWords'); await page.check('#endCardChk');
+  await page.$eval('#teaserWordColor', e => { e.value = '#00ff00'; e.dispatchEvent(new Event('input')); }); await page.check('#endCardJingle'); await page.check('#muteCheckbox'); /* only the jingle makes a sound now */
   await page.fill('#endCardQr', 'https://example.com/shop'); await page.dispatchEvent('#endCardQr', 'change');
   await page.click('#quickRenderBtn');
   await page.waitForFunction(() => /6-second teaser is ready/.test(document.getElementById('saveNudge').textContent), null, { timeout: 120000 });
   const info = await page.evaluate(async () => { const v = document.getElementById('resultVideo'); if (!isFinite(v.duration) || !v.duration) { v.currentTime = 1e6; await new Promise(r => v.onseeked = r); } const d = v.duration;
     const grab = async (at, y0, y1) => { v.currentTime = at; await new Promise(r => v.onseeked = r); const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const g = c.getContext('2d'); g.drawImage(v, 0, 0); return g.getImageData(0, Math.round(c.height * y0), c.width, Math.round(c.height * (y1 - y0))).data; };
-    let yellow = 0; const a = await grab(0.5, 0.6, 0.8); for (let i = 0; i < a.length; i += 4) if (a[i] > 220 && a[i + 1] > 190 && a[i + 2] < 120) yellow++;
+    let yellow = 0; const a = await grab(0.5, 0.6, 0.8); for (let i = 0; i < a.length; i += 4) if (a[i] < 90 && a[i + 1] > 200 && a[i + 2] < 90) yellow++; // the colour picked: green
     let white = 0, black = 0; const b = await grab(d - 0.3, 0.6, 0.95); for (let i = 0; i < b.length; i += 4) { if (b[i] > 235 && b[i + 1] > 235 && b[i + 2] > 235) white++; if (b[i] < 30 && b[i + 1] < 30 && b[i + 2] < 30) black++; }
     return { d, yellow, white, black, w: v.videoWidth, h: v.videoHeight }; });
-  expect(info.yellow > 300, 'no big yellow word in the teaser: ' + info.yellow);
+  expect(info.yellow > 300, 'no big green word in the teaser: ' + info.yellow);
+  expect(await page.evaluate(() => window.__jingles) === 1, 'the jingle did not play under the end card');
+  const loud = await page.evaluate(async () => { const b = await (await fetch(document.getElementById('resultVideo').src)).arrayBuffer(); const ac = new OfflineAudioContext(1, 44100, 44100); const buf = await ac.decodeAudioData(b); const d = buf.getChannelData(0), from = Math.floor(d.length * 0.72); let e = 0, e0 = 0; for (let i = from; i < d.length; i++) e += d[i] * d[i]; for (let i = 0; i < from * 0.5; i++) e0 += d[i] * d[i]; return [Math.sqrt(e / (d.length - from)), Math.sqrt(e0 / (from * 0.5))]; });
+  expect(loud[0] > 0.01 && loud[1] < 0.002, 'the jingle is not (only) under the end card: ' + loud);
   expect(info.white > 600 && info.black > 500, 'no QR code on the end card: ' + JSON.stringify(info));
 }, { timeout: 180000 });
 
@@ -3920,7 +3924,9 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   await phones[0].waitForSelector('#playEasy', { timeout: 10000 }); expect(!(await phones[1].$('#playEasy')), 'Ben\'s game was made easier too');
   const clock = async p => { const fr = await (await p.$('#playFrame')).contentFrame(), a = await fr.evaluate(() => performance.now()), t0 = Date.now(); await p.waitForTimeout(1000); return (await fr.evaluate(() => performance.now()) - a) / (Date.now() - t0); };
   const slowA = await clock(phones[0]), slowB = await clock(phones[1]); expect(slowA > 0.5 && slowA < 0.7 && slowB > 0.9, 'game speed: Ana ' + slowA.toFixed(2) + ', Ben ' + slowB.toFixed(2));
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gfSpeeds')).Ana) === 0.6, 'Ana\'s 🐢 is not remembered for the next lesson');
   await page.click('#gameClassBoard li:has-text("Ana") .easy-btn'); await phones[0].waitForSelector('#playEasy', { state: 'detached', timeout: 10000 });
+  expect(await page.evaluate(() => !('Ana' in JSON.parse(localStorage.getItem('gfSpeeds')))), 'Ana\'s 🐢 is still remembered after undo');
   // "Harder" for Ben: his game runs faster.
   await page.click('#gameClassBoard li:has-text("Ben") .hard-btn'); await phones[1].waitForFunction(() => /Harder/.test((document.getElementById('playEasy') || {}).textContent || ''), null, { timeout: 10000 });
   const fastB = await clock(phones[1]); expect(fastB > 1.35 && fastB < 1.65, 'Ben\'s harder game speed: ' + fastB.toFixed(2));
@@ -3940,6 +3946,14 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   page.once('dialog', d => d.accept()); await page.click('#gameLeague [data-l=reset]'); expect(await page.$$eval('#gameLeague li', l => l.length) === 0, 'the league was not cleared');
   await page.setInputFiles('#gameLeague [data-l=in]', { name: lfile.name, mimeType: 'application/json', buffer: lfile.buf });
   await page.waitForFunction(() => document.querySelectorAll('#gameLeague li').length === 2, null, { timeout: 5000 });
+  expect(JSON.stringify(JSON.parse(lfile.buf.toString()).players.Ben.s) === '[10]', 'the league file has no round points: ' + lfile.buf.toString().slice(0, 300));
+  // "Best 5 rounds": only each pupil's five best rounds count.
+  const keep = await page.evaluate(() => { const k = localStorage.getItem('gfLeague'); localStorage.setItem('gfLeague', JSON.stringify({ rounds: 10, players: { Zed: { p: 28, r: 10, w: 2, s: [1, 10, 1, 1, 1, 10, 1, 1, 1, 1] }, Old: { p: 24, r: 4, w: 0 } } })); return k; });
+  await page.check('#gameLeague [data-l=best5]');
+  expect((await page.$$eval('#gameLeague li', l => l.map(x => x.textContent.replace(/\s|🥇/g, '')))).join() === 'Old24,Zed23', 'best 5: ' + await page.textContent('#gameLeague ol'));
+  await page.uncheck('#gameLeague [data-l=best5]');
+  expect((await page.$$eval('#gameLeague li', l => l.map(x => x.textContent.replace(/\s|🥇/g, '')))).join() === 'Zed28,Old24', 'all rounds: ' + await page.textContent('#gameLeague ol'));
+  await page.evaluate(k => { localStorage.setItem('gfLeague', k); }, keep); await page.check('#gameLeague [data-l=best5]'); await page.uncheck('#gameLeague [data-l=best5]');
   expect(lfile.name === 'class-league.json' && (await page.$$eval('#gameLeague li', l => l.map(x => x.textContent.replace(/\s|🥇/g, '')))).join() === 'Ben10,Ana8', 'the league file did not bring the league back');
   // Teams: every phone gets a team, the big screen adds up each team, and a winner's certificate reaches their phone.
   await page.check('#gameClassTeams');
@@ -3967,6 +3981,11 @@ test('game-forge: a class code sends the game to every phone that joins', 'game-
   const cheers = await Promise.all(phones.map(p => p.waitForSelector('#playStop .play-cheer', { timeout: 10000 }).then(e => e.textContent())));
   expect(cheers.filter(c => /Your team won/.test(c)).length === 1 && cheers.filter(c => /Well played! .+ won this round/.test(c)).length === 1, 'team cheers: ' + cheers);
   for (const p of phones) await p.context().close();
+  // Next lesson: Cleo's 🔥 from last time is back on as soon as she joins.
+  await page.evaluate(() => localStorage.setItem('gfSpeeds', JSON.stringify({ Cleo: 1.5 })));
+  const cc = await ctx.browser().newContext({ viewport: { width: 390, height: 780 } }); await fakeLink(cc); const cleo = await cc.newPage(); await cleo.goto(url); await cleo.fill('#playNameIn', 'Cleo'); await cleo.press('#playNameIn', 'Enter');
+  await cleo.waitForFunction(() => /Harder/.test((document.getElementById('playEasy') || {}).textContent || ''), null, { timeout: 15000 });
+  await cc.close();
 }, { timeout: 120000, setup: fakeLink });
 
 test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil voices a character from a phone', '3d-cartoon.html', async (page, ctx) => {
@@ -3994,6 +4013,10 @@ test('3d-cartoon: a recorded voice is kept after the page is closed, and a pupil
   await phone.waitForSelector('#cvLines .cv-hear', { timeout: 20000 }); await phone.evaluate(() => { document.querySelector('#cvLines').dataset.old = 1; }); // a line that was voiced before is green from the start, so the ▶ is what tells that this recording is ready
   await page.waitForFunction(n => document.querySelectorAll('#script button.has').length > n || /Ana/.test(document.getElementById('cvCast').textContent), before);
   expect(/Ana/.test(await page.textContent('#cvCast')), 'the pupil is not on the big screen');
+  // The big screen shows who still has lines to record: Ana recorded hers, so only the other characters are left.
+  await page.click('#cvMissBtn'); await page.waitForSelector('#cvMiss:not([hidden]) li');
+  const missTxt = await page.textContent('#cvMiss'); expect(/Still to record/.test(missTxt) && /lines? left/.test(missTxt) && !/Ana/.test(missTxt), 'still to record: ' + missTxt.slice(0, 300));
+  await page.keyboard.press('Escape'); await page.waitForSelector('#cvMiss', { state: 'hidden' });
   // A sound effect on a line, then the finished cartoon goes back to the phone, which plays it with the voice.
   await page.selectOption('#script select[data-act=sfx] >> nth=0', 'boing');
   expect(await page.$eval('#script select[data-act=sfx]', e => e.value) === 'boing', 'the sound effect was not kept');
@@ -4028,10 +4051,11 @@ test('3d-game-forge: a ghost-of-the-week club link keeps this week\'s best runs 
   expect(names.join() === 'Coach,Zoe', 'club board: ' + names);
   // The big screen for a projector: the board and the link to scan.
   await pupil.click('#clubBig'); await pupil.waitForSelector('#clubWall li');
-  const wall = await pupil.$$eval('#clubWall li', l => l.map(x => x.textContent));
+  const wall = await pupil.$$eval('#clubWall .wall-board > ol li', l => l.map(x => x.textContent));
   expect(wall.length === 2 && /Coach/.test(wall.join()) && /Zoe/.test(wall.join()) && /#club=[a-z2-7]{12}$/.test(await pupil.textContent('#clubWall .wall-url')), 'big screen: ' + wall);
   await pupil.click('#clubWall .wall-final'); await pupil.waitForFunction(() => document.querySelector('#clubWall .wall-win').textContent, null, { timeout: 60000 });
   const fin = await pupil.textContent('#clubWall .wall-win'); expect(/(Coach|Zoe) wins the week with \d+ points/.test(fin), 'the final: ' + fin);
+  const cup = await pupil.textContent('#clubWall .wall-cup'); expect(/Monthly cup/.test(cup) && /🏆 Week 51 · Mia140/.test(cup) && /Week 52 · Old Champ99/.test(cup) && /3 of 4 weeks played/.test(cup), 'the monthly cup: ' + cup);
   // The final as a video for the club's group chat.
   const vid = await downloadOf(pupil, () => pupil.click('#clubWall .wall-save'), 90000);
   expect(/^ghost-of-the-week-final\.(mp4|webm)$/.test(vid.name) && vid.buf.length > 20000, 'final video: ' + vid.name + ' ' + vid.buf.length);
