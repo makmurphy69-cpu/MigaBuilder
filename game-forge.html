@@ -1506,14 +1506,14 @@
   gameClassBtn.addEventListener('click', async function () {
     if (!currentGameHtml) return;
     usageStep('phone'); closeGameShares();
-    gameBox.innerHTML = '<p class="hint">' + I18N.t('gameClassHint') + '</p><div id="gameClassInvite"></div><p class="hint" id="gameClassCount" role="status"></p><div id="gameClassBoard" class="class-board"><b></b><div id="gameTeamTotals" class="team-totals" hidden></div><ol></ol><p class="hint"></p><div class="class-acts"><label class="class-timer"><input type="checkbox" id="gameClassTeams"> <span id="gameClassTeamsLbl"></span></label><label class="class-timer"><span id="gameClassTimeLbl"></span> <select id="gameClassTime"></select></label><button type="button" class="chip-btn" id="gameClassTimeGo"></button><span id="gameClassClock" class="class-clock" role="timer"></span><button type="button" class="chip-btn" id="gameClassStop"></button><button type="button" class="chip-btn" id="gameClassGo" hidden></button></div></div>';
+    gameBox.innerHTML = '<p class="hint">' + I18N.t('gameClassHint') + '</p><div id="gameClassInvite"></div><p class="hint" id="gameClassCount" role="status"></p><div id="gameClassBoard" class="class-board"><b></b><div id="gameTeamTotals" class="team-totals" hidden></div><ol></ol><p class="hint"></p><p class="hint" id="gameSpeedKept" hidden></p><div class="class-acts"><label class="class-timer"><input type="checkbox" id="gameClassTeams"> <span id="gameClassTeamsLbl"></span></label><label class="class-timer"><span id="gameClassTimeLbl"></span> <select id="gameClassTime"></select></label><button type="button" class="chip-btn" id="gameClassTimeGo"></button><span id="gameClassClock" class="class-clock" role="timer"></span><button type="button" class="chip-btn" id="gameClassStop"></button><button type="button" class="chip-btn" id="gameClassGo" hidden></button></div></div>';
     gameBox.querySelector('#gameClassStop').textContent = I18N.t('gameClassStop');
     gameBox.querySelector('#gameClassTimeLbl').textContent = I18N.t('gameClassTimeLabel'); gameBox.querySelector('#gameClassTimeGo').textContent = I18N.t('gameClassTimeStart');
     [1, 2, 3, 5].forEach(function (n) { const o = document.createElement('option'); o.value = n * 60; o.textContent = I18N.t('gameClassMin').replace('{n}', n); gameBox.querySelector('#gameClassTime').appendChild(o); });
     gameBox.querySelector('#gameClassTime').value = '120'; gameBox.querySelector('#gameClassGo').textContent = I18N.t('gameClassGo');
     gameBox.querySelector('#gameClassBoard b').textContent = I18N.t('gameClassScores'); gameBox.querySelector('#gameClassTeamsLbl').textContent = I18N.t('gameTeams');
     const leagueBox = document.createElement('details'); leagueBox.id = 'gameLeague'; leagueBox.className = 'class-board class-league'; leagueBox.open = true;
-    leagueBox.innerHTML = '<summary></summary><ol></ol><p class="hint"></p><div class="class-acts"><button type="button" class="chip-btn" data-l="csv"></button><button type="button" class="chip-btn" data-l="poster"></button><button type="button" class="chip-btn" data-l="file"></button><button type="button" class="chip-btn" data-l="open"></button><button type="button" class="chip-btn" data-l="reset"></button><input type="file" accept=".json,application/json" hidden data-l="in"></div>';
+    leagueBox.innerHTML = '<summary></summary><ol></ol><p class="hint"></p><label class="hint" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-l="best5"> <span data-l="best5t"></span></label><div class="class-acts"><button type="button" class="chip-btn" data-l="csv"></button><button type="button" class="chip-btn" data-l="poster"></button><button type="button" class="chip-btn" data-l="file"></button><button type="button" class="chip-btn" data-l="open"></button><button type="button" class="chip-btn" data-l="reset"></button><input type="file" accept=".json,application/json" hidden data-l="in"></div>';
     gameBox.querySelector('#gameClassBoard').after(leagueBox);
     gameBox.querySelector('#gameClassBoard p').textContent = I18N.t('gameClassNoScores');
     try { if (!window.MigaClass) await new Promise(function (ok, no) { const sc = document.createElement('script'); sc.src = '/miga-class.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); await MigaClass.ready(); }
@@ -1530,6 +1530,9 @@
     function sendTeam(st) { gameRoom.send(st, { t: 'team', team: st.team, names: [teamLabel(0), teamLabel(1)], marks: teamMarks.slice(), plain: [teamNames[0] || '', teamNames[1] || ''] }); }
     function teamsChanged() { gameRoom.students.forEach(function (st) { if (st.team >= 0) sendTeam(st); }); drawTeamEdit(); drawBoard(); }
     const gameTitle = (/<title>([^<]{1,80})<\/title>/i.exec(html) || [])[1] || 'Game Forge';
+    // Each pupil's 🐢/🔥 is remembered by name on this computer, so it is back on at the next lesson.
+    function keptSpeeds() { try { const o = JSON.parse(localStorage.getItem('gfSpeeds') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+    function keepSpeed(name, sp) { const o = keptSpeeds(); if (sp === 1) delete o[name]; else o[name] = sp; try { localStorage.setItem('gfSpeeds', JSON.stringify(o)); } catch (e) { /* private mode */ } }
     function drawBoard() {
       const list = [...gameRoom.students.values()].filter(function (x) { return x.best != null; }).sort(function (a, b) { return b.best - a.best; });
       board.innerHTML = '';
@@ -1538,12 +1541,13 @@
         const v = document.createElement('b'); v.textContent = x.best; li.append(n, v);
         [[0.6, 'easy-btn', 'gameEasyBtn', 'gameEasyTip'], [1.5, 'hard-btn', 'gameHardBtn', 'gameHardTip']].forEach(function (o) {
           const on = x.speed === o[0], b = document.createElement('button'); b.type = 'button'; b.className = 'chip-btn speed-btn ' + o[1] + (on ? ' on' : ''); b.textContent = I18N.t(o[2]); b.title = I18N.t(o[3]); b.setAttribute('aria-pressed', on ? 'true' : 'false');
-          b.onclick = function () { x.speed = on ? 1 : o[0]; gameRoom.send(x, { t: 'speed', s: x.speed }); drawBoard(); }; li.appendChild(b);
+          b.onclick = function () { x.speed = on ? 1 : o[0]; gameRoom.send(x, { t: 'speed', s: x.speed }); keepSpeed(x.name, x.speed); drawBoard(); }; li.appendChild(b);
         });
         if (stopped && k < 3) { const c = document.createElement('button'); c.type = 'button'; c.className = 'chip-btn cert-btn'; c.textContent = I18N.t('gameCertBtn'); c.onclick = function () { certificate(x, k); }; li.appendChild(c); }
         board.appendChild(li);
       });
       gameBox.querySelector('#gameClassBoard p').hidden = list.length > 0;
+      const kept = gameBox.querySelector('#gameSpeedKept'); kept.hidden = !list.length; kept.textContent = I18N.t('gameSpeedKept');
       const tot = gameBox.querySelector('#gameTeamTotals'); tot.hidden = !teams; let title = I18N.t(stopped ? 'gameClassWinners' : 'gameClassScores');
       if (teams) {
         const sum = [0, 1].map(function (t) { return [...gameRoom.students.values()].filter(function (x) { return x.team === t; }).reduce(function (a, x) { return a + (x.best || 0); }, 0); });
@@ -1616,12 +1620,14 @@
     // The class league: points for each round's places, added up over rounds and lessons (kept on this computer).
     const LEAGUE_PTS = [10, 8, 6, 5, 4, 3, 2];
     function readLeague() { try { const l = JSON.parse(localStorage.getItem('gfLeague') || 'null'); if (l && l.players && typeof l.players === 'object') return l; } catch (e) { /* broken or private mode */ } return { rounds: 0, players: {} }; }
-    function leagueRank(l) { return Object.keys(l.players).map(function (n) { return { n: n, p: +l.players[n].p || 0, r: +l.players[n].r || 0, w: +l.players[n].w || 0 }; }).sort(function (a, b) { return b.p - a.p || b.w - a.w || a.n.localeCompare(b.n); }); }
+    // With "best 5" on, only each pupil's five best round scores count (older leagues without a list keep their total).
+    function leaguePts(e, best5) { const s = Array.isArray(e.s) ? e.s.map(Number).filter(Number.isFinite) : null; if (!best5 || !s || !s.length) return +e.p || 0; return s.sort(function (a, b) { return b - a; }).slice(0, 5).reduce(function (a, b) { return a + b; }, 0); }
+    function leagueRank(l) { return Object.keys(l.players).map(function (n) { return { n: n, p: leaguePts(l.players[n], !!l.best5), r: +l.players[n].r || 0, w: +l.players[n].w || 0 }; }).sort(function (a, b) { return b.p - a.p || b.w - a.w || a.n.localeCompare(b.n); }); }
     function addRoundToLeague() {
       const list = [...gameRoom.students.values()].filter(function (x) { return x.best != null; }).sort(function (a, b) { return b.best - a.best; });
       if (!list.length) return;
       const l = readLeague(); l.rounds++;
-      list.forEach(function (x, k) { const e = l.players[x.name] = l.players[x.name] || { p: 0, r: 0, w: 0 }; e.p += LEAGUE_PTS[k] || 1; e.r++; if (!k) e.w++; });
+      list.forEach(function (x, k) { const e = l.players[x.name] = l.players[x.name] || { p: 0, r: 0, w: 0 }; const pt = LEAGUE_PTS[k] || 1; e.p += pt; e.r++; if (!k) e.w++; e.s = (Array.isArray(e.s) ? e.s : []).concat(pt).slice(-200); });
       try { localStorage.setItem('gfLeague', JSON.stringify(l)); } catch (e) { /* private mode */ }
       const rk = leagueRank(l);
       gameRoom.students.forEach(function (st) { const i = rk.findIndex(function (e) { return e.n === st.name; }); if (i >= 0) gameRoom.send(st, { t: 'league', p: rk[i].p, r: i + 1 }); });
@@ -1632,6 +1638,7 @@
       leagueBox.classList.toggle('empty', !rk.length); leagueBox.querySelector('summary').textContent = I18N.t('gameLeague') + ' · ' + I18N.t('gameLeagueRounds').replace('{n}', l.rounds);
       ol.innerHTML = ''; rk.slice(0, 40).forEach(function (e) { const li = document.createElement('li'), n = document.createElement('span'), v = document.createElement('b'); n.textContent = e.n + (e.w ? ' ' + '🥇'.repeat(Math.min(e.w, 5)) : ''); v.textContent = e.p; li.append(n, v); ol.appendChild(li); });
       leagueBox.querySelector('.hint').textContent = I18N.t('gameLeagueHint');
+      leagueBox.querySelector('[data-l=best5]').checked = !!l.best5; leagueBox.querySelector('[data-l=best5t]').textContent = I18N.t('gameLeagueBest5');
       leagueBox.querySelector('[data-l=csv]').textContent = I18N.t('gameLeagueCsv'); leagueBox.querySelector('[data-l=reset]').textContent = I18N.t('gameLeagueReset');
       leagueBox.querySelector('[data-l=poster]').textContent = I18N.t('gameLeaguePoster');
       leagueBox.querySelector('[data-l=file]').textContent = I18N.t('gameLeagueSaveFile'); leagueBox.querySelector('[data-l=open]').textContent = I18N.t('gameLeagueOpenFile');
@@ -1649,6 +1656,7 @@
       const rows = [['Place', 'Name', 'Points', 'Rounds', 'Wins']].concat(leagueRank(readLeague()).map(function (e, i) { return [i + 1, e.n, e.p, e.r, e.w]; }));
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv' })); a.download = 'class-league.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); usageStep('saved');
     };
+    leagueBox.querySelector('[data-l=best5]').onchange = function () { const l = readLeague(); l.best5 = this.checked; try { localStorage.setItem('gfLeague', JSON.stringify(l)); } catch (e) { /* private mode */ } drawLeague(); };
     leagueBox.querySelector('[data-l=reset]').onclick = function () { if (!confirm(I18N.t('gameLeagueSure'))) return; try { localStorage.removeItem('gfLeague'); } catch (e) { /* private mode */ } drawLeague(); };
     // Move the league to another computer: save it as a file and open it there.
     leagueBox.querySelector('[data-l=file]').onclick = function () {
@@ -1660,15 +1668,15 @@
       const f = this.files[0]; this.value = ''; if (!f) return;
       let l = null; try { l = JSON.parse(await f.text()); } catch (e) { l = null; }
       if (!l || l.kind !== 'migabuilder-game-forge-league' || !l.players || typeof l.players !== 'object') { alert(I18N.t('gameLeagueBadFile')); return; }
-      const clean = { rounds: Math.max(0, Math.round(+l.rounds) || 0), players: {} };
-      Object.keys(l.players).slice(0, 500).forEach(function (n) { const e = l.players[n] || {}, name = String(n).replace(/[<>]/g, '').trim().slice(0, 24); if (name) clean.players[name] = { p: Math.max(0, Math.round(+e.p) || 0), r: Math.max(0, Math.round(+e.r) || 0), w: Math.max(0, Math.round(+e.w) || 0) }; });
+      const clean = { rounds: Math.max(0, Math.round(+l.rounds) || 0), best5: !!l.best5, players: {} };
+      Object.keys(l.players).slice(0, 500).forEach(function (n) { const e = l.players[n] || {}, name = String(n).replace(/[<>]/g, '').trim().slice(0, 24); if (name) { clean.players[name] = { p: Math.max(0, Math.round(+e.p) || 0), r: Math.max(0, Math.round(+e.r) || 0), w: Math.max(0, Math.round(+e.w) || 0) }; if (Array.isArray(e.s)) clean.players[name].s = e.s.slice(-200).map(function (v) { return Math.max(0, Math.min(10, Math.round(+v) || 0)); }); } });
       if (leagueRank(readLeague()).length && !confirm(I18N.t('gameLeagueReplace'))) return;
       try { localStorage.setItem('gfLeague', JSON.stringify(clean)); } catch (e) { /* private mode */ } drawLeague(); usageStep('changed');
     };
     drawLeague(); I18N.onChange(drawLeague); I18N.onChange(function () { if (teams) teamsChanged(); });
     gameBox.querySelector('#gameClassGo').onclick = function () { stopped = false; gameRoom.students.forEach(function (x) { x.best = null; }); gameRoom.broadcast({ t: 'go' }); this.hidden = true; gameBox.querySelector('#gameClassStop').hidden = false; drawBoard(); };
     gameRoom = MigaClass.host({
-      onJoin: function (st) { sendGame(st.link, html); if (st.speed && st.speed !== 1) gameRoom.send(st, { t: 'speed', s: st.speed }); if (teams) { if (!(st.team >= 0)) giveTeam(st); else sendTeam(st); } if (stopped) st.link.send({ t: 'stop' }); else if (endAt) st.link.send({ t: 'timer', left: endAt - Date.now() }); joined++; count.textContent = I18N.t('gameClassCount').replace('{n}', joined); },
+      onJoin: function (st) { sendGame(st.link, html); if (st.speed == null) { const k = keptSpeeds()[st.name]; if (k === 0.6 || k === 1.5) st.speed = k; } if (st.speed && st.speed !== 1) gameRoom.send(st, { t: 'speed', s: st.speed }); if (teams) { if (!(st.team >= 0)) giveTeam(st); else sendTeam(st); } if (stopped) st.link.send({ t: 'stop' }); else if (endAt) st.link.send({ t: 'timer', left: endAt - Date.now() }); joined++; count.textContent = I18N.t('gameClassCount').replace('{n}', joined); },
       onMessage: function (st, m) {
         if (m && m.t === 'score' && Number.isFinite(+m.s) && +m.s >= 0) { st.best = Math.max(st.best || 0, Math.floor(+m.s)); drawBoard(); }
         // A pupil switches team, or renames or recolours their own team.
@@ -2005,6 +2013,8 @@
       gameCertSave: "⬇ Save it",
       gameLeague: "🏆 Class league",
       gameLeagueHint: "Each round adds points: 10 for 1st, 8 for 2nd, 6 for 3rd, then 5, 4, 3, 2, and 1 for everyone who played. Kept on this computer for the next lesson.",
+      gameLeagueBest5: "Count only each pupil's best 5 rounds",
+      gameSpeedKept: "🐢/🔥 are remembered for each name for the next lesson.",
       gameLeagueRounds: "Rounds: {n}",
       gameLeagueCsv: "⬇ League (CSV)",
       gameLeagueReset: "Start a new league",
@@ -2174,6 +2184,8 @@
       gameCertSave: "⬇ Guardarlo",
       gameLeague: "🏆 Liga de la clase",
       gameLeagueHint: "Cada ronda suma puntos: 10 al 1.º, 8 al 2.º, 6 al 3.º, luego 5, 4, 3, 2 y 1 para todos los que jugaron. Se guarda en este ordenador para la próxima clase.",
+      gameLeagueBest5: "Contar solo las 5 mejores rondas de cada alumno",
+      gameSpeedKept: "🐢/🔥 se recuerdan para cada nombre en la próxima clase.",
       gameLeagueRounds: "Rondas: {n}",
       gameLeagueCsv: "⬇ Liga (CSV)",
       gameLeagueReset: "Empezar una liga nueva",
@@ -2343,6 +2355,8 @@
       gameCertSave: "⬇ احفظها",
       gameLeague: "🏆 دوري الصف",
       gameLeagueHint: "كل جولة تضيف نقاطًا: 10 للأول، 8 للثاني، 6 للثالث، ثم 5 و4 و3 و2، و1 لكل من لعب. تُحفظ على هذا الحاسوب للدرس القادم.",
+      gameLeagueBest5: "احتساب أفضل 5 جولات فقط لكل تلميذ",
+      gameSpeedKept: "يُحفظ 🐢/🔥 لكل اسم للدرس القادم.",
       gameLeagueRounds: "الجولات: {n}",
       gameLeagueCsv: "⬇ الدوري (CSV)",
       gameLeagueReset: "ابدأ دوريًا جديدًا",
@@ -2512,6 +2526,8 @@
       gameCertSave: "⬇ 保存",
       gameLeague: "🏆 班级联赛",
       gameLeagueHint: "每轮加分：第一名 10 分，第二名 8 分，第三名 6 分，然后 5、4、3、2 分，参加的人都至少 1 分。保存在这台电脑上，下节课接着用。",
+      gameLeagueBest5: "只计算每位学生最好的 5 轮",
+      gameSpeedKept: "每个名字的 🐢/🔥 会记到下节课。",
       gameLeagueRounds: "轮数：{n}",
       gameLeagueCsv: "⬇ 联赛（CSV）",
       gameLeagueReset: "开始新联赛",
@@ -2681,6 +2697,8 @@
       gameCertSave: "⬇ Ihifadhi",
       gameLeague: "🏆 Ligi ya darasa",
       gameLeagueHint: "Kila raundi inaongeza alama: 10 kwa wa 1, 8 kwa wa 2, 6 kwa wa 3, kisha 5, 4, 3, 2, na 1 kwa kila aliyecheza. Zinahifadhiwa kwenye kompyuta hii kwa somo lijalo.",
+      gameLeagueBest5: "Hesabu raundi 5 bora tu za kila mwanafunzi",
+      gameSpeedKept: "🐢/🔥 zinakumbukwa kwa kila jina kwa somo lijalo.",
       gameLeagueRounds: "Raundi: {n}",
       gameLeagueCsv: "⬇ Ligi (CSV)",
       gameLeagueReset: "Anza ligi mpya",
@@ -2850,6 +2868,8 @@
       gameCertSave: "⬇ Spara det",
       gameLeague: "🏆 Klassens liga",
       gameLeagueHint: "Varje omgång ger poäng: 10 till 1:a, 8 till 2:a, 6 till 3:e, sedan 5, 4, 3, 2 och 1 till alla som spelade. Sparas på den här datorn till nästa lektion.",
+      gameLeagueBest5: "Räkna bara varje elevs 5 bästa omgångar",
+      gameSpeedKept: "🐢/🔥 sparas för varje namn till nästa lektion.",
       gameLeagueRounds: "Omgångar: {n}",
       gameLeagueCsv: "⬇ Liga (CSV)",
       gameLeagueReset: "Starta en ny liga",
@@ -3019,6 +3039,8 @@
       gameCertSave: "⬇ Speichern",
       gameLeague: "🏆 Klassenliga",
       gameLeagueHint: "Jede Runde bringt Punkte: 10 für Platz 1, 8 für Platz 2, 6 für Platz 3, dann 5, 4, 3, 2 und 1 für alle, die mitgespielt haben. Bleibt auf diesem Computer für die nächste Stunde.",
+      gameLeagueBest5: "Nur die 5 besten Runden jedes Kindes zählen",
+      gameSpeedKept: "🐢/🔥 wird für jeden Namen bis zur nächsten Stunde gemerkt.",
       gameLeagueRounds: "Runden: {n}",
       gameLeagueCsv: "⬇ Liga (CSV)",
       gameLeagueReset: "Neue Liga beginnen",
@@ -3188,6 +3210,8 @@
       gameCertSave: "⬇ Salvar",
       gameLeague: "🏆 Liga da turma",
       gameLeagueHint: "Cada rodada soma pontos: 10 para o 1º, 8 para o 2º, 6 para o 3º, depois 5, 4, 3, 2 e 1 para todos que jogaram. Fica salvo neste computador para a próxima aula.",
+      gameLeagueBest5: "Contar só as 5 melhores rondas de cada aluno",
+      gameSpeedKept: "🐢/🔥 ficam guardados para cada nome na próxima aula.",
       gameLeagueRounds: "Rodadas: {n}",
       gameLeagueCsv: "⬇ Liga (CSV)",
       gameLeagueReset: "Começar uma nova liga",
@@ -3357,6 +3381,8 @@
       gameCertSave: "⬇ L’enregistrer",
       gameLeague: "🏆 Ligue de la classe",
       gameLeagueHint: "Chaque manche ajoute des points : 10 au 1er, 8 au 2e, 6 au 3e, puis 5, 4, 3, 2, et 1 pour chaque joueur. Gardé sur cet ordinateur pour le prochain cours.",
+      gameLeagueBest5: "Ne compter que les 5 meilleures manches de chaque élève",
+      gameSpeedKept: "🐢/🔥 sont gardés pour chaque prénom jusqu'au prochain cours.",
       gameLeagueRounds: "Manches : {n}",
       gameLeagueCsv: "⬇ Ligue (CSV)",
       gameLeagueReset: "Commencer une nouvelle ligue",

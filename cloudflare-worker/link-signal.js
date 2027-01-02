@@ -29,7 +29,7 @@
  * The board holds the game and this week's best runs (a new board each Monday, UTC); the
  * best three runs come with their tracks so they race as ghosts. Kept a year after last use.
  *   POST   /club             body: the packed game (base64url text, max 256 KB) → {id}
- *   GET    /club/<id>        → {game, week, runs: [{n, s, t?}], last: {n, s, week} | null}
+ *   GET    /club/<id>        → {game, week, runs: [{n, s, t?}], last: {n, s, week} | null, past: [{n, s, week}] (the last 8 weekly winners, newest first)}
  *   POST   /club/<id>/run    body: {"n": name, "s": score, "t": [track numbers]} → {rank, runs}
  */
 
@@ -193,7 +193,7 @@ export class LinkBox {
       if (kind === 'club' && request.method === 'PUT') { await this.state.storage.put('club', { game: await request.text(), week, runs: [], last: null }); await this.state.storage.setAlarm(Date.now() + GAME_KEEP_MS); return ok({ ok: true }); }
       const c = await this.state.storage.get('club');
       if (!c) return ok({ error: 'Not found' }, 404);
-      if (c.week !== week) { c.last = c.runs[0] ? { n: c.runs[0].n, s: c.runs[0].s, week: c.week } : c.last; c.runs = []; c.week = week; }
+      if (c.week !== week) { if (c.runs[0]) { c.last = { n: c.runs[0].n, s: c.runs[0].s, week: c.week }; c.past = [c.last].concat(c.past || []).slice(0, 8); } c.runs = []; c.week = week; }
       let rank = 0;
       if (kind === 'run') {
         const run = await request.json(), old = c.runs.find(x => x.n === run.n);
@@ -202,7 +202,7 @@ export class LinkBox {
         rank = c.runs.findIndex(x => x.n === run.n) + 1;
       }
       await this.state.storage.put('club', c); await this.state.storage.setAlarm(Date.now() + GAME_KEEP_MS);
-      return ok(kind === 'run' ? { rank, runs: c.runs.map(x => ({ n: x.n, s: x.s })) } : { game: c.game, week: c.week, runs: c.runs, last: c.last });
+      return ok(kind === 'run' ? { rank, runs: c.runs.map(x => ({ n: x.n, s: x.s })) } : { game: c.game, week: c.week, runs: c.runs, last: c.last, past: c.past || (c.last ? [c.last] : []) });
     }
     if (kind === 'rate') {
       // How many games (or runs) one address sent this hour.

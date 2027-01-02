@@ -1,5 +1,12 @@
 /* 3d-cartoon.html — translations of this page's text, matched by the English original (see i18n.js). */
 I18N.phrases({
+  "📺 Still to record (big screen)": {es: "📺 Falta grabar (pantalla grande)", ar: "📺 ما زال للتسجيل (الشاشة الكبيرة)", zh: "📺 还要录的（大屏幕）", sw: "📺 Bado kurekodi (skrini kubwa)", sv: "📺 Kvar att spela in (storbild)", de: "📺 Noch aufzunehmen (großer Bildschirm)", pt: "📺 Falta gravar (ecrã grande)", fr: "📺 Reste à enregistrer (grand écran)"},
+  "Still to record": {es: "Falta grabar", ar: "ما زال للتسجيل", zh: "还要录", sw: "Bado kurekodi", sv: "Kvar att spela in", de: "Noch aufzunehmen", pt: "Falta gravar", fr: "Reste à enregistrer"},
+  "Close": {es: "Cerrar", ar: "إغلاق", zh: "关闭", sw: "Funga", sv: "Stäng", de: "Schließen", pt: "Fechar", fr: "Fermer"},
+  "line left": {es: "frase pendiente", ar: "جملة متبقية", zh: "句未录", sw: "sentensi imebaki", sv: "replik kvar", de: "Satz fehlt", pt: "fala em falta", fr: "réplique restante"},
+  "lines left": {es: "frases pendientes", ar: "جمل متبقية", zh: "句未录", sw: "sentensi zimebaki", sv: "repliker kvar", de: "Sätze fehlen", pt: "falas em falta", fr: "répliques restantes"},
+  "Nobody yet": {es: "Nadie todavía", ar: "لا أحد بعد", zh: "还没有人", sw: "Hakuna bado", sv: "Ingen än", de: "Noch niemand", pt: "Ninguém ainda", fr: "Personne pour l’instant"},
+  "Every line is recorded!": {es: "¡Todas las frases están grabadas!", ar: "تم تسجيل كل الجمل!", zh: "每句都录好了！", sw: "Kila sentensi imerekodiwa!", sv: "Alla repliker är inspelade!", de: "Jeder Satz ist aufgenommen!", pt: "Todas as falas estão gravadas!", fr: "Toutes les répliques sont enregistrées !"},
   "🎤 Record it now": {es: "🎤 Grabarla ahora", ar: "🎤 سجّلها الآن", zh: "🎤 现在录音", sw: "🎤 Irekodi sasa", sv: "🎤 Spela in nu", de: "🎤 Jetzt aufnehmen", pt: "🎤 Gravar agora", fr: "🎤 L’enregistrer maintenant"},
   "🎤 Record it again": {es: "🎤 Grabarla otra vez", ar: "🎤 سجّلها مرة أخرى", zh: "🎤 再录一次", sw: "🎤 Irekodi tena", sv: "🎤 Spela in igen", de: "🎤 Nochmal aufnehmen", pt: "🎤 Gravar de novo", fr: "🎤 L’enregistrer à nouveau"},
   "⏹ Stop recording": {es: "⏹ Parar de grabar", ar: "⏹ أوقف التسجيل", zh: "⏹ 停止录音", sw: "⏹ Acha kurekodi", sv: "⏹ Sluta spela in", de: "⏹ Aufnahme beenden", pt: "⏹ Parar de gravar", fr: "⏹ Arrêter l’enregistrement"},
