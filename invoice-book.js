@@ -212,6 +212,16 @@
     c.addEventListener('pointerdown', e => { e.preventDefault(); c.setPointerCapture(e.pointerId); last = null; line(at(e)); }); c.addEventListener('pointermove', e => { if (last && c.hasPointerCapture(e.pointerId)) (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(x => line(at(x))); }); ['pointerup', 'pointercancel'].forEach(t => c.addEventListener(t, () => { last = null; }));
     return { clear, ink() { if (!box) return ''; const x = Math.max(0, box[0] - 8), y = Math.max(0, box[1] - 8), w = Math.min(c.width, box[2] + 8) - x, h = Math.min(c.height, box[3] + 8) - y, o = document.createElement('canvas'); o.width = Math.ceil(w); o.height = Math.ceil(h); o.getContext('2d').drawImage(c, -x, -y); return o.toDataURL('image/png'); } };
   }
+  /* The customer signs a quote or a finished job on this screen: first what it says, then the name and the signature. */
+  const custPad = pad($('custPad')); let custDoc = null; $('custPad').setAttribute('aria-label', T('Signature of the customer'));
+  $('custSign').onclick = () => {
+    const d = custDoc = F.doc(), cur = F.get().currency, p = (t, c) => { const e = document.createElement('p'); e.textContent = t; if (c) e.className = c; return e; }, ul = document.createElement('ul'); if (!d.hasItems) { $('custState').textContent = I18N.t('errorNoItems'); return; }
+    ul.append(...d.items.map(i => { const r = document.createElement('li'), s = document.createElement('span'), n = document.createElement('b'); s.textContent = (i.qty !== 1 ? i.qty + ' × ' : '') + i.desc; n.textContent = F.money(i.lineTotal, cur); r.append(s, n); return r; }));
+    $('custDoc').replaceChildren(p(d.word + ' ' + d.number + ' · ' + d.biz), p(d.client), ul, p(T('Total') + ': ' + F.money(d.total, cur), 'cust-sum')); if (d.notes) $('custDoc').append(p(d.notes));
+    custPad.clear(); $('custName').value = F.get().client; $('custSay').textContent = ''; $('custBox').showModal();
+  };
+  $('custClear').onclick = () => custPad.clear(); $('custShut').onclick = () => $('custBox').close(); $('custDel').onclick = () => F.sign(null);
+  $('custOk').onclick = () => { const img = custPad.ink(), name = $('custName').value.trim(); if (!name || !img) { $('custSay').textContent = T(name ? 'Sign in the box first.' : 'Write the name first.'); return; } $('custBox').close(); F.sign({ img, name, date: F.todayIso(), key: custDoc.key }); };
   ['signDriver', 'signBoss'].forEach((id, i) => { $(id).setAttribute('aria-label', T(i ? 'Signature of the one who approves' : 'Signature of the driver')); document.querySelector('[data-clear=' + id + ']').onclick = () => pads[i].clear(); });
   $('signMonth').onchange = () => { signChosen = true; signedMonth(); };
   const signedMonth = () => { if ($('signMonth').value !== signedFor) { pads.forEach(p => p.clear()); signedFor = $('signMonth').value; } }; // a signature is for one month only
