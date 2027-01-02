@@ -560,8 +560,18 @@ All of these were built in December 2026:
 
 | Feature | Who it is for → what to add |
 | --- | --- |
-| Kitchen screen, money and week | ⭐ Cook: a warning when a dish is close to running out. Waiter: take a cancelled order out of the count. Owner: the busiest hours of the day, to plan the staff. |
-| CAD Forge dormers and roof windows | ⭐ Parent: furniture in the loft, with a warning where it does not fit under the slope. Builder: a cut through the house with the heights drawn in. Self-builder: a dormer with its own small pointed roof, and walking inside the loft. |
-| Invoice Forge month to sign | ⭐ Driver: sign with a finger on the phone, so no printer is needed. Bookkeeper: private trips kept apart. Owner: what each car costs in a year, with fuel and repairs. |
-| Media Convert wind and humming | ⭐ Anyone: hear ten seconds before and after, before the whole clip is made. Podcaster: long pauses cut out by themselves. Traveller: photos sorted by the day they were taken. |
-| Coloring Forge own certificates | ⭐ Substitute teacher: a printed list of who has which piece. Teacher: other borders and colours for the certificate. Parent: the certificate sent straight to the child's own device. |
+| Kitchen screen, money and week | ✅ Cook: a warning when a dish is close to running out. Waiter: take a cancelled order out of the count. Owner: the busiest hours of the day, to plan the staff. |
+| CAD Forge dormers and roof windows | ✅ Parent: furniture in the loft, with a warning where it does not fit under the slope. Builder: a cut through the house with the heights drawn in. Self-builder: a dormer with its own small pointed roof, and walking inside the loft. |
+| Invoice Forge month to sign | ✅ Driver: sign with a finger on the phone, so no printer is needed. Bookkeeper: private trips kept apart. Owner: what each car costs in a year, with fuel and repairs. |
+| Media Convert wind and humming | ✅ Anyone: hear ten seconds before and after, before the whole clip is made. Podcaster: long pauses cut out by themselves. Traveller: photos sorted by the day they were taken. |
+| Coloring Forge own certificates | ✅ Substitute teacher: a printed list of who has which piece. Teacher: other borders and colours for the certificate. Parent: the certificate sent straight to the child's own device. |
+
+### Gaps found while building the stock count, loft furniture, finger signatures, listening first and the list of pieces
+
+| Feature | Who it is for → what to add |
+| --- | --- |
+| Kitchen screen, how many are left | ⭐ Owner: the busiest hours of the day, to plan the staff. Cook: the same numbers filled in every morning. Waiter: take a cancelled order out of the count. |
+| CAD Forge furniture in the loft | ⭐ Builder: a cut through the house with the heights drawn in. Parent: one press finds the nearest place where a piece fits. Self-builder: walking inside the loft. |
+| Invoice Forge signatures | ⭐ Tradesperson: the customer signs a quote or a finished job on the phone. Bookkeeper: private trips kept apart. Owner: what each car costs in a year. |
+| Media Convert listening first | ⭐ Podcaster: long pauses cut out by themselves. Anyone: a slider for how much noise to take away. Traveller: photos sorted by the day they were taken. |
+| Coloring Forge list of pieces | ⭐ Teacher: other borders and colours for the certificate. Substitute teacher: open a saved wall from the list. Parent: the certificate sent to the child's own device. |
