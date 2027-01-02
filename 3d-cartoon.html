@@ -807,7 +807,7 @@ const b64 = { enc: async blob => { const u = new Uint8Array(await blob.arrayBuff
   dec: (str, type) => { const t = atob(str), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return new Blob([u], { type }); } };
 $('classVoiceBtn').onclick = async () => {
   if (classVoice) return;
-  const box = $('classVoiceBox'); box.hidden = false; box.innerHTML = '<p class="muted">Pupils open the link or scan the code. Each one gets a character and records its lines on their phone.</p><div id="cvInvite"></div><ul class="cv-cast" id="cvCast"></ul><p><button type="button" id="cvSendBtn" class="btn ghost">📲 Send the cartoon to every phone</button> <button type="button" id="cvPrintBtn" class="btn ghost">🖨 Print the cast list</button> <button type="button" id="cvMissBtn" class="btn ghost">📺 Still to record (big screen)</button> <span id="cvSendOut" class="muted" role="status"></span></p>';
+  const box = $('classVoiceBox'); box.hidden = false; box.innerHTML = '<p class="muted">Pupils open the link or scan the code. Each one gets a character and records its lines on their phone.</p><div id="cvInvite"></div><ul class="cv-cast" id="cvCast"></ul><p><button type="button" id="cvSendBtn" class="btn ghost" disabled>📲 Send the cartoon to every phone</button> <button type="button" id="cvPrintBtn" class="btn ghost" disabled>🖨 Print the cast list</button> <button type="button" id="cvMissBtn" class="btn ghost" disabled>📺 Still to record (big screen)</button> <span id="cvSendOut" class="muted" role="status"></span></p>';
   try { await loadScript('/miga-class.js'); await MigaClass.ready(); } catch (e) { status('The class connection could not start. Check the internet connection and try again.', true); box.hidden = true; return; }
   usageStep('phone');
   const parts = {}; // incoming recordings: "student:line" → chunks
@@ -909,6 +909,7 @@ $('classVoiceBtn').onclick = async () => {
   };
   const inv = MigaLink.invite($('cvInvite'), location.origin + location.pathname + '?voices=' + room.code, room.code, 'Open on your phone to voice a character:');
   inv.box.querySelectorAll('.mlink-note').forEach(e => e.remove());
+  ['cvSendBtn', 'cvPrintBtn', 'cvMissBtn'].forEach(id => { $(id).disabled = false; }); // they work from now on
   classVoice.draw();
 };
 function pupilVoices(code) {
